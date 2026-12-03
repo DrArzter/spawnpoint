@@ -107,11 +107,69 @@ run "private_origin_and_https_edge" {
 
   assert {
     condition = (
-      aws_route53_record.site_ipv4.name == "spawnpoint.example.dev" &&
-      aws_route53_record.site_ipv6.name == "spawnpoint.example.dev" &&
-      aws_route53_record.site_ipv4.alias[0].zone_id == "ZCLOUDFRONT" &&
-      aws_route53_record.site_ipv6.alias[0].zone_id == "ZCLOUDFRONT"
+      aws_route53_record.site_ipv4[0].name == "spawnpoint.example.dev" &&
+      aws_route53_record.site_ipv6[0].name == "spawnpoint.example.dev" &&
+      aws_route53_record.site_ipv4[0].alias[0].zone_id == "ZCLOUDFRONT" &&
+      aws_route53_record.site_ipv6[0].alias[0].zone_id == "ZCLOUDFRONT"
     )
     error_message = "Both IP families must alias the panel hostname to the distribution without a hosted-zone constant."
   }
+
+  assert {
+    condition     = length(aws_cloudfront_distribution.site.custom_error_response) == 2 && length(aws_cloudfront_distribution.site.ordered_cache_behavior) == 0
+    error_message = "A panel without the API origin keeps its index.html fallback and no API paths."
+  }
+}
+
+run "no_domain_serves_the_panel_and_the_api_from_one_cloudfront_address" {
+  command = plan
+
+  variables {
+    domain_name     = ""
+    api_origin_host = "abc123.execute-api.eu-central-1.amazonaws.com"
+  }
+
+  assert {
+    condition = (
+      length(aws_acm_certificate.site) == 0 &&
+      length(aws_route53_record.site_ipv4) == 0 &&
+      length(aws_route53_record.site_ipv6) == 0 &&
+      length(aws_cloudfront_distribution.site.aliases) == 0
+    )
+    error_message = "Without a domain nothing needs a certificate, a zone or an alias."
+  }
+
+  assert {
+    condition     = aws_cloudfront_distribution.site.viewer_certificate[0].cloudfront_default_certificate == true
+    error_message = "Without a domain the distribution serves its own address with CloudFront's certificate."
+  }
+
+  assert {
+    condition = (
+      length(aws_cloudfront_distribution.site.ordered_cache_behavior) == 14 &&
+      alltrue([for behavior in aws_cloudfront_distribution.site.ordered_cache_behavior : behavior.target_origin_id == "spawnpoint-access-api" && behavior.viewer_protocol_policy == "https-only"])
+    )
+    error_message = "Every API path goes to the API origin over HTTPS only."
+  }
+
+  assert {
+    condition     = length(aws_cloudfront_distribution.site.custom_error_response) == 0
+    error_message = "The index.html fallback would rewrite the API's own 403 and 404."
+  }
+
+  assert {
+    condition     = output.mini_app_url == "https://distribution.cloudfront.net/"
+    error_message = "The panel address is the distribution's own address."
+  }
+}
+
+run "an_api_origin_must_be_an_execute_api_host" {
+  command = plan
+
+  variables {
+    domain_name     = ""
+    api_origin_host = "https://example.com/api"
+  }
+
+  expect_failures = [var.api_origin_host]
 }

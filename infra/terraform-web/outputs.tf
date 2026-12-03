@@ -10,7 +10,7 @@ output "distribution_id" {
 
 output "mini_app_url" {
   description = "Public HTTPS URL opened by Telegram."
-  value       = "https://${var.domain_name}/"
+  value       = local.custom_domain ? "https://${var.domain_name}/" : "https://${aws_cloudfront_distribution.site.domain_name}/"
 }
 
 output "cloudfront_url" {
@@ -20,5 +20,5 @@ output "cloudfront_url" {
 
 output "certificate_arn" {
   description = "Issued us-east-1 ACM certificate attached to CloudFront."
-  value       = aws_acm_certificate_validation.site.certificate_arn
+  value       = local.custom_domain ? aws_acm_certificate_validation.site[0].certificate_arn : null
 }

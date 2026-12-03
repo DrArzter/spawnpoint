@@ -24,9 +24,11 @@ data "aws_s3_bucket" "releases" {
 
 locals {
   # Composed, not looked up: the storage root creates the bucket in the same deploy, after a plan that cannot see it yet.
-  avatar_bucket_name           = "spawnpoint-avatars-${data.aws_caller_identity.current.account_id}"
-  avatar_bucket_arn            = "arn:aws:s3:::${local.avatar_bucket_name}"
-  custom_api_domain_enabled    = var.api_domain_name != null && var.api_domain_name != ""
+  avatar_bucket_name        = "spawnpoint-avatars-${data.aws_caller_identity.current.account_id}"
+  avatar_bucket_arn         = "arn:aws:s3:::${local.avatar_bucket_name}"
+  custom_api_domain_enabled = var.api_domain_name != null && var.api_domain_name != ""
+  # Behind the panel's distribution the API shares the panel's origin (ADR-0112), so it is addressed by it.
+  public_api_url               = var.api_behind_panel ? trimsuffix(var.panel_url, "/") : (local.custom_api_domain_enabled ? "https://${var.api_domain_name}" : aws_apigatewayv2_api.access.api_endpoint)
   stop_state_machine_arn       = "arn:aws:states:${var.aws_region}:${data.aws_caller_identity.current.account_id}:stateMachine:spawnpoint-stop-server-v2"
   world_lifecycle_arn          = "arn:aws:states:${var.aws_region}:${data.aws_caller_identity.current.account_id}:stateMachine:spawnpoint-world-lifecycle"
   build_release_arn            = "arn:aws:states:${var.aws_region}:${data.aws_caller_identity.current.account_id}:stateMachine:spawnpoint-build-release"

@@ -1,6 +1,6 @@
 output "api_url" {
   description = "Telegram-session-protected access-management API base URL."
-  value       = local.custom_api_domain_enabled ? "https://${var.api_domain_name}" : aws_apigatewayv2_api.access.api_endpoint
+  value       = local.public_api_url
 }
 
 output "telegram_oidc_client_id" {
@@ -24,4 +24,9 @@ output "ses_dkim_records" {
     for token in aws_sesv2_email_identity.sender[0].dkim_signing_attributes[0].tokens :
     { name = "${token}._domainkey.${local.ses_sender_domain}", type = "CNAME", value = "${token}.dkim.amazonses.com" }
   ] : []
+}
+
+output "api_origin_host" {
+  description = "The execute-api hostname the panel's distribution serves under its API paths when there is no domain (ADR-0112)."
+  value       = trimprefix(aws_apigatewayv2_api.access.api_endpoint, "https://")
 }

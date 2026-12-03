@@ -42,9 +42,10 @@ credentials. The same command works on a laptop that has the tools and an `aws l
 **No domain: the panel and the API share one CloudFront address.** Without `--domain`, the panel is served at the
 distribution's own `https://<id>.cloudfront.net` with CloudFront's certificate. The access API is a second origin of the
 same distribution, under its API paths. One origin keeps the session cookies first-party; an `execute-api` address
-beside a `cloudfront.net` panel would make them third-party cookies, which Safari already blocks. The SPA's fallback
-to `index.html` moves from the distribution-wide 403 and 404 error responses into a viewer-request CloudFront Function
-on the static behaviour, so the API's own 403 and 404 reach the panel unchanged. Game addresses use the host's public
+beside a `cloudfront.net` panel would make them third-party cookies, which Safari already blocks. The
+distribution-wide 403 and 404 fallback to `index.html` is dropped in this mode, so the API's own 403 and 404 reach the
+panel unchanged; the panel routes in the URL fragment, so it does not need the fallback. A test keeps the
+distribution's API paths covering every route. Game addresses use the host's public
 DNS name ([ADR-0033](0033-connectivity-as-a-strategy.md)); SES stays off. `--domain play.example.com` keeps today's
 shape.
 
@@ -91,8 +92,8 @@ pipeline route of `onboard.sh` for a group that wants pull requests and gated de
 ## Changes
 
 1. The Owner link: the `bootstrap` invitation, its redeem path and `lambdas/tools/owner-invitation.ts` (this change).
-2. The address without a domain: the shared CloudFront origin and the SPA function in `terraform-web`, and the access
-   API without `api_domain_name`.
+2. The address without a domain: the API origin and its paths in `terraform-web`, and `api_behind_panel` in
+   `terraform-access-api` (PR #361).
 3. `install.sh`: the local apply of every root, CloudShell-ready.
 4. `--github`: `onboard.sh` as the installer's pipeline option.
 

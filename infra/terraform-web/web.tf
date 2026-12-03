@@ -1,9 +1,45 @@
 locals {
   bucket_name = "spawnpoint-web-${data.aws_caller_identity.current.account_id}"
   origin_id   = "spawnpoint-web-s3"
+  # Without a domain the panel is served at the distribution's own address (ADR-0112).
+  custom_domain = var.domain_name != ""
+  # The access API as a second origin of this distribution, so the panel and the API share one origin.
+  api_origin    = var.api_origin_host != ""
+  api_origin_id = "spawnpoint-access-api"
+  # Every top-level path of the access API; lambdas/test/panel-api-paths.test.ts keeps it complete.
+  api_path_patterns = [
+    "/.well-known/*", "/access/*", "/assistant/*", "/auth/*", "/control-plane", "/control-plane/*", "/games/*",
+    "/hosts/*", "/invitations/*", "/mcp", "/me", "/me/*", "/oauth/*", "/session",
+  ]
+}
+
+moved {
+  from = aws_acm_certificate.site
+  to   = aws_acm_certificate.site[0]
+}
+
+moved {
+  from = aws_route53_record.site_certificate_validation
+  to   = aws_route53_record.site_certificate_validation[0]
+}
+
+moved {
+  from = aws_acm_certificate_validation.site
+  to   = aws_acm_certificate_validation.site[0]
+}
+
+moved {
+  from = aws_route53_record.site_ipv4
+  to   = aws_route53_record.site_ipv4[0]
+}
+
+moved {
+  from = aws_route53_record.site_ipv6
+  to   = aws_route53_record.site_ipv6[0]
 }
 
 resource "aws_acm_certificate" "site" {
+  count             = local.custom_domain ? 1 : 0
   provider          = aws.us_east_1
   domain_name       = var.domain_name
   validation_method = "DNS"
@@ -23,11 +59,12 @@ resource "aws_acm_certificate" "site" {
 }
 
 locals {
-  certificate_validation = one(aws_acm_certificate.site.domain_validation_options)
+  certificate_validation = local.custom_domain ? one(aws_acm_certificate.site[0].domain_validation_options) : null
 }
 
 resource "aws_route53_record" "site_certificate_validation" {
-  zone_id = data.aws_route53_zone.primary.zone_id
+  count   = local.custom_domain ? 1 : 0
+  zone_id = data.aws_route53_zone.primary[0].zone_id
   name    = local.certificate_validation.resource_record_name
   type    = local.certificate_validation.resource_record_type
   records = [local.certificate_validation.resource_record_value]
@@ -35,9 +72,10 @@ resource "aws_route53_record" "site_certificate_validation" {
 }
 
 resource "aws_acm_certificate_validation" "site" {
+  count                   = local.custom_domain ? 1 : 0
   provider                = aws.us_east_1
-  certificate_arn         = aws_acm_certificate.site.arn
-  validation_record_fqdns = [aws_route53_record.site_certificate_validation.fqdn]
+  certificate_arn         = aws_acm_certificate.site[0].arn
+  validation_record_fqdns = [aws_route53_record.site_certificate_validation[0].fqdn]
 }
 
 resource "aws_s3_bucket" "site" { # NOSONAR private bucket behind CloudFront; public build only
@@ -137,12 +175,42 @@ resource "aws_cloudfront_distribution" "site" { # NOSONAR public static build; l
   comment             = "Spawnpoint Telegram Mini App"
   price_class         = "PriceClass_100"
   http_version        = "http2and3"
-  aliases             = [var.domain_name]
+  aliases             = local.custom_domain ? [var.domain_name] : []
 
   origin {
     domain_name              = aws_s3_bucket.site.bucket_regional_domain_name
     origin_id                = local.origin_id
     origin_access_control_id = aws_cloudfront_origin_access_control.site.id
+  }
+
+  dynamic "origin" {
+    for_each = local.api_origin ? [var.api_origin_host] : []
+    content {
+      domain_name = origin.value
+      origin_id   = local.api_origin_id
+
+      custom_origin_config {
+        http_port              = 80
+        https_port             = 443
+        origin_protocol_policy = "https-only"
+        origin_ssl_protocols   = ["TLSv1.2"]
+      }
+    }
+  }
+
+  # Nothing of the API is cached, and the viewer's own Host never reaches API Gateway.
+  dynamic "ordered_cache_behavior" {
+    for_each = local.api_origin ? local.api_path_patterns : []
+    content {
+      path_pattern             = ordered_cache_behavior.value
+      target_origin_id         = local.api_origin_id
+      viewer_protocol_policy   = "https-only"
+      allowed_methods          = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+      cached_methods           = ["GET", "HEAD"]
+      compress                 = true
+      cache_policy_id          = data.aws_cloudfront_cache_policy.caching_disabled.id
+      origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+    }
   }
 
   default_cache_behavior {
@@ -155,18 +223,16 @@ resource "aws_cloudfront_distribution" "site" { # NOSONAR public static build; l
     response_headers_policy_id = aws_cloudfront_response_headers_policy.site.id
   }
 
-  custom_error_response {
-    error_code            = 403
-    response_code         = 200
-    response_page_path    = "/index.html"
-    error_caching_min_ttl = 0
-  }
-
-  custom_error_response {
-    error_code            = 404
-    response_code         = 200
-    response_page_path    = "/index.html"
-    error_caching_min_ttl = 0
+  # The panel routes in the URL fragment, so a missing object needs no fallback once the API shares this
+  # distribution; a distribution-wide fallback would turn the API's own 403 and 404 into index.html.
+  dynamic "custom_error_response" {
+    for_each = local.api_origin ? [] : [403, 404]
+    content {
+      error_code            = custom_error_response.value
+      response_code         = 200
+      response_page_path    = "/index.html"
+      error_caching_min_ttl = 0
+    }
   }
 
   restrictions {
@@ -176,9 +242,10 @@ resource "aws_cloudfront_distribution" "site" { # NOSONAR public static build; l
   }
 
   viewer_certificate {
-    acm_certificate_arn      = aws_acm_certificate_validation.site.certificate_arn
-    minimum_protocol_version = "TLSv1.2_2021"
-    ssl_support_method       = "sni-only"
+    acm_certificate_arn            = local.custom_domain ? aws_acm_certificate_validation.site[0].certificate_arn : null
+    cloudfront_default_certificate = local.custom_domain ? null : true
+    minimum_protocol_version       = local.custom_domain ? "TLSv1.2_2021" : "TLSv1"
+    ssl_support_method             = local.custom_domain ? "sni-only" : null
   }
 
   tags = {
@@ -188,7 +255,8 @@ resource "aws_cloudfront_distribution" "site" { # NOSONAR public static build; l
 }
 
 resource "aws_route53_record" "site_ipv4" {
-  zone_id = data.aws_route53_zone.primary.zone_id
+  count   = local.custom_domain ? 1 : 0
+  zone_id = data.aws_route53_zone.primary[0].zone_id
   name    = var.domain_name
   type    = "A"
 
@@ -200,7 +268,8 @@ resource "aws_route53_record" "site_ipv4" {
 }
 
 resource "aws_route53_record" "site_ipv6" {
-  zone_id = data.aws_route53_zone.primary.zone_id
+  count   = local.custom_domain ? 1 : 0
+  zone_id = data.aws_route53_zone.primary[0].zone_id
   name    = var.domain_name
   type    = "AAAA"
 

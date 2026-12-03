@@ -31,7 +31,9 @@ export function useInbox(revision: number, gameName: (gameId: string) => string 
   useEffect(() => {
     if (!shown) return;
     let cancelled = false;
-    setRead({ status: "loading" });
+    // An inbox read before stays in place while the new read runs, so the
+    // panel opens on what it showed last time instead of a placeholder.
+    setRead((current) => (current.status === "ready" ? current : { status: "loading" }));
     api.loadInbox().then((inbox) => {
       if (cancelled) return;
       fresh.current = new Set(inbox.entries.filter((entry) => !entry.read).map((entry) => entry.id));
@@ -45,7 +47,12 @@ export function useInbox(revision: number, gameName: (gameId: string) => string 
     return () => { cancelled = true; };
   }, [shown, opened, revision]);
 
-  const close = useCallback(() => setShown(false), []);
+  // What was new is new only until the panel closes; on the next open the
+  // kept entries all read as earlier until the new read says what is new.
+  const close = useCallback(() => {
+    fresh.current = new Set();
+    setShown(false);
+  }, []);
   const rows = useMemo((): InboxModel["rows"] => {
     if (read.status !== "ready") return read;
     const row = (entry: InboxEntry): InboxRow => {

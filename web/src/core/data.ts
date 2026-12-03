@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { AccessCandidate, AccessInvitation, ApiFailureKind, AssistantModel, BackupEntry, BackupInventory, ConfigFile, ConfigFileContent, ConfigFileList, ConsoleEntry, HostMetrics, InvitationRecipient, InvitationSummary, LinkedLoginAccounts, MetricRange, ReleaseDiff, ReleaseMod, ReleaseModPage, SavedWhitelist, SubscriptionState, WorldLogRead, WorldWhitelist } from "../api/contract";
-import { ApiError, failureKind } from "../api/contract";
+import { ApiError, failureKind, type SpawnpointApi } from "../api/contract";
 import { useApi, useSignInConfig } from "../api/context";
 import type { StatusKind } from "./status";
 import { formatBytes, formatDateTime } from "../lib/format";
@@ -26,21 +26,50 @@ import { t } from "../i18n";
 
 type LoadState<T> = { status: "loading" } | { status: "ready"; value: T } | { status: "error"; error: string; kind: ApiFailureKind };
 
-function useLoad<T>(load: (() => Promise<T>) | null, deps: readonly unknown[]): [LoadState<T>, () => void, (update: (value: T) => T) => void] {
-  const [state, setState] = useState<LoadState<T>>({ status: "loading" });
+// The last value of each kept load, per API (one per session). A page that
+// comes back shows what it showed and refreshes it silently, so a page
+// switch never shows a skeleton (R10); a failed refresh keeps the value.
+const kept = new WeakMap<SpawnpointApi, Map<string, unknown>>();
+
+function keptOf(api: SpawnpointApi): Map<string, unknown> {
+  let values = kept.get(api);
+  if (!values) {
+    values = new Map();
+    kept.set(api, values);
+  }
+  return values;
+}
+
+function useLoad<T>(load: (() => Promise<T>) | null, deps: readonly unknown[], keep?: string): [LoadState<T>, () => void, (update: (value: T) => T) => void] {
+  const api = useApi();
+  const key = keep === undefined ? null : `${keep}:${JSON.stringify(deps)}`;
+  const cache = key === null ? null : keptOf(api);
+  const shownBefore = (): LoadState<T> => (key !== null && cache?.has(key) ? { status: "ready", value: cache.get(key) as T } : { status: "loading" });
+  const [state, setState] = useState<LoadState<T>>(shownBefore);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     if (load === null) return;
     let current = true;
-    setState({ status: "loading" });
+    setState(shownBefore());
     load()
-      .then((value) => { if (current) setState({ status: "ready", value }); })
-      .catch((cause: unknown) => { if (current) setState({ status: "error", error: cause instanceof Error ? cause.message : t("common.requestFailed"), kind: failureKind(cause) }); });
+      .then((value) => {
+        if (!current) return;
+        if (key !== null) cache?.set(key, value);
+        setState({ status: "ready", value });
+      })
+      .catch((cause: unknown) => {
+        if (current && !(key !== null && cache?.has(key))) setState({ status: "error", error: cause instanceof Error ? cause.message : t("common.requestFailed"), kind: failureKind(cause) });
+      });
     return () => { current = false; };
   // The caller names what the load depends on; the loader itself is recreated every render.
   }, [...deps, revision]);
   const retry = useCallback(() => setRevision((value) => value + 1), []);
-  const update = useCallback((updater: (value: T) => T) => setState((current) => (current.status === "ready" ? { status: "ready", value: updater(current.value) } : current)), []);
+  const update = useCallback((updater: (value: T) => T) => setState((current) => {
+    if (current.status !== "ready") return current;
+    const value = updater(current.value);
+    if (key !== null) cache?.set(key, value);
+    return { status: "ready", value };
+  }), [key, cache]);
   return [state, retry, update];
 }
 
@@ -676,9 +705,9 @@ function useInvitations(enabled: boolean, notify: Notify): InvitationsModel | nu
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<string | null>(null);
   const [issued, setIssued] = useState<{ url: string; id: string; email: string } | null>(null);
-  const [emailMode, setEmailMode] = useState<boolean | null>(null);
-  const [state, retry] = useLoad<AccessInvitation[]>(enabled ? () => api.loadAccessInvitations() : null, [enabled]);
-  useEffect(() => { if (enabled) void api.loadLoginOptions().then((options) => setEmailMode(options.emailActions)); }, [enabled]);
+  const [state, retry] = useLoad<AccessInvitation[]>(enabled ? () => api.loadAccessInvitations() : null, [enabled], "access.invitations");
+  const [emailState] = useLoad<boolean>(enabled ? () => api.loadLoginOptions().then((options) => options.emailActions) : null, [enabled], "access.emailMode");
+  const emailMode = emailState.status === "ready" ? emailState.value : null;
   if (!enabled) return null;
 
   async function create() {
@@ -1051,7 +1080,7 @@ export function useInvitation(game: Game, world: World, opts: Readonly<{ onClose
 export function useLoginAccounts(displayName: string, notify: Notify): LoginAccountsModel {
   const api = useApi();
   const signIn = useSignInConfig();
-  const [state, retry] = useLoad<LinkedLoginAccounts>(() => api.loadLinkedAccounts(), []);
+  const [state, retry] = useLoad<LinkedLoginAccounts>(() => api.loadLinkedAccounts(), [], "profile.linkedAccounts");
   const [form, setForm] = useState<"add" | "change" | null>(null);
   const [email, setEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");

@@ -31,8 +31,8 @@ export type Permission = typeof permissions[number];
 /**
  * Held only through the Owner role, never as a direct grant or by another
  * role. The last-owner rule counts Owner identities, so a direct holder of
- * access.owner.grant would escape it; the log assistant spends the
- * deployment's money, which only an owner decides (ADR-0094).
+ * access.owner.grant would escape it; the assistant spends the
+ * deployment's money, which only an owner decides (ADR-0094, ADR-0096).
  */
 export const reservedPermissions: readonly Permission[] = ["access.owner.grant", "assistant.use"];
 export type BuiltInRoleId = "viewer" | "player" | "operator" | "owner";
@@ -48,7 +48,7 @@ const permissionEntries: Readonly<Record<Permission, PermissionEntry>> = {
   "whitelist.manage": { group: "Worlds", label: "Manage the whitelist", description: "Choose which players may join a world." },
   "config.edit": { group: "Worlds", label: "Edit config files", description: "Change a world's config files; the next start uses them." },
   "log.read": { group: "Worlds", label: "Read the log", description: "Read a running world's recent log, without addresses or player names." },
-  "assistant.use": { group: "Worlds", label: "Ask the assistant", description: "Ask an AI model to explain a world's log; each answer is paid for by the deployment." },
+  "assistant.use": { group: "Worlds", label: "Ask the assistant", description: "Chat with an AI model that reads the panel and proposes changes; each reply is paid for by the deployment." },
   "world.manage": { group: "Worlds", label: "Manage worlds", description: "Create, wipe, archive and permanently delete worlds, and change their game settings." },
   "host.manage": { group: "Hosts", label: "Delete hosts", description: "Delete a persistent host once no world is placed on it." },
   "session.start": { group: "Sessions", label: "Start", description: "Start a session on the shared host." },

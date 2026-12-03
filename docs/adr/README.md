@@ -174,6 +174,7 @@ written down when it is about to be implemented, not instead of implementing it.
 | [0107](0107-feature-flags-in-parameter-store.md) | Feature flags in Parameter Store | Accepted | M6 |
 | [0108](0108-a-game-declares-what-its-launch-needs.md) | A game declares what its launch needs | Accepted | M6 |
 | [0109](0109-a-game-is-offered-once-it-has-run-here.md) | A game is offered once it has run here | Accepted | M6 |
+| [0110](0110-retire-the-log-question-assistant.md) | Retire the log-question assistant | Accepted | M6 |
 
 ## Decisions still to record
 

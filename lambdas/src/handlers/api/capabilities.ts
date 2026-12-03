@@ -18,14 +18,14 @@ const capabilityRoutes: Readonly<Record<string, string>> = {
   whitelist: "PUT /games/{gameId}/worlds/{worldId}/whitelist",
   configFiles: "PUT /games/{gameId}/worlds/{worldId}/config-files",
   worldLog: "POST /games/{gameId}/worlds/{worldId}/log",
-  assistant: "POST /games/{gameId}/worlds/{worldId}/assistant",
+  assistant: "GET /assistant/conversations",
   releaseBuilds: "POST /games/{gameId}/presets/{presetId}/builds",
   releasePromotion: "POST /games/{gameId}/worlds/{worldId}/promote",
   operationProgress: "GET /games/{gameId}/worlds/{worldId}/operations/{operationId}",
   hostDeletion: "DELETE /hosts/{instanceId}",
 };
 
-/** The capabilities whose routes exist, less those the deployment switched off (the assistant, ADR-0094). */
+/** The capabilities whose routes exist, less those the deployment switched off (the assistant, ADR-0096). */
 export function capabilitiesForRoutes(routes: Readonly<Record<string, unknown>>, switchedOff: ReadonlySet<string> = new Set()): readonly string[] {
   return Object.entries(capabilityRoutes)
     .filter(([name, routeKey]) => Object.hasOwn(routes, routeKey) && !switchedOff.has(name))

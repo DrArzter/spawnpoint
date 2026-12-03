@@ -30,7 +30,7 @@ export type ApiDeployment = Readonly<{
   routes: Readonly<Record<string, Route>>;
   /** The route table's tools, read once, and the routes the flags switched off. */
   tools: () => Readonly<{ routes: Readonly<Record<string, Route>>; tools: readonly CatalogueTool[]; switchedOff: () => Promise<ReadonlySet<string>> }>;
-  /** The capabilities a session advertises: the routed ones, less the assistant's switch (ADR-0094) and the flags' `off`. */
+  /** The capabilities a session advertises: the routed ones, less the assistant's switch (ADR-0096) and the flags' `off`. */
   capabilities: () => Promise<readonly string[]>;
   /** The route keys refused while the flags switch their capability off. */
   switchedOff: () => Promise<ReadonlySet<string>>;

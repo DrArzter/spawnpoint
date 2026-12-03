@@ -26,9 +26,9 @@ One word per thing. If a word here disagrees with a word in the product, the pro
 
 **World log**: The game's own recent lines on the host that runs a world, read on request, with addresses, ids and player names replaced by tokens before anyone sees them. _Avoid_: Host log, which names the host's own lines of a start.
 
-**Log assistant**: An AI model an Owner asks to explain a world log, paid for by the deployment and capped per day and per month. _Avoid_: Bot, which names the Telegram bot.
+**Assistant**: An AI model an Owner chats with in the panel; it reads as the Owner and proposes changes, paid for by the deployment and capped per day and per month. _Avoid_: Bot, which names the Telegram bot.
 
-**Proposal**: A change the log assistant asked for in a conversation, which runs only when the Owner applies it. _Avoid_: Action or suggestion, which name nothing stored.
+**Proposal**: A change the assistant asked for in a conversation, which runs only when the Owner applies it. _Avoid_: Action or suggestion, which name nothing stored.
 
 **World generation**: One save lineage in a world's history, created from a specific release and carrying its own desired and active release state. Regenerating a world closes the current generation with a recoverable final backup and starts a fresh generation from a selected release without reusing the previous save. Promoting a compatible release may update an existing generation without creating a new one. A generation may have many backups; it is not itself a backup.
 

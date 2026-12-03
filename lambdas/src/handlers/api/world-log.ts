@@ -25,8 +25,6 @@ export type WorldLogDependencies = Readonly<{
 export type WorldLogFeature = Readonly<{
   requestLog: (identity: Identity, gameId: string, worldId: string) => Promise<Response>;
   logResult: (gameId: string, worldId: string, readId: string) => Promise<Response>;
-  /** The read as the API answers it, or null when the world has no such read. */
-  readLog: (gameId: string, worldId: string, readId: string) => Promise<WorldLogRead | null>;
 }>;
 
 export function worldLogFeature(dependencies: WorldLogDependencies): WorldLogFeature {
@@ -41,7 +39,6 @@ export function worldLogFeature(dependencies: WorldLogDependencies): WorldLogFea
   }
 
   return {
-    readLog,
     async requestLog(identity, gameId, worldId) {
       const world = (await catalog()).find((game) => game.id === gameId)?.worlds.find((candidate) => candidate.id === worldId);
       if (world === undefined) return errorResponse(404, "unknown_world");

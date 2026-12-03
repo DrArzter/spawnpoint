@@ -98,7 +98,8 @@ export function MetricsTab({ model, worldId }: Readonly<{ model: MetricsModel; w
         <SkeletonGroup flow>
           <StripCard axis={<><Skeleton text width="6em" /><Skeleton text width="2.5em" /></>} share={<Skeleton text width="3ch" />} track={<div className="c-strip-track"><Skeleton height="100%" /></div>} />
           <Grid kind="stat">{SERIES.map((cell) => <StatSkeleton key={cell} />)}</Grid>
-          <Grid kind="metrics">{SERIES.map((cell) => <Card key={cell} loading><ChartSkeleton /></Card>)}</Grid>
+          {/* The same filling grid as the loaded charts, so each placeholder has the loaded plot's height. */}
+          <Grid fill kind="metrics">{SERIES.map((cell) => <Card key={cell} loading><ChartSkeleton /></Card>)}</Grid>
         </SkeletonGroup>
       )}
       {metrics.status === "error" && <Card fill label={t("common.metrics")}><LoadError error={metrics.error} kind={metrics.kind} retry={metrics.retry} title={t("metrics.metricsCouldNotLoaded")} verb={t("metrics.readMetrics")} /></Card>}

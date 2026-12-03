@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import { reducedMotion } from "./motion";
+import { MOTION, reducedMotion } from "./motion";
 import { canTransition, runTransition } from "./transition";
 
 import { Icon, type IconName } from "../../../icons";
@@ -27,6 +27,11 @@ function tabForKey<Id extends string>(tabs: readonly TabItem<Id>[], at: number, 
     case "End": return tabs.at(-1);
     default: return undefined;
   }
+}
+
+/** The --c-ease curve, cubic-bezier(.22, 1, .36, 1): an ease-out quint, for a slide a timer drives. */
+export function easeOut(t: number): number {
+  return 1 - (1 - t) ** 5;
 }
 
 /**
@@ -70,13 +75,14 @@ export function Tabs<Id extends string>({ label, prefix, tabs, value, onChange, 
   useLayoutEffect(() => {
     const row = strip.current;
     const active = row?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (!row || !active || !ink.current) return;
+    const line = ink.current;
+    if (!row || !active || !line) return;
+    let frame = 0;
+    let sliding = false;
     const place = () => {
-      if (!ink.current) return;
-      ink.current.style.left = `${active.offsetLeft}px`;
-      ink.current.style.width = `${active.offsetWidth}px`;
+      line.style.left = `${active.offsetLeft}px`;
+      line.style.width = `${active.offsetWidth}px`;
     };
-    place();
     // The strip glides only as far as the tab needs, and leaves the fade's
     // width beyond it so the next tab still shows.
     const fade = Number.parseFloat(getComputedStyle(row).getPropertyValue("--c-tab-fade")) || 0;
@@ -85,7 +91,30 @@ export function Tabs<Id extends string>({ label, prefix, tabs, value, onChange, 
     const left = start < row.scrollLeft ? start - fade
       : endEdge > row.scrollLeft + row.clientWidth - fade ? endEdge + fade - row.clientWidth
       : null;
-    if (left !== null) row.scrollTo({ left, behavior: reducedMotion() ? "auto" : "smooth" });
+    const to = { left: active.offsetLeft, width: active.offsetWidth, scroll: left ?? row.scrollLeft };
+    const placed = line.dataset.placed !== undefined;
+    line.dataset.placed = "";
+    if (!placed || reducedMotion()) {
+      place();
+      row.scrollLeft = to.scroll;
+    } else {
+      // One clock for the ink and the strip (A3): moved apart, the strip's
+      // scroll and the ink's slide drift the ink off its tab while both run.
+      const from = { left: Number.parseFloat(line.style.left) || 0, width: Number.parseFloat(line.style.width) || 0, scroll: row.scrollLeft };
+      const began = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - began) / MOTION["--c-d3"]);
+        const eased = easeOut(t);
+        line.style.left = `${from.left + (to.left - from.left) * eased}px`;
+        line.style.width = `${from.width + (to.width - from.width) * eased}px`;
+        row.scrollLeft = from.scroll + (to.scroll - from.scroll) * eased;
+        sliding = t < 1;
+        if (sliding) frame = window.requestAnimationFrame(step);
+        else place();
+      };
+      sliding = true;
+      frame = window.requestAnimationFrame(step);
+    }
     const measure = () => {
       setMore(row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
       const icon = row.querySelector<SVGElement>(".c-tab > svg");
@@ -95,11 +124,12 @@ export function Tabs<Id extends string>({ label, prefix, tabs, value, onChange, 
     };
     measure();
     // A font that loads late or a resize changes the tab widths; the ink follows.
-    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { place(); measure(); });
+    // A running slide already ends on the tab; the observer's first notice must not cut it short.
+    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { if (!sliding) place(); measure(); });
     resized?.observe(row);
     resized?.observe(active);
     row.addEventListener("scroll", measure);
-    return () => { row.removeEventListener("scroll", measure); resized?.disconnect(); };
+    return () => { window.cancelAnimationFrame(frame); row.removeEventListener("scroll", measure); resized?.disconnect(); };
   }, [value, tabs]);
 
   // Icons coming or going move every tab; the ink takes its new place at once,
@@ -110,11 +140,8 @@ export function Tabs<Id extends string>({ label, prefix, tabs, value, onChange, 
     const line = ink.current;
     if (!row || !active || !line) return;
     setMore(row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
-    line.style.transition = "none";
     line.style.left = `${active.offsetLeft}px`;
     line.style.width = `${active.offsetWidth}px`;
-    void line.offsetWidth;
-    line.style.transition = "";
   }, [compact]);
 
   const onKey = (event: KeyboardEvent<HTMLDivElement>) => {

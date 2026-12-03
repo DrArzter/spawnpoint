@@ -166,6 +166,9 @@ test("Loading lists keep the geometry of loaded ones: same cells, classes, label
   assert.match(html(createElement(ChartSkeleton)), /c-chart-plot[\s\S]*c-chart-area[\s\S]*c-chart-foot/);
   assert.match(html(createElement(Card, { loading: true }, "x")), /<header class="c-card-head"><h2[^>]*><span aria-hidden="true" class="c-skeleton c-skeleton-text"/);
   assert.match(html(createElement(ListItemWorldSkeleton, { standalone: true })), /<div class="c-listitem-slot c-listitem-standalone"><div class="c-listitem c-listitem-world">/);
+  const slots = (markup: string) => [...markup.matchAll(/<span class="(c-listitem-[a-z]+)"/g)].map((match) => match[1]);
+  const loaded = html(createElement(ListItemWorld, { href: "#/w", current: false, name: "Rostik", players: 3, hosting: "Fleet", status: { kind: "ok", label: "Online" }, line: "1.2", address: "a.example:25565" }));
+  assert.deepEqual(slots(html(createElement(ListItemWorldSkeleton))), slots(loaded), "the placeholder row has the loaded row's slots, in order");
 });
 
 test("Skeleton: one announced region, placeholders hidden from assistive technology", () => {

@@ -15,7 +15,7 @@ export type Action = Readonly<{
   busy?: boolean;
   danger?: boolean;
   hint?: string;
-  /** A second line under the label, where the skin has room for one. */
+  /** What running it does, beyond the label: a skin shows it where it has room (the console: as the item's tooltip). */
   detail?: string;
   /** A suggestion, not a requirement: a skin without icons ignores it. */
   icon?: IconName;

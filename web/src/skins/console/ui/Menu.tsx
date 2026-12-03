@@ -34,6 +34,14 @@ export function openFocus(keyboard: boolean, items: readonly Item[]): number | n
   return enabled >= 0 ? enabled : 0;
 }
 
+/**
+ * An item's tooltip: the refusal reason while it is refused, else what it
+ * does. A menu item is one line, so its detail is never drawn beside the label.
+ */
+export function menuTip(action: Action): string | undefined {
+  return (action.disabled ? actionTip(action) : undefined) ?? action.detail;
+}
+
 /** `checked` makes the group one choice: its items are radio items and the Action with that id is the chosen one. */
 export type MenuGroup = Readonly<{ label?: string; actions: readonly Action[]; checked?: string }>;
 
@@ -127,7 +135,7 @@ export function Menu({ id, label, groups, open, anchor, onClose, side = "bottom"
               aria-disabled={action.disabled || undefined}
               className={cx("c-menu-item", action.danger && "c-menu-item-danger")}
               data-action={action.id}
-              data-tip={action.disabled ? actionTip(action) : undefined}
+              data-tip={menuTip(action)}
               key={`${action.id}:${action.label}`}
               onClick={() => run(action)}
               role={radio ? "menuitemradio" : "menuitem"}
@@ -136,7 +144,6 @@ export function Menu({ id, label, groups, open, anchor, onClose, side = "bottom"
             >
               {radio ? <Icon name={checked ? "check_circle" : "radio_button_unchecked"} size={20} /> : action.icon && <Icon name={action.icon} size={20} />}
               <span className="c-menu-text">{action.label}</span>
-              {action.detail && <span className="c-menu-end">{action.detail}</span>}
               {action.disabled && action.hint && <span className="c-sr">{t("ui.unavailableBecause", { reason: action.hint })}</span>}
             </button>
             );

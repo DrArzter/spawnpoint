@@ -2,7 +2,7 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { Route53Client } from "@aws-sdk/client-route-53";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 
-import { awsControlPlaneSources, describeRunningOperation } from "../control-plane/aws.ts";
+import { awsControlPlaneSources, readRunningOperation } from "../control-plane/aws.ts";
 import { writeProjection, type StoredProjection } from "../control-plane/projection-writer.ts";
 import { awsSessionMachines } from "../control-plane/aws-session-machines.ts";
 import { eventJournalItem, hostOwnsSession, recoveryTarget, type ControlPlaneEvent } from "../control-plane/dynamic-projection.ts";
@@ -121,7 +121,7 @@ export async function handler(event: ControlPlaneEvent): Promise<void> {
   const { hosts, operations } = await writeProjection({
     listHosts: awsControlPlaneSources.listHosts,
     listRunningOperations: awsControlPlaneSources.listRunningOperations,
-    describeRunningOperation,
+    readRunningOperation,
     putProjection,
     now: Date.now,
   }, event);

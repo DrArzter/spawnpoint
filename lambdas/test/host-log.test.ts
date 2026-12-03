@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { MAX_HOST_LOG_LINES, filterHostLog, redact, type RawLogEvent } from "../src/control-plane/host-log.ts";
-import { createHostLogReader } from "../src/control-plane/aws-operation-progress.ts";
+import { createCommandLogReader } from "../src/control-plane/aws-command-log.ts";
 import { ResourceNotFoundException } from "@aws-sdk/client-cloudwatch-logs";
 
 const T0 = Date.parse("2026-11-22T22:36:25Z");
@@ -146,62 +146,32 @@ test("events of two streams merge by time", () => {
 
 const INSTANCE = "i-0123456789abcdef0";
 const COMMAND = "11111111-2222-3333-4444-555555555555";
-const host = { instanceId: INSTANCE, startedAt: new Date("2026-11-22T22:36:00Z"), endedAt: null };
+const command = { instanceId: INSTANCE, commandId: COMMAND };
 
-function readerWith(options: Readonly<{ commands: ReadonlyArray<Record<string, unknown>>; streams: Record<string, RawLogEvent[]> }>) {
-  const calls: Array<{ name: string; input: Record<string, unknown> }> = [];
-  const ssm = { async send(command: { constructor: { name: string }; input: Record<string, unknown> }) { calls.push({ name: command.constructor.name, input: command.input }); return { Commands: options.commands }; } };
+function readerWith(streams: Record<string, RawLogEvent[]>) {
+  const calls: Array<Record<string, unknown>> = [];
   const logs = {
-    async send(command: { constructor: { name: string }; input: Record<string, unknown> }) {
-      calls.push({ name: command.constructor.name, input: command.input });
-      const events = options.streams[String(command.input.logStreamName)];
+    async send(sent: { input: Record<string, unknown> }) {
+      calls.push(sent.input);
+      const events = streams[String(sent.input.logStreamName)];
       if (events === undefined) throw new ResourceNotFoundException({ message: "no stream", $metadata: {} });
       return { events };
     },
   };
-  return { reader: createHostLogReader({ ssm: ssm as never, logs: logs as never }), calls };
+  return { reader: createCommandLogReader({ logs: logs as never }), calls };
 }
 
-test("the reader finds the newest shell command in the window and reads both streams of the one log group", async () => {
+test("the reader reads both streams of the named command from the one log group", async () => {
   const { reader, calls } = readerWith({
-    commands: [
-      { CommandId: "99999999-2222-3333-4444-555555555555", DocumentName: "AWS-RunShellScript", RequestedDateTime: new Date("2026-11-22T22:30:00Z") },
-      { CommandId: COMMAND, DocumentName: "AWS-RunShellScript", RequestedDateTime: new Date("2026-11-22T22:36:20Z") },
-      { CommandId: "88888888-2222-3333-4444-555555555555", DocumentName: "AWS-ApplyAnsiblePlaybooks", RequestedDateTime: new Date("2026-11-22T22:36:40Z") },
-    ],
-    streams: {
-      [`${COMMAND}/${INSTANCE}/aws-runShellScript/stderr`]: [event("step=session_start at=2026-11-22T22:36:25Z elapsed_seconds=0")],
-      [`${COMMAND}/${INSTANCE}/aws-runShellScript/stdout`]: [event("mc-1  | java.lang.RuntimeException: boom", 3)],
-    },
+    [`${COMMAND}/${INSTANCE}/startSession/stderr`]: [event("step=session_start at=2026-11-22T22:36:25Z elapsed_seconds=0")],
+    [`${COMMAND}/${INSTANCE}/startSession/stdout`]: [event("mc-1  | java.lang.RuntimeException: boom", 3)],
   });
-  const lines = await reader(host);
+  const lines = await reader(command);
   assert.deepEqual(lines.map((line) => line.text), ["Session started (0 s)", "java.lang.RuntimeException: boom"]);
-  const reads = calls.filter((call) => call.name === "GetLogEventsCommand");
-  assert.equal(reads.length, 2);
-  assert.ok(reads.every((call) => call.input.logGroupName === "/spawnpoint/session-commands" && call.input.startFromHead === false && Number(call.input.limit) <= 200));
-  await reader(host);
-  assert.equal(calls.filter((call) => call.name === "ListCommandsCommand").length, 1);
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every((input) => input.logGroupName === "/spawnpoint/session-commands" && input.startFromHead === false && Number(input.limit) <= 200));
 });
 
-test("the reader returns nothing before the command exists or its stream is written", async () => {
-  assert.deepEqual(await readerWith({ commands: [], streams: {} }).reader(host), []);
-  const { reader } = readerWith({ commands: [{ CommandId: COMMAND, DocumentName: "AWS-RunShellScript", RequestedDateTime: new Date("2026-11-22T22:36:20Z") }], streams: {} });
-  assert.deepEqual(await reader(host), []);
-});
-
-test("the reader reads a host step document's own stream, and ignores the watchdog's probe", async () => {
-  const { reader, calls } = readerWith({
-    commands: [
-      { CommandId: COMMAND, DocumentName: "spawnpoint-start-session", RequestedDateTime: new Date("2026-11-22T22:36:20Z") },
-      { CommandId: "77777777-2222-3333-4444-555555555555", DocumentName: "spawnpoint-session-activity", RequestedDateTime: new Date("2026-11-22T22:36:50Z") },
-    ],
-    streams: { [`${COMMAND}/${INSTANCE}/startSession/stderr`]: [event("step=session_start at=2026-11-22T22:36:25Z elapsed_seconds=0")] },
-  });
-  assert.deepEqual((await reader(host)).map((line) => line.text), ["Session started (0 s)"]);
-  assert.ok(calls.filter((call) => call.name === "GetLogEventsCommand").every((call) => String(call.input.logStreamName).includes("/startSession/")));
-});
-
-test("the reader ignores a command sent after the host start ended", async () => {
-  const { reader } = readerWith({ commands: [{ CommandId: COMMAND, DocumentName: "AWS-RunShellScript", RequestedDateTime: new Date("2026-11-22T23:30:00Z") }], streams: {} });
-  assert.deepEqual(await reader({ ...host, endedAt: new Date("2026-11-22T22:50:00Z") }), []);
+test("the reader returns nothing before the command's streams are written", async () => {
+  assert.deepEqual(await readerWith({}).reader(command), []);
 });

@@ -15,7 +15,7 @@ function ports(refusals: number, log: string[]): ProjectionWriterPorts & { store
     now: () => { log.push("now"); return clock += 10; },
     listHosts: async () => { log.push("hosts"); return []; },
     listRunningOperations: async () => { log.push("operations"); return [stale]; },
-    describeRunningOperation: async () => null,
+    readRunningOperation: async () => null,
     putProjection: async (projection) => {
       log.push("put");
       if (refusals > 0) { refusals -= 1; return false; }

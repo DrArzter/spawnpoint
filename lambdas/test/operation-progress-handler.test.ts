@@ -13,7 +13,7 @@ const { operationProgress } = await import("../src/handlers/api/operations.ts");
 const { operationsRoutes } = await import("../src/handlers/api/operations-routes.ts");
 const { routes, deployedCapabilities } = await import("../src/handlers/api/route-table.ts");
 import type { ControlPlaneSources } from "../src/control-plane/read-model.ts";
-import type { OperationProgress } from "../src/control-plane/operation-progress.ts";
+import type { OperationProgress } from "../../contract/operations.ts";
 
 const progress: OperationProgress = {
   id: "panel-promote-20261122T100000-aaaa1111", type: "promote", status: "running", startedAt: "2026-11-22T10:00:00.000Z", stoppedAt: null, elapsedSeconds: 12,

@@ -3,56 +3,75 @@ import test, { type TestContext } from "node:test";
 import { CloudWatchClient, GetMetricDataCommand } from "@aws-sdk/client-cloudwatch";
 import { DescribeInstancesCommand, DescribeInstanceTypesCommand, EC2Client } from "@aws-sdk/client-ec2";
 import { DescribeExecutionCommand, ListExecutionsCommand, SFNClient } from "@aws-sdk/client-sfn";
-import { awsControlPlaneSources } from "../src/control-plane/aws.ts";
+import { DynamoDBDocumentClient, GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { awsControlPlaneSources, readRunningOperation } from "../src/control-plane/aws.ts";
 import { createHostShapeReader } from "../src/control-plane/aws-host-shapes.ts";
+import { operationRecordKey } from "../src/control-plane/operation-record.ts";
 
 process.env.OPERATION_STATE_MACHINES = JSON.stringify([{ type: "start", arn: "arn:aws:states:eu-central-1:123456789012:stateMachine:start" }]);
+process.env.CONTROL_PLANE_VIEW_TABLE = "spawnpoint-control-plane-view";
+
+// Histories are kept per container for minutes, so each test reads at its own hour, after any earlier read.
+let hour = 0;
 
 const executionArn = (name: string) => `arn:aws:states:eu-central-1:123456789012:execution:start:${name}`;
-const execution = (name: string, minute: number) => ({ name, executionArn: executionArn(name), startDate: new Date(Date.UTC(2026, 10, 21, 12, minute)) });
 
-test("running operations are read from every page, and each world is described once", async (t) => {
-  const pages: Record<string, { executions: ReturnType<typeof execution>[]; nextToken?: string }> = {
-    first: { executions: [execution("one", 1)], nextToken: "page-2" },
-    "page-2": { executions: [execution("two", 2)] },
-  };
-  const tokens: (string | undefined)[] = [];
-  const described: string[] = [];
-  t.mock.method(SFNClient.prototype, "send", async (command: unknown) => {
-    if (command instanceof ListExecutionsCommand) {
-      if (command.input.statusFilter !== "RUNNING") return { executions: [] };
-      tokens.push(command.input.nextToken);
-      return pages[command.input.nextToken ?? "first"];
-    }
-    if (command instanceof DescribeExecutionCommand) {
-      const arn = command.input.executionArn!;
-      described.push(arn);
-      return { input: JSON.stringify({ worldId: `world-${arn.split(":").at(-1)}` }) };
-    }
-    throw new Error("unexpected command");
-  });
-
-  const first = await awsControlPlaneSources.listRunningOperations();
-  assert.deepEqual(tokens, [undefined, "page-2"]);
-  assert.deepEqual(first.map((operation) => [operation.id, operation.worldId]), [["two", "world-two"], ["one", "world-one"]]);
-
-  await awsControlPlaneSources.listRunningOperations();
-  assert.deepEqual(described.sort(), [executionArn("one"), executionArn("two")]);
+// A record as a start workflow writes it (ADR-0105).
+const item = (id: string, world: string, minute: number, fields: Record<string, unknown> = {}) => ({
+  ...operationRecordKey(id),
+  operation_id: id,
+  execution_arn: executionArn(id),
+  type: "start",
+  workflow: "start",
+  status: "running",
+  world_id: world,
+  started_at: new Date(Date.UTC(2026, 10, 21, 12, minute)).toISOString(),
+  open_key: "open",
+  ...fields,
 });
 
-test("a world that could not be read is not cached", async (t) => {
-  let attempts = 0;
-  t.mock.method(SFNClient.prototype, "send", async (command: unknown) => {
-    if (command instanceof ListExecutionsCommand) return { executions: command.input.statusFilter === "RUNNING" ? [execution("flaky", 3)] : [] };
-    attempts += 1;
-    if (attempts === 1) throw new Error("throttled");
-    return { input: JSON.stringify({ worldId: "world-flaky" }) };
+// The view table: open records from the index, page by page, and one record by id.
+function mockRecords(t: TestContext, pages: ReadonlyArray<ReadonlyArray<Record<string, unknown>>>) {
+  const queries: Array<Record<string, unknown>> = [];
+  t.mock.method(DynamoDBDocumentClient.prototype, "send", async (command: unknown) => {
+    if (command instanceof QueryCommand) {
+      queries.push(command.input as Record<string, unknown>);
+      const at = Number((command.input.ExclusiveStartKey as { page?: number } | undefined)?.page ?? 0);
+      return { Items: pages[at] ?? [], ...(at + 1 < pages.length ? { LastEvaluatedKey: { page: at + 1 } } : {}) };
+    }
+    assert.ok(command instanceof GetCommand);
+    assert.equal(command.input.ConsistentRead, true);
+    return { Item: pages.flat().find((candidate) => candidate.pk === command.input.Key?.pk) };
   });
-  t.mock.method(console, "warn", () => {});
+  return queries;
+}
 
-  assert.equal((await awsControlPlaneSources.listRunningOperations())[0]?.worldId, null);
-  assert.equal((await awsControlPlaneSources.listRunningOperations())[0]?.worldId, "world-flaky");
-  assert.equal(attempts, 2);
+test("running operations are the open outer records of every page, newest first", async (t) => {
+  hour += 1;
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2030, 0, 1, hour) });
+  t.mock.method(SFNClient.prototype, "send", async () => ({ executions: [] }));
+  const queries = mockRecords(t, [
+    [item("one", "world-one", 1), item("one-nested", "world-one", 2, { parent_id: "one" })],
+    [item("two", "world-two", 3)],
+  ]);
+
+  const operations = await awsControlPlaneSources.listRunningOperations();
+
+  assert.deepEqual(operations.map((operation) => [operation.id, operation.worldId, operation.providerRef]), [["two", "world-two", executionArn("two")], ["one", "world-one", executionArn("one")]]);
+  assert.equal(queries.length, 2);
+  assert.ok(queries.every((input) => input.TableName === "spawnpoint-control-plane-view" && input.IndexName === "open_operations"));
+});
+
+test("one run is read from its own record, and a nested or ended run is not running", async (t) => {
+  hour += 1;
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2030, 0, 1, hour) });
+  t.mock.method(SFNClient.prototype, "send", async () => ({ executions: [] }));
+  mockRecords(t, [[item("outer", "world-outer", 1), item("inner", "world-outer", 2, { parent_id: "outer" }), item("done", "world-outer", 3, { status: "succeeded" })]]);
+
+  assert.equal((await readRunningOperation(executionArn("outer")))?.worldId, "world-outer");
+  assert.equal(await readRunningOperation(executionArn("inner")), null);
+  assert.equal(await readRunningOperation(executionArn("done")), null);
+  assert.equal(await readRunningOperation(executionArn("missing")), null);
 });
 
 // A finished run of `world` that took `seconds`; `index` makes it older the larger it is.
@@ -62,15 +81,13 @@ const finished = (world: string, index: number, seconds: number) => {
   return { name, executionArn: executionArn(name), startDate: new Date(start), stopDate: new Date(start + seconds * 1000) };
 };
 
-// Histories are kept per container for minutes, so each test reads at its own hour, after any earlier read.
-let hour = 0;
-function mockHistory(t: TestContext, running: ReturnType<typeof execution>[], history: ReturnType<typeof finished>[]) {
+function mockHistory(t: TestContext, running: Array<Record<string, unknown>>, history: ReturnType<typeof finished>[], describe?: (executionArn: string) => unknown) {
   hour += 1;
   t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2030, 0, 1, hour) });
+  mockRecords(t, [running]);
   const calls = { succeeded: 0, described: 0 };
   t.mock.method(SFNClient.prototype, "send", async (command: unknown) => {
     if (command instanceof ListExecutionsCommand) {
-      if (command.input.statusFilter === "RUNNING") return { executions: running };
       assert.equal(command.input.statusFilter, "SUCCEEDED");
       assert.equal(command.input.maxResults, 50);
       calls.succeeded += 1;
@@ -78,7 +95,8 @@ function mockHistory(t: TestContext, running: ReturnType<typeof execution>[], hi
     }
     assert.ok(command instanceof DescribeExecutionCommand);
     calls.described += 1;
-    return { input: JSON.stringify({ worldId: command.input.executionArn!.split(":").at(-1)!.replace(/-\d+$/, "") }) };
+    const arn = command.input.executionArn!;
+    return describe?.(arn) ?? { input: JSON.stringify({ worldId: arn.split(":").at(-1)!.replace(/-\d+$/, "") }) };
   });
   return calls;
 }
@@ -90,7 +108,7 @@ test("a running operation carries the average of its world's newest ten finished
     finished("eta-world", 10, 3000),
     finished("other-world", 11, 5),
   ];
-  mockHistory(t, [{ ...execution("eta-world-run", 5), name: "eta-world-run", executionArn: executionArn("eta-world") }], history);
+  mockHistory(t, [item("eta-world-run", "eta-world", 5)], history);
 
   const [operation] = await awsControlPlaneSources.listRunningOperations();
 
@@ -100,7 +118,7 @@ test("a running operation carries the average of its world's newest ten finished
 });
 
 test("a world with fewer than three finished runs has no expectation", async (t) => {
-  mockHistory(t, [{ ...execution("thin-run", 6), executionArn: executionArn("thin-world") }], [
+  mockHistory(t, [item("thin-run", "thin-world", 6)], [
     finished("thin-world", 0, 90), finished("thin-world", 1, 100), finished("busy-world", 2, 10), finished("busy-world", 3, 10), finished("busy-world", 4, 10),
   ]);
 
@@ -111,7 +129,7 @@ test("a world with fewer than three finished runs has no expectation", async (t)
 });
 
 test("the history is read only while something runs, and kept between polls", async (t) => {
-  const running = [{ ...execution("cache-run", 7), executionArn: executionArn("cache-world") }];
+  const running = [item("cache-run", "cache-world", 7)];
   const history = [finished("cache-world", 0, 30), finished("cache-world", 1, 40), finished("cache-world", 2, 50)];
   const calls = mockHistory(t, running, history);
 
@@ -130,16 +148,26 @@ test("the history is read only while something runs, and kept between polls", as
   assert.equal(calls.succeeded, idle.succeeded);
 });
 
+test("a finished run whose world could not be read is described again at the next refresh", async (t) => {
+  let failures = 1;
+  const history = [finished("flaky-world", 0, 30), finished("flaky-world", 1, 40), finished("flaky-world", 2, 50)];
+  const calls = mockHistory(t, [item("flaky-run", "flaky-world", 8)], history, (arn) => {
+    if (arn === executionArn("flaky-world-0") && failures > 0) { failures -= 1; throw new Error("throttled"); }
+    return undefined;
+  });
+  t.mock.method(console, "warn", () => {});
+
+  assert.equal((await awsControlPlaneSources.listRunningOperations())[0]?.expectedSamples, undefined, "two runs with a world are too few");
+  t.mock.timers.setTime(Date.UTC(2030, 0, 1, hour, 10));
+  assert.equal((await awsControlPlaneSources.listRunningOperations())[0]?.expectedSamples, 3);
+  assert.equal(calls.described, 4, "only the run that failed is described again");
+});
+
 test("a history that cannot be read leaves the operation without an expectation", async (t) => {
   hour += 1;
   t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2030, 0, 1, hour) });
-  t.mock.method(SFNClient.prototype, "send", async (command: unknown) => {
-    if (command instanceof ListExecutionsCommand) {
-      if (command.input.statusFilter === "RUNNING") return { executions: [{ ...execution("denied-run", 8), executionArn: executionArn("denied-world") }] };
-      throw new Error("denied");
-    }
-    return { input: JSON.stringify({ worldId: "denied-world" }) };
-  });
+  mockRecords(t, [[item("denied-run", "denied-world", 8)]]);
+  t.mock.method(SFNClient.prototype, "send", async () => { throw new Error("denied"); });
   t.mock.method(console, "warn", () => {});
 
   const [operation] = await awsControlPlaneSources.listRunningOperations();

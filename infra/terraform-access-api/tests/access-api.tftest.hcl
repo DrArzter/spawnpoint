@@ -373,7 +373,7 @@ run "access_api_verifies_telegram_sessions_and_is_scoped" {
 
   assert {
     condition = alltrue([
-      for sid in ["ReadRunningOperations", "ReadRunningOperationWorlds"] :
+      for sid in ["ReadFinishedOperations", "ReadFinishedOperationWorlds"] :
       length([for statement in data.aws_iam_policy_document.access_api.statement : statement if statement.sid == sid && strcontains(join(",", statement.resources), "spawnpoint-start-server-v2")]) == 1
     ])
     error_message = "Earlier sessions of a world are read from the finished start and stop executions: both may be listed and described, read-only (ADR-0015)."
@@ -382,18 +382,10 @@ run "access_api_verifies_telegram_sessions_and_is_scoped" {
   assert {
     condition = alltrue([
       contains(local.access_routes, "GET /games/{gameId}/worlds/{worldId}/operations/{operationId}"),
-      one([for statement in data.aws_iam_policy_document.access_api.statement : statement.actions if statement.sid == "ReadOperationHistory"]) == toset(["states:GetExecutionHistory"]),
-      one([for statement in data.aws_iam_policy_document.access_api.statement : statement.resources if statement.sid == "ReadOperationHistory"]) == toset([
-        for name in ["start-server-v2", "stop-server-v2", "promote-release", "world-lifecycle", "start-server", "stop-server"] :
-        "arn:aws:states:eu-central-1:123456789012:execution:spawnpoint-${name}:*"
-      ]),
-      one([for statement in data.aws_iam_policy_document.access_api.statement : statement.actions if statement.sid == "DescribeNestedHostExecutions"]) == toset(["states:DescribeExecution"]),
-      one([for statement in data.aws_iam_policy_document.access_api.statement : statement.resources if statement.sid == "DescribeNestedHostExecutions"]) == toset([
-        "arn:aws:states:eu-central-1:123456789012:execution:spawnpoint-start-server:*",
-        "arn:aws:states:eu-central-1:123456789012:execution:spawnpoint-stop-server:*",
-      ]),
+      !anytrue([for statement in data.aws_iam_policy_document.access_api.statement : contains(statement.actions, "states:GetExecutionHistory")]),
+      !anytrue([for statement in data.aws_iam_policy_document.access_api.statement : anytrue([for arn in statement.resources : strcontains(arn, ":spawnpoint-start-server:") || strcontains(arn, ":spawnpoint-stop-server:")])]),
     ])
-    error_message = "Operation progress reads the execution history of the operation machines and the two host machines, and describes the host machines' executions: read-only, on those executions, and no wildcard machine."
+    error_message = "Operation progress reads the operation's record (ADR-0105): no execution history, and nothing of the nested host machines."
   }
 
   assert {
@@ -410,12 +402,11 @@ run "access_api_verifies_telegram_sessions_and_is_scoped" {
 
   assert {
     condition = alltrue([
-      one([for statement in data.aws_iam_policy_document.access_api.statement : statement.actions if statement.sid == "FindHostStartCommand"]) == toset(["ssm:ListCommands"]),
       one([for statement in data.aws_iam_policy_document.access_api.statement : statement.actions if statement.sid == "ReadHostStartOutput"]) == toset(["logs:GetLogEvents"]),
       one([for statement in data.aws_iam_policy_document.access_api.statement : statement.resources if statement.sid == "ReadHostStartOutput"]) == toset(["arn:aws:logs:eu-central-1:123456789012:log-group:/spawnpoint/session-commands:log-stream:*"]),
       local.session_command_log_group == "/spawnpoint/session-commands",
     ])
-    error_message = "The host's start output is read from the session command log group only, with GetLogEvents, and the command is found with ListCommands: read-only."
+    error_message = "The host's start output is read from the session command log group only, with GetLogEvents: read-only."
   }
 
   assert {
@@ -430,18 +421,11 @@ run "access_api_verifies_telegram_sessions_and_is_scoped" {
     condition = alltrue([
       for statement in data.aws_iam_policy_document.access_api.statement :
       (!contains(statement.actions, "logs:GetLogEvents") || statement.sid == "ReadHostStartOutput") &&
-      (!contains(statement.actions, "ssm:ListCommands") || statement.sid == "FindHostStartCommand")
+      !contains(statement.actions, "ssm:ListCommands")
     ])
-    error_message = "Only the host start statements may read log events or list commands."
+    error_message = "Only the host start statement may read log events, and no statement lists commands: the record names the command (ADR-0105)."
   }
 
-  assert {
-    condition = alltrue([
-      for statement in data.aws_iam_policy_document.access_api.statement :
-      !contains(statement.actions, "states:GetExecutionHistory") || (statement.sid == "ReadOperationHistory" && alltrue([for arn in statement.resources : strcontains(arn, ":execution:spawnpoint-") && endswith(arn, ":*")]))
-    ])
-    error_message = "Only the operation progress statement may read an execution history."
-  }
 
   assert {
     condition     = contains(local.access_routes, "POST /auth/refresh") && contains(local.access_routes, "POST /auth/logout")

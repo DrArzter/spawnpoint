@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { instanceOfInput } from "../src/control-plane/operation-progress.ts";
 import { operationRecordKey } from "../src/control-plane/operation-record.ts";
 import {
   ENDED, GUARDED_WORKFLOW_FILES, HOST_START_MACHINE, mappedStates, NOT_SHOWN, stepOfState, type GuardedWorkflowName, type WorkflowName,
@@ -75,6 +74,12 @@ for (const workflow of GUARDED) {
   });
 }
 
+/** The host as the host start's record reads it: `instanceId` at the top of the run's input. */
+function instanceOfInput(input: unknown): string | null {
+  const id = input !== null && typeof input === "object" ? (input as { instanceId?: unknown }).instanceId : undefined;
+  return typeof id === "string" && /^i-[0-9a-f]{8,17}$/.test(id) ? id : null;
+}
+
 /** The states that start a run of this machine, with the input they give it. */
 function startsOf(states: Readonly<Record<string, State>>, machine: string): Array<Readonly<{ name: string; input: unknown }>> {
   return Object.entries(states).flatMap(([name, state]) => {
@@ -100,11 +105,11 @@ test("some workflow starts the host workflow, so the host guard below has someth
 
 for (const workflow of GUARDED) {
   for (const start of startsOf(statesOf(workflow), HOST_START_MACHINE)) {
-    test(`${workflow} "${start.name}" passes the host's instance where the host log reads it`, () => {
+    test(`${workflow} "${start.name}" passes the host's instance where its record reads it`, () => {
       const paths: string[] = [];
       const input = withPathTokens(start.input, paths);
-      const instanceId = instanceOfInput(JSON.stringify(input));
-      assert.notEqual(instanceId, null, "the host log reader finds no instance in this input");
+      const instanceId = instanceOfInput(input);
+      assert.notEqual(instanceId, null, "the host start's record finds no instance in this input");
       const path = paths[Number(instanceId!.slice(2)) - 1] ?? "";
       assert.match(path, /\.(hostId|instanceId)$/, `the reader takes the instance from ${path}, which is not a host`);
     });

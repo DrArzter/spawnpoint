@@ -7,7 +7,6 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { GetCommand, DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
-import { SSMClient } from "@aws-sdk/client-ssm";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
 import { DescribeExecutionCommand, ListExecutionsCommand, SFNClient, StartExecutionCommand } from "@aws-sdk/client-sfn";
@@ -27,10 +26,11 @@ import { parseDynamicProjection } from "./dynamic-projection.ts";
 import { createSessionHostReader } from "./aws-session-history.ts";
 import { createProvenGamesReader } from "./aws-proven-games.ts";
 import { gameModules } from "./game-modules.ts";
-import { createCommandLogReader, createOperationProgressReader, createHostLogReader } from "./aws-operation-progress.ts";
+import { createCommandLogReader } from "./aws-command-log.ts";
 import { dynamoOperationRecordStore } from "./dynamo-operation-records.ts";
 import { dynamoTable } from "./dynamo-table.ts";
-import { runningOperations } from "./operation-record-progress.ts";
+import { createOperationProgressReader, observationOfRecord, type OperationRecordStore } from "./operation-record-progress.ts";
+import { operationIdOfExecution } from "./operation-record.ts";
 import { createHostShapeReader } from "./aws-host-shapes.ts";
 
 import type { LifecycleRecord } from "../domain/lifecycle.ts";
@@ -77,12 +77,16 @@ const document = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const readReleaseState = dynamoReleaseStateReader(document);
 const readHostShapes = createHostShapeReader(ec2);
 
-const ssm = new SSMClient({});
 const logs = new CloudWatchLogsClient({});
 
-// The records the workflows write (ADR-0105); absent where the view table is not configured.
-const operationRecordTable = process.env.CONTROL_PLANE_VIEW_TABLE;
-const operationRecords = operationRecordTable ? dynamoOperationRecordStore(dynamoTable(document), operationRecordTable) : null;
+// The records the workflows write (ADR-0105), the one source of what runs now.
+// The table is looked up on the first read, so a Lambda that never reads one needs none.
+let recordStore: OperationRecordStore | undefined;
+const records = () => recordStore ??= dynamoOperationRecordStore(dynamoTable(document), requiredEnv("CONTROL_PLANE_VIEW_TABLE"));
+const operationRecords: OperationRecordStore = {
+  get: (operationId) => records().get(operationId),
+  listOpen: () => records().listOpen(),
+};
 
 function tag(instance: Instance, key: string): string | undefined {
   return instance.Tags?.find((candidate) => candidate.Key === key)?.Value;
@@ -335,17 +339,12 @@ async function listWorldRecords(): Promise<readonly WorldRecord[]> {
   return new S3WorldReader(s3, requiredEnv("RELEASE_BUCKET")).list();
 }
 
-function isSessionOperation(type: MachineType): type is OperationObservation["type"] {
-  return type === "start" || type === "stop" || type === "promote" || type === "world" || type === "host";
-}
-
-// An execution's input never changes, so its world is read once per ARN.
-// Failed reads are not kept, so the next listing tries again.
+// A finished run's input never changes, so its world is read once per ARN.
+// Failed reads are not kept, so the next refresh tries again.
 const worldByExecution = new Map<string, string | null>();
 
-// Every session workflow's input names its world. An operation whose world
-// cannot be read is attributed to none, and so blocks every world, as any
-// operation once did (ADR-0062).
+// Every session workflow's input names its world; a run whose world cannot be
+// read counts for none.
 async function executionWorldId(executionArn: string): Promise<string | null> {
   if (worldByExecution.has(executionArn)) return worldByExecution.get(executionArn)!;
   try {
@@ -354,25 +353,9 @@ async function executionWorldId(executionArn: string): Promise<string | null> {
     worldByExecution.set(executionArn, worldId);
     return worldId;
   } catch (error) {
-    console.warn("could not read the world of a running operation", executionArn, error);
+    console.warn("could not read the world of a finished operation", executionArn, error);
     return null;
   }
-}
-
-// Every page: a running operation past the first page still blocks its world.
-async function runningExecutions(stateMachineArn: string) {
-  const running: Array<Readonly<{ name: string; startDate: Date; executionArn: string }>> = [];
-  let nextToken: string | undefined;
-  do {
-    const page = await sfn.send(new ListExecutionsCommand({ stateMachineArn, statusFilter: "RUNNING", maxResults: 100, ...(nextToken ? { nextToken } : {}) })); // NOSONAR paginated: the next token comes from the previous page
-    for (const execution of page.executions ?? []) {
-      if (execution.name && execution.startDate && execution.executionArn) {
-        running.push({ name: execution.name, startDate: execution.startDate, executionArn: execution.executionArn });
-      }
-    }
-    nextToken = page.nextToken;
-  } while (nextToken);
-  return running;
 }
 
 // How many finished runs to read per workflow, and how long they are kept. A
@@ -403,6 +386,9 @@ async function recentRuns(stateMachineArn: string, now: number): Promise<Machine
   }
   const history = { readAt: now, runs };
   historyByMachine.set(stateMachineArn, history);
+  // Keep the worlds of the runs the histories hold, and no others.
+  const keep = new Set([...historyByMachine.values()].flatMap((kept) => kept.runs.map((run) => run.executionArn)));
+  for (const executionArn of worldByExecution.keys()) if (!keep.has(executionArn)) worldByExecution.delete(executionArn);
   return history;
 }
 
@@ -411,75 +397,28 @@ async function expectedDuration(stateMachineArn: string, worldId: string) {
   return expectationFromRuns((await recentRuns(stateMachineArn, Date.now())).runs, worldId);
 }
 
-/** One run, read consistently: the operation when it still runs, or null. */
-async function describeRunningOperation(executionArn: string): Promise<OperationObservation | null> {
-  const described = await sfn.send(new DescribeExecutionCommand({ executionArn }));
-  const machine = operationMachines().find((candidate) => candidate.arn === described.stateMachineArn);
-  if (described.status !== "RUNNING" || !machine || !isSessionOperation(machine.type) || !described.name || !described.startDate) return null;
-  const worldId = operationWorldId(described.input);
-  worldByExecution.set(executionArn, worldId);
-  return {
-    id: described.name,
-    type: machine.type,
-    status: "running",
-    startedAt: described.startDate.toISOString(),
-    providerRef: executionArn,
-    worldId,
-  };
+/** One run, read consistently from its record: the operation when it still runs, or null. */
+async function readRunningOperation(executionArn: string): Promise<OperationObservation | null> {
+  const operationId = operationIdOfExecution(executionArn);
+  const record = operationId === null ? null : await operationRecords.get(operationId);
+  const observation = record === null ? null : observationOfRecord(record);
+  return observation === null ? null : withExpectation(observation, Date.now());
 }
 
-/**
- * The operations that run now: the open records (ADR-0105), and a run the
- * executions list that has no record at all, which started before the records
- * did. Such a run is logged, once per listing; a run whose record exists is the
- * record's to tell, also when the record says it has ended.
- */
+/** The operations that run now: the open outer records (ADR-0105), each with its usual duration. */
 async function listRunningOperations(): Promise<readonly OperationObservation[]> {
-  const records = operationRecords;
-  if (records === null) return listRunningExecutions();
-  const [open, executions] = await Promise.all([records.listOpen(), listRunningExecutions()]);
-  const { recorded, unrecorded } = await runningOperations(open, executions, async (id) => await records.get(id) !== null);
-  if (unrecorded.length > 0) console.info("operation_record_fallback", JSON.stringify({ reader: "list", operationIds: unrecorded.map((execution) => execution.id) }));
   const now = Date.now();
-  const timed = await Promise.all(recorded.map((observation) => withExpectation(observation, now)));
-  return [...timed, ...unrecorded].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  const open = (await operationRecords.listOpen()).flatMap((record) => { const observation = observationOfRecord(record); return observation === null ? [] : [observation]; });
+  const timed = await Promise.all(open.map((observation) => withExpectation(observation, now)));
+  return timed.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
 
-// The usual duration still comes from the finished runs of the operation's machine.
+// The usual duration comes from the finished runs of the operation's machine.
 async function withExpectation(observation: OperationObservation, now: number): Promise<OperationObservation> {
   const machine = operationMachines().find((candidate) => candidate.type === observation.type);
   if (machine === undefined || observation.worldId === null) return observation;
   const expected = expectationFromRuns((await recentRuns(machine.arn, now)).runs, observation.worldId);
   return { ...observation, ...expected };
-}
-
-async function listRunningExecutions(): Promise<readonly OperationObservation[]> {
-  const machines = operationMachines().filter((machine) => isSessionOperation(machine.type));
-  const now = Date.now();
-  const groups = await Promise.all(machines.map(async (machine) => {
-    const running = await runningExecutions(machine.arn);
-    // Nothing running: the history is not read at all.
-    const history = running.length > 0 ? await recentRuns(machine.arn, now) : null;
-    return Promise.all(running.map(async (execution) => {
-      const worldId = await executionWorldId(execution.executionArn);
-      const expected = history && worldId !== null ? expectationFromRuns(history.runs, worldId) : null;
-      return {
-        id: execution.name,
-        type: machine.type as OperationObservation["type"],
-        status: "running" as const,
-        startedAt: execution.startDate.toISOString(),
-        providerRef: execution.executionArn,
-        worldId,
-        ...expected,
-      };
-    }));
-  }));
-  const operations = groups.flat();
-  // Keep the cache to executions still running and the runs the histories hold.
-  const keep = new Set(operations.map((operation) => operation.providerRef));
-  for (const history of historyByMachine.values()) for (const run of history.runs) keep.add(run.executionArn);
-  for (const executionArn of worldByExecution.keys()) if (!keep.has(executionArn)) worldByExecution.delete(executionArn);
-  return operations.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
 
 /** One listing page of the wipe's own archives is enough to know whether any exists. */
@@ -492,7 +431,7 @@ async function hasGenerationBackup(worldId: string, generationId: string): Promi
   return (listing.KeyCount ?? listing.Contents?.length ?? 0) > 0;
 }
 
-export { describeRunningOperation, operationMachines };
+export { readRunningOperation, operationMachines };
 
 export const awsControlPlaneSources: ControlPlaneSources = {
   listHosts,
@@ -507,10 +446,8 @@ export const awsControlPlaneSources: ControlPlaneSources = {
   readHostMetrics,
   readHostsMetrics,
   readOperationProgress: createOperationProgressReader({
-    sfn,
-    hostLog: createHostLogReader({ ssm, logs }),
     records: operationRecords,
-    commandLog: createCommandLogReader({ logs }),
+    hostLog: createCommandLogReader({ logs }),
     machines: operationMachines,
     expectation: expectedDuration,
   }),

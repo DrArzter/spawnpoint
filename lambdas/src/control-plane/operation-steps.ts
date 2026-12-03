@@ -6,17 +6,8 @@ export type { OperationStep };
 // file to an entry here, so a new state cannot ship without a step.
 
 
-/** The workflows an operation can pass through, by state machine name. */
+/** The workflows an operation can pass through. */
 export type WorkflowName = "promote" | "start" | "stop" | "start-host" | "stop-host" | "world";
-
-export const WORKFLOW_MACHINES: Readonly<Record<string, WorkflowName>> = {
-  "spawnpoint-promote-release": "promote",
-  "spawnpoint-start-server-v2": "start",
-  "spawnpoint-stop-server-v2": "stop",
-  "spawnpoint-start-server": "start-host",
-  "spawnpoint-stop-server": "stop-host",
-  "spawnpoint-world-lifecycle": "world",
-};
 
 /** The workflow's own file under workflows/, for the test that reads it. */
 export const WORKFLOW_FILES: Readonly<Record<WorkflowName, string>> = {
@@ -271,22 +262,3 @@ export function stepOfState(workflow: WorkflowName, state: string): OperationSte
   const key = BY_STATE[workflow].get(state);
   return key === undefined ? null : { key, label: STEP_LABELS[key]! };
 }
-
-/** The state machine's own name, the last part of its ARN. */
-export function workflowOfMachine(machineArn: string): WorkflowName | null {
-  const name = machineArn.split(":").at(-1) ?? "";
-  return WORKFLOW_MACHINES[name] ?? null;
-}
-
-/**
- * The workflows whose state is a nested execution, by the state that runs it:
- * where the child's own step replaces the parent's.
- */
-export const NESTED_STATES: Readonly<Record<WorkflowName, ReadonlySet<string>>> = {
-  promote: new Set(["Stop Origin Session", "Start With Target", "Start With Previous", "Stop Target After Commit", "Stop Rollback Session"]),
-  start: new Set(["Start Accepted V1", "Stop Accepted V1"]),
-  stop: new Set(["Stop Accepted V1"]),
-  "start-host": new Set(),
-  "stop-host": new Set(),
-  world: new Set(["Stop And Back Up"]),
-};

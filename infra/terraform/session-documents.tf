@@ -2,7 +2,7 @@
 # fixed script. The parameter patterns are the injection boundary: SSM refuses a
 # value that could carry a quote, a space or a shell metacharacter before any
 # shell on the host reads it. The step names are the CloudWatch stream names the
-# operation log reader opens (lambdas/src/control-plane/aws-operation-progress.ts).
+# operation log reader opens (lambdas/src/control-plane/aws-command-log.ts).
 
 locals {
   session_world_id_pattern = "^[a-z0-9][a-z0-9-]{0,31}$"

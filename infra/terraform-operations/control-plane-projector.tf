@@ -142,6 +142,8 @@ data "aws_iam_policy_document" "control_plane_projector" {
     resources = ["*"]
   }
 
+  # The running operations are their records (ADR-0105); the finished runs and
+  # their worlds give a running operation its usual duration.
   statement {
     sid       = "ObserveOperations"
     actions   = ["states:ListExecutions"]

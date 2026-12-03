@@ -43,13 +43,14 @@ A topic is declared once, by the module that owns it, in a typed catalogue:
   id: "world.stop_failed",                    // <module>.<event>, stable
   module: "worlds",
   audience: { permission: "world.manage" },   // or { self: true }, or { owner: true }
-  defaults: { inbox: true, push: true },      // channels a person gets until they choose
   severity: "warning",                        // info | success | warning | critical
   message: "notification.world.stopFailed",   // ids in the message catalogue
   schema: worldStopFailedDetail,              // the detail the topic carries
 }
 ```
 
+- **By default every topic goes only to the inbox.** No topic sends a push, an email or a chat message until the
+  person turns that channel on for it. The owner's decision of 2026-12-03; a topic carries no defaults of its own.
 - **Audience** is a permission, not a list of people. Roles are owner-defined data, so the Owner decides who hears what
   by editing roles. `self` is for an event about one identity (an invitation for them). `owner` is for the account's
   costs and safety.
@@ -107,7 +108,7 @@ The table `spawnpoint-notifications` is on-demand, has a TTL and a stream. Each 
 | Event | `EVENT#<eventId>` / `EVENT` | router | topic, detail, time; the conditional write makes a repeated event a no-op |
 | Inbox entry | `INBOX#<identityId>` / `<time>#<eventId>` | router | rendered message ids and arguments, read time; TTL 30 days |
 | Delivery | `DELIVERY#<eventId>` / `<channel>#<identityId>` | delivery Lambda | outcome and error class; TTL 30 days |
-| Preferences | `PREFS#<identityId>` / `PREFS` | the panel | channel choices per topic, overriding the topic's defaults |
+| Preferences | `PREFS#<identityId>` / `PREFS` | the panel | the channels a person turned on per topic, beyond the inbox |
 
 The flow:
 
@@ -150,8 +151,7 @@ Telegram channel is the only part that needs the bot.
 **Mitigations**
 
 - The router and the delivery Lambda are small and tested through their ports; the topics are data.
-- Each topic declares conservative defaults: only `critical` and the person's own events go beyond the inbox until
-  they choose otherwise.
+- Only the inbox is on by default; a person turns on push, email or chat per topic.
 - The 30-day TTL bounds how long names are kept, and deleting an identity deletes its inbox, deliveries and
   preferences (UK GDPR storage limitation).
 - The panel says once, where push is offered, that an iPhone needs the Home Screen app.

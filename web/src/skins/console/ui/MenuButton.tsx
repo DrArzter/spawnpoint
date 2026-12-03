@@ -26,7 +26,7 @@ export function MenuButton({ id, label, icon, groups, variant = "default", size 
   const menuId = useId();
   const close = useCallback(() => setOpen(false), []);
   return (
-    <span className="c-overflow">
+    <span className="c-overflow c-menu-btn">
       <ActionButton
         action={action(id, label, () => setOpen((value) => !value), { disabled, hint, ...(icon ? { icon } : {}) })}
         menu={{ id: menuId, expanded: open }}

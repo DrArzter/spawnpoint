@@ -135,13 +135,26 @@ html[data-skin="console"] .c-page-actions {
     height: var(--c-target);
   }
 
+  /* One row: every worded control takes an equal share (a labelled menu too), an icon-only one keeps its size, and a long label truncates before the row would wrap. So a control keeps its box between pages and the "more" menu never sits alone on a second row. */
   html[data-skin="console"] .c-page-actions {
-    flex-wrap: wrap;
     width: 100%;
     min-height: var(--c-target);
   }
 
-  html[data-skin="console"] .c-page-actions > .c-btn:not(.c-btn-icon) {
-    flex: 1;
+  /* A labelled menu's wrapper steps aside, so its button shares the row exactly as a plain button does. */
+  html[data-skin="console"] .c-page-actions > .c-menu-btn {
+    display: contents;
+  }
+
+  html[data-skin="console"] .c-page-actions > .c-btn:not(.c-btn-icon),
+  html[data-skin="console"] .c-page-actions > .c-menu-btn > .c-btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  html[data-skin="console"] .c-page-actions .c-btn:not(.c-btn-icon) > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

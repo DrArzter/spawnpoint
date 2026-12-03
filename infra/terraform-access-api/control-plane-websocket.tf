@@ -145,7 +145,7 @@ resource "aws_lambda_function" "control_plane_subscriptions" {
     variables = {
       CONTROL_PLANE_VIEW_TABLE             = var.control_plane_view_table_name
       LIFECYCLE_TABLE_NAME                 = data.aws_dynamodb_table.lifecycle.name
-      NOTIFICATIONS_TABLE                  = data.aws_dynamodb_table.notifications.name
+      NOTIFICATIONS_TABLE                  = local.notifications_table_name
       CONTROL_PLANE_WEBSOCKET_CALLBACK_URL = "https://${aws_apigatewayv2_api.control_plane.id}.execute-api.${var.aws_region}.amazonaws.com/${aws_apigatewayv2_stage.control_plane.name}"
     }
   }
@@ -262,7 +262,7 @@ locals {
     }
     # A notification event, written after its inbox entries (ADR-0113); the entries pass nothing.
     notifications = {
-      arn     = data.aws_dynamodb_table.notifications.stream_arn
+      arn     = one(data.aws_dynamodb_table.notifications[*].stream_arn)
       filters = [jsonencode({ eventName = ["INSERT", "MODIFY"], dynamodb = { Keys = { sk = { S = ["EVENT"] } } } })]
     }
   }

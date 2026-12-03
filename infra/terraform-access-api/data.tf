@@ -14,9 +14,19 @@ data "aws_dynamodb_table" "lifecycle" {
   name = "spawnpoint-lifecycle-v2"
 }
 
-# Owned by infra/terraform-notifications, which applies before this root (ADR-0113).
+# Owned by infra/terraform-notifications, which applies before this root in a
+# deploy (ADR-0113). A plan made before that apply finds no table yet: the
+# inbox routes then answer 503 and no stream is wired, until the next apply.
+data "aws_dynamodb_tables" "all" {}
+
 data "aws_dynamodb_table" "notifications" {
-  name = "spawnpoint-notifications"
+  count = contains(data.aws_dynamodb_tables.all.names, "spawnpoint-notifications") ? 1 : 0
+  name  = "spawnpoint-notifications"
+}
+
+locals {
+  # Empty while the table does not exist yet.
+  notifications_table_name = join("", data.aws_dynamodb_table.notifications[*].name)
 }
 
 data "aws_s3_bucket" "backups" {

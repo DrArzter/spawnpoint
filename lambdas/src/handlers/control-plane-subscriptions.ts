@@ -26,7 +26,8 @@ function required(name: string): string {
 const viewTable = required("CONTROL_PLANE_VIEW_TABLE");
 const lifecycleTable = required("LIFECYCLE_TABLE_NAME");
 const callbackUrl = required("CONTROL_PLANE_WEBSOCKET_CALLBACK_URL");
-const notificationsTable = required("NOTIFICATIONS_TABLE");
+// Empty until infra/terraform-notifications has applied; then no change matches it (ADR-0113).
+const notificationsTable = process.env.NOTIFICATIONS_TABLE ?? "";
 
 const document = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const table = dynamoTable(document);

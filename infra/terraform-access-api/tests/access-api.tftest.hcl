@@ -48,6 +48,13 @@ mock_provider "aws" {
   }
 
   override_data {
+    target = data.aws_dynamodb_tables.all
+    values = {
+      names = ["spawnpoint-access", "spawnpoint-lifecycle-v2", "spawnpoint-control-plane-view", "spawnpoint-notifications"]
+    }
+  }
+
+  override_data {
     target = data.aws_dynamodb_table.notifications
     values = {
       name       = "spawnpoint-notifications"
@@ -1079,4 +1086,32 @@ run "the_assistant_is_off_by_default_and_reaches_only_its_eu_models" {
     ])
     error_message = "The log and the assistant's conversations are routed; the retired log questions are not."
   }
+}
+
+run "a_plan_before_the_notifications_table_exists_leaves_the_inbox_unwired" {
+  command = plan
+
+  variables {
+    panel_url                        = "https://panel.example.dev/"
+    session_signing_secret_parameter = "/spawnpoint/auth/session-signing-secret"
+  }
+
+  override_data {
+    target = data.aws_dynamodb_tables.all
+    values = {
+      names = ["spawnpoint-access", "spawnpoint-lifecycle-v2", "spawnpoint-control-plane-view"]
+    }
+  }
+
+  assert {
+    condition = (
+      length(data.aws_dynamodb_table.notifications) == 0 &&
+      aws_lambda_function.access_api.environment[0].variables.NOTIFICATIONS_TABLE == "" &&
+      aws_lambda_function.control_plane_subscriptions.environment[0].variables.NOTIFICATIONS_TABLE == "" &&
+      !contains(keys(aws_lambda_event_source_mapping.panel_streams), "notifications")
+    )
+    error_message = "Until infra/terraform-notifications applies, the access API plans without its table: the inbox answers 503 and no stream is wired (ADR-0113)."
+  }
+
+  expect_failures = [check.panel_streams_are_enabled]
 }

@@ -33,13 +33,29 @@ function useTightRow() {
         else delete row.dataset.tight;
       }
     };
-    check();
+    // One observer for the header's life; a control that comes, goes or changes its label is observed again.
     const observer = new ResizeObserver(check);
-    observer.observe(row);
-    for (const item of row.querySelectorAll(ROW_ITEMS)) observer.observe(item);
-    return () => observer.disconnect();
-  });
+    const watch = () => {
+      observer.disconnect();
+      observer.observe(row);
+      for (const item of row.querySelectorAll(ROW_ITEMS)) observer.observe(item);
+      check();
+    };
+    const changes = new MutationObserver(watch);
+    changes.observe(row, { childList: true, subtree: true, characterData: true });
+    watch();
+    return () => {
+      changes.disconnect();
+      observer.disconnect();
+    };
+  }, []);
   return ref;
+}
+
+// Its own part, so the observers start when the row itself mounts.
+function PageActions({ children }: Readonly<{ children: ReactNode }>) {
+  const row = useTightRow();
+  return <div className="c-page-actions" ref={row}>{children}</div>;
 }
 
 export type Crumb = Readonly<{ label: string; href: string; /** The game segment, hidden where the top bar already names the game. */ game?: boolean }>;
@@ -60,7 +76,6 @@ export function PageHeader({ trail = [], title, count, lead, after, actions }: R
   actions?: ReactNode;
 }>) {
   const back = trail.at(-1);
-  const row = useTightRow();
   return (
     <header className="c-page-header" data-from="760" data-layout="one-line spread" data-tip-side="bottom">
       <div className="c-page-title">
@@ -84,7 +99,7 @@ export function PageHeader({ trail = [], title, count, lead, after, actions }: R
         </nav>
         {after}
       </div>
-      {actions && <div className="c-page-actions" ref={row}>{actions}</div>}
+      {actions && <PageActions>{actions}</PageActions>}
     </header>
   );
 }

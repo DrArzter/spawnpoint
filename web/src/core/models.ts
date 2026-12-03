@@ -388,6 +388,8 @@ export type ReleaseChangesModel = Readonly<{
 export type WorldModel = Readonly<{
   game: Game;
   world: World;
+  /** The game's home, where the game's crumb leads on every page. */
+  homeHref: string;
   worldsHref: string;
   availability: StatusDescriptor;
   /** This world's own session, never the game's (ADR-0062). */

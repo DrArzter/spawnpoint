@@ -73,6 +73,7 @@ function modsModel(over: Partial<ModsModel> = {}): ModsModel {
 const worldPage: WorldModel = {
   game,
   world,
+  homeHref: "#/home/minecraft",
   worldsHref: "#/worlds/minecraft",
   availability: { kind: "ready", label: "Ready" },
   sessionStatus: { kind: "ok", label: "Online" },

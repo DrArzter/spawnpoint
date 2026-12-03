@@ -773,7 +773,7 @@ export function roleEditAction(role: Role, run: () => void): Action {
 /** Delete is offered where the API says `deletable`; a refused one says why. */
 export function roleRemoveAction(role: Role, defaultRoleId: string | null, run: () => void): Action {
   const reason = roleDeleteRefusal(role, defaultRoleId);
-  return action("access.role.delete", "Delete", run, { danger: true, icon: "delete_forever", disabled: reason !== null, hint: reason ?? undefined });
+  return action("access.role.delete", t("access.deleteRole"), run, { danger: true, icon: "delete_forever", disabled: reason !== null, hint: reason ?? undefined });
 }
 
 type RoleForm = Readonly<{ mode: "create" } | { mode: "edit"; roleId: string; version: number }>;

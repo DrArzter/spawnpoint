@@ -24,52 +24,65 @@ import { t } from "../i18n";
  * the skin draws it as.
  */
 
-type LoadState<T> = { status: "loading" } | { status: "ready"; value: T } | { status: "error"; error: string; kind: ApiFailureKind };
+export type LoadState<T> = { status: "loading" } | { status: "ready"; value: T } | { status: "error"; error: string; kind: ApiFailureKind };
 
-// The last value of each kept load, per API (one per session). A page that
-// comes back shows what it showed and refreshes it silently, so a page
-// switch never shows a skeleton (R10); a failed refresh keeps the value.
-const kept = new WeakMap<SpawnpointApi, Map<string, unknown>>();
+/**
+ * The last value of each kept load, for one API (one session). A page that
+ * comes back shows what it showed and refreshes it silently, so a page
+ * switch never shows a skeleton (R10); a failed refresh keeps the value. A
+ * load without a key keeps nothing.
+ */
+export class KeptLoads {
+  private readonly values = new Map<string, unknown>();
 
-function keptOf(api: SpawnpointApi): Map<string, unknown> {
-  let values = kept.get(api);
-  if (!values) {
-    values = new Map();
-    kept.set(api, values);
+  /** What a load shows while it runs: the kept value, else a placeholder. */
+  start<T>(key: string | null): LoadState<T> {
+    return key !== null && this.values.has(key) ? { status: "ready", value: this.values.get(key) as T } : { status: "loading" };
   }
-  return values;
+
+  succeeded<T>(key: string | null, value: T): LoadState<T> {
+    if (key !== null) this.values.set(key, value);
+    return { status: "ready", value };
+  }
+
+  /** A failed read shows its error, or null: the kept value stays in its place. */
+  failed<T>(key: string | null, error: Extract<LoadState<T>, { status: "error" }>): LoadState<T> | null {
+    return key !== null && this.values.has(key) ? null : error;
+  }
+}
+
+const kept = new WeakMap<SpawnpointApi, KeptLoads>();
+
+export function keptLoads(api: SpawnpointApi): KeptLoads {
+  let loads = kept.get(api);
+  if (!loads) {
+    loads = new KeptLoads();
+    kept.set(api, loads);
+  }
+  return loads;
 }
 
 function useLoad<T>(load: (() => Promise<T>) | null, deps: readonly unknown[], keep?: string): [LoadState<T>, () => void, (update: (value: T) => T) => void] {
-  const api = useApi();
+  const loads = keptLoads(useApi());
   const key = keep === undefined ? null : `${keep}:${JSON.stringify(deps)}`;
-  const cache = key === null ? null : keptOf(api);
-  const shownBefore = (): LoadState<T> => (key !== null && cache?.has(key) ? { status: "ready", value: cache.get(key) as T } : { status: "loading" });
-  const [state, setState] = useState<LoadState<T>>(shownBefore);
+  const [state, setState] = useState<LoadState<T>>(() => loads.start<T>(key));
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     if (load === null) return;
     let current = true;
-    setState(shownBefore());
+    setState(loads.start<T>(key));
     load()
-      .then((value) => {
-        if (!current) return;
-        if (key !== null) cache?.set(key, value);
-        setState({ status: "ready", value });
-      })
+      .then((value) => { if (current) setState(loads.succeeded(key, value)); })
       .catch((cause: unknown) => {
-        if (current && !(key !== null && cache?.has(key))) setState({ status: "error", error: cause instanceof Error ? cause.message : t("common.requestFailed"), kind: failureKind(cause) });
+        if (!current) return;
+        const shown = loads.failed<T>(key, { status: "error", error: cause instanceof Error ? cause.message : t("common.requestFailed"), kind: failureKind(cause) });
+        if (shown) setState(shown);
       });
     return () => { current = false; };
   // The caller names what the load depends on; the loader itself is recreated every render.
   }, [...deps, revision]);
   const retry = useCallback(() => setRevision((value) => value + 1), []);
-  const update = useCallback((updater: (value: T) => T) => setState((current) => {
-    if (current.status !== "ready") return current;
-    const value = updater(current.value);
-    if (key !== null) cache?.set(key, value);
-    return { status: "ready", value };
-  }), [key, cache]);
+  const update = useCallback((updater: (value: T) => T) => setState((current) => (current.status === "ready" ? loads.succeeded(key, updater(current.value)) : current)), [key, loads]);
   return [state, retry, update];
 }
 

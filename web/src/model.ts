@@ -18,7 +18,8 @@ export type Role = AccessRole;
 /** One permission of the served catalogue: the words every skin shows for it. */
 export type PermissionInfo = AccessPermission;
 export type LinkKind = "telegram" | "email" | "google" | "discord" | "steam" | "zerotier";
-export type LinkedAccount = { id: string; kind: LinkKind; value: string; verified: boolean };
+/** `value` is the account's id on its platform; `label` is what a person reads: a handle, an address, or the platform's word for an account without one. */
+export type LinkedAccount = { id: string; kind: LinkKind; value: string; label: string; verified: boolean };
 /** `canDelete` is the backend's answer for this caller, not a rule the web works out. */
 export type Member = { id: string; name: string; roleId: string; links: LinkedAccount[]; canDelete: boolean; photoUrl?: string | null };
 export type OwnerBootstrap =

@@ -33,7 +33,13 @@ function linkKindFor(platform: string): LinkKind | null {
 function linkFor(platform: string, value: string, handle: string | null, verified: boolean): Member["links"][number] | null {
   const kind = linkKindFor(platform);
   if (kind === null) return null;
-  return { id: `${kind}-${value}`, kind, value: kind === "email" ? handle ?? value : value, verified };
+  return { id: `${kind}-${value}`, kind, value: kind === "email" ? handle ?? value : value, label: linkLabel(kind, value, handle), verified };
+}
+
+// A Telegram account is its @handle; its numeric id is no name, so one without a handle reads as a Telegram account.
+function linkLabel(kind: LinkKind, value: string, handle: string | null): string {
+  if (kind === "telegram") return handle ? `@${handle}` : t("access.telegramAccount");
+  return kind === "email" ? handle ?? value : value;
 }
 
 export function memberOf(identity: AccessIdentity): Member {

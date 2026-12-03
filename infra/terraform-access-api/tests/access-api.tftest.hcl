@@ -905,6 +905,48 @@ run "an_installation_without_telegram_names_no_bootstrap_owner" {
   }
 }
 
+run "an_api_behind_the_panel_is_addressed_by_the_panel_and_keeps_strict_cookies" {
+  command = plan
+
+  variables {
+    panel_url                        = "https://d111111abcdef8.cloudfront.net/"
+    session_signing_secret_parameter = "/spawnpoint/auth/session-signing-secret"
+    api_behind_panel                 = true
+  }
+
+  assert {
+    condition = (
+      aws_lambda_function.access_api.environment[0].variables.API_URL == "https://d111111abcdef8.cloudfront.net" &&
+      output.api_url == "https://d111111abcdef8.cloudfront.net"
+    )
+    error_message = "Behind the panel's distribution the API's public address is the panel's own origin."
+  }
+
+  assert {
+    condition     = aws_lambda_function.access_api.environment[0].variables.REFRESH_COOKIE_SAME_SITE == "Strict"
+    error_message = "One origin keeps the session cookies first-party, so they stay Strict."
+  }
+
+  assert {
+    condition     = length(aws_apigatewayv2_domain_name.access_api) == 0
+    error_message = "An API behind the panel needs no domain of its own."
+  }
+}
+
+run "an_api_behind_the_panel_takes_no_domain_of_its_own" {
+  command = plan
+
+  variables {
+    panel_url                        = "https://d111111abcdef8.cloudfront.net/"
+    session_signing_secret_parameter = "/spawnpoint/auth/session-signing-secret"
+    api_behind_panel                 = true
+    api_domain_name                  = "api.example.dev"
+    dns_zone_name                    = "example.dev"
+  }
+
+  expect_failures = [var.api_behind_panel]
+}
+
 run "ses_sends_from_a_dkim_signed_identity_with_no_key" {
   command = plan
 

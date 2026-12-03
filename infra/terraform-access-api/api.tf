@@ -367,7 +367,7 @@ resource "aws_lambda_function" "access_api" {
       EMAIL_FROM                       = var.email_from
       EMAIL_REPLY_TO                   = var.email_reply_to
       PANEL_URL                        = trimsuffix(var.panel_url, "/")
-      API_URL                          = local.custom_api_domain_enabled ? "https://${var.api_domain_name}" : aws_apigatewayv2_api.access.api_endpoint
+      API_URL                          = local.public_api_url
       LEGACY_PANEL_URL                 = var.legacy_panel_url == null ? "" : trimsuffix(var.legacy_panel_url, "/")
       LIFECYCLE_TABLE_NAME             = data.aws_dynamodb_table.lifecycle.name
       CONTROL_PLANE_VIEW_TABLE         = var.control_plane_view_table_name
@@ -394,7 +394,7 @@ resource "aws_lambda_function" "access_api" {
       SPAWNPOINT_SPOT                  = var.spot == "enabled" && var.session_volume == "enabled" ? "enabled" : "disabled"
       SPAWNPOINT_APP_COMMIT            = var.app_commit
       GAME_DNS_SUFFIX                  = var.game_dns_suffix
-      REFRESH_COOKIE_SAME_SITE         = local.custom_api_domain_enabled ? "Strict" : "None"
+      REFRESH_COOKIE_SAME_SITE         = local.custom_api_domain_enabled || var.api_behind_panel ? "Strict" : "None"
       FEATURE_FLAGS_PARAMETER          = aws_ssm_parameter.feature_flags.name
     }
   }

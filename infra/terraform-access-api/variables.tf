@@ -66,6 +66,17 @@ variable "api_domain_name" {
   }
 }
 
+variable "api_behind_panel" {
+  description = "True when the panel's CloudFront distribution serves this API under the panel's own origin (ADR-0112); set without api_domain_name."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.api_behind_panel || var.api_domain_name == null || var.api_domain_name == ""
+    error_message = "api_behind_panel serves the API at the panel's address, so it takes no api_domain_name."
+  }
+}
+
 variable "dns_zone_name" {
   description = "Optional existing Route53 public zone containing api_domain_name. Set together with api_domain_name."
   type        = string

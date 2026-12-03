@@ -1,84 +1,89 @@
 ---
 name: Spawnpoint Console
-description: A resource console in the C+A grammar, an AWS-console flavour without its brand, on a content grid that uses the full width. ADR-0072.
+description: A resource console in the C+A grammar, drawn as direction B (Instrument), a ruled instrument panel on a content grid that uses the full width. ADR-0072, ADR-0115.
 colors:
-  bg: "#F2F3F3"
-  surface: "#FFFFFF"
-  surface-2: "#F4F5F6"
-  surface-3: "#E7EAED"
-  line: "#E3E6E9"
-  line-2: "#C6CBD1"
-  ink: "#0F141A"
-  ink-2: "#56626F"
-  ink-3: "#6B7684"
-  accent: "#5B47D6"
-  accent-soft: "#EFECFC"
-  accent-text: "#4936BE"
-  band: "#161D26"
+  bg: "#EFEDE8"
+  surface: "#FBFAF7"
+  surface-2: "#F4F2ED"
+  surface-3: "#E7E4DD"
+  line: "#DCD8CF"
+  line-2: "#BAB5AA"
+  ink: "#18171A"
+  ink-2: "#4C4A50"
+  ink-3: "#66636A"
+  accent: "#5747E0"
+  accent-soft: "#ECE9FB"
+  accent-text: "#4636C4"
+  band: "#23212B"
   ok: "#1D7A35"
   warn: "#8A5A00"
-  err: "#C3361B"
+  err: "#B9321A"
   busy: "#1C68C4"
-  off: "#56626F"
+  off: "#5E5D58"
 colors-dark:
-  bg: "#0E1319"
-  surface: "#161D26"
-  surface-2: "#1C2430"
-  ink: "#E8ECF0"
-  ink-2: "#AEB8C4"
-  accent: "#A897FF"
-  band: "#0A0F15"
-  ok: "#4CC47A"
-  warn: "#F0C45A"
+  bg: "#1C1D24"
+  surface: "#24252E"
+  surface-2: "#2A2B35"
+  ink: "#ECEBF2"
+  ink-2: "#B3B2C0"
+  accent: "#8F84FF"
+  band: "#15161C"
+  ok: "#5ACB85"
+  warn: "#F2C55E"
 typography:
   body:
-    fontFamily: "Manrope, system-ui, sans-serif"
-    fontSize: "15px"
+    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
+    fontSize: "14px"
     lineHeight: "1.45"
   mono:
-    fontFamily: "JetBrains Mono, ui-monospace, monospace"
-    fontSize: "0.87em"
+    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
+    fontSize: "0.93em"
   title:
-    fontSize: "28px"
-    fontWeight: 800
-    letterSpacing: "-0.02em"
-  crumb:
-    fontSize: "22px"
+    fontSize: "26px"
     fontWeight: 600
+    letterSpacing: "-0.01em"
+  crumb:
+    fontSize: "18px"
+    fontWeight: 400
   card-title:
-    fontSize: "16px"
-    fontWeight: 800
+    fontSize: "11px"
+    fontWeight: 500
+    textTransform: uppercase
+    letterSpacing: "0.08em"
+  weights: [400, 500, 600]
 rounded:
-  card: "12px"
-  control: "10px"
-  small: "8px"
-  dialog: "18px"
-  pill: "999px"
+  card: "2px"
+  control: "3px"
+  small: "2px"
+  dialog: "4px"
+  mark: "1px"
 spacing:
-  gutter: "clamp(16px, 2vw, 40px)"
-  gap: "16px"
-  gap-phone: "12px"
-  card-x: "18px"
-  card-y: "16px"
+  gutter: "clamp(16px, 2vw, 32px)"
+  section: "24px"
+  section-phone: "16px"
+  gap: "12px"
+  card-x: "16px"
+  card-y: "14px"
 motion:
   d1: "140ms"
   d2: "240ms"
   d3: "420ms"
   d4: "900ms"
-  ease: "cubic-bezier(.22, 1, .36, 1)"
-  ease-spring: "cubic-bezier(.34, 1.45, .64, 1)"
-  travel: "32px"
+  ease: "cubic-bezier(.2, .8, .2, 1)"
+  travel: "24px"
 ---
 
 # Design System: Spawnpoint Console
 
 ## Overview
 
-The console is a resource console in the **C+A** grammar ([ADR-0072](../docs/adr/0072-draw-the-console-in-the-c-a-grammar.md)).
-It has the flavour of the AWS console without its brand: bold card headers with counts, tinted table headers with sort,
-key-value sections in equal columns, icon plus coloured text for status, a flashbar for operations and one primary
-button per page. It has no AWS logo, orange, font or names. Spawnpoint stays recognisable through its mark, its names
-and its game content.
+The console is a resource console in the **C+A** grammar ([ADR-0072](../docs/adr/0072-draw-the-console-in-the-c-a-grammar.md)),
+drawn as direction B, **Instrument** ([ADR-0115](../docs/adr/0115-the-console-speaks-direction-b-instrument.md)): a
+ruled instrument panel. IBM Plex Sans for words and Plex Mono for numbers, square corners, hairline rules instead of
+shadowed cards, uppercase labels over ruled sections, status as a drawn mark and a word, a flashbar for operations and
+one primary button per page. The accent marks only the primary action, focus, the current tab and the selection edge.
+It has no AWS logo, orange, font or names. Spawnpoint stays recognisable through its mark, its names and its game
+content.
 
 The views live in `web/src/skins/console`. The models are core's
 ([ADR-0059](../docs/adr/0059-separate-the-console-into-bones-and-skins.md)): a skin changes how a page is drawn, never

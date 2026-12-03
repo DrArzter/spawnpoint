@@ -103,8 +103,9 @@ html[data-skin="console"] .c-scope-row {
   transition: background var(--c-d1);
 }
 
+/* The last row hides its rule but keeps its width, so its content centres on the same line as every other row's. */
 html[data-skin="console"] .c-scope-row:last-child {
-  border-bottom: 0;
+  border-bottom-color: transparent;
 }
 
 @media (hover: hover) {

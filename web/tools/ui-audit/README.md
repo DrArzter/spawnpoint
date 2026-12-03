@@ -49,6 +49,7 @@ The runner waits for fonts and finished animations before it probes. It runs up 
 | `iconOffLine` | rule 5: an icon beside its text more than 1px off the text's centreline |
 | `crumbRepeat` | rule 6: more than one h1 beside a `data-layout="crumbs"` trail, or a heading or tab that repeats the title |
 | `gridEdge`, `cardHeights` | rule 8: from 760px a grid row, the last one included, starting away from the grid's start edge or short of its end edge (a grid is one ruled panel, ADR-0115); cards of one grid row of different heights |
+| `pageFill` | rule 14: from 760px the page's last block ends more than 2px above the main area's bottom padding, so a blank band shows under short content |
 | `tallFacts` | rule 14: from 760px a card of facts (`.c-card-body-kv`) more than 4px taller than its facts, when no card in its row is at its own height (only a fill does that; R11's one height per row does not count) |
 | `covered` | a state with `onTop`: a tip or toast that an open modal paints over (the paint order of a DOM snapshot, since a modal makes the rest of the page inert and `elementFromPoint` skips inert boxes) |
 | `error` | a page that did not render or wore another skin, a state that opened no surface, a state whose control is absent at every width or at 1440, or a probe that failed |

@@ -32,6 +32,7 @@ function probe(options) {
   checkCrumbs(ctx);
   checkGrids(ctx);
   checkTallFacts(ctx);
+  checkPageFill(ctx);
   checkMenu(ctx);
   if (ctx.advise) {
     checkContrast(ctx);
@@ -59,7 +60,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -829,6 +830,25 @@ function checkTallFacts(ctx) {
     const least = Math.min(...row.map((cell) => slackOf(cell.matches(".c-card") ? cell : cell.querySelector(".c-card") ?? cell)));
     if (least > 4) finding(ctx, "tallFacts", card, { by: `${Math.round(slackOf(card))}px under its facts` });
   }
+}
+
+// Rule 14: every page fills its height. From 760px the page's last block ends
+// at the main area's bottom padding; a blank band under short content fails.
+function checkPageFill(ctx) {
+  if (ctx.width < 760) return;
+  const main = document.querySelector("main.c-main");
+  if (!main || !visible(ctx, main)) return;
+  const m = main.getBoundingClientRect();
+  const end = m.bottom - Number.parseFloat(style(ctx, main).paddingBottom);
+  let last = m.top;
+  for (const el of main.querySelectorAll("*")) {
+    if (el.closest("[popover], dialog")) continue;
+    const position = style(ctx, el).position;
+    if (position === "fixed" || position === "absolute") continue;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) last = Math.max(last, r.bottom);
+  }
+  if (end - last > 2) finding(ctx, "pageFill", main, { by: `${Math.round(end - last)}px blank under the page` });
 }
 
 function checkGrids(ctx) {

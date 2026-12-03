@@ -17,6 +17,11 @@ const glyphs: Readonly<Record<string, string>> = {
 
 const tints: ReadonlySet<string> = new Set(["teal", "amber", "rose"]);
 
+/** A game's tint by name: one the console knows, else the neutral one. Identity, never a status. */
+export function gameTint(tint: string | null): "teal" | "amber" | "rose" | "neutral" {
+  return tint !== null && tints.has(tint) ? tint as "teal" | "amber" | "rose" : "neutral";
+}
+
 type GlyphGame = Readonly<{ code: string; presentation: GamePresentation }>;
 
 export function GameGlyph({ game, size = "md", className }: Readonly<{ game: GlyphGame; size?: "sm" | "md" | "lg"; className?: string }>) {

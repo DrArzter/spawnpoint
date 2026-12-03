@@ -195,7 +195,7 @@ test("Loading lists keep the geometry of loaded ones: same cells, classes, label
   assert.equal((list.match(/class="c-tracklist-row"/g) ?? []).length, 3);
   assert.match(list, /c-track c-track-optional/, "an optional track keeps hiding where the loaded one does");
   assert.doesNotMatch(list, /<a /, "a placeholder row links nowhere");
-  assert.match(html(createElement(StatSkeleton)), /<section class="c-card c-stat">/);
+  assert.match(html(createElement(StatSkeleton)), /<section class="c-card c-card-(cell|panel) c-stat"/);
   assert.match(html(createElement(ChartSkeleton)), /c-chart-plot[\s\S]*c-chart-area[\s\S]*c-chart-foot/);
   assert.match(html(createElement(Card, { loading: true }, "x")), /<header class="c-card-head"><h2[^>]*><span aria-hidden="true" class="c-skeleton c-skeleton-text"/);
   assert.match(html(createElement(ListItemWorldSkeleton, { standalone: true })), /<div class="c-listitem-slot c-listitem-standalone"><div class="c-listitem c-listitem-world">/);
@@ -576,7 +576,7 @@ test("Tiles, Pager, preferences, skeleton rows and the stat card", () => {
   assert.match(prefs, /aria-checked="true"[^>]*data-action="table.page-size.25"/);
   assert.doesNotMatch(prefs, /c-prefs/);
   const stat = html(createElement(StatCard, { label: "CPU", value: null }));
-  assert.match(stat, /<section aria-label="CPU" class="c-card c-stat">/);
+  assert.match(stat, /<section aria-label="CPU" class="c-card c-card-(cell|panel) c-stat"/);
   assert.match(stat, /—/);
 });
 

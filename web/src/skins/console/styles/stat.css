@@ -14,8 +14,10 @@ html[data-skin="console"] .c-stat-head {
 html[data-skin="console"] .c-stat-label {
   flex: none;
   color: var(--c-ink-2);
-  font-size: var(--c-fs-s);
+  font-size: var(--c-fs-xs);
   font-weight: var(--c-fw-strong);
+  letter-spacing: var(--c-track-label);
+  text-transform: uppercase;
 }
 
 /* The detail's parts wrap to a further line, each kept whole, rather than cut the average. */
@@ -36,7 +38,6 @@ html[data-skin="console"] .c-stat-value {
   margin-top: auto;
   font-size: var(--c-fs-stat);
   font-weight: var(--c-fw-body);
-  letter-spacing: -.02em;
   letter-spacing: -.02em;
   line-height: 1.1;
 }

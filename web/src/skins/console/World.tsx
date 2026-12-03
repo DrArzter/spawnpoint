@@ -42,7 +42,7 @@ export function World({ model }: Readonly<{ model: WorldModel }>) {
         trail={[{ label: model.game.displayName, href: model.homeHref, game: true }, { label: t("common.worlds"), href: model.worldsHref }]}
       />
       <Notices notices={model.notices} />
-      {model.glance && <Hero glance={model.glance} label={`${model.sessionStatus.label} ${model.world.displayName}`} />}
+      {model.glance && <Hero glance={model.glance} label={`${model.sessionStatus.label} ${model.world.displayName}`} tint={model.game.presentation.tint} />}
       <Tabs label={t("common.world")} onChange={model.setTab} prefix="world" tabs={model.tabs} value={model.tab} />
       <TabPanel id={model.tab} prefix="world">
         <Panel model={model} />

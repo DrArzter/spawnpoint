@@ -96,6 +96,10 @@ html[data-skin="console"] {
   /* How far an icon drops to sit on Plex's text centreline, which lies below its line box's centre. */
   --c-icon-drop: 1px;
   --c-sel-edge: 3px;
+  /* The ruled panel's line, and the game tint's rules: 3px on the world hero, 2px under the current game. */
+  --c-rule: 1px;
+  --c-tint-rule: 3px;
+  --c-tint-line: 2px;
   --c-bar: 52px;
   --c-rail: 76px;
   --c-bottom: 60px;

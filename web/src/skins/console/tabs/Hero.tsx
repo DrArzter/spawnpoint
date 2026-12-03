@@ -1,5 +1,7 @@
 import type { WorldGlance } from "../../../core/models";
 import { Address } from "../ui/Address";
+import { Card } from "../ui/Card";
+import { gameTint } from "../ui/GameGlyph";
 import { useNow } from "../ui/Flashbar";
 import { ProgressBar } from "../ui/ProgressBar";
 import { Tick } from "../ui/Tick";
@@ -10,11 +12,12 @@ import { t } from "../../../i18n";
  * The live session in three facts: uptime, players and the address. A world
  * with no live session has no hero; its state is the header pill (R3).
  */
-export function Hero({ glance, label }: Readonly<{ glance: WorldGlance; label: string }>) {
+/** The hero's 3px top rule is the world's game tint (never a status); a tint it does not know is the neutral one. */
+export function Hero({ glance, label, tint }: Readonly<{ glance: WorldGlance; label: string; tint: string | null }>) {
   const now = useNow(glance.launchedAt !== null);
   if (!glance.live) return null;
   return (
-    <section aria-label={t("world.sessionGlance")} className="c-card c-hero">
+    <Card body="bare" className={`c-hero c-hero-tint-${gameTint(tint)}`} label={t("world.sessionGlance")}>
       {glance.busy && <ProgressBar className="c-hero-busy" label={label} />}
       <dl className="c-hero-facts">
         <div className="c-hero-fact">
@@ -30,6 +33,6 @@ export function Hero({ glance, label }: Readonly<{ glance: WorldGlance; label: s
           <dd>{glance.address ? <Address address={glance.address} copy /> : <span className="c-faint">—</span>}</dd>
         </div>
       </dl>
-    </section>
+    </Card>
   );
 }

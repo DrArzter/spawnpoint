@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Card } from "./Card";
 import { Skeleton } from "./Skeleton";
 
 /**
@@ -11,7 +12,7 @@ import { Skeleton } from "./Skeleton";
 export function StatCard({ label, value, unit, tip, detail, children }: Readonly<{ label: string; value: string | null; unit?: string; tip?: string; detail?: ReactNode; children?: ReactNode }>) {
   const hint = value === null ? undefined : tip;
   return (
-    <section aria-label={label} className="c-card c-stat">
+    <Card body="bare" className="c-stat" label={label}>
       <div className="c-stat-head">
         <span className="c-stat-label">{label}</span>
         {detail && <span className="c-stat-detail" data-tip={typeof detail === "string" ? detail : undefined}>{detail}</span>}
@@ -20,7 +21,7 @@ export function StatCard({ label, value, unit, tip, detail, children }: Readonly
         {value === null ? <span className="c-faint">—</span> : <>{value}{unit && <span className="c-stat-unit">{unit}</span>}</>}
       </div>
       {children}
-    </section>
+    </Card>
   );
 }
 
@@ -31,12 +32,12 @@ export function StatCard({ label, value, unit, tip, detail, children }: Readonly
  */
 export function StatSkeleton() {
   return (
-    <section className="c-card c-stat">
+    <Card body="bare" className="c-stat">
       <div className="c-stat-head">
         <span className="c-stat-label"><Skeleton text width="40%" /></span>
         <span className="c-stat-detail"><Skeleton text width="10em" /><Skeleton text width="5.5em" /></span>
       </div>
       <div className="c-stat-value"><Skeleton text width="45%" /></div>
-    </section>
+    </Card>
   );
 }

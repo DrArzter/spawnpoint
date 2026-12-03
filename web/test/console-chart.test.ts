@@ -250,7 +250,8 @@ test("the chart skeleton reserves the time row and a foot with the data key", ()
 
 test("a stat skeleton draws the lines of a loaded stat", () => {
   const markup = renderToStaticMarkup(createElement(MetricsTab, { model: ready(sized), worldId: "lines" }));
-  const stat = markup.slice(markup.indexOf('class="c-card c-stat"'), markup.indexOf("</section>", markup.indexOf('class="c-card c-stat"')));
+  const at = markup.search(/class="c-card c-card-(cell|panel) c-stat"/);
+  const stat = markup.slice(at, markup.indexOf("</section>", at));
   const skeleton = renderToStaticMarkup(createElement(StatSkeleton));
   assert.deepEqual(classes(skeleton, "c-stat-"), classes(stat, "c-stat-").filter((name) => name !== "c-stat-unit"));
   // One placeholder per line of text: the label, each part of the detail, the value.

@@ -4,7 +4,6 @@
    row must reach both edges (the gate's gridEdge). It clips without becoming a scroll container. */
 html[data-skin="console"] .c-grid {
   --c-min: 360px;
-  --c-rule: 1px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--c-min)), 1fr));
   align-items: stretch;

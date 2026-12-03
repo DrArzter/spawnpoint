@@ -5,7 +5,8 @@ import { InGrid } from "./Grid";
 import { Skeleton } from "./Skeleton";
 import { Tick } from "./Tick";
 
-export type CardBody = "pad" | "flush" | "kv";
+/** `bare`: a shell that lays its own parts out (the hero, a stat), with no head and no body box. */
+export type CardBody = "pad" | "flush" | "kv" | "bare";
 
 /**
  * A card: a cell of its grid's ruled panel, or a framed panel on its own (no
@@ -46,7 +47,7 @@ export function Card({ title, meta, count, titleTip, actions, body = "pad", load
           {actions && <div className="c-card-actions">{actions}</div>}
         </header>
       )}
-      <div className={cx("c-card-body", `c-card-body-${body}`)}><InGrid.Provider value={false}>{children}</InGrid.Provider></div>
+      {body === "bare" ? children : <div className={cx("c-card-body", `c-card-body-${body}`)}><InGrid.Provider value={false}>{children}</InGrid.Provider></div>}
     </section>
   );
 }

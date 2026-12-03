@@ -10,6 +10,7 @@ html[data-skin="console"] .c-scope {
 }
 
 html[data-skin="console"] .c-scope-game {
+  --c-scope-tint: var(--c-tint-neutral);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -37,9 +38,23 @@ html[data-skin="console"] .c-scope-game:active {
   transform: scale(.98);
 }
 
+/* The current game carries a 2px line in its tint (ADR-0115): identity, never a status. */
 html[data-skin="console"] .c-scope-game[aria-current="true"] {
   background: var(--c-band-ink);
   color: var(--c-band);
+  box-shadow: inset 0 calc(-1 * var(--c-tint-line)) 0 var(--c-scope-tint);
+}
+
+html[data-skin="console"] .c-scope-tint-teal {
+  --c-scope-tint: var(--c-tint-teal);
+}
+
+html[data-skin="console"] .c-scope-tint-amber {
+  --c-scope-tint: var(--c-tint-amber);
+}
+
+html[data-skin="console"] .c-scope-tint-rose {
+  --c-scope-tint: var(--c-tint-rose);
 }
 
 html[data-skin="console"] .c-scope-more {

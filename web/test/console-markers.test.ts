@@ -1,6 +1,8 @@
 import "./support/browser.ts";
 
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -138,3 +140,16 @@ test("markers: every Grid kind is a ruled panel that emits its grid marker, and 
   const nested = html(createElement(Grid, { kind: "stack" }, createElement(Card, { title: "Outer" }, createElement(Card, { title: "Inner" }, "x"))));
   assert.match(nested, /c-card c-card-cell.*c-card c-card-panel/, "a card inside a cell's body is a panel again");
 });
+
+test("markers: only Card writes the c-card class, so every card takes its cell or panel look from its grid (ADR-0115)", () => {
+  const root = new URL("../src/skins/console/", import.meta.url).pathname;
+  const offenders = sourceFiles(root).filter((file) => !file.endsWith("/ui/Card.tsx") && /["'` ]c-card["'` ]/.test(readFileSync(file, "utf8")));
+  assert.deepEqual(offenders, []);
+});
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? sourceFiles(path) : /\.tsx?$/.test(name) ? [path] : [];
+  });
+}

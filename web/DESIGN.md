@@ -213,7 +213,7 @@ Icon sizes: 18 by default; 16 in dense rows and the address; 20 on the rail and 
 | Token | Value | Use |
 |---|---|---|
 | `--c-pad` | `clamp(16px, 2vw, 32px)` | Page gutter |
-| `--c-sec` | 24px, 16px under 760px | Section step: between the page header, the hero, the tab row and the tab panel, and between the bands of a stack |
+| `--c-sec` | 24px, 16px under 760px | Section step: it separates panels (the page header, the hero, the tab row, the tab panel, one ruled panel from the next). The cells of one ruled panel part by a 1px rule (`--c-rule`) |
 | `--c-gap` | 12px | Group step: the gap inside a group |
 | `--c-card-x` / `--c-card-y` | 16px / 14px (14px x under 760px) | Card body inset |
 | `--c-card-head` | 36px | A card head over a 1px `--c-line` rule |
@@ -236,7 +236,10 @@ every row reaches both edges, the last one included; the gate's `gridEdge` check
 `detail` 360px, `stat` 200px, `name` 200px. Fixed grids keep the column counts the owner
 accepted: `home` 1, 2 from 1024px, 3 from 1200px, 4 from 2000px; `metrics` 1, 2 from 900px, 4 from 1900px; `profile`
 1, then `3fr 2fr` from 1600px; Releases stacked. A home cell takes a span per step (`GridCell span={{ 1024, 1200, 2000 }}`),
-so a row with fewer cards still reaches both edges. A filling `stack` (a world's Details, Access, Releases) gives the
+so a row with fewer cards still reaches both edges. The tile row is one ruled strip of the same kind. The world hero
+has a 3px top rule in its game's tint (`--c-tint-rule`), and the current game in the top-bar switcher a 2px line
+(`--c-tint-line`); the tint is never a status. A page where nothing can grow gives its last section the free height
+through `Grid fill` (Profile), and the gate's `pageFill` checks every page from 760px. A filling `stack` (a world's Details, Access, Releases) gives the
 free height only to its cards marked `fill` (R14).
 
 ### Breakpoints

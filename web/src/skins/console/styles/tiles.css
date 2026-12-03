@@ -1,31 +1,40 @@
 /* Status tiles, the pager and the table preferences gear. */
 
+/* The tiles are cells of one ruled strip (ADR-0115), as a grid's cards are; each grows, so a row reaches both edges. */
 html[data-skin="console"] .c-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--c-rule);
+  overflow: clip;
+  border: var(--c-rule) solid var(--c-line);
+  border-radius: var(--c-r);
+  background: var(--c-line);
 }
 
 html[data-skin="console"] .c-tile {
   display: flex;
+  flex: 1 1 150px;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
   height: var(--c-tile);
   padding: 0 16px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--c-r-ctl);
+  border: 0;
   background: var(--c-surface);
-  box-shadow: var(--c-shadow);
   color: var(--c-ink);
   text-align: start;
   cursor: pointer;
-  transition: border-color var(--c-d1), background var(--c-d1);
+  transition: background var(--c-d1);
+}
+
+html[data-skin="console"] .c-tile:focus-visible {
+  outline-offset: -2px;
 }
 
 @media (hover: hover) {
   html[data-skin="console"] .c-tile:hover:not(:disabled) {
-    border-color: var(--c-line-2);
+    background: var(--c-surface-2);
   }
 }
 
@@ -34,7 +43,6 @@ html[data-skin="console"] .c-tile:active:not(:disabled) {
 }
 
 html[data-skin="console"] .c-tile[aria-pressed="true"] {
-  border-color: var(--c-line-2);
   background: var(--c-surface-3);
 }
 

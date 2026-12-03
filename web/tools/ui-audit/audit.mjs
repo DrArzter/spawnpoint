@@ -156,6 +156,7 @@ const KINDS = {
   gridEdge: "grid short of its edge",
   cardHeights: "cards of one row differ in height",
   tallFacts: "card of facts taller than its facts",
+  pageFill: "page short of its height",
   stateTwice: "state said twice",
   covered: "floating layer under a dialog",
   error: "probe or state failed",

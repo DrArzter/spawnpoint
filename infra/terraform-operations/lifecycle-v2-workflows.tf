@@ -281,6 +281,38 @@ data "aws_iam_policy_document" "lifecycle_v2_stop" {
     resources = [local.lifecycle_v2_sync_events_arn]
   }
 
+  # ADR-0111: the host stop leaves the host running; this stop stops it once
+  # the session is marked stopped. Only the configured host and launched hosts.
+  statement {
+    sid       = "StopConfiguredHostAfterVerifiedStop"
+    actions   = ["ec2:StopInstances"]
+    resources = ["arn:aws:ec2:${var.aws_region}:${data.aws_caller_identity.current.account_id}:instance/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:ResourceTag/Name"
+      values   = [local.persistent_host_name]
+    }
+  }
+
+  statement {
+    sid       = "StopLaunchedHostAfterVerifiedStop"
+    actions   = ["ec2:StopInstances"]
+    resources = ["arn:aws:ec2:${var.aws_region}:${data.aws_caller_identity.current.account_id}:instance/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:ResourceTag/ManagedBy"
+      values   = ["spawnpoint-fleet"]
+    }
+  }
+
+  statement {
+    sid       = "ObserveHostStop"
+    actions   = ["ec2:DescribeInstances"]
+    resources = ["*"]
+  }
+
   # The stop that empties a launched host starts its drain (ADR-0054).
   statement {
     sid       = "StartDrainOfEmptiedHost"

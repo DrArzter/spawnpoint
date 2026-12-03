@@ -46,7 +46,8 @@
       "Parameters": {
         "request.$": "$",
         "defaults": {
-          "players": "refuse"
+          "players": "refuse",
+          "instance": "stop"
         },
         "polls": {
           "ssm": 0,
@@ -346,7 +347,7 @@
               ]
             }
           ],
-          "Next": "Report Describe Host Market"
+          "Next": "Route Host Release"
         },
         {
           "And": [
@@ -463,6 +464,53 @@
         }
       ],
       "Default": "Wait Before Command Poll"
+    },
+    "Route Host Release": {
+      "Type": "Choice",
+      "Comment": "ADR-0111: a caller that marks the session stopped first asks for the host to be left running and stops it itself. Any other caller gets the host stopped here, as before.",
+      "Choices": [
+        {
+          "Variable": "$.request.instance",
+          "StringEquals": "leave",
+          "Next": "Host Left For Caller"
+        }
+      ],
+      "Default": "Report Describe Host Market"
+    },
+    "Host Left For Caller": {
+      "Type": "Pass",
+      "Comment": "The session stopped and its world is backed up; the caller stops the host after it has marked the session stopped.",
+      "Parameters": {
+        "operationId.$": "$.request.operationId",
+        "status": "session_stopped_host_left",
+        "instanceId.$": "$.request.instanceId",
+        "commandId.$": "$.observed.command.Command.CommandId",
+        "commandOutput.$": "$.observed.invocation.StandardOutputContent"
+      },
+      "Next": "Report Host Left For Caller"
+    },
+    "Report Host Left For Caller": {
+      "Type": "Task",
+      "Comment": "The record ends as succeeded (ADR-0105).",
+      "QueryLanguage": "JSONata",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Arguments": {
+        "TableName": "${operation_table_name}",
+        "Key": { "pk": { "S": "{% 'OPERATION#' & $states.context.Execution.Name %}" }, "sk": { "S": "RECORD" } },
+        "ConditionExpression": "attribute_exists(pk)",
+        "UpdateExpression": "SET #status = :status, #result = :result, #ended_at = :ended_at, #updated_at = :updated_at REMOVE #open_key",
+        "ExpressionAttributeNames": { "#status": "status", "#result": "result", "#ended_at": "ended_at", "#updated_at": "updated_at", "#open_key": "open_key" },
+        "ExpressionAttributeValues": { ":status": { "S": "succeeded" }, ":result": { "S": "{% $type($states.input.status) = 'string' ? $substring($states.input.status, 0, 1000) : '' %}" }, ":ended_at": { "S": "{% $states.context.State.EnteredTime %}" }, ":updated_at": { "S": "{% $states.context.State.EnteredTime %}" } }
+      },
+      "Output": "{% $states.input %}",
+      "Retry": [{ "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"], "MaxAttempts": 0 }, { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 2, "BackoffRate": 2 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "Output": "{% $states.input %}", "Next": "Report Host Left For Caller Missed" }],
+      "End": true
+    },
+    "Report Host Left For Caller Missed": {
+      "Type": "Succeed",
+      "Comment": "The record could not be written; the run still succeeded (ADR-0105).",
+      "QueryLanguage": "JSONata"
     },
     "Report Describe Host Market": {
       "Type": "Task",

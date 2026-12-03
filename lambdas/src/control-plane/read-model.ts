@@ -98,6 +98,10 @@ function sessionView(serverId: string, record: LifecycleRecord | null): WorldSes
       freshUntilEpochSeconds: record.idle.lastObservedAtEpochSeconds === null ? null : record.idle.lastObservedAtEpochSeconds + PLAYER_READING_FRESH_SECONDS,
     },
     readyAtEpochSeconds: record.readyAtEpochSeconds ?? null,
+    // Only while the session is still stopping: the operation id stays in the record.
+    stopFailure: record.stopFailure && record.observedState === "stopping"
+      ? { reason: record.stopFailure.reason, atEpochSeconds: record.stopFailure.atEpochSeconds }
+      : null,
     updatedAtEpochSeconds: record.updatedAtEpochSeconds,
   };
 }

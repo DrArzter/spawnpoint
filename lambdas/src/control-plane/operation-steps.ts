@@ -175,8 +175,16 @@ const START: Table = {
 const STOP: Table = {
   "stop.checking": ["Initialize", "Apply Request Defaults", "Read Lifecycle", "Route Lifecycle"],
   "stop.locking": ["Acquire Stop Lease", "Begin Stopping Session"],
-  "stop.finding_host": ["Find Placement", "Route Found Placement", "Route Unplaced Session", "Adopt Found Placement", "Adopt Requested Host"],
+  "stop.finding_host": [
+    "Find Placement", "Route Found Placement", "Route Unplaced Session", "Adopt Found Placement", "Adopt Requested Host",
+    "Record Placement Lookup Failure",
+  ],
   "stop.saving": ["Stop Accepted V1"],
+  // ADR-0111: after the session is marked stopped; the panel already shows it stopped.
+  "stop.stopping_host": [
+    "Route Host Stop", "Describe Host Market", "Host Is Spot", "Spot Host Left Running", "Stop Host Instance", "Wait Before Host Poll",
+    "Describe Host Instance", "Host Instance Stopped", "Host Stopped", "Count Host Poll", "Host Poll Limit Reached", "Host Stop Unconfirmed",
+  ],
   "stop.recording": [
     "Mark Session Stopped", "Close Session History", "Release Placement", "Release Stop Lease",
     "Mark Unplaced Session Stopped", "Release Unplaced Stop Lease",
@@ -188,7 +196,7 @@ const STOP: Table = {
     "Detach Session Volume", "Wait Before Detach Poll", "Describe Detached Session Volume", "Session Volume Detached",
     "Count Detach Poll", "Detach Poll Limit Reached", "Delete Session Volume",
   ],
-  "stop.cancelling": ["Route Stop Failure", "Cancel Refused Stop", "Release Refused Stop Lease"],
+  "stop.cancelling": ["Route Stop Failure", "Cancel Refused Stop", "Release Refused Stop Lease", "Record Verified Stop Failure"],
   [ENDED]: [
     "Stopped", "Already Stopped", "Stop Refused Players Online", "Stale Session", "Placement Lookup Failed", "Fleet Session Unplaced",
     "Verified Stop Failed",
@@ -220,14 +228,14 @@ const STOP_HOST: Table = {
   ],
   "stop.saving_world": [
     "Route Stop Command", "Stop Placed Session Command", "Stop Session Command", "Wait Before Command Poll", "Get Stop Command",
-    "Stop Command Complete", "Increment Command Poll", "Command Poll Limit Reached",
+    "Stop Command Complete", "Increment Command Poll", "Command Poll Limit Reached", "Route Host Release",
   ],
   "stop.stopping_host": [
     "Describe Host Market", "Host Is Spot", "Spot Host Left For Drain",
     "Stop Instance", "Wait Before Instance Poll", "Describe Instance", "Instance Stopped", "Increment Instance Poll", "Instance Poll Limit Reached",
   ],
   [ENDED]: [
-    "Host Still Busy", "Host Activity Unknown", "Already Stopped", "Stopped", "Instance Cannot Stop", "SSM Timed Out", "Session Stop Failed",
+    "Host Still Busy", "Host Left For Caller", "Host Activity Unknown", "Already Stopped", "Stopped", "Instance Cannot Stop", "SSM Timed Out", "Session Stop Failed",
     "World Not On Host", "Players Online", "Session Stop Timed Out", "Instance Stop Timed Out", "Unknown Players Policy",
   ],
 };

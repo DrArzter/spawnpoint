@@ -26,8 +26,12 @@ export const PROJECTION_TARGET = "projection";
 const PROJECTION_KEY = { pk: "PROJECTION#CONTROL_PLANE", sk: "DYNAMIC" } as const;
 
 // The record fields the panel draws. A lease, a fencing token, a player count
-// or an updated-at time changes none of them.
-const SHOWN_LIFECYCLE_FIELDS = ["observedState", "desiredState", "activeSessionId", "activeWorldId", "activeSessionAddress"] as const;
+// or an updated-at time changes none of them. A failed stop is a map, compared by value (ADR-0111).
+const SHOWN_LIFECYCLE_FIELDS = ["observedState", "desiredState", "activeSessionId", "activeWorldId", "activeSessionAddress", "stopFailure"] as const;
+
+function shownValue(value: unknown): unknown {
+  return value !== null && typeof value === "object" ? JSON.stringify(value) : value ?? null;
+}
 
 function lifecycleOf(image: Readonly<Record<string, unknown>> | null): Readonly<Record<string, unknown>> | null {
   const value = image?.lifecycle;
@@ -41,7 +45,7 @@ function lifecycleTarget(change: TableChange): string | null {
   const after = lifecycleOf(change.newImage);
   if (before === null && after === null) return null;
   if (before === null || after === null) return serverId;
-  return SHOWN_LIFECYCLE_FIELDS.some((field) => (before[field] ?? null) !== (after[field] ?? null)) ? serverId : null;
+  return SHOWN_LIFECYCLE_FIELDS.some((field) => shownValue(before[field]) !== shownValue(after[field])) ? serverId : null;
 }
 
 function viewTarget(change: TableChange): string | null {

@@ -9,7 +9,9 @@ import {
   markSessionReady,
   markStopped,
   recordPlayerObservation,
+  recordStopFailure,
   registerWatchdog,
+  stopFailureReason,
   releaseLease,
   renewLease,
   type LeaseOwnership,
@@ -66,7 +68,9 @@ export type CoordinatorInput =
       }>)
   | (BaseInput & Readonly<{ action: "beginStopping"; ownership: LeaseOwnership; sessionId: string }>)
   | (BaseInput & Readonly<{ action: "cancelStopping"; ownership: LeaseOwnership; sessionId: string }>)
-  | (BaseInput & Readonly<{ action: "markStopped"; ownership: LeaseOwnership; sessionId: string }>);
+  | (BaseInput & Readonly<{ action: "markStopped"; ownership: LeaseOwnership; sessionId: string }>)
+  /** `failure` is what the stop workflow caught: its `Error` and `Cause` (ADR-0111). */
+  | (BaseInput & Readonly<{ action: "recordStopFailure"; ownership: LeaseOwnership; sessionId: string; failure: unknown }>);
 
 export type CoordinatorOutput = Readonly<{
   revision: number;
@@ -208,6 +212,12 @@ export function createLifecycleCoordinator(
     if (input.action === "markStopped") {
       return mutate(input.serverId, (record, now) => ({
         record: markStopped(record, input.ownership, input.sessionId, now),
+      }));
+    }
+    if (input.action === "recordStopFailure") {
+      const reason = stopFailureReason(input.failure);
+      return mutate(input.serverId, (record, now) => ({
+        record: recordStopFailure(record, input.ownership, input.sessionId, reason, now),
       }));
     }
 

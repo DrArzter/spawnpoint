@@ -69,7 +69,8 @@ test("V2 stop holds one fenced lease across the accepted verified stop", async (
   // ADR-0073: only a configured world falls back to the requested instance.
   assert.equal((state(definition, "Find Placement") as Record<string, any>).Parameters.Payload.action, "findPlacement");
   assert.equal(state(definition, "Find Placement").Next, "Route Found Placement");
-  assert.equal(state(definition, "Find Placement").Catch?.[0]?.Next, "Placement Lookup Failed");
+  assert.equal(state(definition, "Find Placement").Catch?.[0]?.Next, "Record Placement Lookup Failure");
+  assert.equal(state(definition, "Record Placement Lookup Failure").Next, "Placement Lookup Failed");
   assert.equal(state(definition, "Route Found Placement").Choices?.[0]?.Next, "Route Unplaced Session");
   assert.equal(state(definition, "Route Found Placement").Default, "Adopt Found Placement");
   assert.equal(state(definition, "Route Unplaced Session").Default, "Adopt Requested Host");
@@ -85,10 +86,12 @@ test("V2 stop holds one fenced lease across the accepted verified stop", async (
   assert.equal(release["sessionId.$"], "$.request.sessionId");
   assert.equal("hostId.$" in release, false, "the reservation is found by session, wherever it is");
   assert.equal(state(definition, "Stop Accepted V1").Resource, "arn:aws:states:::states:startExecution.sync:2");
-  // The session is marked stopped once its archive is verified; the volume is released after, before the placement.
+  // The session is marked stopped once its archive is verified; the host is stopped and the volume released
+  // after, before the placement (ADR-0111).
   assert.equal(state(definition, "Stop Accepted V1").Next, "Mark Session Stopped");
   assert.equal(state(definition, "Mark Session Stopped").Next, "Close Session History");
-  assert.equal(state(definition, "Close Session History").Next, "Route Session Volume Release");
+  assert.equal(state(definition, "Close Session History").Next, "Route Host Stop");
+  assert.equal(state(definition, "Route Host Stop").Default, "Route Session Volume Release");
   assert.equal(state(definition, "Route Session Volume Release").Default, "Release Placement");
   assert.equal(state(definition, "Release Placement").Next, "Route Emptied Host");
   assert.equal(state(definition, "Release Placement").Catch?.[0]?.Next, "Release Stop Lease");
@@ -172,8 +175,32 @@ test("a failed placement lookup is retried, then ends the stop instead of guessi
 
   assert.deepEqual(lookup.Retry, lease.Retry, "the standard Lambda retry");
   assert.equal(lookup.Catch.length, 1);
-  assert.equal(lookup.Catch[0].Next, "Placement Lookup Failed");
+  assert.equal(lookup.Catch[0].Next, "Record Placement Lookup Failure");
   assert.match(JSON.stringify(state(definition, "Placement Lookup Failed")), /remains stopping/);
+});
+
+// ADR-0111: a failed stop leaves the session stopping, fenced, and says on its record that the stop is over.
+test("a stop that fails after it began stopping records the failure on the session, and fails the same way when it cannot", async () => {
+  const definition = await loadDefinition();
+  const cases = [
+    ["Record Placement Lookup Failure", "Placement Lookup Failed", { Error: "Spawnpoint.V2PlacementLookupFailed" }],
+    ["Record Verified Stop Failure", "Verified Stop Failed", "$.stopFailure"],
+  ] as const;
+  for (const [name, failed, failure] of cases) {
+    const record = state(definition, name) as Record<string, any>;
+    assert.equal(record.Parameters.Payload.action, "recordStopFailure", name);
+    assert.equal(record.Parameters.Payload["ownership.$"], "$.coordination.lease.ownership", `${name} writes under this stop's fence`);
+    assert.equal(record.Parameters.Payload["sessionId.$"], "$.request.sessionId");
+    if (typeof failure === "string") assert.equal(record.Parameters.Payload["failure.$"], failure);
+    else assert.deepEqual(record.Parameters.Payload.failure, failure);
+    assert.equal(record.ResultPath, null);
+    assert.equal(record.Next, failed);
+    assert.deepEqual(record.Catch.map((caught: { Next: string }) => caught.Next), [failed], `${name} never changes how the stop ends`);
+    assert.equal(state(definition, failed).Type, "Fail");
+  }
+  // Only these two end a stop that began stopping and leaves it stopping.
+  const recorders = Object.entries(definition.States).filter(([, current]) => JSON.stringify(current).includes("recordStopFailure")).map(([name]) => name);
+  assert.deepEqual(recorders.sort(), cases.map(([name]) => name).sort());
 });
 
 test("an already stopped server exits before acquiring a lease", async () => {
@@ -199,7 +226,7 @@ test("failed host stop never claims lifecycle is stopped", async () => {
 test("a player race restores the same session to ready before releasing the lease", async () => {
   const definition = await loadDefinition();
 
-  assert.equal(state(definition, "Route Stop Failure").Default, "Verified Stop Failed");
+  assert.equal(state(definition, "Route Stop Failure").Default, "Record Verified Stop Failure");
   assert.equal(state(definition, "Cancel Refused Stop").Next, "Release Refused Stop Lease");
   assert.equal(state(definition, "Release Refused Stop Lease").Next, "Stop Refused Players Online");
   assert.equal(state(definition, "Stop Refused Players Online").Type, "Fail");
@@ -233,7 +260,7 @@ test("the session is marked stopped before the session volume is released, and t
   const definition = await loadDefinition();
   assert.equal(state(definition, "Stop Accepted V1").Next, "Mark Session Stopped");
   assert.equal(state(definition, "Mark Session Stopped").Next, "Close Session History");
-  assert.deepEqual([...new Set(targets(state(definition, "Close Session History")))], ["Route Session Volume Release"]);
+  assert.deepEqual([...new Set(targets(state(definition, "Close Session History")))], ["Route Host Stop"]);
 
   const volume = ["Route Session Volume Release", "Find Session Volume", "Route Found Session Volume", "Unmount Session Volume",
     "Wait Before Unmount Poll", "Get Unmount Command", "Unmount Complete", "Count Unmount Poll", "Unmount Poll Limit Reached",
@@ -255,4 +282,62 @@ test("the session is marked stopped before the session volume is released, and t
     assert.notEqual(name, "Release Placement", "a path skips the volume route");
     queue.push(...targets(state(definition, name)));
   }
+});
+
+// ADR-0111 (B9c): an on-demand host's EC2 stop took up to maxInstancePolls × instancePollSeconds
+// after the world was saved, and the session was marked stopped only after it.
+test("the host stop leaves the host running; the session is marked stopped first, and the host stopped after, under the lease", async () => {
+  const definition = await loadDefinition();
+  const input = (state(definition, "Stop Accepted V1") as Record<string, any>).Parameters.Input as Record<string, unknown>;
+  assert.equal(input.instance, "leave");
+
+  const route = state(definition, "Route Host Stop");
+  assert.deepEqual(route.Choices?.[0], {
+    And: [
+      { Variable: "$.hostStop.Output.status", IsPresent: true },
+      { Variable: "$.hostStop.Output.status", StringEquals: "session_stopped_host_left" },
+    ],
+    Next: "Describe Host Market",
+  });
+  assert.equal(route.Default, "Route Session Volume Release", "a Spot, busy or already stopped host, or a V1 that stopped it, needs nothing");
+
+  // Mark Session Stopped comes before every EC2 stop of this workflow.
+  const before = new Set<string>();
+  const queue = [definition.StartAt];
+  while (queue.length > 0) {
+    const name = queue.shift()!;
+    if (before.has(name) || name === "Mark Session Stopped") continue;
+    before.add(name);
+    queue.push(...targets(state(definition, name)));
+  }
+  const stops = Object.entries(definition.States).filter(([, current]) => current.Resource === "arn:aws:states:::aws-sdk:ec2:stopInstances").map(([name]) => name);
+  assert.deepEqual(stops, ["Stop Host Instance"]);
+  assert.equal(before.has("Stop Host Instance"), false, "no EC2 stop before the session is marked stopped");
+
+  const market = state(definition, "Host Is Spot");
+  assert.equal(market.Choices?.[0]?.Next, "Spot Host Left Running");
+  assert.equal(market.Default, "Stop Host Instance");
+  assert.equal(state(definition, "Stop Host Instance").Next, "Wait Before Host Poll");
+  assert.equal((state(definition, "Wait Before Host Poll") as Record<string, any>).SecondsPath, "$.request.stopTiming.instancePollSeconds");
+  assert.equal(state(definition, "Host Instance Stopped").Choices?.[0]?.Next, "Host Stopped");
+  assert.equal(state(definition, "Host Poll Limit Reached").Choices?.[0]?.NumericGreaterThanEqualsPath, "$.request.stopTiming.maxInstancePolls");
+  assert.equal(state(definition, "Host Poll Limit Reached").Choices?.[0]?.Next, "Host Stop Unconfirmed");
+
+  // Each answer becomes the status the host stop itself would give, so the volume route reads one status.
+  assert.equal((state(definition, "Spot Host Left Running") as Record<string, any>).Result, "session_stopped_spot_host");
+  assert.equal((state(definition, "Host Stopped") as Record<string, any>).Result, "stopped");
+  for (const name of ["Spot Host Left Running", "Host Stopped"]) {
+    assert.equal((state(definition, name) as Record<string, any>).ResultPath, "$.hostStop.Output.status");
+  }
+
+  // A host stop that fails or is not confirmed is cleanup: the stop goes on to the volume and the placement.
+  const chain = ["Route Host Stop", "Describe Host Market", "Host Is Spot", "Spot Host Left Running", "Stop Host Instance",
+    "Wait Before Host Poll", "Describe Host Instance", "Host Instance Stopped", "Host Stopped", "Count Host Poll",
+    "Host Poll Limit Reached", "Host Stop Unconfirmed"];
+  for (const name of chain) {
+    for (const target of targets(state(definition, name))) {
+      assert.ok(chain.includes(target) || target === "Route Session Volume Release", `${name} leads to ${target}`);
+    }
+  }
+  assert.match(JSON.stringify(state(definition, "Host Stop Unconfirmed")), /Spawnpoint\.InstanceStopTimedOut/);
 });

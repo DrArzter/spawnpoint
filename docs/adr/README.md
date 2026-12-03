@@ -175,6 +175,7 @@ written down when it is about to be implemented, not instead of implementing it.
 | [0108](0108-a-game-declares-what-its-launch-needs.md) | A game declares what its launch needs | Accepted | M6 |
 | [0109](0109-a-game-is-offered-once-it-has-run-here.md) | A game is offered once it has run here | Accepted | M6 |
 | [0110](0110-retire-the-log-question-assistant.md) | Retire the log-question assistant | Accepted | M6 |
+| [0111](0111-a-failed-stop-says-so-and-a-verified-stop-does-not-wait-for-ec2.md) | A failed stop says so, and a verified stop does not wait for EC2 | Accepted, implemented | M6 |
 
 ## Decisions still to record
 

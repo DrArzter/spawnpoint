@@ -1,5 +1,5 @@
 {
-  "Comment": "Lifecycle V2 stop wrapper: fence the exact session across player recheck, backup verification and EC2 stop.",
+  "Comment": "Lifecycle V2 stop wrapper: fence the exact session across player recheck and backup verification, mark it stopped, then stop its EC2 host and release it (ADR-0111).",
   "QueryLanguage": "JSONPath",
   "StartAt": "Report Accepted",
   "States": {
@@ -54,7 +54,8 @@
           "attachPolls": { "count": 0 },
           "unmountPolls": { "count": 0 },
           "detachPolls": { "count": 0 }
-        }
+        },
+        "hostRelease": { "polls": { "count": 0 } }
       },
       "Next": "Apply Request Defaults"
     },
@@ -64,7 +65,8 @@
       "Parameters": {
         "request.$": "States.JsonMerge($.defaults, $.request, false)",
         "coordination.$": "$.coordination",
-        "sessionVolume.$": "$.sessionVolume"
+        "sessionVolume.$": "$.sessionVolume",
+        "hostRelease.$": "$.hostRelease"
       },
       "Next": "Read Lifecycle"
     },
@@ -242,10 +244,47 @@
         {
           "ErrorEquals": ["States.ALL"],
           "ResultPath": "$.placementFailure",
-          "Next": "Report Placement Lookup Failed"
+          "Next": "Record Placement Lookup Failure"
         }
       ],
       "Next": "Route Found Placement"
+    },
+    "Record Placement Lookup Failure": {
+      "Type": "Task",
+      "Comment": "ADR-0111: the session stays stopping, so it stays fenced, and its record says this stop is over and why. Best effort: a refused write leaves it stopping as before.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${coordinator_function_arn}",
+        "Payload": {
+          "action": "recordStopFailure",
+          "serverId.$": "$.request.serverId",
+          "ownership.$": "$.coordination.lease.ownership",
+          "sessionId.$": "$.request.sessionId",
+          "failure": { "Error": "Spawnpoint.V2PlacementLookupFailed" }
+        }
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": null,
+          "Next": "Report Placement Lookup Failed"
+        }
+      ],
+      "Next": "Report Placement Lookup Failed"
     },
     "Route Found Placement": {
       "Type": "Choice",
@@ -392,6 +431,7 @@
           "slot.$": "$.request.placed.slot",
           "worldId.$": "$.request.worldId",
           "players.$": "$.request.players",
+          "instance": "leave",
           "timing.$": "$.request.stopTiming",
           "operationParent.$": "$$.Execution.Name",
           "operationRoot.$": "$operationRoot"
@@ -436,7 +476,7 @@
         "ConditionExpression": "attribute_exists(pk)",
         "UpdateExpression": "SET #caught_error = :caught_error, #caught_cause = :caught_cause, #caught_step = :caught_step, #step = :step, #updated_at = :updated_at, #open_key = :open_key",
         "ExpressionAttributeNames": { "#caught_error": "caught_error", "#caught_cause": "caught_cause", "#caught_step": "caught_step", "#step": "step", "#updated_at": "updated_at", "#open_key": "open_key" },
-        "ExpressionAttributeValues": { ":caught_error": { "S": "{% $type($states.input.sessionHistoryFailure.Error) = 'string' ? $substring($states.input.sessionHistoryFailure.Error, 0, 1000) : '' %}" }, ":caught_cause": { "S": "{% $type($states.input.sessionHistoryFailure.Cause) = 'string' ? $substring($states.input.sessionHistoryFailure.Cause, 0, 1000) : '' %}" }, ":caught_step": { "S": "stop.releasing_host" }, ":step": { "S": "stop.releasing_host" }, ":updated_at": { "S": "{% $states.context.State.EnteredTime %}" }, ":open_key": { "S": "open" } }
+        "ExpressionAttributeValues": { ":caught_error": { "S": "{% $type($states.input.hostStopFailure.Error) = 'string' ? $substring($states.input.hostStopFailure.Error, 0, 1000) : '' %}" }, ":caught_cause": { "S": "{% $type($states.input.hostStopFailure.Cause) = 'string' ? $substring($states.input.hostStopFailure.Cause, 0, 1000) : '' %}" }, ":caught_step": { "S": "stop.stopping_host" }, ":step": { "S": "stop.releasing_host" }, ":updated_at": { "S": "{% $states.context.State.EnteredTime %}" }, ":open_key": { "S": "open" } }
       },
       "Output": "{% $states.input %}",
       "Retry": [{ "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"], "MaxAttempts": 0 }, { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 2, "BackoffRate": 2 }],
@@ -500,7 +540,7 @@
     },
     "Route Found Session Volume": {
       "Type": "Choice",
-      "Comment": "A volume that is already available was detached by an earlier try. A host that keeps running for another session still has it mounted; a stopped host unmounted it when it shut down.",
+      "Comment": "A volume that is already available was detached by an earlier try. A host that keeps running, or whose stop could not be confirmed, may still have it mounted; a stopped host unmounted it when it shut down.",
       "Choices": [
         {
           "Variable": "$.sessionVolume.found.volumes[0]",
@@ -515,7 +555,8 @@
         {
           "Or": [
             { "Variable": "$.hostStop.Output.status", "StringEquals": "session_stopped_host_busy" },
-            { "Variable": "$.hostStop.Output.status", "StringEquals": "session_stopped_spot_host" }
+            { "Variable": "$.hostStop.Output.status", "StringEquals": "session_stopped_spot_host" },
+            { "Variable": "$.hostStop.Output.status", "StringEquals": "session_stopped_host_left" }
           ],
           "Next": "Unmount Session Volume"
         }
@@ -873,10 +914,220 @@
         {
           "ErrorEquals": ["States.ALL"],
           "ResultPath": "$.sessionHistoryFailure",
+          "Next": "Report Caught Before Route Host Stop"
+        }
+      ],
+      "Next": "Report Route Host Stop"
+    },
+    "Report Route Host Stop": {
+      "Type": "Task",
+      "Comment": "The record names the step the panel shows (ADR-0105).",
+      "QueryLanguage": "JSONata",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Arguments": {
+        "TableName": "${operation_table_name}",
+        "Key": { "pk": { "S": "{% 'OPERATION#' & $states.context.Execution.Name %}" }, "sk": { "S": "RECORD" } },
+        "ConditionExpression": "attribute_exists(pk)",
+        "UpdateExpression": "SET #step = :step, #updated_at = :updated_at, #open_key = :open_key",
+        "ExpressionAttributeNames": { "#step": "step", "#updated_at": "updated_at", "#open_key": "open_key" },
+        "ExpressionAttributeValues": { ":step": { "S": "stop.stopping_host" }, ":updated_at": { "S": "{% $states.context.State.EnteredTime %}" }, ":open_key": { "S": "open" } }
+      },
+      "Output": "{% $states.input %}",
+      "Retry": [{ "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"], "MaxAttempts": 0 }, { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 2, "BackoffRate": 2 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "Output": "{% $states.input %}", "Next": "Route Host Stop" }],
+      "Next": "Route Host Stop"
+    },
+    "Report Caught Before Route Host Stop": {
+      "Type": "Task",
+      "Comment": "The record keeps the failure the workflow caught and went on from (ADR-0105).",
+      "QueryLanguage": "JSONata",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Arguments": {
+        "TableName": "${operation_table_name}",
+        "Key": { "pk": { "S": "{% 'OPERATION#' & $states.context.Execution.Name %}" }, "sk": { "S": "RECORD" } },
+        "ConditionExpression": "attribute_exists(pk)",
+        "UpdateExpression": "SET #caught_error = :caught_error, #caught_cause = :caught_cause, #caught_step = :caught_step, #step = :step, #updated_at = :updated_at, #open_key = :open_key",
+        "ExpressionAttributeNames": { "#caught_error": "caught_error", "#caught_cause": "caught_cause", "#caught_step": "caught_step", "#step": "step", "#updated_at": "updated_at", "#open_key": "open_key" },
+        "ExpressionAttributeValues": { ":caught_error": { "S": "{% $type($states.input.sessionHistoryFailure.Error) = 'string' ? $substring($states.input.sessionHistoryFailure.Error, 0, 1000) : '' %}" }, ":caught_cause": { "S": "{% $type($states.input.sessionHistoryFailure.Cause) = 'string' ? $substring($states.input.sessionHistoryFailure.Cause, 0, 1000) : '' %}" }, ":caught_step": { "S": "stop.stopping_host" }, ":step": { "S": "stop.stopping_host" }, ":updated_at": { "S": "{% $states.context.State.EnteredTime %}" }, ":open_key": { "S": "open" } }
+      },
+      "Output": "{% $states.input %}",
+      "Retry": [{ "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"], "MaxAttempts": 0 }, { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 2, "BackoffRate": 2 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "Output": "{% $states.input %}", "Next": "Route Host Stop" }],
+      "Next": "Route Host Stop"
+    },
+    "Route Host Stop": {
+      "Type": "Choice",
+      "Comment": "ADR-0111: the host stop left the host running so the session could be marked stopped first. It is stopped now, while the stop lease and the placement still hold it, so no start meets a host on its way down. Any other answer (Spot, still busy, already stopped, or a V1 that stopped the host itself) needs nothing here.",
+      "Choices": [
+        {
+          "And": [
+            { "Variable": "$.hostStop.Output.status", "IsPresent": true },
+            { "Variable": "$.hostStop.Output.status", "StringEquals": "session_stopped_host_left" }
+          ],
+          "Next": "Describe Host Market"
+        }
+      ],
+      "Default": "Report Route Session Volume Release"
+    },
+    "Describe Host Market": {
+      "Type": "Task",
+      "Comment": "ADR-0102: EC2 refuses to stop a one-time Spot host; it is left running empty for the drain.",
+      "Resource": "arn:aws:states:::aws-sdk:ec2:describeInstances",
+      "Parameters": {
+        "InstanceIds.$": "States.Array($.request.placed.hostId)"
+      },
+      "ResultSelector": {
+        "lifecycle.$": "$.Reservations[0].Instances[0]"
+      },
+      "ResultPath": "$.hostRelease.market",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Ec2.RequestLimitExceededException",
+            "Ec2.RequestLimitExceeded"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.hostStopFailure",
           "Next": "Report Caught Before Route Session Volume Release"
         }
       ],
+      "Next": "Host Is Spot"
+    },
+    "Host Is Spot": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            { "Variable": "$.hostRelease.market.lifecycle.InstanceLifecycle", "IsPresent": true },
+            { "Variable": "$.hostRelease.market.lifecycle.InstanceLifecycle", "StringEquals": "spot" }
+          ],
+          "Next": "Spot Host Left Running"
+        }
+      ],
+      "Default": "Stop Host Instance"
+    },
+    "Spot Host Left Running": {
+      "Type": "Pass",
+      "Comment": "The same answer the host stop gives for a Spot host it leaves running, so the volume route reads one status.",
+      "Result": "session_stopped_spot_host",
+      "ResultPath": "$.hostStop.Output.status",
       "Next": "Report Route Session Volume Release"
+    },
+    "Stop Host Instance": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:ec2:stopInstances",
+      "Parameters": {
+        "InstanceIds.$": "States.Array($.request.placed.hostId)"
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Ec2.RequestLimitExceededException",
+            "Ec2.RequestLimitExceeded"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.hostStopFailure",
+          "Next": "Report Caught Before Route Session Volume Release"
+        }
+      ],
+      "Next": "Wait Before Host Poll"
+    },
+    "Wait Before Host Poll": {
+      "Type": "Wait",
+      "SecondsPath": "$.request.stopTiming.instancePollSeconds",
+      "Next": "Describe Host Instance"
+    },
+    "Describe Host Instance": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:ec2:describeInstances",
+      "Parameters": {
+        "InstanceIds.$": "States.Array($.request.placed.hostId)"
+      },
+      "ResultSelector": {
+        "state.$": "$.Reservations[0].Instances[0].State.Name"
+      },
+      "ResultPath": "$.hostRelease.instance",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Ec2.RequestLimitExceededException",
+            "Ec2.RequestLimitExceeded"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.hostStopFailure",
+          "Next": "Report Caught Before Route Session Volume Release"
+        }
+      ],
+      "Next": "Host Instance Stopped"
+    },
+    "Host Instance Stopped": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.hostRelease.instance.state",
+          "StringEquals": "stopped",
+          "Next": "Host Stopped"
+        }
+      ],
+      "Default": "Count Host Poll"
+    },
+    "Host Stopped": {
+      "Type": "Pass",
+      "Comment": "The same answer the host stop gives when it stops the host itself.",
+      "Result": "stopped",
+      "ResultPath": "$.hostStop.Output.status",
+      "Next": "Report Route Session Volume Release"
+    },
+    "Count Host Poll": {
+      "Type": "Pass",
+      "Parameters": {
+        "count.$": "States.MathAdd($.hostRelease.polls.count, 1)"
+      },
+      "ResultPath": "$.hostRelease.polls",
+      "Next": "Host Poll Limit Reached"
+    },
+    "Host Poll Limit Reached": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.hostRelease.polls.count",
+          "NumericGreaterThanEqualsPath": "$.request.stopTiming.maxInstancePolls",
+          "Next": "Host Stop Unconfirmed"
+        }
+      ],
+      "Default": "Wait Before Host Poll"
+    },
+    "Host Stop Unconfirmed": {
+      "Type": "Pass",
+      "Comment": "The session is stopped and its world backed up; a host that is slow to stop is cleanup. The stop goes on and the record keeps it; the running-hours alarm and, for a launched host, the drain are the backstop.",
+      "Parameters": {
+        "Error": "Spawnpoint.InstanceStopTimedOut",
+        "Cause": "The backed-up EC2 instance did not become stopped before the configured poll limit."
+      },
+      "ResultPath": "$.hostStopFailure",
+      "Next": "Report Caught Before Route Session Volume Release"
     },
     "Report Release Placement": {
       "Type": "Task",
@@ -1124,7 +1375,44 @@
           "Next": "Cancel Refused Stop"
         }
       ],
-      "Default": "Report Verified Stop Failed"
+      "Default": "Record Verified Stop Failure"
+    },
+    "Record Verified Stop Failure": {
+      "Type": "Task",
+      "Comment": "ADR-0111: the session stays stopping, so it stays fenced, and its record says this stop is over and why: the host stop's own error is in the caught cause. Best effort: a refused write leaves it stopping as before.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${coordinator_function_arn}",
+        "Payload": {
+          "action": "recordStopFailure",
+          "serverId.$": "$.request.serverId",
+          "ownership.$": "$.coordination.lease.ownership",
+          "sessionId.$": "$.request.sessionId",
+          "failure.$": "$.stopFailure"
+        }
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": null,
+          "Next": "Report Verified Stop Failed"
+        }
+      ],
+      "Next": "Report Verified Stop Failed"
     },
     "Cancel Refused Stop": {
       "Type": "Task",
@@ -1351,7 +1639,7 @@
         "ConditionExpression": "attribute_exists(pk)",
         "UpdateExpression": "SET #status = :status, #error = :error, #cause = :cause, #ended_at = :ended_at, #updated_at = :updated_at REMOVE #open_key",
         "ExpressionAttributeNames": { "#status": "status", "#error": "error", "#cause": "cause", "#ended_at": "ended_at", "#updated_at": "updated_at", "#open_key": "open_key" },
-        "ExpressionAttributeValues": { ":status": { "S": "failed" }, ":error": { "S": "Spawnpoint.V2VerifiedStopFailed" }, ":cause": { "S": "The exact session remains stopping because player recheck, backup verification or EC2 stop did not complete. Retry after the lease expires." }, ":ended_at": { "S": "{% $states.context.State.EnteredTime %}" }, ":updated_at": { "S": "{% $states.context.State.EnteredTime %}" } }
+        "ExpressionAttributeValues": { ":status": { "S": "failed" }, ":error": { "S": "Spawnpoint.V2VerifiedStopFailed" }, ":cause": { "S": "The exact session remains stopping because the player recheck or the backup verification did not complete. Retry after the lease expires." }, ":ended_at": { "S": "{% $states.context.State.EnteredTime %}" }, ":updated_at": { "S": "{% $states.context.State.EnteredTime %}" } }
       },
       "Output": "{% $states.input %}",
       "Retry": [{ "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"], "MaxAttempts": 0 }, { "ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 2, "BackoffRate": 2 }],
@@ -1361,7 +1649,7 @@
     "Verified Stop Failed": {
       "Type": "Fail",
       "Error": "Spawnpoint.V2VerifiedStopFailed",
-      "Cause": "The exact session remains stopping because player recheck, backup verification or EC2 stop did not complete. Retry after the lease expires."
+      "Cause": "The exact session remains stopping because the player recheck or the backup verification did not complete. Retry after the lease expires."
     }
   }
 }

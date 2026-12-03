@@ -294,6 +294,20 @@ test("a player reading carries the contract's fields and not the watchdog's own 
   assert.deepEqual(Object.keys(snapshot.games[0]?.lifecycle?.idle ?? {}).sort(), ["consecutiveEmpty", "freshUntilEpochSeconds", "lastObservedAtEpochSeconds", "playersOnline"]);
 });
 
+// ADR-0111: the panel shows a failed stop with its reason, never the operation id.
+test("a failed stop reaches viewers with its reason and time while the session is still stopping", async () => {
+  const stopFailure = { operationId: "stop-op", reason: "save_failed" as const, atEpochSeconds: 150 };
+  const stopping = { ...initialLifecycleRecord("minecraft", 100), desiredState: "stopped" as const, observedState: "stopping" as const, activeSessionId: "s1", activeWorldId: "world", stopFailure };
+  const read = (record: typeof stopping) => readControlPlaneSnapshot(withRecords({ ...sources, readLifecycle: async (serverId) => serverId === "minecraft" ? record : null }, configuredCatalog), { includeInfrastructure: true, includeDesiredRelease: true });
+  const snapshot = await read(stopping);
+  assert.deepEqual(snapshot.games[0]?.lifecycle?.stopFailure, { reason: "save_failed", atEpochSeconds: 150 });
+  assert.doesNotMatch(JSON.stringify(snapshot), /stop-op/);
+  const later = await read({ ...stopping, observedState: "ready" as never });
+  assert.equal(later.games[0]?.lifecycle?.stopFailure, null, "only a stopping session has a failed stop");
+  const none = await read({ ...stopping, stopFailure: undefined as never });
+  assert.equal(none.games[0]?.lifecycle?.stopFailure, null);
+});
+
 // ADR-0102: each fleet world of a Spot game says how its host is bought; a world with no choice says null.
 test("a fleet world's market is its own choice while Spot is on, and null where it has none", async () => {
   const catalog = [{

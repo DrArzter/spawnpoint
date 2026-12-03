@@ -16,7 +16,7 @@ import { Copy } from "../src/skins/console/ui/Copy.tsx";
 import { GameGlyph } from "../src/skins/console/ui/GameGlyph.tsx";
 import { DetailList } from "../src/skins/console/ui/DetailList.tsx";
 import { Decision } from "../src/skins/console/ui/Decision.tsx";
-import { Dialog } from "../src/skins/console/ui/Dialog.tsx";
+import { Dialog, FIRST_FOCUS, firstFocus, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
 import { Empty, LoadError } from "../src/skins/console/ui/Empty.tsx";
 import { Checkbox, Field, RadioCards, Select, TextArea, TextInput, Toggle } from "../src/skins/console/ui/Fields.tsx";
 import { applyFilter, FilterBar } from "../src/skins/console/ui/FilterBar.tsx";
@@ -175,7 +175,7 @@ test("Dialog and SidePanel: labelled modal surfaces whose Cancel runs the model'
 });
 
 test("SidePanel: every drawer carries a labelled, focusable separator; one without a footer closes from its head", () => {
-  const drawer = html(createElement(SidePanel, { title: "Assistant", cancel: action("assistant.close", "Close", noop), footer: false, wide: true }, "body"));
+  const drawer = html(createElement(SidePanel, { title: "Assistant", cancel: action("assistant.close", "Close", noop), wide: true }, "body"));
   assert.match(drawer, /class="c-panel-grip"/);
   assert.match(drawer, /role="separator"/);
   assert.match(drawer, /aria-orientation="vertical"/);
@@ -183,7 +183,7 @@ test("SidePanel: every drawer carries a labelled, focusable separator; one witho
   assert.match(drawer, /tabindex="0"/i);
   assert.doesNotMatch(drawer, /c-panel-foot/);
   assert.match(drawer, /data-action="assistant\.close"/, "the head's close button is the Action's control");
-  const form = html(createElement(SidePanel, { title: "Game settings", cancel: action("sheet.close", "Cancel", noop) }));
+  const form = html(createElement(SidePanel, { title: "Game settings", cancel: action("sheet.close", "Cancel", noop), actions: createElement(ActionButton, { action: action("game-settings.save", "Save", noop), variant: "primary" }) }));
   assert.match(form, /class="c-panel-grip"/, "a form drawer is resized the same way");
   assert.match(form, /c-panel-foot/);
   assert.doesNotMatch(html(createElement(Dialog, { title: "Delete?", cancel: action("cancel", "Cancel", noop) })), /c-panel-grip/, "a centred dialog is not a drawer");
@@ -194,6 +194,29 @@ test("a dragged panel width stays between the narrowest panel and the screen les
   assert.equal(clampPanelWidth(900, 1600), 900);
   assert.equal(clampPanelWidth(5000, 1600), 1600 - PANEL_PAGE_STRIP);
   assert.equal(clampPanelWidth(900, 420), PANEL_MIN_WIDTH, "a screen narrower than a panel keeps the narrowest panel");
+});
+
+test("Dialog and SidePanel: a surface with no Action to confirm draws no footer and closes from its head", () => {
+  for (const surface of [Dialog, SidePanel]) {
+    const bare = html(createElement(surface, { title: "Keyboard shortcuts", cancel: action("shortcuts.close", "Close", noop) }, "body"));
+    assert.doesNotMatch(bare, /c-dialog-foot|c-panel-foot|data-cancel/, "nothing to cancel, so no Cancel");
+    assert.match(bare, /<button[^>]*aria-label="Close"[^>]*data-action="shortcuts\.close"|<button[^>]*data-action="shortcuts\.close"[^>]*aria-label="Close"/, "the head's close is the Action's control");
+    const started = html(createElement(surface, { title: "Game settings", cancel: action("sheet.close", "Cancel", noop), start: createElement(ActionButton, { action: action("game-settings.defaults", "Restore defaults", noop) }) }));
+    assert.match(started, /data-cancel=""/, "a footer start alone still brings Cancel");
+  }
+});
+
+test("Dialog focus: opens on a field, then the chosen option, then Cancel; closing never scrolls to the opener", () => {
+  const root = (present: readonly string[]) => ({ querySelector: (selector: string) => (present.includes(selector) ? selector : null) });
+  assert.equal(firstFocus(root([...FIRST_FOCUS])), FIRST_FOCUS[0], "a field comes first");
+  assert.equal(firstFocus(root([".c-dialog-body [aria-checked=true]", "[data-cancel] button", ".c-dialog-body button"])), ".c-dialog-body [aria-checked=true]", "a picker opens on its chosen option");
+  assert.equal(firstFocus(root(["[data-cancel] button", ".c-dialog-body button"])), "[data-cancel] button", "a confirmation opens on Cancel");
+  assert.equal(firstFocus(root([":is(.c-dialog-head, .c-panel-head) button"])), ":is(.c-dialog-head, .c-panel-head) button", "a bare surface opens on its close");
+  const calls: unknown[] = [];
+  restoreFocus({ isConnected: true, focus: (options) => { calls.push(options); } });
+  assert.deepEqual(calls, [{ preventScroll: true }]);
+  restoreFocus({ isConnected: false, focus: () => { calls.push("detached"); } });
+  assert.equal(calls.length, 1, "a removed opener is left alone");
 });
 
 test("SidePanel: every edge of its border is the panel's own, never the browser's dialog border", () => {

@@ -28,7 +28,7 @@ function Section({ title, rows, loading = false }: Readonly<{ title: string; row
 export function InboxPanel({ model }: Readonly<{ model: InboxModel }>) {
   const rows = model.rows;
   return (
-    <SidePanel cancel={model.close} footer={false} title={t("inbox.title")}>
+    <SidePanel cancel={model.close} title={t("inbox.title")}>
       <div className="c-inbox">
         {rows.status === "loading" && <Section loading rows={[]} title={t("inbox.title")} />}
         {rows.status === "error" && <LoadError error={rows.error} kind={rows.kind} retry={rows.retry} title={t("inbox.couldNotLoad")} verb={t("inbox.title")} />}

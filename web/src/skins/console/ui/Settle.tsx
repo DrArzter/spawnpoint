@@ -16,17 +16,33 @@ export function Settle({ children }: Readonly<{ children: ReactNode }>) {
     const outer = box.current;
     const inner = content.current;
     if (!outer || !inner || typeof ResizeObserver === "undefined") return;
-    let settled = inner.getBoundingClientRect().height;
+    // The body fills the free height of its tab (the fill chain), so its box
+    // follows the held height while the panel glides. Only the content's own
+    // height starts a glide: measure it with the fill off for one layout, and
+    // ignore any change the fill or the hold makes.
+    const natural = () => {
+      inner.style.flex = "none";
+      const height = inner.getBoundingClientRect().height;
+      inner.style.flex = "";
+      return height;
+    };
+    let settled = natural();
+    let shown = outer.getBoundingClientRect().height;
     let timer = 0;
     const done = () => {
       window.clearTimeout(timer);
       delete outer.dataset.settling;
       outer.style.height = "";
+      shown = outer.getBoundingClientRect().height;
     };
     const observer = new ResizeObserver(() => {
-      const next = inner.getBoundingClientRect().height;
-      if (next === settled) return;
-      const from = outer.dataset.settling === undefined ? settled : outer.getBoundingClientRect().height;
+      const next = natural();
+      // Sub-pixel layout differences are not a change of content.
+      if (Math.abs(next - settled) <= 1) {
+        if (outer.dataset.settling === undefined) shown = outer.getBoundingClientRect().height;
+        return;
+      }
+      const from = outer.dataset.settling === undefined ? shown : outer.getBoundingClientRect().height;
       settled = next;
       // During a view transition its group already eases the size; a second
       // height animation would finish after it and show as a jump.

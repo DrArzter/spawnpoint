@@ -1,5 +1,5 @@
 import type { AccessInvitation } from "../api/contract";
-import type { Preset, ServerState, World } from "../model";
+import type { Preset, ServerState, SessionStopFailure, StopFailureReason, World } from "../model";
 import { onlyOlderRevisions } from "./presets";
 import { t } from "../i18n";
 
@@ -12,7 +12,9 @@ export type StatusKind = "ok" | "progress" | "off" | "unknown" | "ready" | "erro
 
 export type StatusDescriptor = { kind: StatusKind; label: string };
 
-export function sessionStatus(state: ServerState): StatusDescriptor {
+/** A session's state; a stop that failed and left it stopping is not progress (ADR-0110). */
+export function sessionStatus(state: ServerState, stopFailure: SessionStopFailure | null = null): StatusDescriptor {
+  if (state === "stopping" && stopFailure !== null) return { kind: "error", label: t("world.stopFailed") };
   switch (state) {
     case "running": return { kind: "ok", label: t("world.online") };
     case "starting": return { kind: "progress", label: t("world.starting") };
@@ -20,6 +22,21 @@ export function sessionStatus(state: ServerState): StatusDescriptor {
     case "moving": return { kind: "progress", label: t("world.moving") };
     case "stopped": return { kind: "off", label: t("world.statusStopped") };
     default: return { kind: "unknown", label: t("common.unknown") };
+  }
+}
+
+/** Why a stop failed, in one sentence. */
+export function stopFailureText(reason: StopFailureReason): string {
+  switch (reason) {
+    case "placement_unreadable": return t("world.stopFailurePlacementUnreadable");
+    case "host_unreachable": return t("world.stopFailureHostUnreachable");
+    case "save_failed": return t("world.stopFailureSaveFailed");
+    case "save_timed_out": return t("world.stopFailureSaveTimedOut");
+    case "world_not_on_host": return t("world.stopFailureWorldNotOnHost");
+    case "host_activity_unknown": return t("world.stopFailureHostActivityUnknown");
+    case "host_not_stoppable": return t("world.stopFailureHostNotStoppable");
+    case "host_stop_timed_out": return t("world.stopFailureHostStopTimedOut");
+    default: return t("world.stopFailureUnknown");
   }
 }
 

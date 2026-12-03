@@ -1,4 +1,4 @@
-import type { ControlPlaneSnapshot, Game, Host, Operation, ServerState, World, WorldSession } from "./model";
+import type { ControlPlaneSnapshot, Game, Host, Operation, ServerState, SessionStopFailure, World, WorldSession } from "./model";
 import { t } from "./i18n";
 
 export type SharedHostSession = Readonly<{
@@ -27,6 +27,16 @@ export function fleetWorldState(game: Game, world: World): ServerState {
 
 export function fleetPlayersOnline(game: Game, world: World, nowEpochSeconds = epochSeconds()): number | null {
   return currentReading(fleetSessionOf(world), nowEpochSeconds);
+}
+
+/**
+ * The stop that failed and left this world's session stopping (ADR-0110). Null
+ * while an operation holds the world, since a stop again ends the failure.
+ */
+export function failedStop(game: Game, world: World, blocking: readonly Operation[]): SessionStopFailure | null {
+  const session = world.placement === "fleet" ? fleetSessionOf(world) : game.lifecycle;
+  if (session?.activeWorldId !== world.id || session.observedState !== "stopping" || blocking.length > 0) return null;
+  return session.stopFailure ?? null;
 }
 
 /** This world's own state: a fleet world by its record, a configured one only while it holds the shared session. */

@@ -1,4 +1,4 @@
-import type { ControlPlaneSnapshot } from "../model";
+import type { ControlPlaneSnapshot, WorldSession } from "../model";
 import { configuredHosts } from "../session";
 
 /*
@@ -18,14 +18,19 @@ export const SHOW_RELOAD_GAP_MS = 2000;
 
 const MOVING_SESSION = new Set(["starting", "stopping", "moving"]);
 
+// A session on its way somewhere; a stop that failed is over, so it is not (ADR-0110).
+function moving(session: WorldSession | null | undefined): boolean {
+  return MOVING_SESSION.has(session?.observedState ?? "") && !session?.stopFailure;
+}
+
 /** Whether the snapshot shows anything still in transition. */
 export function unsettled(snapshot: ControlPlaneSnapshot | null): boolean {
   if (snapshot === null) return false;
   if (snapshot.operations.length > 0) return true;
   if (configuredHosts(snapshot).some((host) => host.state === "pending" || host.state === "stopping")) return true;
   return snapshot.games.some((game) =>
-    MOVING_SESSION.has(game.lifecycle?.observedState ?? "") ||
-    game.worlds.some((world) => MOVING_SESSION.has(world.session?.observedState ?? "")) ||
+    moving(game.lifecycle) ||
+    game.worlds.some((world) => moving(world.session)) ||
     game.presets.some((preset) => preset.buildStatus === "building"));
 }
 
@@ -46,11 +51,9 @@ export function settleSignature(snapshot: ControlPlaneSnapshot | null, expecting
   for (const operation of snapshot.operations) parts.push(`operation:${operation.id}`);
   for (const host of configuredHosts(snapshot)) if (host.state === "pending" || host.state === "stopping") parts.push(`host:${host.id}:${host.state}`);
   for (const game of snapshot.games) {
-    const observed = game.lifecycle?.observedState ?? "";
-    if (MOVING_SESSION.has(observed)) parts.push(`game:${game.id}:${observed}`);
+    if (moving(game.lifecycle)) parts.push(`game:${game.id}:${game.lifecycle!.observedState}`);
     for (const world of game.worlds) {
-      const state = world.session?.observedState ?? "";
-      if (MOVING_SESSION.has(state)) parts.push(`world:${world.id}:${state}`);
+      if (moving(world.session)) parts.push(`world:${world.id}:${world.session!.observedState}`);
     }
     for (const preset of game.presets) if (preset.buildStatus === "building") parts.push(`build:${game.id}:${preset.id}`);
   }

@@ -19,7 +19,7 @@ html[data-skin="console"] .c-palette {
   max-height: min(580px, 76vh);
   overflow: hidden;
   border: 1px solid var(--c-line-2);
-  border-radius: 16px;
+  border-radius: var(--c-r-dlg);
   background: var(--c-surface-pop);
   box-shadow: var(--c-shadow-pop);
   transform: translateX(-50%);
@@ -58,7 +58,7 @@ html[data-skin="console"] .c-palette-group {
   padding: 10px 12px 4px;
   color: var(--c-ink-3);
   font-size: var(--c-fs-xs);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   letter-spacing: .05em;
   text-transform: uppercase;
 }
@@ -75,7 +75,7 @@ html[data-skin="console"] .c-palette-option {
 }
 
 html[data-skin="console"] .c-palette-option[aria-selected="true"] {
-  background: var(--c-accent-soft);
+  background: var(--c-surface-3);
 }
 
 html[data-skin="console"] .c-palette-option[aria-disabled="true"] {
@@ -90,7 +90,7 @@ html[data-skin="console"] .c-palette-icon {
 
 html[data-skin="console"] .c-palette-label {
   overflow: hidden;
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -115,7 +115,7 @@ html[data-skin="console"] .c-palette-end {
 
 html[data-skin="console"] .c-palette-why {
   overflow: hidden;
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
   text-overflow: ellipsis;
 }
 

@@ -3,11 +3,10 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode }
 import { MOTION, reducedMotion } from "./motion";
 import { canTransition, runTransition } from "./transition";
 
-import { Icon, type IconName } from "../../../icons";
 import { cx } from "../../../lib/cx";
 import { Settle } from "./Settle";
 
-export type TabItem<Id extends string> = Readonly<{ id: Id; label: string; count?: number; icon?: IconName }>;
+export type TabItem<Id extends string> = Readonly<{ id: Id; label: string; count?: number }>;
 
 /** The id of a tab's panel, so a page can name its TabPanel. */
 export function tabPanelId(prefix: string, id: string): string {
@@ -35,24 +34,10 @@ export function easeOut(t: number): number {
 }
 
 /**
- * Whether a strip should drop its tab icons: it overflows with them and fits
- * without them. `tabsWidth` (the tabs' extent) is measured as drawn, so a
- * compact strip adds the icons back to judge; the answer does not flip
- * between the two states.
- */
-export function stripIsCompact({ tabsWidth, clientWidth, icons, iconSpace, compact }: Readonly<{
-  tabsWidth: number; clientWidth: number; icons: number; iconSpace: number; compact: boolean;
-}>): boolean {
-  const bare = tabsWidth - (compact ? 0 : icons * iconSpace);
-  return icons > 0 && bare <= clientWidth && bare + icons * iconSpace > clientWidth + 1;
-}
-
-/**
  * Tabs over one panel. The ink slides from the old tab to the new one (A3);
  * arrows, Home and End move between tabs; the active tab is kept in view and
- * the strip fades at its end edge while more tabs lie beyond it. A strip that
- * fits only without its icons drops them (data-compact) rather than hide a tab
- * under the fade; a strip that overflows anyway keeps them and scrolls.
+ * the strip fades at its end edge while more tabs lie beyond it. A tab is a
+ * word and its count; it draws no icon (ADR-0115).
  */
 export function Tabs<Id extends string>({ label, prefix, tabs, value, onChange, end }: Readonly<{
   label: string;
@@ -67,9 +52,6 @@ export function Tabs<Id extends string>({ label, prefix, tabs, value, onChange, 
   const strip = useRef<HTMLDivElement>(null);
   const ink = useRef<HTMLSpanElement>(null);
   const [more, setMore] = useState(false);
-  const [compact, setCompact] = useState(false);
-  // The width one tab's icon and its gap take, measured while the icons show.
-  const iconSpace = useRef(0);
   const select = useTabTransition(tabs, value, onChange, prefix);
 
   useLayoutEffect(() => {
@@ -117,10 +99,6 @@ export function Tabs<Id extends string>({ label, prefix, tabs, value, onChange, 
     }
     const measure = () => {
       setMore(row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
-      const icon = row.querySelector<SVGElement>(".c-tab > svg");
-      if (icon) iconSpace.current = icon.getBoundingClientRect().width + Number.parseFloat(getComputedStyle(active).columnGap || "0");
-      const last = row.querySelector<HTMLElement>(".c-tab:last-of-type");
-      setCompact(stripIsCompact({ tabsWidth: last ? last.offsetLeft + last.offsetWidth : 0, clientWidth: row.clientWidth, icons: tabs.filter((tab) => tab.icon).length, iconSpace: iconSpace.current, compact: row.dataset.compact !== undefined }));
     };
     measure();
     // A font that loads late or a resize changes the tab widths; the ink follows.
@@ -131,18 +109,6 @@ export function Tabs<Id extends string>({ label, prefix, tabs, value, onChange, 
     row.addEventListener("scroll", measure);
     return () => { window.cancelAnimationFrame(frame); row.removeEventListener("scroll", measure); resized?.disconnect(); };
   }, [value, tabs]);
-
-  // Icons coming or going move every tab; the ink takes its new place at once,
-  // and the end fade is judged again on the new widths.
-  useLayoutEffect(() => {
-    const row = strip.current;
-    const active = row?.querySelector<HTMLElement>('[aria-selected="true"]');
-    const line = ink.current;
-    if (!row || !active || !line) return;
-    setMore(row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
-    line.style.left = `${active.offsetLeft}px`;
-    line.style.width = `${active.offsetWidth}px`;
-  }, [compact]);
 
   const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const at = tabs.findIndex((tab) => tab.id === value);
@@ -155,7 +121,7 @@ export function Tabs<Id extends string>({ label, prefix, tabs, value, onChange, 
 
   return (
     <div className="c-tabrow">
-      <div aria-label={label} className={cx("c-tabs", more && "c-tabs-more")} data-compact={compact || undefined} data-scroll="expected" onKeyDown={onKey} ref={strip} role="tablist" /* NOSONAR roving tabindex: the selected tab carries the tab stop */>
+      <div aria-label={label} className={cx("c-tabs", more && "c-tabs-more")} data-scroll="expected" onKeyDown={onKey} ref={strip} role="tablist" /* NOSONAR roving tabindex: the selected tab carries the tab stop */>
         {tabs.map((tab) => {
           const selected = tab.id === value;
           return (
@@ -170,7 +136,6 @@ export function Tabs<Id extends string>({ label, prefix, tabs, value, onChange, 
               tabIndex={selected ? 0 : -1}
               type="button"
             >
-              {tab.icon && !compact && <Icon name={tab.icon} size={19} />}
               <span>{tab.label}</span>
               {tab.count !== undefined && <span className="c-tab-count">{tab.count}</span>}
             </button>

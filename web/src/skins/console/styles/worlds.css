@@ -4,7 +4,7 @@ html[data-skin="console"] .c-players {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-players svg {
@@ -16,7 +16,7 @@ html[data-skin="console"] .c-bystate-bar {
   gap: 2px;
   height: 12px;
   overflow: hidden;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-mark);
   background: var(--c-surface-2);
 }
 
@@ -54,6 +54,11 @@ html[data-skin="console"] .c-bystate-error {
   background: var(--c-err);
 }
 
+/* Off is the base segment's ink-3, named so every kind has its own rule. */
+html[data-skin="console"] .c-bystate-off {
+  background: var(--c-ink-3);
+}
+
 html[data-skin="console"] .c-bystate-archived {
   background: var(--c-line-2);
 }
@@ -84,7 +89,7 @@ html[data-skin="console"] .c-bystate-legend .c-bystate-key {
   flex: none;
   width: 12px;
   height: 12px;
-  border-radius: 3px;
+  border-radius: var(--c-r-mark);
 }
 
 html[data-skin="console"] .c-home-world {
@@ -101,7 +106,7 @@ html[data-skin="console"] .c-home-world-address {
 }
 
 html[data-skin="console"] .c-bystate-legend b {
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
 }
 
 html[data-skin="console"] .c-worlds-layout {
@@ -165,8 +170,8 @@ html[data-skin="console"] .c-worlds-acts {
 
 html[data-skin="console"] .c-worlds-acts .c-icon-btn[aria-pressed="true"],
 html[data-skin="console"] .c-worlds-row .c-icon-btn[aria-pressed="true"] {
-  background: var(--c-accent-soft);
-  color: var(--c-accent-text);
+  background: var(--c-surface-3);
+  color: var(--c-ink);
 }
 
 html[data-skin="console"] .c-worlds-list {
@@ -196,7 +201,8 @@ html[data-skin="console"] .c-worlds-row > .c-skeleton {
 }
 
 html[data-skin="console"] .c-worlds-row-selected {
-  background: var(--c-accent-soft);
+  background: var(--c-surface-2);
+  box-shadow: inset var(--c-sel-edge) 0 0 var(--c-accent);
 }
 
 html[data-skin="console"] .c-worlds-row .c-checkbox {

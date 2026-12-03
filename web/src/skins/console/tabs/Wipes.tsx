@@ -14,7 +14,7 @@ export function WipesTab({ model }: Readonly<{ model: WorldModel }>) {
     <Card actions={wipe && <ActionButton action={wipe} size="sm" />} body="flush" fill count={model.wipes.length} title={t("world.wipes")}>
       <Table
         columns={[
-          { id: "wipe", header: t("common.wipe"), kind: "lead", render: (row) => <strong>#{row.wipe.number}</strong> },
+          { id: "wipe", header: t("common.wipe"), kind: "lead", render: (row) => `#${row.wipe.number}` },
           { id: "state", header: t("common.state"), render: (row) => <Status status={wipeStatus(row.wipe)} /> },
           { id: "created", header: t("common.created"), render: (row) => shortDateTime(row.wipe.createdAt) ?? "—" },
           { id: "closed", header: t("world.closed"), kind: "wide", render: (row) => shortDateTime(row.wipe.closedAt) ?? <span className="c-faint">—</span> },

@@ -5,7 +5,7 @@ import { Icon } from "../../icons";
 import { Dialog } from "./ui/Dialog";
 import { GameGlyph } from "./ui/GameGlyph";
 import { Indicator } from "./ui/Indicator";
-import { Status, StatusIcon } from "./ui/Status";
+import { Status, StatusMark } from "./ui/Status";
 import { t } from "../../i18n";
 
 // Up to this many games stand in the top bar; more and the bar shows the current one and "More".
@@ -39,7 +39,7 @@ export function ScopeSwitcher({ model }: Readonly<{ model: ScopeModel }>) {
               <span className="c-scope-name">{game.displayName}</span>
               {note && <Indicator icon="help" inControl label={note} />}
               <span className="c-scope-state">
-                <StatusIcon kind={status.kind} size={17} />
+                <StatusMark kind={status.kind} />
                 <span className="c-scope-state-label">{status.label}</span>
               </span>
             </button>

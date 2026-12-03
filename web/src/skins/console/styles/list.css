@@ -74,11 +74,11 @@ html[data-skin="console"] .c-lcol-chip {
   height: 34px;
   padding: 0 6px;
   border: 1px solid var(--c-line-2);
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-ctl);
   background: var(--c-surface);
   color: var(--c-ink-2);
   font-size: var(--c-fs-s);
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
   white-space: nowrap;
   cursor: pointer;
   transition: background var(--c-d1), border-color var(--c-d1);
@@ -91,14 +91,14 @@ html[data-skin="console"] .c-lcol-chip {
 }
 
 html[data-skin="console"] .c-lcol-chip[aria-pressed="true"] {
-  border-color: var(--c-accent-line);
-  background: var(--c-accent-soft);
-  color: var(--c-accent-text);
+  border-color: var(--c-line-2);
+  background: var(--c-surface-3);
+  color: var(--c-ink);
 }
 
 html[data-skin="console"] .c-lcol-chip-count {
   color: var(--c-ink-3);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-lcol-group {
@@ -123,7 +123,7 @@ html[data-skin="console"] .c-lcol-group-label {
   padding: 14px 16px 6px;
   color: var(--c-ink-3);
   font-size: var(--c-fs-xs);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   letter-spacing: .05em;
   text-transform: uppercase;
 }
@@ -138,7 +138,7 @@ html[data-skin="console"] .c-listitem {
   grid-column: 1 / -1;
   padding: 12px 16px 12px 13px;
   border-bottom: 1px solid var(--c-line);
-  border-left: 3px solid transparent;
+  border-left: var(--c-sel-edge) solid transparent;
   color: var(--c-ink);
   transition: background var(--c-d1);
 }
@@ -156,7 +156,7 @@ html[data-skin="console"] .c-listitem:focus-visible {
 
 html[data-skin="console"] .c-listitem[aria-current="true"] {
   border-left-color: var(--c-accent);
-  background: var(--c-accent-soft);
+  background: var(--c-surface-2);
 }
 
 html[data-skin="console"] .c-listitem-world {
@@ -172,7 +172,7 @@ html[data-skin="console"] .c-listitem-world > * {
 
 html[data-skin="console"] .c-listitem-name {
   overflow: hidden;
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -184,7 +184,7 @@ html[data-skin="console"] .c-listitem-players {
   gap: 4px;
   color: var(--c-ink-2);
   font-size: var(--c-fs-s);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-listitem-hosting {
@@ -235,7 +235,7 @@ html[data-skin="console"] .c-listitem-meta {
   justify-content: flex-end;
   color: var(--c-ink-2);
   font-size: var(--c-fs-s);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-listitem-account {
@@ -316,7 +316,7 @@ html[data-skin="console"] .c-listitem-icon {
   flex: none;
   width: 30px;
   height: 30px;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-ctl);
   background: var(--c-surface-3);
   color: var(--c-ink-2);
 }

@@ -15,7 +15,7 @@ html[data-skin="console"] .c-popover::before {
   width: 12px;
   height: 12px;
   border: 1px solid transparent;
-  border-top-left-radius: 3px;
+  border-top-left-radius: var(--c-r-ctl);
   background: var(--c-popover-fill);
   pointer-events: none;
 }

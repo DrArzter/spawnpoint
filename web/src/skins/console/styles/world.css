@@ -38,7 +38,7 @@ html[data-skin="console"] .c-hero-fact:first-child {
 html[data-skin="console"] .c-hero-fact dt {
   color: var(--c-ink-2);
   font-size: var(--c-fs-s);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-hero-fact dd {
@@ -47,12 +47,12 @@ html[data-skin="console"] .c-hero-fact dd {
   min-width: 0;
   min-height: 34px;
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-hero-big {
   font-size: var(--c-fs-stat);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   letter-spacing: -.02em;
   line-height: 1;
 }
@@ -98,7 +98,7 @@ html[data-skin="console"] .c-wl-name {
   padding: 2px 2px 2px 14px;
   border: 1px solid var(--c-line);
   border-radius: var(--c-r-ctl);
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-wl-name > .c-mono {
@@ -138,7 +138,7 @@ html[data-skin="console"] .c-metrics-bar {
 html[data-skin="console"] .c-metrics-window {
   color: var(--c-ink-2);
   font-size: var(--c-fs-s);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
   white-space: nowrap;
 }
 
@@ -154,7 +154,7 @@ html[data-skin="console"] .c-strip-label {
   gap: 8px;
   color: var(--c-ink-2);
   font-size: var(--c-fs-s);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
 }
 
 /* An empty placeholder has no baseline to hang the label on; it centres on the line instead. */
@@ -165,14 +165,14 @@ html[data-skin="console"] .c-strip-label:has(.c-skeleton) {
 html[data-skin="console"] .c-strip-label strong {
   color: var(--c-ink);
   font-size: var(--c-fs-m);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
 }
 
 html[data-skin="console"] .c-strip-track {
   display: flex;
   height: 10px;
   overflow: hidden;
-  border-radius: 5px;
+  border-radius: var(--c-r-sm);
   background: var(--c-surface-3);
 }
 

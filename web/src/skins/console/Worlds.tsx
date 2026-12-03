@@ -401,7 +401,7 @@ function QuickLook({ model, row, onClose }: Readonly<{ model: WorldsModel; row: 
       <aside aria-label={t("world.quickLookWorldDisplayName2", { worldDisplayName: row.world.displayName })} className="c-worlds-peek" ref={panel}>
         <Card
           actions={<>
-            <Status className="c-worlds-peek-status" status={row.status} variant="pill" />
+            <Status className="c-worlds-peek-status" status={row.status} />
             <IconButton className="c-worlds-peek-close" icon="close" label={t("world.closeQuickLook")} onClick={onClose} />
           </>}
           body="flush"

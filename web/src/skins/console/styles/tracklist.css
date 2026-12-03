@@ -27,7 +27,9 @@ html[data-skin="console"] .c-tracklist-head {
   background: var(--c-surface-2);
   color: var(--c-ink-2);
   font-size: var(--c-fs-xs);
-  font-weight: 800;
+  font-weight: var(--c-fw-strong);
+  letter-spacing: var(--c-track-label);
+  text-transform: uppercase;
 }
 
 /* A label longer than its track (a longer language) ends in an ellipsis, never over the next column. */
@@ -89,7 +91,7 @@ html[data-skin="console"] .c-track-title {
   max-width: 100%;
   overflow: hidden;
   color: var(--c-ink);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -133,7 +135,7 @@ html[data-skin="console"] button.c-track-title {
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   text-align: start;
   cursor: pointer;
 }

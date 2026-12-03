@@ -50,17 +50,17 @@ html[data-skin="console"] .c-filter-token {
   gap: 4px;
   height: 30px;
   padding: 0 4px 0 11px;
-  border: 1px solid var(--c-accent-line);
-  border-radius: var(--c-r-pill);
-  background: var(--c-accent-soft);
-  color: var(--c-accent-text);
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--c-r-ctl);
+  background: var(--c-surface-3);
+  color: var(--c-ink);
   font-size: var(--c-fs-s);
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
   white-space: nowrap;
 }
 
 html[data-skin="console"] .c-filter-token-key {
-  font-weight: 500;
+  font-weight: var(--c-fw-strong);
   opacity: .8;
 }
 
@@ -75,7 +75,7 @@ html[data-skin="console"] .c-filter-token button {
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-ctl);
   background: none;
   color: inherit;
   cursor: pointer;
@@ -112,7 +112,7 @@ html[data-skin="console"] .c-filter-menu-label {
   padding: 8px 10px 4px;
   color: var(--c-ink-3);
   font-size: var(--c-fs-xs);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   letter-spacing: .05em;
   text-transform: uppercase;
 }
@@ -129,7 +129,7 @@ html[data-skin="console"] .c-filter-option {
 }
 
 html[data-skin="console"] .c-filter-option[aria-selected="true"] {
-  background: var(--c-accent-soft);
+  background: var(--c-surface-3);
 }
 
 html[data-skin="console"] .c-filter-option-count {

@@ -82,7 +82,7 @@ html[data-skin="console"] .c-chart-point {
   position: absolute;
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: var(--c-r-mark);
   background: var(--c-accent);
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -107,7 +107,7 @@ html[data-skin="console"] .c-chart-dot {
   width: 10px;
   height: 10px;
   border: 2px solid var(--c-surface);
-  border-radius: 50%;
+  border-radius: var(--c-r-mark);
   background: var(--c-accent);
   transform: translate(-50%, -50%);
   pointer-events: none;

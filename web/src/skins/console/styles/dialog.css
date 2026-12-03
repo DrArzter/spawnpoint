@@ -59,7 +59,7 @@ html[data-skin="console"] .c-panel-head h2 {
   margin: 0;
   overflow: hidden;
   font-size: var(--c-fs-dialog);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

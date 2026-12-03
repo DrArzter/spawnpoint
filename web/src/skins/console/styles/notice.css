@@ -13,7 +13,7 @@ html[data-skin="console"] .c-notice {
   min-height: 48px;
   padding: 6px 8px 6px 16px;
   border-radius: var(--c-r);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-notice-text {
@@ -27,13 +27,13 @@ html[data-skin="console"] .c-notice-text {
 
 html[data-skin="console"] .c-notice-detail {
   color: var(--c-ink-2);
-  font-weight: 500;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-notice-more {
   display: inline-grid;
   place-items: center;
   align-self: center;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-sm);
   color: inherit;
 }

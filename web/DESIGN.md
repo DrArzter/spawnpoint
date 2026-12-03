@@ -133,17 +133,21 @@ The dark block is `html[data-skin="console"][data-theme="dark"]`. Component shee
 | Ground | `--c-bg`, `--c-surface`, `--c-surface-2`, `--c-surface-3`, `--c-surface-pop` | Page, card, table header and hover, track and skeleton, dialog and menu |
 | Lines | `--c-line`, `--c-line-2` | Hairlines, control borders |
 | Ink | `--c-ink`, `--c-ink-2`, `--c-ink-3` | Text, labels, faint text (at least 4.5:1 on a surface) |
-| Accent | `--c-accent`, `--c-accent-ink`, `--c-accent-soft`, `--c-accent-text`, `--c-accent-line` | Primary button, focus ring, tab ink, chart line; text on accent; selected row; links; pressed chip |
+| Accent | `--c-accent`, `--c-accent-ink`, `--c-accent-soft`, `--c-accent-text`, `--c-accent-line` | Only these (ADR-0115): the primary button's fill, the brand tile, the focus ring, the current tab's ink, the selected row's start edge (`--c-sel-edge`, 3px), a focused text input, links and ghost buttons (`--c-accent-text`), the chosen segment, and data marks (chart line, `Meter` fill). Badges, the avatar, the rail's current item, pressed tiles, the pager, filters, the count tick and the row-arrival wash are neutral |
 | Band | `--c-band`, `--c-band-2`, `--c-band-3`, `--c-band-ink`, `--c-band-ink-2`, `--c-band-focus` | The ink top bar and its controls |
 | Status | `--c-ok`, `--c-warn`, `--c-err`, `--c-busy`, `--c-off`, each with `-bg` | Status text and tints |
 | Flashbar | `--c-flash-busy`, `--c-flash-ok`, `--c-flash-err`, `--c-flash-ink` | Operation fills, the same in both themes |
 | Game tints | `--c-tint-teal`, `--c-tint-amber`, `--c-tint-rose`, `--c-tint-neutral`, `--c-tint-ink` | Game identity tint, never a status; a game's manifest names its tint (ADR-0090) |
 
-- **Accent.** The default accent is iris (`#5B47D6`, dark `#A897FF`). When a person picks a colour in Profile,
+- **Accent.** The default accent is iris (`#5747E0`, dark `#8F84FF`). When a person picks a colour in Profile,
   `styles/accent.ts` derives each role with its contrast checked and marks the root `data-accent="chosen"`; the
   accent roles then follow the derived tokens. Reset returns to iris.
-- **Status is never the accent.** The accent never means "ok". Status is always an icon and a label, never colour
-  alone.
+- **Status is never the accent.** The accent never means "ok". Status is always a drawn mark and a label, never
+  colour alone. Each kind has its own shape (`ui/Status.tsx`, `styles/status.css`), in a 9px box (`--c-mark`, line
+  `--c-mark-line` 1.5px, radius `--c-r-mark` 1px): ok a filled square, ready a hollow square, off a 9×2px bar
+  (`--c-mark-bar`), progress a hollow square whose open side turns, pending a lower half filled, archived a hollow
+  square with a diagonal, absent a dashed square, unknown a hollow diamond, warning a filled triangle, error a filled
+  diamond, info a hollow square with a centre dot. A mark never moves its box, so marks in a column start on one edge.
 
 ### Palettes
 
@@ -159,7 +163,7 @@ Telegram chrome take the palette's `--c-band` and `--c-bg`.
 
 | Palette | Accent light / dark | Neutrals | Note |
 |---|---|---|---|
-| Iris | `#5B47D6` / `#A897FF` | cool slate | the default |
+| Iris | `#5747E0` / `#8F84FF` | warm paper, graphite (B's values, ADR-0115) | the default; 24° from busy in light, an allowance pending the design lead |
 | Autumn | `#A7191A` / `#E0484C` signal crimson | gunmetal, graphite, stone | from the Autumn vessel; the error turns burnt orange (`#B04A12` / `#F08A4B`) |
 | Winter | `#0A6F86` / `#5EC4E0` glacier azure | frost grey, slate | |
 | Spring | `#9A2F9E` / `#E08AE6` blossom orchid | blush, soft grey | not green, which reads as ok |
@@ -171,43 +175,52 @@ Every palette keeps these rules, measured from the tokens by `test/palettes.test
   surface) at least 4.5:1; the accent as a line or mark on surface and ground at least 3:1;
 - the accent at least 25° of OKLCH hue from ok, warn, err, busy and the teal, amber and rose game tints. A palette
   whose accent would sit nearer a status moves that status tone, as Autumn moves the error;
-- a dark ground that is not near-black: `--c-bg` OKLCH lightness at least 0.21, `--c-surface` at least 0.25. Iris dark
-  predates the rule and is exempt.
+- a dark ground that is not near-black: `--c-bg` OKLCH lightness at least 0.21, `--c-surface` at least 0.25. Every
+  palette keeps it, Iris included.
 
 Autumn's crimson is the owner's colour and sits under 25° from the error (light) and the rose tint (both themes); the
 test lists it as an allowance pending the owner's confirmation. Its status still has its icon and word.
 
 ## Typography
 
-Manrope (400–800) for everything read, JetBrains Mono (400, 500) for IDs, addresses, releases and commands, at `.87em`
-of its context. `index.html` asks for both fonts before the first paint. Body is 15px/1.45 with tabular numbers.
+Three weights only, read from tokens: `--c-fw-body` 400 for text, `--c-fw-strong` 500 for emphasis and labels
+(`strong` and `b` included), `--c-fw-title` 600 for titles. The `console-css` test refuses a raw weight, in
+`font-weight` or in the `font` shorthand. A worded button, a tab and a chip draw no icon (ADR-0115).
+
+IBM Plex Sans (400, 500, 600) for everything read and IBM Plex Mono (400, 500) for numbers, IDs, addresses,
+releases and commands, at `.93em` of its context. Both are self-hosted from `@fontsource` with the Latin and Cyrillic
+subsets (`src/styles/fonts.css`, loaded by the entry), so the console and the front door ask Google for no font.
+Body is 14px/1.45 with tabular numbers. Numbers are read in Plex Mono: counts (`Tick`), the stat and tile values, the
+tab count, a `Table` `num` cell; a relative time in words stays in Plex Sans.
 
 | Token | Size | Use |
 |---|---|---|
-| `--c-fs-xs` | 12px | Table header, chip, badge, axis, group label (uppercase, 800) |
-| `--c-fs-s` | 13px | Secondary line, key label, pill |
-| `--c-fs-m` | 14px | Table cell, small button, menu item |
-| `--c-fs-body` | 15px | Body, field |
-| `--c-fs-h2` | 16px / 800 | Card title |
-| `--c-fs-dialog` | 19px / 800 | Dialog title |
-| `--c-fs-crumb` | 22px / 600 | Earlier breadcrumb segments, the title's count |
-| `--c-fs-h1` | 28px / 800 | Page title; 24px under 760px |
-| `--c-fs-stat` | 26px / 800 | Hero and stat card value; 22px under 760px |
+| `--c-fs-xs` | 11px | Uppercase labels (500, tracking `--c-track-label` .08em): card title, table and track header, fact label, group label |
+| `--c-fs-s` | 12.5px | Secondary line, chip |
+| `--c-fs-m` | 13.5px | Table cell, small button, menu item, status word |
+| `--c-fs-body` | 14px | Body, field |
+| `--c-fs-h2` | 11px / 500 uppercase | Card title, in `--c-ink-2`; its count in mono |
+| `--c-fs-empty` | 16px | Empty state title |
+| `--c-fs-dialog` | 18px / 600 | Dialog title |
+| `--c-fs-crumb` | 18px / 400 | Earlier breadcrumb segments, the title's count |
+| `--c-fs-h1` | 26px / 600 | Page title; 22px under 760px |
+| `--c-fs-stat` | 30px / 400 mono | Hero and stat card value; 24px under 760px |
 
-Icon sizes: 20 by default; 18 in a status and a button; 17 in a pill, an address and a copy button; 15–16 in a chip
-and dense rows; 28 in an empty state.
+Icon sizes: 18 by default; 16 in dense rows and the address; 20 on the rail and the bottom bar; 28 in an empty state.
 
 ## Layout
 
 | Token | Value | Use |
 |---|---|---|
-| `--c-pad` | `clamp(16px, 2vw, 40px)` | Page gutter |
-| `--c-gap` | 16px, 12px under 760px | Grid gap |
-| `--c-card-x` / `--c-card-y` | 18px / 16px (14px x under 760px) | Card body inset |
-| `--c-bar` / `--c-rail` / `--c-bottom` | 56px / 80px / 60px | Top bar, rail, phone bottom bar |
+| `--c-pad` | `clamp(16px, 2vw, 32px)` | Page gutter |
+| `--c-sec` | 24px, 16px under 760px | Section step: between the page header, the hero, the tab row and the tab panel, and between the bands of a stack |
+| `--c-gap` | 12px | Group step: the gap inside a group |
+| `--c-card-x` / `--c-card-y` | 16px / 14px (14px x under 760px) | Card body inset |
+| `--c-card-head` | 36px | A card head over a 1px `--c-line` rule |
+| `--c-bar` / `--c-rail` / `--c-bottom` | 52px / 76px / 60px | Top bar, rail, phone bottom bar |
 | `--c-lcol` | `clamp(320px, 21vw, 400px)` | List column of a split page |
-| `--c-row` / `--c-row-h` / `--c-gl-row` | 52px / 42px / 60px (compact 40 / 36 / 46) | Table row, table header, shared-track row |
-| `--c-ctl` / `--c-ctl-sm` / `--c-field` | 40px / 34px / 42px | Button, small button, field |
+| `--c-row` / `--c-row-h` / `--c-gl-row` | 44px / 34px / 52px (compact 38 / 32 / 44) | Table row, table header, shared-track row |
+| `--c-ctl` / `--c-ctl-sm` / `--c-field` | 34px / 30px / 38px | Button, small button, field |
 | `--c-target` | 44px | Smallest touch target under 760px and on a coarse pointer |
 
 Density (Comfortable or Compact) is set on `html[data-density]` from the table preferences menu. It changes only the
@@ -250,18 +263,20 @@ Three primitives step by their own width, not the window's, because a split page
 
 ## Elevation and shape
 
-Level 0 is the page (`--c-bg`). Level 1 is a card, the rail and the list column (`--c-surface`, `--c-shadow`). Level 3
+Level 0 is the page (`--c-bg`). Level 1 is a card, the rail and the list column (`--c-surface`, a 1px `--c-line` frame and no shadow: `--c-shadow` is `none`). Level 3
 is a menu, dialog, palette, flashbar, toast and tooltip (`--c-surface-pop` or `--c-tip`, `--c-shadow-pop`); in dark it
 is one surface step lighter with a `--c-line-2` border. Menus, dialogs, tooltips and toasts open in the top layer
 (`components/ui/layer.ts`), so a moving page cannot carry them and no dialog can cover them.
 
-Radii: card, flashbar and toast 12px; field, tile and radio card 10px; copy button, menu item and tooltip 8px; dialog
-and bottom sheet 18px; button, pill, chip and segmented control 999px.
+Radii are one square family (ADR-0115): `--c-r` 2px for cards, panels, flashbar and toast; `--c-r-ctl` 3px for
+buttons, fields, tiles, segmented controls and the avatar; `--c-r-sm` 2px for chips, badges, menu items and
+tooltips; `--c-r-dlg` 4px for dialogs and the bottom sheet; `--c-r-mark` 1px for status marks. There is no pill
+radius; the `console-css` test refuses `999px`, `50%` and a raw length in a radius.
 
 ## Motion
 
 Tokens: `--c-d1` 140ms (hover, press, colour), `--c-d2` 240ms (small surfaces), `--c-d3` 420ms (panels, page moves),
-`--c-d4` 900ms (drawing), `--c-ease`, `--c-ease-spring`, `--c-travel` 32px (how far a page sheet travels), and the named loops and dwells (`--c-d-tick`,
+`--c-d4` 900ms (drawing), `--c-ease` (`cubic-bezier(.2, .8, .2, 1)`; nothing overshoots), `--c-travel` 24px (how far a page sheet travels), and the named loops and dwells (`--c-d-tick`,
 `--c-loop-bar`, `--c-loop-spin`, `--c-loop-shimmer`, `--c-shake`, `--c-dwell-copy`, `--c-dwell-toast`). Timers in
 TypeScript read `ui/motion.ts`, which the `console-css` test holds equal to the tokens.
 
@@ -270,7 +285,7 @@ came from. Under `prefers-reduced-motion: reduce` every transition is instant an
 
 | # | Element | Trigger | Motion |
 |---|---|---|---|
-| A1 | Page switch | Navigation to another page | One mechanism for every view change (A1–A3): `runTransition(kind, direction)` in `ui/transition.ts`, one fade-through in `base.css`. The old view leaves in `--c-out` (100ms) with a quarter-travel shift; the new one starts after `--c-handover` (20ms) and comes in by `--c-travel` (32px) from the side the move points to. They barely overlap, so text never shows twice, and the content never drops below about 78% of its strength mid-switch (measured per frame). Browsers without view transitions fade the panel in from 0.75. Direction follows the hierarchy (`data-direction`): deeper (a list to an item, Home to a world) forward from the end edge; up or earlier on the rail back from the start edge; the same place in another game only fades. Order between two pages of one depth follows the rail: Home, Worlds, Releases, Access, Profile. The area is clipped to itself. Back and Forward in the browser do not animate |
+| A1 | Page switch | Navigation to another page | One mechanism for every view change (A1–A3): `runTransition(kind, direction)` in `ui/transition.ts`, one fade-through in `base.css`. The old view leaves in `--c-out` (100ms) with a quarter-travel shift; the new one starts after `--c-handover` (20ms) and comes in by `--c-travel` (24px) from the side the move points to. They barely overlap, so text never shows twice, and the content never drops below about 78% of its strength mid-switch (measured per frame). Browsers without view transitions fade the panel in from 0.75. Direction follows the hierarchy (`data-direction`): deeper (a list to an item, Home to a world) forward from the end edge; up or earlier on the rail back from the start edge; the same place in another game only fades. Order between two pages of one depth follows the rail: Home, Worlds, Releases, Access, Profile. The area is clipped to itself. Back and Forward in the browser do not animate |
 | A1n | Navigation through a page change | Page change | The top bar, the rail and the bottom bar hold still: each is its own transition layer above the page area (`c-topbar`, `c-bottom`), so the page sheet never covers them; the nav glyphs do not move or fade; only the current item's pill slides from the old item to the new one, under the glyphs (layer order set by z-index on the groups) |
 | A1h | Page header | A page or pane switch (not a tab switch) | The header is its own transition group: it does not travel with the sheet, holds still and cross-fades in `--c-d2`; words both pages share stay steady, only the words that change dissolve. It is 44px on every page from 760px; under it the title row is 44px and the actions, when a page has any, are one 44px row |
 | A2 | Pane switch | Navigation inside a split page | As A1 on the pane only, by `--c-travel-pane` (12px); another world only fades; the list column does not move |
@@ -279,9 +294,9 @@ came from. Under `prefers-reduced-motion: reduce` every transition is instant an
 | A4 | Card entrance | First view of a page in the session, without a view change | All cards rise 12px together; no stagger. It runs once: never inside a page slide, and not again on a tab switch or another world of the same page |
 | A5 | Chart draw-in | First view of Metrics; a range change | Reveal from the left |
 | A6 | Strip and worlds-by-state bar | First view; a count change | Reveal; segments move |
-| A7 | Status change | A world's status value changed | Pop and a one-time ring; no fade |
+| A7 | Status change | A world's status value changed | The mark scales in from 0 to 1 in `--c-d2` on `--c-ease`, then one ring in `--c-d4`; no overshoot, no fade |
 | A8 | Number tick | A count changed | Counts to the new value with a small lift |
-| A9 | Row arrival | A new row key while the page is open | Fades in with a soft accent background that clears |
+| A9 | Row arrival | A new row key while the page is open | Fades in on a neutral `--c-surface-2` wash that clears |
 | A10–A12 | Flashbar, busy bar, spinner | An operation starts, changes or ends | Item springs in and collapses out in `--c-d2` from the height it held (`useLeaving`, also for toasts), so the stack closes up rather than jumping; indeterminate bar; spinner |
 | A13–A17 | Quick look, dialog, menu and palette, toast, tooltip | Open | Slide or fade at their anchor. Each surface enters from where it stands: a centred dialog rises a little, a phone sheet from the bottom edge, a side panel from the end edge |
 | A18–A21 | Hover and press, toggle, refused-action shake, copy check | Pointer, change, refusal, copy | Colour, a small press, a two-pass shake, a check icon |
@@ -294,7 +309,7 @@ pulse together, in phase, never as a sweep per bar. A hover state applies only w
 
 ## Frame
 
-- **Top bar** (ink band): brand, the game as a pill switcher with its own status, search (`/` or Ctrl K), the
+- **Top bar** (ink band): brand, the game as a segmented switcher with its own status, search (`/` or Ctrl K), the
   Refreshed time with the one Refresh button, the Owner's Assistant (a wide side panel over any page,
   [ADR-0096](../docs/adr/0096-the-assistant-reads-as-the-owner-and-proposes-writes.md)), the notification bell with its
   unread count (a side panel over any page, [ADR-0113](../docs/adr/0113-notifications-are-modules-topics-sources-and-channels.md)),

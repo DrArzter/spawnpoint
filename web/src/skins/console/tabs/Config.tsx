@@ -51,7 +51,7 @@ function Files({ model }: Readonly<{ model: ConfigFilesModel }>) {
   // The files are the next start's: the desired release's. It is named only while it is not the active one (R3).
   const desired = ready?.release && ready.release !== model.world.release.activeRelease ? ready.release : null;
   return (
-    <Card actions={desired ? <Chip icon="schedule">{t("common.desiredDesiredRelease", { desiredRelease: desired })}</Chip> : undefined} body="flush" fill count={ready?.rows.length} title={t("config.configFiles")}>
+    <Card actions={desired ? <Chip>{t("common.desiredDesiredRelease", { desiredRelease: desired })}</Chip> : undefined} body="flush" fill count={ready?.rows.length} title={t("config.configFiles")}>
       {list.status === "error"
         ? <LoadError error={list.error} kind={list.kind} retry={list.retry} title={t("config.configFilesCouldNot")} verb={t("config.editConfigFiles")} />
         : (

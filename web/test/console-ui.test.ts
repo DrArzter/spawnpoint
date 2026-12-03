@@ -42,9 +42,10 @@ import { clampPanelWidth, PANEL_MIN_WIDTH, PANEL_PAGE_STRIP } from "../src/skins
 import { Skeleton, SkeletonGroup } from "../src/skins/console/ui/Skeleton.tsx";
 import { SplitPage } from "../src/skins/console/ui/SplitPage.tsx";
 import { StatCard, StatSkeleton } from "../src/skins/console/ui/StatCard.tsx";
-import { Status } from "../src/skins/console/ui/Status.tsx";
+import { markShape, Status } from "../src/skins/console/ui/Status.tsx";
+import type { StatusKind } from "../src/core/status.ts";
 import { nextSort, Table } from "../src/skins/console/ui/Table.tsx";
-import { stripIsCompact, TabPanel, Tabs } from "../src/skins/console/ui/Tabs.tsx";
+import { TabPanel, Tabs } from "../src/skins/console/ui/Tabs.tsx";
 import { Tick } from "../src/skins/console/ui/Tick.tsx";
 import { Tile, Tiles } from "../src/skins/console/ui/Tile.tsx";
 import { ChartSkeleton } from "../src/skins/console/ui/TimeSeriesChart.tsx";
@@ -69,6 +70,14 @@ test("ActionButton: a refused action stays focusable, says why, and keeps its id
   assert.match(iconOnly, /c-btn-sm c-btn-icon/);
   assert.match(html(createElement(ActionButton, { action: action("x", "Save", noop, { busy: true }) })), /aria-busy="true"/);
   assert.match(html(createElement(LinkButton, { href: "#/worlds", label: "All worlds" })), /<a class="c-btn c-btn-default" href="#\/worlds">/);
+});
+
+test("ActionButton and LinkButton: a worded button draws no icon unless it is busy (ADR-0115)", () => {
+  assert.doesNotMatch(html(createElement(ActionButton, { action: action("session.stop", "Stop", noop, { icon: "stop" }) })), /<svg/);
+  assert.match(html(createElement(ActionButton, { action: action("session.stop", "Stop", noop, { icon: "stop", busy: true }) })), /<svg[^>]*class="[^"]*c-spin/);
+  assert.match(html(createElement(ActionButton, { action: action("refresh", "Refresh", noop, { icon: "refresh" }), iconOnly: true })), /<svg/);
+  assert.doesNotMatch(html(createElement(LinkButton, { href: "#/worlds", label: "All worlds", icon: "public" })), /<svg/);
+  assert.match(html(createElement(LinkButton, { href: "#/worlds", label: "All worlds", icon: "public", iconOnly: true })), /<svg/);
 });
 
 test("PageHeader: the actions row is tight only when its whole labels cannot fit, counting a cut label at its whole width", () => {
@@ -101,14 +110,38 @@ test("Card and Grid: the title at the start, actions at the end, a grid that str
   assert.match(html(createElement(Grid, { kind: "stat" }, "x")), /class="c-grid c-grid-stat"/);
 });
 
-test("Status: an icon and a word in the state's tone, never colour alone", () => {
-  assert.match(html(createElement(Status, { status: { kind: "ok", label: "Online" } })), /c-status c-status-text c-tone-ok.*Online/);
-  assert.match(html(createElement(Status, { status: { kind: "progress", label: "Starting" }, variant: "pill" })), /c-status-pill c-tone-busy.*c-spin.*Starting/);
+test("Status: a drawn mark and a word in the state's tone, never colour alone", () => {
+  assert.match(html(createElement(Status, { status: { kind: "ok", label: "Online" } })), /c-status c-tone-ok.*c-mark c-mark-fill.*Online/);
+  assert.match(html(createElement(Status, { status: { kind: "progress", label: "Starting" } })), /c-status c-tone-busy.*c-mark-spin.*Starting/);
   assert.match(html(createElement(Status, { status: { kind: "archived", label: "Archived" } })), /c-tone-off/);
   const ready = html(createElement(Status, { status: { kind: "ready", label: "Ready" } }));
   assert.match(ready, /c-tone-off[^"]*" data-status="ready"/, "a world that can start is not drawn as Online");
-  assert.match(ready, /M16\.59 7\.58/, "its mark is the hollow check");
+  assert.match(ready, /c-mark-hollow/, "its mark is the hollow square");
   assert.match(html(createElement(Status, { status: { kind: "unknown", label: "Unknown" } })), /c-tone-warn/);
+});
+
+test("Status and Indicator: every kind draws its own CSS shape and no svg (ADR-0115)", () => {
+  const kinds: StatusKind[] = ["ok", "ready", "progress", "pending", "off", "archived", "absent", "unknown", "warning", "error", "info"];
+  const shapes = new Set<string>();
+  for (const kind of kinds) {
+    const status = html(createElement(Status, { status: { kind, label: kind } }));
+    const shape = status.match(/c-mark c-mark-([a-z]+)/)?.[1];
+    assert.ok(shape, `${kind} draws a mark`);
+    assert.equal(shape, markShape(kind));
+    shapes.add(shape);
+    assert.doesNotMatch(status, /<svg/, `${kind} draws no icon`);
+    const indicator = html(createElement(Indicator, { status: { kind, label: kind } }));
+    assert.match(indicator, new RegExp(`c-mark-${shape}`));
+    assert.doesNotMatch(indicator, /<svg/);
+  }
+  assert.equal(shapes.size, kinds.length, "no two kinds share a shape");
+});
+
+test("every status kind has its own segment rule in the worlds-by-state bar, off included", () => {
+  const sheet = readFileSync(new URL("../src/skins/console/styles/worlds.css", import.meta.url), "utf8");
+  for (const kind of ["ok", "ready", "progress", "pending", "off", "archived", "absent", "unknown", "warning", "error", "info"]) {
+    assert.match(sheet, new RegExp(`\\.c-bystate-${kind}\\b`), kind);
+  }
 });
 
 test("Notice, Empty and LoadError: one line, one title, at most one Action", () => {
@@ -479,20 +512,10 @@ test("Segmented and Tabs: one value chosen, tied to its panel", () => {
   assert.match(html(createElement(TabPanel, { prefix: "w", id: "wipes" }, "x")), /aria-labelledby="w-tab-wipes" class="c-tabpanel" id="w-panel-wipes" role="tabpanel"/);
 });
 
-test("Tabs: a strip drops its icons only when that makes every tab fit, and never flips back and forth", () => {
-  const strip = { icons: 8, iconSpace: 26 };
-  // Overflows by 17px with icons (999 in 982), fits without them: compact, and stays compact once drawn so.
-  assert.equal(stripIsCompact({ ...strip, tabsWidth: 999, clientWidth: 982, compact: false }), true);
-  assert.equal(stripIsCompact({ ...strip, tabsWidth: 999 - 8 * 26, clientWidth: 982, compact: true }), true);
-  // Fits with icons: keeps them. Overflows even without them (a phone): keeps them and scrolls.
-  assert.equal(stripIsCompact({ ...strip, tabsWidth: 900, clientWidth: 982, compact: false }), false);
-  assert.equal(stripIsCompact({ ...strip, tabsWidth: 999, clientWidth: 360, compact: false }), false);
-  assert.equal(stripIsCompact({ ...strip, icons: 0, tabsWidth: 999, clientWidth: 982, compact: false }), false);
-  // A drawn strip keeps every tab tied to its panel, with its icon until it is compact.
-  const tabs = html(createElement(Tabs<"details" | "metrics">, { label: "World sections", prefix: "w", tabs: [{ id: "details", label: "Details", icon: "info" }, { id: "metrics", label: "Metrics", icon: "monitoring" }], value: "details", onChange: noop }));
+test("Tabs: a tab is a word and its count, with no icon (ADR-0115)", () => {
+  const tabs = html(createElement(Tabs<"details" | "metrics">, { label: "World sections", prefix: "w", tabs: [{ id: "details", label: "Details" }, { id: "metrics", label: "Metrics", count: 3 }], value: "details", onChange: noop }));
   assert.equal(tabs.match(/aria-controls="w-panel-/g)?.length, 2);
-  assert.equal(tabs.match(/<svg/g)?.length, 2);
-  assert.doesNotMatch(tabs, /data-compact/);
+  assert.doesNotMatch(tabs, /<svg/);
 });
 
 test("TextArea: a monospaced block that never wraps, tied to its Field like any control", () => {

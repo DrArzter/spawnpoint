@@ -1,18 +1,19 @@
-/* Status (icon and word in the state's tone), Chip, and the status pop (A7). */
+/* Status (a drawn mark and its word in the state's tone), Chip, and the status change (A7). */
 
 html[data-skin="console"] .c-status {
   display: inline-flex;
   align-items: center;
   vertical-align: middle;
   min-width: 0;
-  font-weight: 700;
+  font-size: var(--c-fs-m);
+  font-weight: var(--c-fw-strong);
   white-space: nowrap;
 }
 
 html[data-skin="console"] .c-status-mark {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -22,24 +23,79 @@ html[data-skin="console"] .c-status-label {
   text-overflow: ellipsis;
 }
 
-html[data-skin="console"] .c-status-text {
-  font-size: var(--c-fs-m);
+/* A7: the mark scales in on --c-ease, then one ring; nothing overshoots. */
+html[data-skin="console"] .c-status-changed > .c-mark {
+  animation: c-pop var(--c-d2) var(--c-ease), c-ring var(--c-d4) var(--c-ease);
 }
 
-html[data-skin="console"] .c-status-pill {
-  height: 28px;
-  padding: 0 11px 0 8px;
-  border-radius: var(--c-r-pill);
-  font-size: var(--c-fs-s);
+html[data-skin="console"] .c-status-changed > .c-mark-spin {
+  animation: c-mark-turn var(--c-loop-spin) step-end infinite, c-ring var(--c-d4) var(--c-ease);
 }
 
-html[data-skin="console"] .c-status-changed {
-  animation: c-pop var(--c-d3) var(--c-ease-spring);
+/* The status marks (ADR-0115): one shape per kind, drawn in the tone's colour, so colour is never the only signal.
+   Every mark keeps the same 9px box and start edge: a shape is drawn inside it, never by moving the box. */
+html[data-skin="console"] .c-mark {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--c-mark);
+  height: var(--c-mark);
+  border-radius: var(--c-r-mark);
 }
 
-html[data-skin="console"] .c-status-changed > svg {
-  border-radius: var(--c-r-pill);
-  animation: c-ring var(--c-d4) var(--c-ease);
+html[data-skin="console"] .c-mark-fill,
+html[data-skin="console"] .c-mark-gem {
+  background: currentColor;
+}
+
+html[data-skin="console"] .c-mark-hollow,
+html[data-skin="console"] .c-mark-half,
+html[data-skin="console"] .c-mark-slash,
+html[data-skin="console"] .c-mark-diamond,
+html[data-skin="console"] .c-mark-dot {
+  border: var(--c-mark-line) solid currentColor;
+}
+
+html[data-skin="console"] .c-mark-dashed {
+  border: var(--c-mark-line) dashed currentColor;
+}
+
+html[data-skin="console"] .c-mark-bar {
+  background: linear-gradient(currentColor, currentColor) center / 100% var(--c-mark-bar) no-repeat;
+}
+
+/* A hollow square with its end side open, turning. */
+html[data-skin="console"] .c-mark-spin {
+  border-width: var(--c-mark-line);
+  border-style: solid;
+  border-color: currentColor transparent currentColor currentColor;
+  animation: c-mark-turn var(--c-loop-spin) step-end infinite;
+}
+
+html[data-skin="console"] .c-mark-half {
+  background: linear-gradient(to bottom, transparent 50%, currentColor 50%);
+}
+
+html[data-skin="console"] .c-mark-slash {
+  background: linear-gradient(to top right, transparent 44%, currentColor 44%, currentColor 56%, transparent 56%);
+}
+
+/* Turned 45° and scaled to .7, so its corners stay inside the 9px box. */
+html[data-skin="console"] .c-mark-diamond {
+  transform: rotate(45deg) scale(.7);
+}
+
+html[data-skin="console"] .c-mark-gem {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+html[data-skin="console"] .c-mark-triangle {
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+html[data-skin="console"] .c-mark-dot {
+  background: radial-gradient(currentColor 30%, transparent 34%);
 }
 
 html[data-skin="console"] .c-tone-ok {
@@ -62,27 +118,22 @@ html[data-skin="console"] .c-tone-off {
   color: var(--c-off);
 }
 
-html[data-skin="console"] .c-status-pill.c-tone-ok,
 html[data-skin="console"] .c-notice.c-tone-ok {
   background: var(--c-ok-bg);
 }
 
-html[data-skin="console"] .c-status-pill.c-tone-warn,
 html[data-skin="console"] .c-notice.c-tone-warn {
   background: var(--c-warn-bg);
 }
 
-html[data-skin="console"] .c-status-pill.c-tone-err,
 html[data-skin="console"] .c-notice.c-tone-err {
   background: var(--c-err-bg);
 }
 
-html[data-skin="console"] .c-status-pill.c-tone-busy,
 html[data-skin="console"] .c-notice.c-tone-busy {
   background: var(--c-busy-bg);
 }
 
-html[data-skin="console"] .c-status-pill.c-tone-off,
 html[data-skin="console"] .c-notice.c-tone-off {
   background: var(--c-off-bg);
 }
@@ -90,18 +141,26 @@ html[data-skin="console"] .c-notice.c-tone-off {
 html[data-skin="console"] .c-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
   max-width: 100%;
-  height: 24px;
-  padding: 0 9px;
+  height: 22px;
+  padding: 0 7px;
   vertical-align: middle;
   border: 1px solid var(--c-line);
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-sm);
   background: var(--c-surface-2);
   color: var(--c-ink-2);
-  font-size: var(--c-fs-xs);
-  font-weight: 700;
+  font-size: var(--c-fs-s);
+  font-weight: var(--c-fw-strong);
   white-space: nowrap;
+}
+
+/* In a row a chip is plain secondary text: the row's tracks already frame it. */
+html[data-skin="console"] :is(.c-table td, .c-tracklist-row) .c-chip {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: var(--c-fw-body);
 }
 
 html[data-skin="console"] .c-chip-text {
@@ -119,5 +178,5 @@ html[data-skin="console"] .c-indicator {
   place-items: center;
   flex: none;
   vertical-align: middle;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-sm);
 }

@@ -4,6 +4,11 @@
  * the skin's mark, so the other faces never see a rule from here.
  */
 
+/* Emphasis inside text takes the strong weight, never the browser's bolder (three weights, ADR-0115). */
+html[data-skin="console"] :is(strong, b) {
+  font-weight: var(--c-fw-strong);
+}
+
 html[data-skin="console"] body {
   margin: 0;
   min-height: 100vh;
@@ -58,6 +63,13 @@ html[data-skin="console"] .c-spin {
 }
 
 @keyframes c-spin { to { transform: rotate(360deg); } }
+/* The progress mark turns its open side round the square, so its box never moves. */
+@keyframes c-mark-turn {
+  0% { border-color: currentColor transparent currentColor currentColor; }
+  25% { border-color: currentColor currentColor transparent currentColor; }
+  50% { border-color: currentColor currentColor currentColor transparent; }
+  75% { border-color: transparent currentColor currentColor currentColor; }
+}
 @keyframes c-fade { from { opacity: 0; } }
 @keyframes c-rise { from { opacity: .55; transform: translateY(12px); } }
 @keyframes c-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
@@ -65,7 +77,7 @@ html[data-skin="console"] .c-spin {
 @keyframes c-panel-in { from { transform: translateX(100%); } }
 @keyframes c-up { from { opacity: 0; transform: translateY(24px); } }
 @keyframes c-flash-in { from { opacity: 0; transform: translateY(-10px); } }
-@keyframes c-pop { 0% { transform: scale(.9); } 55% { transform: scale(1.06); } 100% { transform: none; } }
+@keyframes c-pop { from { scale: 0; } }
 @keyframes c-ring { 0% { box-shadow: 0 0 0 0 currentColor; } 100% { box-shadow: 0 0 0 7px transparent; } }
 @keyframes c-indet { from { transform: translateX(-100%); } to { transform: translateX(330%); } }
 @keyframes c-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -75,10 +87,16 @@ html[data-skin="console"] .c-spin {
 @keyframes c-collapse { from { max-height: var(--c-leave-h); } to { max-height: 0; padding-block: 0; opacity: 0; } }
 @keyframes c-move-out { to { opacity: 0; transform: translateX(calc(var(--c-dir) * var(--c-travel) / -4)); } }
 @keyframes c-move-in { from { opacity: 0; transform: translateX(calc(var(--c-dir) * var(--c-travel))); } 40% { opacity: 1; } }
-@keyframes c-bump { 40% { color: var(--c-accent-text); transform: translateY(-2px); } }
-@keyframes c-row-in { from { opacity: 0; transform: translateY(-8px); background-color: var(--c-accent-soft); } }
+@keyframes c-bump { 40% { color: var(--c-ink); transform: translateY(-2px); } }
+@keyframes c-row-in { from { opacity: 0; transform: translateY(-8px); background-color: var(--c-surface-2); } }
 
-/* A8: a count that changed lifts once in the accent while it counts. */
+/* A8: a count that changed lifts once while it counts. */
+/* Numbers are read in Plex Mono (ADR-0115): counts, stat values, number cells. */
+html[data-skin="console"] :is(.c-tick, .c-stat-value, .c-tile-count, .c-tab-count, .c-table .c-col-num) {
+  font-family: var(--c-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 html[data-skin="console"] .c-tick {
   display: inline-block;
 }
@@ -87,7 +105,7 @@ html[data-skin="console"] .c-tick-moving {
   animation: c-bump var(--c-d-tick) var(--c-ease);
 }
 
-/* A9: a row that was not there before arrives from above on an accent wash. */
+/* A9: a row that was not there before arrives from above on a neutral wash. */
 html[data-skin="console"] .c-arrived,
 html[data-skin="console"] .c-arrived > td {
   animation: c-row-in var(--c-d3) var(--c-ease);
@@ -251,6 +269,10 @@ html[data-skin="console"]::view-transition-old(c-toasts) {
 
   html[data-skin="console"] .c-spin {
     animation: c-spin var(--c-loop-spin-reduced) linear infinite !important;
+  }
+
+  html[data-skin="console"] .c-mark-spin {
+    animation: c-mark-turn var(--c-loop-spin-reduced) step-end infinite !important;
   }
 
   html[data-skin="console"]::view-transition-group(*),

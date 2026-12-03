@@ -40,7 +40,7 @@ export function frameItems(model: ShellModel): FrameItem[] {
 
 export function Mark() {
   return (
-    <span aria-hidden="true" className="c-mark">
+    <span aria-hidden="true" className="c-brand-mark">
       <svg fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
         <path d="M12 3 20.5 7.9v8.2L12 21l-8.5-4.9V7.9L12 3Z" opacity="0.4" />
         <path d="M12 3l8.5 4.9L12 12.8 3.5 7.9 12 3Z" />

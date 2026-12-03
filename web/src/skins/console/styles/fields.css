@@ -28,13 +28,13 @@ html[data-skin="console"] .c-field-hint {
   display: inline-grid;
   place-items: center;
   color: var(--c-ink-3);
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-ctl);
 }
 
 html[data-skin="console"] .c-field-label {
   padding: 0;
   font-size: var(--c-fs-m);
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-input,
@@ -110,7 +110,7 @@ html[data-skin="console"] .c-textarea:disabled {
 html[data-skin="console"] .c-field-error {
   color: var(--c-err);
   font-size: var(--c-fs-s);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-select {
@@ -170,7 +170,7 @@ html[data-skin="console"] .c-toggle-thumb {
   position: absolute;
   inset: 0;
   border: 1px solid var(--c-line-2);
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-sm);
   background: var(--c-surface-3);
   transition: background var(--c-d1);
 }
@@ -181,7 +181,7 @@ html[data-skin="console"] .c-toggle-thumb::after {
   left: 2px;
   width: 20px;
   height: 20px;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-mark);
   background: var(--c-surface);
   box-shadow: var(--c-shadow);
   content: "";
@@ -189,8 +189,8 @@ html[data-skin="console"] .c-toggle-thumb::after {
 }
 
 html[data-skin="console"] .c-toggle-track input:checked + .c-toggle-thumb {
-  border-color: var(--c-accent);
-  background: var(--c-accent);
+  border-color: var(--c-ink);
+  background: var(--c-ink);
 }
 
 html[data-skin="console"] .c-toggle-track input:checked + .c-toggle-thumb::after {
@@ -208,7 +208,7 @@ html[data-skin="console"] .c-toggle-refused {
 }
 
 html[data-skin="console"] .c-toggle-label {
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-checkbox {
@@ -223,7 +223,7 @@ html[data-skin="console"] .c-checkbox input {
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--c-accent);
+  accent-color: var(--c-ink);
   cursor: pointer;
 }
 
@@ -242,7 +242,7 @@ html[data-skin="console"] .c-radio {
   padding: 0 14px;
   border: 1px solid var(--c-line-2);
   border-radius: var(--c-r-ctl);
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
   cursor: pointer;
   transition: border-color var(--c-d1), background var(--c-d1);
 }
@@ -254,8 +254,8 @@ html[data-skin="console"] .c-radio {
 }
 
 html[data-skin="console"] .c-radio:has(input:checked) {
-  border-color: var(--c-accent);
-  background: var(--c-accent-soft);
+  border-color: var(--c-ink-2);
+  background: var(--c-surface-2);
 }
 
 html[data-skin="console"] .c-radio:has(input:focus-visible) {
@@ -269,15 +269,16 @@ html[data-skin="console"] .c-radio input {
   height: 18px;
   margin: 0;
   border: 1.5px solid var(--c-ink-3);
-  border-radius: 50%;
+  border-radius: var(--c-r-ctl);
   background: transparent;
   appearance: none;
   cursor: pointer;
 }
 
 html[data-skin="console"] .c-radio input:checked {
-  border-color: var(--c-accent);
-  background: radial-gradient(circle, var(--c-accent) 0 4px, transparent 4.5px);
+  border-color: var(--c-ink);
+  background: var(--c-ink);
+  box-shadow: inset 0 0 0 3px var(--c-surface);
 }
 
 html[data-skin="console"] .c-radio input:focus-visible {

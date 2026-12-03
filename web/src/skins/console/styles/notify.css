@@ -23,10 +23,10 @@ html[data-skin="console"] .c-flash {
   overflow: hidden;
   border-radius: var(--c-r);
   color: var(--c-flash-ink);
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
   box-shadow: var(--c-shadow-pop);
   pointer-events: auto;
-  animation: c-flash-in var(--c-d3) var(--c-ease-spring);
+  animation: c-flash-in var(--c-d3) var(--c-ease);
 }
 
 html[data-skin="console"] .c-flash :focus-visible {
@@ -51,7 +51,7 @@ html[data-skin="console"] .c-flash-busy::after {
   left: 0;
   width: 30%;
   height: 3px;
-  border-radius: 3px;
+  border-radius: var(--c-r-sm);
   background: var(--c-flash-line);
   content: "";
   animation: c-indet var(--c-loop-bar) var(--c-ease) infinite;
@@ -67,7 +67,7 @@ html[data-skin="console"] .c-flash-message {
 }
 
 html[data-skin="console"] .c-flash-time {
-  font-weight: 500;
+  font-weight: var(--c-fw-strong);
   opacity: .85;
 }
 
@@ -80,7 +80,7 @@ html[data-skin="console"] .c-running {
 
 html[data-skin="console"] .c-eta {
   color: var(--c-ink-3);
-  font-weight: 500;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-flash .c-eta {
@@ -110,7 +110,7 @@ html[data-skin="console"] .c-toast {
   border-radius: var(--c-r);
   background: var(--c-tip);
   color: var(--c-tip-ink);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
   box-shadow: var(--c-shadow-pop);
   animation: c-up var(--c-d2) var(--c-ease);
 }
@@ -130,7 +130,7 @@ html[data-skin="console"] .c-toast-err > svg {
 }
 
 html[data-skin="console"] .c-toast-info > svg {
-  color: var(--c-accent);
+  color: var(--c-busy);
 }
 
 /* A flash or toast that leaves collapses out (A10), from the height it held, so the stack closes up over it. */
@@ -148,7 +148,7 @@ html[data-skin="console"] .c-tip {
   background: var(--c-tip);
   color: var(--c-tip-ink);
   font-size: var(--c-fs-s);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
   box-shadow: var(--c-shadow-pop);
   pointer-events: none;
 }

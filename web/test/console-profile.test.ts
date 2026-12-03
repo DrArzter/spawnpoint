@@ -19,7 +19,7 @@ const profile: ProfileModel = {
   role: aRole({ id: "role-a", name: "Role A" }),
   viewer: { displayName: "Kai Ashby", inTelegram: false },
   avatar: { change: spy("profile.avatar.change", "Change picture"), remove: null },
-  appearance: { preference: "dark", theme: "dark", accent: "#5b47d6", setPreference: async () => undefined, setAccent: async () => undefined, palette: "iris", setPalette: async () => undefined },
+  appearance: { preference: "dark", theme: "dark", accent: "#5747e0", setPreference: async () => undefined, setAccent: async () => undefined, palette: "iris", setPalette: async () => undefined },
   look: { current: "console", options: [{ id: "terminal", name: "Terminal", choose: spy("look.terminal", "Terminal") }] },
   language: { current: "en", options: [{ id: "en", name: "English", choose: spy("language.en", "English", { disabled: true }) }, { id: "ru", name: "Русский", choose: spy("language.ru", "Русский") }] },
   signOut: spy("profile.signout", "Sign out"),
@@ -63,11 +63,11 @@ test("profile: Appearance holds the theme and the looks as radio cards, each loo
 test("profile: the accent well shows the picked colour, and Reset is refused while the default is in use", () => {
   const picked = renderToStaticMarkup(createElement(Profile, { model: profile }));
   assert.match(picked, /<label[^>]*>Accent<\/label>/);
-  assert.match(picked, /type="color"[^>]*value="#5b47d6"|value="#5b47d6"[^>]*type="color"/);
+  assert.match(picked, /type="color"[^>]*value="#5747e0"|value="#5747e0"[^>]*type="color"/);
   assert.doesNotMatch(picked.match(/<button[^>]*data-action="appearance\.accent\.reset"[^>]*>/)?.[0] ?? "", /aria-disabled/);
   const plain = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, accent: "#1a73e8" } } }));
   assert.match(plain.match(/<button[^>]*data-action="appearance\.accent\.reset"[^>]*>/)?.[0] ?? "", /aria-disabled="true"/);
-  assert.match(plain, /type="color"[^>]*value="#5b47d6"|value="#5b47d6"[^>]*type="color"/, "without a pick the well shows the iris");
+  assert.match(plain, /type="color"[^>]*value="#5747e0"|value="#5747e0"[^>]*type="color"/, "without a pick the well shows the iris");
   const winter = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, accent: "#1a73e8", palette: "winter" } } }));
   assert.match(winter, /type="color"[^>]*value="#0a6f86"|value="#0a6f86"[^>]*type="color"/, "without a pick the well shows the palette's own accent");
 });

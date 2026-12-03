@@ -12,7 +12,7 @@ import { formatUptime as uptime } from "../src/lib/format.ts";
 import { aGame, aWorld, noop, spy } from "./support/fixtures.ts";
 
 /*
- * The console world page (skin-spec §6.3): the header pill is the one state
+ * The console world page (skin-spec §6.3): the header status is the one state
  * mark (R3), facts shown in the hero or the top bar are not repeated in the
  * cards, and the World card owns the hosting and game settings verbs.
  */
@@ -84,9 +84,10 @@ test("console world: the game's crumb leads to the game's home and Worlds to the
   assert.deepEqual(crumbs, [["#/home/minecraft", model.game.displayName], ["#/worlds/minecraft", "Worlds"]]);
 });
 
-test("console world: the header pill is the only state mark and the hero holds the live facts", () => {
+test("console world: the header status is the only state mark and the hero holds the live facts", () => {
   const markup = render();
-  assert.equal(count(markup, /c-status-pill/), 1, "one pill: the header's");
+  // The header's, and one per world in the list column; no card repeats the session state (R3).
+  assert.equal(count(markup, /<span class="c-status c-tone-[a-z]+" data-status=/), 1 + model.siblings!.length, "one status in the page: the header's");
   assert.match(markup, /aria-label="Session at a glance"/);
   assert.doesNotMatch(markup, /Last observed/, "the top bar shows the observed time (R3)");
   assert.doesNotMatch(markup, /<dt><span>Players online/, "the hero shows the players");

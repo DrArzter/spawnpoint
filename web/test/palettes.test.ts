@@ -68,9 +68,9 @@ const HUE_MIN = 25;
  * live, so it sits under 25° from them. The status keeps its icon and word.
  * Pending the owner's confirmation (report 4.2; work/agree/palettes/README.md).
  */
-const HUE_ALLOWED: Readonly<Record<string, readonly string[]>> = { "autumn light": ["err", "tint-rose"], "autumn dark": ["tint-rose"] };
-// Iris is the owner's accepted default; its dark ground predates the rule and is reported, not changed.
-const DARK_GROUND_EXEMPT = new Set(["iris"]);
+// B's iris (ADR-0115, copied from the prototype) sits 24° from busy in light; a busy state keeps its own mark
+// shape (spin, half, dot) and word. Pending the design lead's confirmation.
+const HUE_ALLOWED: Readonly<Record<string, readonly string[]>> = { "autumn light": ["err", "tint-rose"], "autumn dark": ["tint-rose"], "iris light": ["busy"] };
 
 for (const palette of PALETTES) for (const theme of ["light", "dark"] as const) {
   test(`palette ${palette}, ${theme}: text 4.5:1, the accent as a line 3:1, and the accent apart from every status and game`, () => {
@@ -82,7 +82,7 @@ for (const palette of PALETTES) for (const theme of ["light", "dark"] as const) 
       if (allowed.includes(other)) continue;
       assert.ok(hueGap(t.accent!, t[other]!) >= HUE_MIN, `accent ${t.accent} against ${other} ${t[other]}: ${hueGap(t.accent!, t[other]!).toFixed(0)}°`);
     }
-    if (theme === "dark" && !DARK_GROUND_EXEMPT.has(palette)) {
+    if (theme === "dark") {
       assert.ok(oklch(t.bg!).L >= 0.21, `dark bg L ${oklch(t.bg!).L.toFixed(3)}`);
       assert.ok(oklch(t.surface!).L >= 0.25, `dark surface L ${oklch(t.surface!).L.toFixed(3)}`);
     }

@@ -27,7 +27,9 @@ html[data-skin="console"] .c-table th {
   background: var(--c-surface-2);
   color: var(--c-ink-2);
   font-size: var(--c-fs-xs);
-  font-weight: 800;
+  font-weight: var(--c-fw-strong);
+  letter-spacing: var(--c-track-label);
+  text-transform: uppercase;
   text-align: start;
   white-space: nowrap;
 }
@@ -71,7 +73,11 @@ html[data-skin="console"] .c-table tbody tr:has(.c-col-lead a:focus-visible) td 
 }
 
 html[data-skin="console"] .c-table tr.c-row-selected td {
-  background: var(--c-accent-soft);
+  background: var(--c-surface-2);
+}
+
+html[data-skin="console"] .c-table tr.c-row-selected td:first-child {
+  box-shadow: inset var(--c-sel-edge) 0 0 var(--c-accent);
 }
 
 html[data-skin="console"] .c-table .c-table-empty td {
@@ -94,7 +100,7 @@ html[data-skin="console"] .c-sort {
   gap: 4px;
   padding: 6px 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--c-r-sm);
   background: none;
   color: inherit;
   font: inherit;
@@ -112,7 +118,7 @@ html[data-skin="console"] .c-sort > svg {
 }
 
 html[data-skin="console"] .c-table th[aria-sort] .c-sort > svg {
-  color: var(--c-accent-text);
+  color: var(--c-ink);
   opacity: 1;
 }
 
@@ -123,7 +129,7 @@ html[data-skin="console"] .c-table .c-col-num {
 html[data-skin="console"] .c-table .c-col-lead {
   max-width: 32ch;
   overflow: hidden;
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   text-overflow: ellipsis;
 }
 
@@ -264,7 +270,7 @@ html[data-skin="console"] .c-table-fixed td {
     display: block;
     color: var(--c-ink-3);
     font-size: var(--c-fs-xs);
-    font-weight: 600;
+    font-weight: var(--c-fw-strong);
     content: attr(data-label);
   }
 
@@ -311,7 +317,7 @@ html[data-skin="console"] .c-table-fixed td {
   }
 
   html[data-skin="console"] .c-table:not(.c-table-matrix) tr.c-row-selected {
-    background: var(--c-accent-soft);
+    background: var(--c-surface-2);
   }
 
   html[data-skin="console"] .c-table:not(.c-table-matrix) tr.c-row-selected td {

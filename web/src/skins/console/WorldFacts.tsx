@@ -38,7 +38,7 @@ export function hostingLabel(row: WorldRow): string {
 const hostingIcon = (row: WorldRow) => row.world.placement === "fleet" ? "bolt" : "dns";
 
 export function HostingChip({ row }: Readonly<{ row: WorldRow }>) {
-  return <Chip icon={hostingIcon(row)}>{hostingLabel(row)}</Chip>;
+  return <Chip>{hostingLabel(row)}</Chip>;
 }
 
 /** The hosting as an icon alone, its word in the tooltip; it follows a name where the Hosting column drops. */

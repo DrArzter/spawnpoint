@@ -8,6 +8,7 @@ import { currentLocale } from "./i18n";
 import { applyAccent, DEFAULT_ACCENT } from "./styles/accent";
 import { applyPalette, getStoredPalette } from "./styles/palette";
 import { getStoredAccent, getThemePreference, resolveTheme } from "./telegram";
+import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/shell.css";

@@ -6,12 +6,6 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231a73e8'/%3E%3Cg fill='%23fff' transform='translate(4 4) scale(1)'%3E%3Cpath d='M12 3 20.5 7.9v8.2L12 21l-8.5-4.9V7.9L12 3Z' opacity='.32'/%3E%3Cpath d='M12 3l8.5 4.9L12 12.8 3.5 7.9 12 3Z'/%3E%3Cpath d='M3.5 7.9 12 12.8V21l-8.5-4.9V7.9Z' opacity='.78'/%3E%3Cpath d='M20.5 7.9 12 12.8V21l8.5-4.9V7.9Z' opacity='.5'/%3E%3Ccircle cx='12' cy='7.9' r='2.2' fill='%231a73e8'/%3E%3C/g%3E%3C/svg%3E" />
     <title>Spawnpoint</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500&family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap"
-    />
     <script src="https://telegram.org/js/telegram-web-app.js?63"></script>
     <script>
       (() => {
@@ -30,23 +24,22 @@
           const askedPalette = new URLSearchParams(location.search).get("palette");
           const palette = palettes.includes(askedPalette) ? askedPalette : localStorage.getItem("spawnpoint.palette");
           if (palettes.includes(palette) && palette !== "iris") document.documentElement.dataset.palette = palette;
-          // The remembered face, so the first frame is already drawn in it and
-          // its font is asked for now rather than when the shell mounts. The
-          // front door never wears it; the app takes it off there. A face that
-          // is switched off is never stamped (the build fills in the list).
+          // The remembered face, so the first frame is already drawn in it. The
+          // console's Plex is bundled (styles/fonts.css); only the terminal asks
+          // for its font here. The front door never wears a face; the app takes
+          // it off there. A face that is switched off is never stamped (the
+          // build fills in the list).
           const enabled = __ENABLED_SKINS__;
           const asked = new URLSearchParams(location.search).get("skin");
           const chosen = enabled.includes(asked) ? asked : localStorage.getItem("spawnpoint.skin");
           const skin = enabled.includes(chosen) ? chosen : "console";
-          const fonts = {
-            terminal: "https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&display=swap",
-            console: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap",
-          };
           if (!location.hash.startsWith("#/welcome")) document.documentElement.dataset.skin = skin;
-          const font = document.createElement("link");
-          font.rel = "stylesheet";
-          font.href = fonts[skin];
-          document.head.append(font);
+          if (skin === "terminal") {
+            const font = document.createElement("link");
+            font.rel = "stylesheet";
+            font.href = "https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&display=swap";
+            document.head.append(font);
+          }
         } catch {}
       })();
     </script>

@@ -39,7 +39,7 @@ function Body({ model }: Readonly<{ model: BackupsModel }>) {
   if (ready?.entries.length === 0) return <Empty icon="cloud_off" title={t("backups.noBackups")} />;
   const download = model.download;
   const columns: Column<BackupEntry>[] = [
-    { id: "time", header: t("common.time"), kind: "lead", render: (entry) => <strong>{shortDateTime(entry.storedAt) ?? entry.storedAt}</strong> },
+    { id: "time", header: t("common.time"), kind: "lead", render: (entry) => shortDateTime(entry.storedAt) ?? entry.storedAt },
     ...(model.filter === null ? [{ id: "wipe", header: t("common.wipe"), render: (entry: BackupEntry) => {
       const number = model.wipeNumber(entry.generationId);
       return number === undefined ? <span className="c-faint">—</span> : `#${number}`;

@@ -58,7 +58,8 @@ export const ActionButton = forwardRef<HTMLButtonElement, Readonly<{ action: Act
         ref={ref}
         type="button"
       >
-        {action.busy ? <ProgressRing className="c-spin" size={18} /> : action.icon && <Icon name={action.icon} size={18} />}
+        {/* A worded button draws no icon (ADR-0115); the busy spinner keeps its slot. */}
+        {action.busy ? <ProgressRing className="c-spin" size={18} /> : iconOnly && action.icon && <Icon name={action.icon} size={18} />}
         {!iconOnly && <span>{action.label}</span>}
         {menu && !iconOnly && <Icon className="c-btn-caret" name="expand_more" size={18} />}
         {refused && action.hint && <span className="c-sr">{t("ui.unavailableBecause", { reason: action.hint })}</span>}
@@ -67,11 +68,11 @@ export const ActionButton = forwardRef<HTMLButtonElement, Readonly<{ action: Act
   },
 );
 
-/** A link that looks like a button: All worlds, Open, Releases. `iconOnly` keeps the label as its name and tooltip. */
+/** A link that looks like a button: All worlds, Open, Releases. Only an icon-only link draws its icon, and keeps the label as its name and tooltip. */
 export function LinkButton({ href, label, icon, iconOnly = false, ...look }: Readonly<{ href: string; label: string; icon?: IconName; iconOnly?: boolean } & Look>) {
   return (
     <a aria-label={iconOnly ? label : undefined} className={buttonClass(look, iconOnly)} data-tip={iconOnly ? label : undefined} href={href}>
-      {icon && <Icon name={icon} size={18} />}
+      {iconOnly && icon && <Icon name={icon} size={18} />}
       {!iconOnly && <span>{label}</span>}
     </a>
   );

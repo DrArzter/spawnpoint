@@ -5,7 +5,7 @@ html[data-skin="console"] .c-scope {
   flex: none;
   gap: 2px;
   padding: 3px;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-ctl);
   background: var(--c-band-2);
 }
 
@@ -16,11 +16,11 @@ html[data-skin="console"] .c-scope-game {
   height: 34px;
   padding: 0 12px 0 7px;
   border: 0;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-sm);
   background: none;
   color: var(--c-band-ink-2);
   font-size: var(--c-fs-m);
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
   white-space: nowrap;
   cursor: pointer;
   transition: background var(--c-d1), color var(--c-d1);
@@ -52,7 +52,7 @@ html[data-skin="console"] .c-scope-state {
   gap: 4px;
   font-size: var(--c-fs-xs);
   /* No tone colour on the band, where it loses contrast; the icon shape carries the state. */
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-scope-pick {
@@ -64,10 +64,10 @@ html[data-skin="console"] .c-scope-pick {
   height: var(--c-target);
   padding: 0 10px 0 6px;
   border: 0;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-ctl);
   background: var(--c-band-2);
   color: var(--c-band-ink);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   cursor: pointer;
 }
 
@@ -115,7 +115,7 @@ html[data-skin="console"] .c-scope-row:last-child {
 }
 
 html[data-skin="console"] .c-scope-row[aria-checked="true"] {
-  background: var(--c-accent-soft);
+  background: var(--c-surface-3);
 }
 
 html[data-skin="console"] .c-scope-ring {
@@ -123,12 +123,12 @@ html[data-skin="console"] .c-scope-ring {
 }
 
 html[data-skin="console"] .c-scope-row[aria-checked="true"] .c-scope-ring {
-  color: var(--c-accent);
+  color: var(--c-ink);
 }
 
 html[data-skin="console"] .c-scope-row-name {
   overflow: hidden;
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

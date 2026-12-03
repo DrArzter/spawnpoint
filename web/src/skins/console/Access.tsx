@@ -298,7 +298,7 @@ function RequestPane({ row, roles, catalogue }: Readonly<{ row: CandidateRow; ro
           <ActionButton action={row.approve} variant="primary" />
           <ActionButton action={row.dismiss} />
         </>}
-        after={<Status status={{ kind: "pending", label: t("access.waiting") }} variant="pill" />}
+        after={<Status status={{ kind: "pending", label: t("access.waiting") }} />}
         title={candidate.displayName}
         trail={[ACCESS, { label: t("access.requests"), href: groupHref("requests") }]}
       />
@@ -378,7 +378,7 @@ function InvitationPane({ row }: Readonly<{ row: Readonly<{ invitation: AccessIn
     <>
       <PageHeader
         actions={row.revoke && <ActionButton action={row.revoke} />}
-        after={<Status status={invitationStatus(invitation.status)} variant="pill" />}
+        after={<Status status={invitationStatus(invitation.status)} />}
         title={recipientOf(invitation)}
         trail={[ACCESS, { label: t("access.invitations"), href: groupHref("invitations") }]}
       />
@@ -485,7 +485,7 @@ function OwnerCard({ users }: Readonly<{ users: UsersModel }>) {
   // The Telegram account by its name; its numeric id stays behind Copy.
   const telegram = owner?.links.find((link) => link.kind === "telegram" && link.value === bootstrap.telegramId)?.label ?? t("access.telegramAccount");
   return (
-    <Card actions={claimed ? undefined : <Status status={{ kind: "warning", label: t("access.unclaimed") }} variant="pill" />} body={claimed ? "kv" : "pad"} title={t("access.initialOwner")}>
+    <Card actions={claimed ? undefined : <Status status={{ kind: "warning", label: t("access.unclaimed") }} />} body={claimed ? "kv" : "pad"} title={t("access.initialOwner")}>
       {bootstrap.state === "claimed" ? (
         <DetailList columns="fit" details={[
           { label: t("access.owner"), value: { type: "text", text: owner?.name ?? bootstrap.ownerId } },

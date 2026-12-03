@@ -31,7 +31,7 @@ html[data-skin="console"] .c-brand {
   flex: none;
   color: var(--c-band-ink);
   font-size: 17px;
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   letter-spacing: -.01em;
 }
 
@@ -41,15 +41,15 @@ html[data-skin="console"] .c-brand {
   }
 }
 
-html[data-skin="console"] .c-mark {
+html[data-skin="console"] .c-brand-mark {
   display: grid;
   place-items: center;
   flex: none;
   width: 30px;
   height: 30px;
-  border-radius: 9px;
-  background: linear-gradient(140deg, var(--c-mark-from), var(--c-mark-to));
-  color: var(--c-band-ink);
+  border-radius: var(--c-r-ctl);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
 }
 
 html[data-skin="console"] .c-topbar-gap {
@@ -100,10 +100,10 @@ html[data-skin="console"] kbd {
   padding: 0 6px;
   border: 1px solid var(--c-line-2);
   border-bottom-width: 2px;
-  border-radius: 6px;
+  border-radius: var(--c-r-sm);
   background: var(--c-surface);
   color: var(--c-ink-2);
-  font: 700 var(--c-fs-xs) var(--c-font);
+  font: var(--c-fw-strong) var(--c-fs-xs) var(--c-font);
   white-space: nowrap;
 }
 
@@ -131,11 +131,11 @@ html[data-skin="console"] .c-demo {
   align-items: center;
   height: 26px;
   padding: 0 10px;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-sm);
   background: var(--c-band-2);
   color: var(--c-band-ink);
   font-size: var(--c-fs-xs);
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-account {
@@ -144,7 +144,7 @@ html[data-skin="console"] .c-account {
   flex: none;
   padding: 0;
   border: 0;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-ctl);
   background: none;
   cursor: pointer;
 }
@@ -210,7 +210,7 @@ html[data-skin="console"] .c-bottom-item {
   gap: 4px;
   color: var(--c-ink-2);
   font-size: var(--c-fs-xs);
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-rail-item {
@@ -241,7 +241,7 @@ html[data-skin="console"] .c-nav-pill {
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-ctl);
   transition: background var(--c-d1);
 }
 
@@ -263,12 +263,12 @@ html[data-skin="console"] .c-bottom-item:active .c-nav-icon {
 
 html[data-skin="console"] .c-rail-item[aria-current="page"],
 html[data-skin="console"] .c-bottom-item[aria-current="page"] {
-  color: var(--c-accent-text);
+  color: var(--c-ink);
 }
 
 html[data-skin="console"] .c-rail-item[aria-current="page"] .c-nav-pill,
 html[data-skin="console"] .c-bottom-item[aria-current="page"] .c-nav-pill {
-  background: var(--c-accent-soft);
+  background: var(--c-surface-3);
 }
 
 /* A1n: on a page change the current item's pill slides from the old item to the
@@ -289,6 +289,8 @@ html[data-skin="console"] .c-topbar-bell {
 
 html[data-skin="console"] .c-topbar-bell .c-badge {
   top: -2px;
+  background: var(--c-band-ink);
+  color: var(--c-band);
   left: calc(50% + 4px);
   pointer-events: none;
 }
@@ -303,11 +305,11 @@ html[data-skin="console"] .c-badge {
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: var(--c-r-pill);
-  background: var(--c-accent);
-  color: var(--c-accent-ink);
+  border-radius: var(--c-r-sm);
+  background: var(--c-ink);
+  color: var(--c-surface);
   font-size: var(--c-fs-xs);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   line-height: 1;
 }
 
@@ -319,7 +321,7 @@ html[data-skin="console"] .c-page {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  gap: var(--c-gap);
+  gap: var(--c-sec);
   min-width: 0;
 }
 
@@ -335,7 +337,7 @@ html[data-skin="console"] .c-faint {
 html[data-skin="console"] .c-count {
   margin-left: 8px;
   color: var(--c-ink-3);
-  font-weight: 500;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-count::before {
@@ -359,7 +361,7 @@ html[data-skin="console"] .c-keys-row {
   gap: 12px;
   min-height: 40px;
   border-bottom: 1px solid var(--c-line);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-keys-row dd {

@@ -29,6 +29,11 @@ html[data-skin="console"] .c-grid-stack {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* A stack's bands are sections, so they part by the section step (S7). */
+html[data-skin="console"] .c-grid-stack {
+  gap: var(--c-sec);
+}
+
 html[data-skin="console"] .c-grid-cell {
   display: flex;
   flex-direction: column;

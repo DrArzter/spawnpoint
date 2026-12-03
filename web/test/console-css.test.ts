@@ -63,3 +63,26 @@ test("the Profile accent well's default equals the iris token", () => {
   const tokens = sheets.find((sheet) => sheet.name === "tokens.css")!.text;
   assert.equal(tokens.match(/--c-accent:\s*(#[0-9A-Fa-f]{6})/)?.[1]?.toLowerCase(), IRIS);
 });
+
+test("three font weights, read from tokens: no raw weight outside tokens.css, in font-weight or the font shorthand (ADR-0115)", () => {
+  const raw = rulesOf(sheets)
+    .filter((rule) => rule.sheet !== "tokens.css")
+    .flatMap((rule) => [...rule.declarations]
+      .filter(([property, value]) => (property === "font-weight" && !value.startsWith("var(--c-fw-")) || (property === "font" && /(^|\s)(\d{3}|bold|bolder|lighter)(\s|$)/.test(value)))
+      .map(([property, value]) => `${rule.sheet}:${rule.line} ${property}: ${value}`));
+  assert.deepEqual(raw, []);
+  const tokens = sheets.find((sheet) => sheet.name === "tokens.css")!.text;
+  const weights = [...tokens.matchAll(/--c-fw-[a-z]+:\s*(\d+);/g)].map((match) => match[1]);
+  assert.deepEqual(weights, ["400", "500", "600"]);
+});
+
+test("one radius family and no pill: no 999px, no 50% and no raw length in a radius (ADR-0115)", () => {
+  const round = rulesOf(sheets)
+    .filter((rule) => rule.sheet !== "tokens.css")
+    .flatMap((rule) => [...rule.declarations]
+      .filter(([property, value]) => property.includes("radius") && /999px|50%|\d+px/.test(value))
+      .map(([property, value]) => `${rule.sheet}:${rule.line} ${property}: ${value}`));
+  assert.deepEqual(round, []);
+  const tokens = sheets.find((sheet) => sheet.name === "tokens.css")!.text;
+  assert.doesNotMatch(tokens, /999px|--c-r-pill/);
+});

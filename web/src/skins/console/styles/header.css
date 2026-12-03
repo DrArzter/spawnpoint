@@ -48,13 +48,13 @@ html[data-skin="console"] .c-crumb {
   gap: 10px;
   flex: none;
   font-size: var(--c-fs-crumb);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
   letter-spacing: -.01em;
   white-space: nowrap;
 }
 
 html[data-skin="console"] .c-crumb a {
-  border-radius: 6px;
+  border-radius: var(--c-r-sm);
   color: var(--c-ink-2);
 }
 
@@ -75,7 +75,7 @@ html[data-skin="console"] .c-crumbs h1 {
   margin: 0;
   overflow: hidden;
   font-size: var(--c-fs-h1);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   line-height: 1.2;
   letter-spacing: -.02em;
   text-overflow: ellipsis;

@@ -38,8 +38,8 @@ function ReleaseHead({ model }: Readonly<{ model: WorldModel }>) {
   return (
     <>
       {model.releases.state !== "available" && <Status status={{ kind: "warning", label: pointerStates[model.releases.state] }} />}
-      {desiredRelease && desiredRelease !== activeRelease && <Chip icon="schedule">{t("common.desiredDesiredRelease", { desiredRelease })}</Chip>}
-      {activeRelease && <Chip icon="deployed_code">{t("common.releaseActiveRelease", { activeRelease })}</Chip>}
+      {desiredRelease && desiredRelease !== activeRelease && <Chip>{t("common.desiredDesiredRelease", { desiredRelease })}</Chip>}
+      {activeRelease && <Chip>{t("common.releaseActiveRelease", { activeRelease })}</Chip>}
     </>
   );
 }
@@ -101,7 +101,7 @@ const changeStatus: Readonly<Record<ChangeRow["change"], StatusDescriptor>> = {
 function Changes({ changes, fill }: Readonly<{ changes: ReleaseChangesModel; fill: boolean }>) {
   const state = changes.changes;
   const value = state.status === "ready" ? state.value : null;
-  const head = value && <Chip icon="history" tip={t("releases.unchangedFilesUnchanged", { unchanged: value.unchanged })}>{value.from === null ? t("releases.firstReleaseRelease", { release: changes.release }) : `${value.from} → ${changes.release}`}</Chip>;
+  const head = value && <Chip tip={t("releases.unchangedFilesUnchanged", { unchanged: value.unchanged })}>{value.from === null ? t("releases.firstReleaseRelease", { release: changes.release }) : `${value.from} → ${changes.release}`}</Chip>;
   return (
     <Card actions={head ?? undefined} body="flush" count={value?.rows.length} fill={fill} title={t("releases.changes")}>
       {state.status === "error"
@@ -160,7 +160,7 @@ function Mods({ mods, fill }: Readonly<{ mods: ModsModel; fill: boolean }>) {
     onSort: () => mods.setSort(key, mods.sort.key === key ? nextSort(mods.sort.direction) : "ascending"),
   });
   // Whether players install their own set is a fact about the release, so it lives in the chip's tooltip.
-  const head = <Chip icon="dns" tip={mods.split ? t("releases.releaseReleasePlayersInstall", { release: mods.release }) : t("common.releaseActiveRelease", { activeRelease: mods.release })}>{t("common.server")}</Chip>;
+  const head = <Chip tip={mods.split ? t("releases.releaseReleasePlayersInstall", { release: mods.release }) : t("common.releaseActiveRelease", { activeRelease: mods.release })}>{t("common.server")}</Chip>;
   const columns: Column<ModRow>[] = [
     { id: "mod", header: t("releases.mod"), kind: "lead", ...sortable("name"), render: (row) => <strong title={row.file}>{row.file}</strong> },
     { id: "source", header: t("common.source"), ...sortable("source"), render: (row) => <SourceMark row={row} /> },

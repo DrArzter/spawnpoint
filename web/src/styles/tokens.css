@@ -1,9 +1,9 @@
 :root {
   color-scheme: light;
 
-  --font-ui: "Roboto", "Helvetica Neue", Arial, system-ui, sans-serif;
-  --font-title: "Google Sans Flex", "Google Sans", "Roboto", "Helvetica Neue", Arial, system-ui, sans-serif;
-  --font-mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+  --font-title: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
   --canvas: #f1f1f1;
   --surface: #ffffff;

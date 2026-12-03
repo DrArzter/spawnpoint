@@ -40,7 +40,7 @@ export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
         </>}
         after={(
           <>
-          {role && <Chip icon="shield_person">{role.name}</Chip>}
+          {role && <Chip>{role.name}</Chip>}
           {/* The name is the title; the identity id is no name, so it stays behind Copy. */}
           <Copy value={member.id} what={t("profile.identityID2")} />
           </>

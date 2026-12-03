@@ -1,33 +1,39 @@
 import { useEffect, useRef } from "react";
 
 import type { StatusDescriptor, StatusKind } from "../../../core/status";
-import { Icon, ProgressRing, type IconName } from "../../../icons";
 import { cx } from "../../../lib/cx";
 
 export type StatusTone = "ok" | "warn" | "err" | "busy" | "off";
 
-const looks: Readonly<Record<StatusKind, Readonly<{ tone: StatusTone; icon: IconName | "spinner" }>>> = {
-  ok: { tone: "ok", icon: "check_circle" },
+/** Each kind has its own drawn shape, so colour is never the only signal (ADR-0115). */
+export type MarkShape = "fill" | "hollow" | "bar" | "spin" | "half" | "slash" | "dashed" | "diamond" | "triangle" | "gem" | "dot";
+
+const looks: Readonly<Record<StatusKind, Readonly<{ tone: StatusTone; shape: MarkShape }>>> = {
+  ok: { tone: "ok", shape: "fill" },
   // A stopped world that can start: ready, but not running, so not the ok tone of Online.
-  ready: { tone: "off", icon: "check_circle_outline" },
-  progress: { tone: "busy", icon: "spinner" },
-  pending: { tone: "busy", icon: "pending" },
-  off: { tone: "off", icon: "stop_circle" },
-  archived: { tone: "off", icon: "inventory_2" },
-  absent: { tone: "off", icon: "radio_button_unchecked" },
-  unknown: { tone: "warn", icon: "help" },
-  warning: { tone: "warn", icon: "warning" },
-  error: { tone: "err", icon: "error" },
-  info: { tone: "busy", icon: "info" },
+  ready: { tone: "off", shape: "hollow" },
+  progress: { tone: "busy", shape: "spin" },
+  pending: { tone: "busy", shape: "half" },
+  off: { tone: "off", shape: "bar" },
+  archived: { tone: "off", shape: "slash" },
+  absent: { tone: "off", shape: "dashed" },
+  unknown: { tone: "warn", shape: "diamond" },
+  warning: { tone: "warn", shape: "triangle" },
+  error: { tone: "err", shape: "gem" },
+  info: { tone: "busy", shape: "dot" },
 };
 
 export function statusTone(kind: StatusKind): StatusTone {
   return looks[kind].tone;
 }
 
-export function StatusIcon({ kind, size = 18 }: Readonly<{ kind: StatusKind; size?: number }>) {
-  const icon = looks[kind].icon;
-  return icon === "spinner" ? <ProgressRing className="c-spin" size={size} /> : <Icon name={icon} size={size} />;
+export function markShape(kind: StatusKind): MarkShape {
+  return looks[kind].shape;
+}
+
+/** The state's mark alone, drawn in CSS; its word is always beside it or in the owner's accessible name. */
+export function StatusMark({ kind }: Readonly<{ kind: StatusKind }>) {
+  return <span aria-hidden="true" className={cx("c-mark", `c-mark-${looks[kind].shape}`)} />;
 }
 
 // Whether this status differs from what the same mark showed last render (A7).
@@ -38,14 +44,14 @@ function useChanged(status: StatusDescriptor): boolean {
   return changed;
 }
 
-/** A state as an icon and its word in the state's tone; never colour alone. */
-export function Status({ status, variant = "text", className }: Readonly<{ status: StatusDescriptor; variant?: "text" | "pill"; className?: string }>) {
+/** A state as a mark and its word in the state's tone; never colour alone. */
+export function Status({ status, className }: Readonly<{ status: StatusDescriptor; className?: string }>) {
   const changed = useChanged(status);
   const tone = statusTone(status.kind);
   return (
-    <span className={cx("c-status", `c-status-${variant}`, `c-tone-${tone}`, className)} data-status={status.kind}>
+    <span className={cx("c-status", `c-tone-${tone}`, className)} data-status={status.kind}>
       <span className={cx("c-status-mark", changed && "c-status-changed")} key={`${status.kind}:${status.label}`}>
-        <StatusIcon kind={status.kind} size={variant === "pill" ? 17 : 18} />
+        <StatusMark kind={status.kind} />
         <span className="c-status-label">{status.label}</span>
       </span>
     </span>

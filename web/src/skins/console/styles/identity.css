@@ -4,10 +4,10 @@ html[data-skin="console"] .c-avatar {
   display: grid;
   place-items: center;
   flex: none;
-  border-radius: var(--c-r-pill);
-  background: var(--c-avatar);
-  color: var(--c-avatar-ink);
-  font-weight: 800;
+  border-radius: var(--c-r-ctl);
+  background: var(--c-band-3);
+  color: var(--c-band-ink);
+  font-weight: var(--c-fw-title);
   object-fit: cover;
 }
 
@@ -46,7 +46,7 @@ html[data-skin="console"] .c-glyph {
   width: var(--c-glyph);
   height: var(--c-glyph);
   vertical-align: middle;
-  border-radius: 7px;
+  border-radius: var(--c-r-ctl);
   background: var(--c-tint-neutral);
   color: var(--c-tint-ink);
 }
@@ -59,7 +59,7 @@ html[data-skin="console"] .c-glyph svg {
 
 html[data-skin="console"] .c-glyph-sm {
   --c-glyph: 20px;
-  border-radius: 6px;
+  border-radius: var(--c-r-sm);
 }
 
 html[data-skin="console"] .c-glyph-lg {
@@ -81,7 +81,7 @@ html[data-skin="console"] .c-glyph-tint-rose {
 
 html[data-skin="console"] .c-glyph-letter {
   font-size: .6em;
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
 }
 
 html[data-skin="console"] .c-glyph-lg .c-glyph-letter {
@@ -194,7 +194,7 @@ html[data-skin="console"] .c-person-name-row {
 html[data-skin="console"] .c-person-name {
   min-width: 0;
   overflow: hidden;
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -208,7 +208,7 @@ html[data-skin="console"] .c-person-detail {
   color: var(--c-ink-2);
   font-size: var(--c-fs-s);
   /* Its own weight, so a lead cell's bold does not reach the secondary line. */
-  font-weight: 500;
+  font-weight: var(--c-fw-strong);
   white-space: nowrap;
 }
 

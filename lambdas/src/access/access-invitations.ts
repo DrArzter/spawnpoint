@@ -29,6 +29,19 @@ export function accessInvitationUrl(panelUrl: string, token: string): string {
   return `${panelUrl.replace(/\/$/, "")}/#/join?token=${encodeURIComponent(token)}`;
 }
 
+/**
+ * The invitation that makes its holder the first Owner (ADR-0112). An operator
+ * with the account's AWS access writes it, so it needs no chat and no email;
+ * redeeming it claims the bootstrap in the same transaction, so one wins.
+ */
+export function ownerInvitationItem(issued: IssuedAccessInvitation, createdAt: string): Record<string, unknown> {
+  return {
+    entity_type: "ACCESS_INVITATION", token_hash: issued.tokenHash, status: "PENDING", bootstrap: true,
+    created_by: "bootstrap", created_at: createdAt, expires_at: issued.expiresAtEpochSeconds, ttl: issued.expiresAtEpochSeconds,
+    delivery: "not_requested",
+  };
+}
+
 export function accessInvitationUsable(
   item: Readonly<Record<string, unknown>> | undefined,
   nowEpochSeconds = Math.floor(Date.now() / 1000),

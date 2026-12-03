@@ -5,6 +5,7 @@ import { providerPhoto } from "../../access/avatar.ts";
 import { avatarLink, copyProviderAvatar } from "./avatars.ts";
 import { requestAccountAccess } from "../../access/account-writes.ts";
 import { accessTable, tableName, type Item } from "./access-store.ts";
+import { bootstrapKey } from "../../access/keys.ts";
 import type { AccountProfile, ActiveSession, SessionIdentity, SessionRole, VisitorSession } from "../../../../contract/access.ts";
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -17,7 +18,7 @@ export async function session(account: Caller, { capabilities, skins }: SessionF
   const identity = await resolveIdentity(account, observed) ?? await bootstrapOwner(account);
   if (identity !== null) {
     const role = roleOf(identity);
-    const bootstrap = await accessTable.get({ TableName: tableName, Key: { pk: "SYSTEM", sk: "BOOTSTRAP" } });
+    const bootstrap = await accessTable.get({ TableName: tableName, Key: bootstrapKey });
     // The Owner's Telegram id is personal data that no member needs once the claim is made.
     const profile = accountProfile(account, observed);
     // The identity's own avatar (ADR-0084), copied once from a provider photo when it has none.

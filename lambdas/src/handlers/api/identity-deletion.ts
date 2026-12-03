@@ -1,5 +1,5 @@
 import { type Identity } from "../../access/domain.ts";
-import { type TableKey } from "../../access/keys.ts";
+import { type TableKey, bootstrapKey } from "../../access/keys.ts";
 import {
   accessIndexName, accessInvitationPrefix, assistantConversationPrefix, retiredAssistantAnswerPrefix, worldLogPrefix, accountItemKey, accountSort, consolePrefix, downloadPrefix, emailActionPrefix, identityIndex,
   isLoginProviderSort, oauthCredentialPrefix, accessInvitationProofSort, parseAccountKey, playerInvitationPrefix, profileKey, profileSort,
@@ -282,7 +282,7 @@ function deletionTransaction(caller: Identity, deletion: Deletion): Transaction 
   if (bootstrap !== null) {
     // Kept, so the configured Telegram account can never claim Owner again.
     transaction.push({ Update: {
-      TableName: tableName, Key: { pk: "SYSTEM", sk: "BOOTSTRAP" },
+      TableName: tableName, Key: bootstrapKey,
       UpdateExpression: "REMOVE telegram_id, identity_id SET owner_removed_at = :now",
       ConditionExpression: "identity_id = :id",
       ExpressionAttributeValues: { ":id": identityId, ":now": new Date().toISOString() },

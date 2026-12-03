@@ -10,7 +10,8 @@ export type CardBody = "pad" | "flush" | "kv";
  * A card: its title and count at the start of the head, its actions at the
  * end. The body keeps its content at the top, so cards of one grid row share
  * one height without centring anything (R11). A `fill` card takes the free
- * height of its tab, and its body grows with it.
+ * height of its tab, and its body grows with it. A card of facts (`kv`) never
+ * fills: it is as tall as its facts (R14); only content that can grow does.
  */
 export function Card({ title, meta, count, titleTip, actions, body = "pad", loading = false, fill = false, className, label, children }: Readonly<{
   title?: string;
@@ -31,7 +32,7 @@ export function Card({ title, meta, count, titleTip, actions, body = "pad", load
   children: ReactNode;
 }>) {
   return (
-    <section aria-label={title ? undefined : label} className={cx("c-card", className)} data-fill={fill || undefined} data-layout="rail" data-scope="">
+    <section aria-label={title ? undefined : label} className={cx("c-card", className)} data-fill={(fill && body !== "kv") || undefined} data-layout="rail" data-scope="">
       {(title || loading) && (
         <header className="c-card-head" data-layout={actions ? "spread" : undefined}>
           <h2 data-rail="" data-tip={titleTip} tabIndex={titleTip ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>

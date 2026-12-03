@@ -112,6 +112,7 @@ machine can check.
 | R11 | Cards in one grid row have one height | Every card grid stretches its rows. Card content stays at the top. |
 | R12 | AWS flavour without its brand | See the overview. |
 | R13 | Light and dark | Every colour is a token in `styles/tokens.css`. |
+| R14 | Height goes to what can grow | On desktop a card of facts or settings is as tall as its content: short key-value facts are a full-width band with their pairs across the row (`DetailList columns="band"`), never a narrow card stretched to the page's height. Only a block whose content can grow (a list, a table, a log, a chart, activity) takes the free height (`Card fill`, a filling `stack`). A page with nothing that can grow ends with its content. On a phone the cards stack as before. |
 
 Decisions on top of the rules: one Refresh per page, in the top bar; the iris accent is the default and a colour picked
 in Profile overrides it.
@@ -180,7 +181,9 @@ row tokens and the tile height.
 One `Grid` primitive: `repeat(auto-fit, minmax(min(100%, var(--c-min)), 1fr))`, `align-items: stretch` (R11). Kinds:
 `detail` 360px, `stat` 200px, `name` 200px. Fixed grids keep the column counts the owner
 accepted: `home` 1, 2 from 1024px, 3 from 1200px, 4 from 2000px; `metrics` 1, 2 from 900px, 4 from 1900px; `profile`
-1, then `3fr 2fr` from 1600px; Releases stacked.
+1, then `3fr 2fr` from 1600px; Releases stacked. A home cell takes a span per step (`GridCell span={{ 1024, 1200, 2000 }}`),
+so a row with fewer cards still reaches both edges. A filling `stack` (a world's Details, Access, Releases) gives the
+free height only to its cards marked `fill` (R14).
 
 ### Breakpoints
 

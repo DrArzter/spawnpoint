@@ -1,5 +1,5 @@
 import { accessInvitationTokenHash, accessInvitationUsable, issueAccessInvitation, accessInvitationUrl, renderAccessInvitationEmail, renderAccessInvitationProofEmail } from "../../access/access-invitations.ts";
-import { type Identity } from "../../access/domain.ts";
+import { type Identity, protectedRoleId } from "../../access/domain.ts";
 import { readDefaultRoleId } from "./role-store.ts";
 import { normalizeEmail } from "../../access/password-credential.ts";
 import { passwordProviderId } from "../../access/password-login-provider.ts";
@@ -11,7 +11,7 @@ import { emailDeliveryProvider, emailSender } from "./aws-mail.ts";
 import { panelUrl } from "./origins.ts";
 import { observe, resolveIdentity } from "./identity-store.ts";
 import { createIdentity } from "../../access/identity-creation.ts";
-import { accessIndexName, accessInvitationKey, accessInvitationProofKey, createdAccessInvitationIndex } from "../../access/keys.ts";
+import { accessIndexName, accessInvitationKey, bootstrapKey, accessInvitationProofKey, createdAccessInvitationIndex } from "../../access/keys.ts";
 import { type Item } from "./access-store.ts";
 import { type EmailSender } from "../../email/email-sender.ts";
 import { isConditionFailure } from "./conditions.ts";
@@ -178,8 +178,10 @@ export async function redeemAccessInvitation(account: Caller, event: Event): Pro
   const identityId = randomUUID();
   const now = new Date().toISOString();
   const name = account.displayName;
+  // An owner invitation (ADR-0112) makes the first Owner and closes the bootstrap with it.
+  const bootstrap = found.Item!.bootstrap === true;
   // The default role is read as the invitation is used: the owner may have changed it since.
-  const roleId = await readDefaultRoleId();
+  const roleId = bootstrap ? protectedRoleId : await readDefaultRoleId();
   try {
     await accessTable.transact({ TransactItems: [
       { Update: {
@@ -195,6 +197,10 @@ export async function redeemAccessInvitation(account: Caller, event: Event): Pro
         ConditionExpression: "#status = :pending AND proof_hash = :proofHash AND expires_at > :nowEpoch",
         ExpressionAttributeNames: { "#status": "status" },
         ExpressionAttributeValues: { ":used": "USED", ":pending": "PENDING", ":proofHash": proofHash, ":now": now, ":nowEpoch": Math.floor(Date.now() / 1000) },
+      } }] : []),
+      ...(bootstrap ? [{ Put: {
+        TableName: tableName, Item: { ...bootstrapKey, status: "CLAIMED", identity_id: identityId, claimed_at: now },
+        ConditionExpression: "attribute_not_exists(pk)",
       } }] : []),
       ...createIdentity({
         tableName, identityId, account: { provider: account.provider, subject: account.subject }, displayName: name,

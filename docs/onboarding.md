@@ -51,8 +51,10 @@ nothing else.
 
 ## Not yet automated
 
-- Claiming the first Owner without Telegram. Until the one-time owner link lands, set `TF_VAR_BOOTSTRAP_OWNER_TELEGRAM_ID`
-  as a secret in the `production` and `production-plan` environments.
+- Claiming the first Owner from the script. After the first deploy, mint the one-time Owner link
+  ([ADR-0112](adr/0112-install-from-aws-cloudshell-with-nothing-but-an-aws-account.md)) with
+  `node lambdas/tools/owner-invitation.ts --table <access table> --panel-url https://<domain>`, sign in with email and
+  password, and open the link. `TF_VAR_BOOTSTRAP_OWNER_TELEGRAM_ID` remains an option for a deployment with a bot.
 - Starting the first deploy from the script.
 - A quick start without a domain.
 - Branch protection for `main`.

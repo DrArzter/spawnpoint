@@ -94,6 +94,8 @@ export const roleKey = (roleId: string): TableKey => ({ pk: `ROLE#${roleId}`, sk
 /** Every stored role is indexed under one value, so the list is one query. */
 export const roleIndex = "ROLE";
 export const accessDefaultsKey: TableKey = { pk: "SYSTEM", sk: "ACCESS_DEFAULTS" };
+// The first Owner's claim: present once a deployment has had its Owner, and never removed.
+export const bootstrapKey: TableKey = { pk: "SYSTEM", sk: "BOOTSTRAP" };
 
 // A world's log reads (ADR-0094), and what the owner's assistant spends (ADR-0096).
 export const worldLogPrefix = "WORLD_LOG#";

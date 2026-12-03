@@ -12,14 +12,14 @@ const account: LoginPrincipal = { provider: "telegram", subject: "123", displayN
 const invitation = issueAccessInvitation();
 const proof = issueEmailAction("verify_email");
 
-function storage(t: TestContext, email: string | undefined, proofItem: Record<string, unknown> = {}) {
+function storage(t: TestContext, email: string | undefined, proofItem: Record<string, unknown> = {}, invitationFields: Record<string, unknown> = {}) {
   const transactions: Record<string, unknown>[][] = [];
   t.mock.method(document, "send", async (command: unknown) => {
     const input = (command as { input: { Key?: { pk: string; sk: string }; TransactItems?: Record<string, unknown>[] } }).input;
     if (input.TransactItems) { transactions.push(input.TransactItems); return {}; }
     if (input.Key?.sk === "TOKEN") return { Item: {
       entity_type: "ACCESS_INVITATION", status: "PENDING", expires_at: invitation.expiresAtEpochSeconds,
-      created_by: "owner", ...(email === undefined ? {} : { delivery_email: email }),
+      created_by: "owner", ...(email === undefined ? {} : { delivery_email: email }), ...invitationFields,
     } };
     if (input.Key?.sk.startsWith("PROOF#")) return { Item: proofItem };
     return {};
@@ -62,4 +62,29 @@ test("provider mailbox proof is consumed atomically with invitation and identity
   const consume = transactions[0]?.[1] as { Update: { ConditionExpression: string; ExpressionAttributeValues: Record<string, unknown> } };
   assert.equal(consume.Update.ExpressionAttributeValues[":proofHash"], proof.tokenHash);
   assert.match(consume.Update.ConditionExpression, /proof_hash = :proofHash AND expires_at > :nowEpoch/);
+});
+
+test("an owner invitation makes the first Owner and claims the bootstrap in one transaction", async (t) => {
+  const transactions = storage(t, undefined, {}, { bootstrap: true, created_by: "bootstrap" });
+  const result = await redeemAccessInvitation({ ...account, provider: "password", email: "first@example.test" }, { body: JSON.stringify({ token: invitation.token }) });
+  assert.equal(result.statusCode, 201);
+  assert.equal(JSON.parse(result.body).identity.roleId, "owner");
+  const items = transactions[0] ?? [];
+  const claim = items.find((item) => (item as { Put?: { Item: { sk?: string } } }).Put?.Item.sk === "BOOTSTRAP") as { Put: { ConditionExpression: string; Item: Record<string, unknown> } } | undefined;
+  assert.equal(claim?.Put.ConditionExpression, "attribute_not_exists(pk)");
+  assert.equal(claim?.Put.Item.status, "CLAIMED");
+  const profile = items.find((item) => (item as { Put?: { Item: { sk?: string } } }).Put?.Item.sk === "PROFILE") as { Put: { Item: Record<string, unknown> } };
+  assert.equal(profile.Put.Item.role_id, "owner");
+  assert.equal(profile.Put.Item.created_by, "bootstrap");
+});
+
+test("an owner invitation loses to an Owner already claimed", async (t) => {
+  t.mock.method(document, "send", async (command: unknown) => {
+    const input = (command as { input: { Key?: { sk: string }; TransactItems?: unknown[] } }).input;
+    if (input.TransactItems) throw Object.assign(new Error("cancelled"), { name: "TransactionCanceledException", CancellationReasons: [{ Code: "None" }, { Code: "ConditionalCheckFailed" }] });
+    if (input.Key?.sk === "TOKEN") return { Item: { entity_type: "ACCESS_INVITATION", status: "PENDING", expires_at: invitation.expiresAtEpochSeconds, created_by: "bootstrap", bootstrap: true } };
+    return {};
+  });
+  const result = await redeemAccessInvitation(account, { body: JSON.stringify({ token: invitation.token }) });
+  assert.equal(result.statusCode, 409);
 });

@@ -176,6 +176,7 @@ written down when it is about to be implemented, not instead of implementing it.
 | [0109](0109-a-game-is-offered-once-it-has-run-here.md) | A game is offered once it has run here | Accepted | M6 |
 | [0110](0110-retire-the-log-question-assistant.md) | Retire the log-question assistant | Accepted | M6 |
 | [0111](0111-a-failed-stop-says-so-and-a-verified-stop-does-not-wait-for-ec2.md) | A failed stop says so, and a verified stop does not wait for EC2 | Accepted, implemented | M6 |
+| [0112](0112-install-from-aws-cloudshell-with-nothing-but-an-aws-account.md) | Install from AWS CloudShell with nothing but an AWS account | Accepted | M6 |
 
 ## Decisions still to record
 
@@ -211,7 +212,7 @@ written, so the numbering stays chronological and nothing has to be renumbered w
   port allocator; the stop becomes two decisions, the session's and the host's, with a grace period between them.
   ADR-0048's S3 home, waiting budget, `cold`/`warm` policy and verified-archive gate all carry over. The domain module
   and its tests landed with the ADR; the rollout is in [docs/capacity-allocation-rollout.md](../capacity-allocation-rollout.md).
-- **Distribution model, if this is ever handed to other people.** Recorded as [ADR-0070](0070-give-each-group-a-space-in-an-aws-account-it-brings.md) (Proposed). The note below is the reasoning that led to it. "Clone the repo, authorise a browser, one command,
+- **Distribution model, if this is ever handed to other people.** Install answered by [ADR-0112](0112-install-from-aws-cloudshell-with-nothing-but-an-aws-account.md): CloudShell joins the browser sign-in and the clone. Recorded as [ADR-0070](0070-give-each-group-a-space-in-an-aws-account-it-brings.md) (Proposed). The note below is the reasoning that led to it. "Clone the repo, authorise a browser, one command,
   a server in minutes" mixes two incompatible shapes: repo-clone needs credentials on the operator's own machine
   (`aws sso login` or a profile), while browser-authorise is the console / CloudFormation "Launch Stack" model. A
   hosted broker would unify them but reintroduces an always-on service and makes the author hold other people's AWS

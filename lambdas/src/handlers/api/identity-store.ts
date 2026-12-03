@@ -1,7 +1,7 @@
 import { type Identity, identityFromRecord, protectedRoleId } from "../../access/domain.ts";
 import { observeAccount } from "../../access/account-writes.ts";
 import { createIdentity } from "../../access/identity-creation.ts";
-import { accessIndexName, accountItemKey, accountSort, activeIdentityIndex, identityIndex, profileKey } from "../../access/keys.ts";
+import { accessIndexName, accountItemKey, accountSort, activeIdentityIndex, bootstrapKey, identityIndex, profileKey } from "../../access/keys.ts";
 import { UpdateCommand, GetCommand, TransactWriteCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "node:crypto";
 import { type Item, document, tableName } from "./access-store.ts";
@@ -32,7 +32,7 @@ export async function resolveIdentity(principal: Caller, accountItem?: Item): Pr
 
 async function bootstrapClaimed(): Promise<boolean> {
   const claim = await document.send(new GetCommand({
-    TableName: tableName, Key: { pk: "SYSTEM", sk: "BOOTSTRAP" }, ConsistentRead: true,
+    TableName: tableName, Key: bootstrapKey, ConsistentRead: true,
   }));
   return claim.Item !== undefined;
 }
@@ -48,7 +48,7 @@ export async function bootstrapOwner(account: Caller): Promise<Identity | null> 
   try {
     await document.send(new TransactWriteCommand({ TransactItems: [
       { Put: { TableName: tableName, Item: {
-        pk: "SYSTEM", sk: "BOOTSTRAP", status: "CLAIMED", identity_id: identityId, telegram_id: account.subject, claimed_at: now,
+        ...bootstrapKey, status: "CLAIMED", identity_id: identityId, telegram_id: account.subject, claimed_at: now,
       }, ConditionExpression: "attribute_not_exists(pk)" } },
       ...createIdentity({
         tableName, identityId, account: { provider: account.provider, subject: account.subject }, displayName: name,

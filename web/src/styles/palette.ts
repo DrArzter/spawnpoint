@@ -19,16 +19,29 @@ export function isPalette(value: unknown): value is Palette {
   return typeof value === "string" && (PALETTES as readonly string[]).includes(value);
 }
 
-/** The palette to paint: a `?palette=` on the address wins, then the browser's choice, then Iris. */
-export function getStoredPalette(): Palette {
+/** A `?palette=` on the address: it paints one visit, outranks the account, and is never kept. */
+export function askedPalette(): Palette | null {
   try {
     const asked = new URLSearchParams(window.location.search).get("palette");
-    if (isPalette(asked)) return asked;
+    return isPalette(asked) ? asked : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The palette this browser remembers from the last choice, else Iris. */
+export function rememberedPalette(): Palette {
+  try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
     return isPalette(stored) ? stored : DEFAULT_PALETTE;
   } catch {
     return DEFAULT_PALETTE;
   }
+}
+
+/** The palette to paint: a `?palette=` on the address wins, then the browser's choice, then Iris. */
+export function getStoredPalette(): Palette {
+  return askedPalette() ?? rememberedPalette();
 }
 
 export function persistPalette(palette: Palette): void {

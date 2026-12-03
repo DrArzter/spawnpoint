@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { PALETTE_ACCENT } from "../src/skins/console/ui/accent.ts";
-import { applyPalette, DEFAULT_PALETTE, isPalette, PALETTES } from "../src/styles/palette.ts";
+import { applyPalette, askedPalette, DEFAULT_PALETTE, getStoredPalette, isPalette, PALETTES, rememberedPalette } from "../src/styles/palette.ts";
 
 /*
  * Every console palette, read from tokens.css as the cascade resolves it, held
@@ -109,6 +109,24 @@ test("each season has a light and a dark block; the Profile well shows each pale
 test("a dark palette block weighs no more than the chosen-accent rule, and that rule comes last, so a picked colour wins in both themes", () => {
   assert.doesNotMatch(sheet, /\[data-palette="[a-z]+"\]\[data-theme="dark"\]/, "a dark palette block is written with :where");
   assert.ok(sheet.lastIndexOf("[data-palette=") < sheet.indexOf('[data-accent="chosen"]'));
+});
+
+test("a ?palette= paints one visit and outranks the remembered choice, but is never what is remembered", () => {
+  const location = window.location as { search: string };
+  const before = location.search;
+  try {
+    localStorage.setItem("spawnpoint.palette", "autumn");
+    location.search = "?demo&palette=winter";
+    assert.equal(askedPalette(), "winter");
+    assert.equal(getStoredPalette(), "winter");
+    assert.equal(rememberedPalette(), "autumn", "the demo account starts from what was chosen, not from the address");
+    location.search = "?demo&palette=sepia";
+    assert.equal(askedPalette(), null);
+    assert.equal(getStoredPalette(), "autumn");
+  } finally {
+    location.search = before;
+    localStorage.removeItem("spawnpoint.palette");
+  }
 });
 
 test("the palette module: Iris carries no attribute, a season is data-palette, and only known names pass", () => {

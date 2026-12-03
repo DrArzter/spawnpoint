@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AppRoute, ensureRoute, pushRoute, readRoute, replaceRoute } from "../routing";
 import { applyAccent, DEFAULT_ACCENT } from "../styles/accent";
-import { applyPalette, getStoredPalette, persistPalette, type Palette } from "../styles/palette";
+import { applyPalette, askedPalette, getStoredPalette, persistPalette, type Palette } from "../styles/palette";
 import { applyTheme, getStoredAccent, getThemePreference, persistAccent, persistThemePreference, resolveTheme, subscribeToSystemTheme, Theme, ThemePreference } from "../telegram";
 import { t } from "../i18n";
 
@@ -112,7 +112,8 @@ export function useAppearance({ sync }: { sync?: AppearanceSync } = {}) {
     persistAccent(remote.accent);
     setAccent(remote.accent);
     persistPalette(remote.palette);
-    setPalette(remote.palette);
+    // A ?palette= on the address still paints this visit; the account's choice is what is kept.
+    setPalette(askedPalette() ?? remote.palette);
   }, []);
 
   // The bar's one-tap toggle. Its write to the account fails quietly: a palette

@@ -20,7 +20,7 @@ export type HomeStep = 1024 | 1200 | 2000;
 export type StepSpan = Readonly<Record<HomeStep, "1" | "2" | "full">>;
 
 /** How many columns of a fixed grid a cell spans: one span at every width, or one per step of the home grid. */
-export function GridCell({ span, className, children }: Readonly<{ span: "2" | StepSpan; className?: string; children: ReactNode }>) {
+export function GridCell({ span, className, children }: Readonly<{ span: "2" | "full" | StepSpan; className?: string; children: ReactNode }>) {
   const spans = typeof span === "string" ? `c-span-${span}` : (Object.entries(span) as [string, string][]).map(([step, value]) => `c-span-${step}-${value}`).join(" ");
   return <div className={cx("c-grid-cell", spans, className)}>{children}</div>;
 }

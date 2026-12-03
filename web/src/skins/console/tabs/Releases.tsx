@@ -59,9 +59,8 @@ function Packs({ row }: Readonly<{ row: ReleaseRow }>) {
 /**
  * The release and what comes with it. With downloads, the release is the
  * Downloads card's head and its rows say only what to take; without, the
- * Release card stands alone. The last list takes the free height, and a long
- * one grows the page; the Release card, a card of facts, is only as tall as
- * its facts (R14).
+ * Release card stands alone. The last card takes the free height, and a long
+ * one grows the page.
  */
 export function ReleasesTab({ model }: Readonly<{ model: WorldModel }>) {
   const rows = newestFirst(model.releases.rows).filter((row) => row.downloads.length > 0);
@@ -70,7 +69,7 @@ export function ReleasesTab({ model }: Readonly<{ model: WorldModel }>) {
   return (
     <>
       {rows.length === 0
-        ? <Card body="kv" title={t("common.release")}><DetailList columns="fit" details={releaseFacts(model)} /></Card>
+        ? <Card body="kv" fill={last === "release"} title={t("common.release")}><DetailList columns="fit" details={releaseFacts(model)} /></Card>
         : (
           <Card actions={<ReleaseHead model={model} />} body="flush" fill={last === "release"} title={t("releases.downloads")}>
             <TrackList

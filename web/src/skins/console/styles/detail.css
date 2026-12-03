@@ -16,22 +16,6 @@ html[data-skin="console"] .c-detail-fit {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 
-/* A band: a full-width card's facts across its row, so the card is only as tall as one or two lines of them. */
-html[data-skin="console"] .c-detail-band {
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-}
-
-/* On a phone a band is two columns, as the cards stacked there always were. */
-@media (max-width: 759px) {
-  html[data-skin="console"] .c-detail-band {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  html[data-skin="console"] .c-detail-band:not(:has(> [class*="c-span-"])) > .c-detail-item:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-}
-
 html[data-skin="console"] .c-detail-item {
   display: flex;
   flex-direction: column;

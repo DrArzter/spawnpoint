@@ -33,15 +33,14 @@ export function DetailsTab({ model }: Readonly<{ model: WorldModel }>) {
   const settings = model.more.filter((item) => CARD_ACTIONS.includes(item.id));
   // Spec §6.3.1: on a phone the card head keeps its title and shows these as icons, named and tooltipped by their labels.
   const phone = useMediaQuery("(max-width: 759px)");
-  // The facts are full-width bands, each as tall as its facts; Activity, a list that grows, takes the free height (R14).
   return (
-    <Grid fill kind="stack">
+    <Grid fill kind="detail">
       <SessionSlot details={session} live={live} model={model} />
       <Card actions={settings.length > 0 ? settings.map((item) => <ActionButton action={item} iconOnly={phone} key={item.id} size="sm" />) : undefined} body="kv" title={t("common.world")}>
-        <DetailList columns="band" details={activeOnly(model.worldDetails)} omit={omit} />
+        <DetailList columns="two" details={activeOnly(model.worldDetails)} omit={omit} />
       </Card>
       {model.backupOverview && <BackupCard model={model} overview={model.backupOverview} />}
-      <Card body="flush" count={model.operations.length > 0 ? model.operations.length : undefined} fill title={t("world.activity")}>
+      <Card body="flush" count={model.operations.length > 0 ? model.operations.length : undefined} title={t("world.activity")}>
         {model.operations.length === 0 ? <Empty icon="history" size="sm" title={t("world.nothingRunning")} /> : (
           <TrackList
             label={t("common.operations")}
@@ -72,5 +71,5 @@ function BackupCard({ model, overview }: Readonly<{ model: WorldModel; overview:
 function SessionSlot({ model, live, details }: Readonly<{ model: WorldModel; live: boolean | undefined; details: readonly Detail[] }>) {
   if (model.progress) return <OperationProgress model={model.progress} />;
   if (live === false) return <Card title={t("world.session")}><Empty icon="power_settings_new" size="sm" title={t("world.noSession")} /></Card>;
-  return details.length > 0 ? <Card body="kv" title={t("world.session")}><DetailList columns="band" details={details} /></Card> : null;
+  return details.length > 0 ? <Card body="kv" title={t("world.session")}><DetailList columns="two" details={details} /></Card> : null;
 }

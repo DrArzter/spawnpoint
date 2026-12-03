@@ -34,12 +34,6 @@ test("markers: the page header is one spread line and its breadcrumb is marked",
   assert.match(markup, /<nav aria-label="Breadcrumb" class="c-crumbs" data-layout="crumbs">/);
 });
 
-test("R14: a card of facts never takes the free height; a card that can grow does", () => {
-  assert.doesNotMatch(html(createElement(Card, { title: "Release", body: "kv", fill: true }, "facts")), /data-fill/);
-  assert.match(html(createElement(Card, { title: "Activity", body: "flush", fill: true }, "rows")), /<section class="c-card" data-fill="true"/);
-  assert.match(html(createElement(DetailList, { columns: "band", details: [{ label: "Region", value: { type: "text", text: "eu-central-1" } }] })), /<dl class="c-detail c-detail-band">/);
-});
-
 test("markers: a card is a rail and a scope; its head spreads only with actions", () => {
   const plain = html(createElement(Card, { title: "Host" }, "body"));
   assert.match(plain, /<section class="c-card" data-layout="rail" data-scope="">/);

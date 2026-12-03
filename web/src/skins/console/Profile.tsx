@@ -46,8 +46,7 @@ export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
         lead={<Overflow actions={avatarActions(model.avatar)} avatar={{ name: member.name, photoUrl: viewer.photoUrl, size: "lg" }} label={t("profile.changePicture")} />}
         title={member.name}
       />
-      {/* Settings cannot grow, so each card is as tall as its settings (R14). */}
-      <Grid kind="profile">
+      <Grid fill kind="profile">
         <SignInMethods model={model.loginAccounts} />
         <Appearance language={model.language} look={model.look} model={model.appearance} />
       </Grid>

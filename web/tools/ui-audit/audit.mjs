@@ -149,7 +149,6 @@ const KINDS = {
   crumbRepeat: "title said twice",
   gridEdge: "grid short of its edge",
   cardHeights: "cards of one row differ in height",
-  tallFacts: "card of facts taller than its facts",
   stateTwice: "state said twice",
   covered: "floating layer under a dialog",
   error: "probe or state failed",

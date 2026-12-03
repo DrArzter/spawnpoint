@@ -14,7 +14,7 @@ import { relativeTime } from "../src/skins/console/ui/Ago.tsx";
 import { Card } from "../src/skins/console/ui/Card.tsx";
 import { Copy } from "../src/skins/console/ui/Copy.tsx";
 import { GameGlyph } from "../src/skins/console/ui/GameGlyph.tsx";
-import { DetailList } from "../src/skins/console/ui/DetailList.tsx";
+import { DetailList, pairedSpans } from "../src/skins/console/ui/DetailList.tsx";
 import { Decision } from "../src/skins/console/ui/Decision.tsx";
 import { Dialog, FIRST_FOCUS, firstFocus, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
 import { Empty, LoadError } from "../src/skins/console/ui/Empty.tsx";
@@ -596,16 +596,13 @@ test("Notice detail as a tooltip, the dialog footer start, a card's meta, an ico
   assert.match(html(createElement(Tick, { value: null })), /—/);
 });
 
-test("DetailList: facts that wrap leave no cell empty, by one rule for two, fit and band", () => {
-  // Every row reaches the end edge because each fact grows; a lone fact takes its row by the same rule.
-  const sheet = readFileSync(new URL("../src/skins/console/styles/detail.css", import.meta.url), "utf8").replace(/\s+/g, " ");
-  const rule = (selector: string) => sheet.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`))?.[1] ?? "";
-  assert.match(sheet, /\.c-detail-two, html\[data-skin="console"\] \.c-detail-fit, html\[data-skin="console"\] \.c-detail-band \{ display: flex; flex-wrap: wrap; \}/);
-  for (const [kind, basis] of [["two", "calc((100% - var(--c-detail-gap-x)) / 2)"], ["fit", "220px"], ["band", "200px"]]) {
-    assert.match(rule(`.c-detail-${kind} > .c-detail-item`), new RegExp(`flex: 1 1 ${basis.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")};`), `${kind}: its facts grow from ${basis}`);
-  }
-  assert.match(rule(":is(.c-detail-two, .c-detail-fit, .c-detail-band) > :is(.c-span-w2, .c-span-full)"), /flex-basis: 100%;/, "a wide fact starts at the whole row");
-  assert.doesNotMatch(sheet, /nth-child\(odd\)/, "no position-counted odd-last rule is left");
+test("DetailList: two columns leave no cell empty: a fact alone in its row takes it", () => {
+  const half = (key: "players" | "launched" | "hosting" | "release" | "wipe") => ({ key, label: key, value: { type: "text" as const, text: "x" } });
+  const full = (key: "operation" | "address") => ({ key, label: key, value: { type: "text" as const, text: "x" } });
+  assert.deepEqual(pairedSpans([half("players"), half("launched"), half("hosting"), half("release"), half("wipe"), full("address")], { address: "full" }), [undefined, undefined, undefined, undefined, "full", "full"], "the fifth fact before the full-width address");
+  assert.deepEqual(pairedSpans([half("players"), half("launched"), half("wipe"), full("operation"), full("address")], { operation: "full", address: "full" }), ["", "", "full", "full", "full"].map((span) => span || undefined));
+  assert.deepEqual(pairedSpans([half("players"), half("launched"), half("wipe")], {}), [undefined, undefined, "full"], "the last of an odd count");
+  assert.deepEqual(pairedSpans([half("players"), half("launched")], {}), [undefined, undefined]);
 });
 
 test("DetailList: a hint is its own faint line, and a span is named by key, never by a label", () => {

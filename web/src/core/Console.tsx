@@ -281,7 +281,7 @@ function WorldPage({ console, skin, game, world }: Controlled & Readonly<{ game:
     releases: {
       rows: withReleasePacks(
         releaseRows(world, granted.has("connection.read"), busy, () => worldCallbacks.onDownloadPack(game, world)),
-        shown.mods?.split && world.preset ? shown.mods.release : null,
+        shown.mods && world.preset ? { release: shown.mods.release, split: shown.mods.split } : null,
         (release, pack) => { if (world.preset) console.downloadReleasePack(game, world.preset.id, release, pack); },
       ),
       state: world.release.state,

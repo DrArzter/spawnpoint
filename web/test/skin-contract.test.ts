@@ -428,7 +428,10 @@ for (const skin of SKINS) {
     assert.match(list, /Edited in this world/);
     assert.match(list, /The release changed this file after the edit/);
     assert.match(list, /data-action="config\.open\.config\/large\.bin"/, "a file the panel cannot open is still drawn, refused");
-    assert.match(list, /Release 1\.3/);
+    // The files are the next start's; their release is named only while it is not the active one (R3).
+    assert.match(list, /Desired 1\.3/);
+    const current = tab({ ...configFiles, world: { ...configFiles.world, release: { ...configFiles.world.release, activeRelease: "1.3" } } });
+    assert.doesNotMatch(current, /Desired 1\.3|Release 1\.3/);
     const open = tab({ ...configFiles, editor: configEditor });
     checkSurface("Config editor", open, configEditor);
     assert.match(open, /<textarea/);

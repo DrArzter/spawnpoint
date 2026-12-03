@@ -504,16 +504,23 @@ export function releaseRows(world: World, canDownload: boolean, busy: boolean, d
 /**
  * A release with side lists (ADR-0069) offers three packs where it offered one:
  * the client pack players install, the server's set, and every mod together.
- * `splitRelease` names the release whose manifest says so, once it is read.
+ * `manifest` names the release whose manifest is read for it and whether it says
+ * so; null while it is not read yet, so a skin can hold the packs' place.
  */
-export function withReleasePacks<Row extends Readonly<{ name: string; downloads: readonly Action[] }>>(rows: readonly Row[], splitRelease: string | null, download: (release: string, pack: ReleasePackName) => void): Row[] {
-  return rows.map((row) => row.name !== splitRelease ? row : {
-    ...row,
-    downloads: [
-      ...row.downloads.map((client) => ({ ...client, label: t("world.client"), hint: t("world.whatPlayersInstall") })),
-      action("release.pack.server", t("common.server"), () => download(row.name, "server"), { icon: "download", hint: t("world.everyModServerRuns") }),
-      action("release.pack.full", t("world.full"), () => download(row.name, "full"), { icon: "download", hint: t("world.everyModServerPlayers") }),
-    ],
+export function withReleasePacks<Row extends Readonly<{ name: string; downloads: readonly Action[] }>>(rows: readonly Row[], manifest: Readonly<{ release: string; split: boolean | null }> | null, download: (release: string, pack: ReleasePackName) => void): Array<Row & { packsPending?: boolean }> {
+  return rows.map((row) => {
+    if (row.name !== manifest?.release || manifest.split === false) return row;
+    const clients = row.downloads.map((client) => ({ ...client, label: t("world.client"), hint: t("world.whatPlayersInstall") }));
+    // Until the manifest is read, the client pack is named as a split release names it, the common case, so nothing moves when it says so.
+    if (manifest.split === null) return { ...row, downloads: clients, packsPending: true };
+    return {
+      ...row,
+      downloads: [
+        ...clients,
+        action("release.pack.server", t("common.server"), () => download(row.name, "server"), { icon: "download", hint: t("world.everyModServerRuns") }),
+        action("release.pack.full", t("world.full"), () => download(row.name, "full"), { icon: "download", hint: t("world.everyModServerPlayers") }),
+      ],
+    };
   });
 }
 

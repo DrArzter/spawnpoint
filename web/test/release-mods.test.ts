@@ -16,7 +16,7 @@ test("a release with side lists offers client, server and full packs; any other 
   const client = action("world.pack", "Download", () => requested.push("client"), { icon: "download" });
   const rows = [{ name: "1.2", downloads: [client] }, { name: "1.3", downloads: [] }];
 
-  const split = withReleasePacks(rows, "1.2", (release, pack) => requested.push(`${release} ${pack}`));
+  const split = withReleasePacks(rows, { release: "1.2", split: true }, (release, pack) => requested.push(`${release} ${pack}`));
   assert.deepEqual(split[0]?.downloads.map((item) => [item.id, item.label]), [
     ["world.pack", "Client"],
     ["release.pack.server", "Server"],
@@ -28,6 +28,15 @@ test("a release with side lists offers client, server and full packs; any other 
   assert.deepEqual(split[1]?.downloads, []);
 
   assert.deepEqual(withReleasePacks(rows, null, () => undefined)[0]?.downloads.map((item) => item.label), ["Download"]);
+  assert.deepEqual(withReleasePacks(rows, { release: "1.2", split: false }, () => undefined)[0]?.downloads.map((item) => item.label), ["Download"]);
+});
+
+test("until the manifest is read, the release keeps its one download and says its packs are pending", () => {
+  const client = action("world.pack", "Download", () => undefined, { icon: "download" });
+  const [pending, other] = withReleasePacks([{ name: "1.2", downloads: [client] }, { name: "1.3", downloads: [] }], { release: "1.2", split: null }, () => undefined);
+  assert.equal(pending?.packsPending, true);
+  assert.deepEqual(pending?.downloads.map((item) => [item.id, item.label]), [["world.pack", "Client"]], "named as a split release names it");
+  assert.equal(other?.packsPending, undefined);
 });
 
 test("a mod's source is named in words, and a release without one reads as unknown", () => {

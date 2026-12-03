@@ -1,5 +1,10 @@
 /* TrackList: rows on subgrid, so every column starts at the same x. */
 
+/* The list's own width, which the narrow-list rule below reads. */
+html[data-skin="console"] .c-tracklist-box {
+  container: c-tracklist / inline-size;
+}
+
 html[data-skin="console"] .c-tracklist {
   display: grid;
   grid-template-columns: var(--c-tracks);
@@ -63,8 +68,10 @@ html[data-skin="console"] .c-track {
   min-width: 0;
 }
 
+/* An end cell's controls take a second line before the row's title is cut. */
 html[data-skin="console"] .c-track-num,
 html[data-skin="console"] .c-track-end {
+  flex-wrap: wrap;
   justify-content: flex-end;
   text-align: end;
 }
@@ -85,6 +92,24 @@ html[data-skin="console"] .c-track-title {
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A title with its icon: the icon stays whole on the words' centreline, the words give way with an ellipsis. */
+html[data-skin="console"] .c-track-title-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+html[data-skin="console"] .c-track-title-icon > svg {
+  flex: none;
+  color: var(--c-ink-2);
+}
+
+html[data-skin="console"] .c-track-title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 html[data-skin="console"] .c-track-line {
@@ -141,7 +166,27 @@ html[data-skin="console"] .c-tracklist-row :is(button:not(.c-track-title), .c-se
     grid-template-columns: var(--c-tracks-compact);
   }
 
-  html[data-skin="console"] .c-track-optional {
+  /* A header whose only labels name optional tracks has nothing left to say. */
+  html[data-skin="console"] .c-track-optional,
+  html[data-skin="console"] .c-tracklist-head-wide {
+    display: none;
+  }
+
+  html[data-skin="console"] .c-track-compact {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+/* A narrow list (a card in a row of three) gives its title the room a narrow window would. */
+@container c-tracklist (max-width: 399px) {
+  html[data-skin="console"] .c-tracklist {
+    grid-template-columns: var(--c-tracks-compact);
+  }
+
+  html[data-skin="console"] .c-track-optional,
+  html[data-skin="console"] .c-tracklist-head-wide {
     display: none;
   }
 

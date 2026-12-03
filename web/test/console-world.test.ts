@@ -124,3 +124,20 @@ test("console world: the partial backup line and uptime read as the spec says", 
   assert.equal(uptime(null, start), null);
   assert.match(render({ tab: "backups" }), /No backups/);
 });
+
+test("console world: Releases names the release once, in the Downloads head, and holds the packs' place until the manifest says (G14, P6)", () => {
+  const row = { name: "1.2", status: "Active", downloadable: true, sourceHref: null, sourceRepository: null, sourceCommit: null, downloads: [spy("world.pack", "Download")] };
+  const releases = (rows: WorldModel["releases"]["rows"]) => render({ tab: "releases", releases: { rows, state: "available", mods: null, changes: null } });
+  const ready = releases([row]);
+  assert.doesNotMatch(ready, /<h2[^>]*>Release</, "no Release card beside Downloads");
+  assert.match(ready, /<h2[^>]*>Downloads<\/h2><div class="c-card-actions">.*Desired 1\.3.*Release 1\.2/, "the head names the desired and the active release");
+  const list = ready.slice(ready.indexOf('aria-label="Downloads"'));
+  assert.doesNotMatch(list.slice(0, list.indexOf("</section>")), /role="columnheader"|>1\.2</, "a row repeats neither the active release nor an empty source column");
+  assert.match(ready, /data-fill="true"[^>]*><header[^>]*><h2[^>]*>Downloads/, "the last card fills the tab");
+  const pending = releases([{ ...row, packsPending: true }]);
+  assert.match(pending, /data-action="world.pack"/, "the client pack stays offered");
+  assert.equal(count(pending, /class="c-skeleton"/), 2, "the server and full packs hold their place");
+  const none = releases([{ ...row, downloadable: false, downloads: [] }]);
+  assert.match(none, /<h2[^>]*>Release<\/h2>/, "without downloads the Release card stands alone");
+  assert.doesNotMatch(none, />Downloads</);
+});

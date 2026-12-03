@@ -4,6 +4,7 @@ import type { ConfigFileRow, ConfigFilesModel } from "../../../core/models";
 import { formatBytes } from "../../../lib/format";
 import { ActionButton } from "../ui/ActionButton";
 import { Card } from "../ui/Card";
+import { Chip } from "../ui/Chip";
 import { shortDateTime } from "../ui/DetailList";
 import { Empty, LoadError } from "../ui/Empty";
 import { applyFilter, FilterBar, type FilterToken } from "../ui/FilterBar";
@@ -47,8 +48,10 @@ function Files({ model }: Readonly<{ model: ConfigFilesModel }>) {
   const list = model.list;
   const ready = list.status === "ready" ? list.value : null;
   const shown = ready ? applyFilter(ready.rows, tokens, () => "", (row) => row.path) : [];
+  // The files are the next start's: the desired release's. It is named only while it is not the active one (R3).
+  const desired = ready?.release && ready.release !== model.world.release.activeRelease ? ready.release : null;
   return (
-    <Card actions={ready?.release ? <span className="c-faint c-mono">{t("common.releaseActiveRelease", { activeRelease: ready.release })}</span> : undefined} body="flush" fill count={ready?.rows.length} title={t("config.configFiles")}>
+    <Card actions={desired ? <Chip icon="schedule">{t("common.desiredDesiredRelease", { desiredRelease: desired })}</Chip> : undefined} body="flush" fill count={ready?.rows.length} title={t("config.configFiles")}>
       {list.status === "error"
         ? <LoadError error={list.error} kind={list.kind} retry={list.retry} title={t("config.configFilesCouldNot")} verb={t("config.editConfigFiles")} />
         : (

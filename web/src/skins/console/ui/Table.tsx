@@ -4,7 +4,7 @@ import { Icon, type IconName } from "../../../icons";
 import { cx } from "../../../lib/cx";
 import { ARRIVED, useArrivals } from "./Tick";
 import { Skeleton } from "./Skeleton";
-import { useColumnWidths, useSkeletonRows } from "./rows";
+import { filledColumns, useColumnWidths, useSkeletonRows } from "./rows";
 import { t } from "../../../i18n";
 
 /**
@@ -34,6 +34,8 @@ export type Column<Row> = Readonly<{
   clip?: boolean;
   /** Header content when it is not text, such as a select-all checkbox. */
   headerCell?: ReactNode;
+  /** The cell says nothing for this row; a column blank in every row is not drawn. */
+  blank?: (row: Row) => boolean;
 }>;
 
 export type TableVariant = "default" | "fixed" | "matrix";
@@ -45,7 +47,7 @@ export type TableVariant = "default" | "fixed" | "matrix";
  * row becomes a record whose cells carry their header as a label. `matrix`
  * stays a table.
  */
-export function Table<Row>({ label, columns, rows, rowKey, selected, empty, loading = false, variant = "default", split = false, arrivals = false, className }: Readonly<{
+export function Table<Row>({ label, columns: all, rows, rowKey, selected, empty, loading = false, variant = "default", split = false, arrivals = false, className }: Readonly<{
   label: string;
   columns: readonly Column<Row>[];
   rows: readonly Row[];
@@ -69,6 +71,7 @@ export function Table<Row>({ label, columns, rows, rowKey, selected, empty, load
   const tracked = useArrivals(arrivals === true ? rows.map(rowKey) : []);
   const fresh = typeof arrivals === "object" ? arrivals : tracked;
   const placeholders = useSkeletonRows(label, rows.length, loading);
+  const columns = filledColumns(all, rows, loading);
   const table = useRef<HTMLTableElement>(null);
   useColumnWidths(label, loading, table, rows.length);
   return (

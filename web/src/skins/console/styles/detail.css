@@ -23,8 +23,10 @@ html[data-skin="console"] .c-detail-item {
   min-width: 0;
 }
 
-/* A lone item takes the whole row, so its value is not cut while the second column stays empty. */
-html[data-skin="console"] .c-detail > .c-detail-item:only-child {
+/* An item alone in its row takes the whole row, so its value is not cut while the other column stays empty.
+   Counted by position, so only in a list where no item spans columns of its own. */
+html[data-skin="console"] .c-detail > .c-detail-item:only-child,
+html[data-skin="console"] .c-detail-two:not(:has(> [class*="c-span-"])) > .c-detail-item:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
 
@@ -117,11 +119,13 @@ html[data-skin="console"] .c-detail-hint.c-tone-warn {
   color: var(--c-warn);
 }
 
+/* A fact under the value takes a second line where the column is narrow, and is cut only after it. */
 html[data-skin="console"] .c-detail-hint-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 @media (max-width: 1199px) {
@@ -136,12 +140,7 @@ html[data-skin="console"] .c-detail-hint-text {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* A lone item takes the whole row, so its value is not cut while the second column stays empty. */
-html[data-skin="console"] .c-detail > .c-detail-item:only-child {
-  grid-column: 1 / -1;
-}
-
-html[data-skin="console"] .c-detail > .c-span-w2 {
+  html[data-skin="console"] .c-detail > .c-span-w2 {
     grid-column: auto;
   }
 }

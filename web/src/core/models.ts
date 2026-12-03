@@ -238,8 +238,12 @@ export type BackupsModel = Readonly<{
   download: ((entry: BackupEntry) => Action) | null;
 }>;
 
-/** `downloads`: the client pack, or with side lists (ADR-0069) the client, server and full packs. */
-export type ReleaseRow = Readonly<{ name: string; status: string; downloadable: boolean; sourceHref: string | null; sourceRepository: string | null; sourceCommit: string | null; downloads: readonly Action[] }>;
+/**
+ * `downloads`: the client pack, or with side lists (ADR-0069) the client, server
+ * and full packs. `packsPending`: the manifest that says which is not read yet;
+ * `downloads` holds the client pack meanwhile.
+ */
+export type ReleaseRow = Readonly<{ name: string; status: string; downloadable: boolean; sourceHref: string | null; sourceRepository: string | null; sourceCommit: string | null; downloads: readonly Action[]; packsPending?: boolean }>;
 
 /** One player on a world's whitelist, and the way off it (ADR-0066). */
 export type WhitelistRow = Readonly<{ name: string; remove: Action }>;
@@ -319,11 +323,12 @@ export type ModsPage = Readonly<{ rows: readonly ModRow[]; total: number; all: n
  * A release's mods, one page at a time: the server searches, filters, sorts and
  * pages, and the model holds the page on screen and the choices that asked for it.
  * `split`: players install a set of their own, so the release offers its server
- * and full packs too. `split`, `sources` and `pages` outlast a page load.
+ * and full packs too; null until the release's manifest is read. `split`,
+ * `sources` and `pages` outlast a page load.
  */
 export type ModsModel = Readonly<{
   release: string;
-  split: boolean;
+  split: boolean | null;
   /** The text in the search field; the page follows it after a pause. */
   search: string;
   setSearch: (value: string) => void;

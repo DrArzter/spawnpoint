@@ -13,6 +13,7 @@ import { ActionButton } from "./ui/ActionButton";
 import { Ago } from "./ui/Ago";
 import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
+import { Copy } from "./ui/Copy";
 import { Decision } from "./ui/Decision";
 import { DetailList, shortDateTime } from "./ui/DetailList";
 import { Empty, LoadError } from "./ui/Empty";
@@ -112,7 +113,7 @@ function AccessList({ model, selection }: Readonly<{ model: AccessModel; selecti
   const current = (group: Group, id: string) => selection?.group === group && selection.id === id;
   const roleName = (id: string) => users.roles.find((role) => role.id === id)?.name ?? id;
   const candidates = (users.candidates.status === "ready" ? users.candidates.value : []).filter((row) => match(row.candidate.displayName, row.account));
-  const members = users.members.filter((row) => match(row.member.name, ...row.member.links.map((link) => link.value)));
+  const members = users.members.filter((row) => match(row.member.name, ...row.member.links.flatMap((link) => [link.label, link.value])));
   const invitations = (users.invitations?.list.status === "ready" ? users.invitations.list.value : []).filter((row) => match(row.invitation.deliveryEmail ?? t("access.oneTimeLink")));
   const on = Object.values(model.notifications.subscriptions).filter(Boolean).length;
   const groups: ListGroup[] = [
@@ -150,7 +151,7 @@ function AccessList({ model, selection }: Readonly<{ model: AccessModel; selecti
 function firstAccount(member: Member): string | undefined {
   const [first, ...rest] = member.links;
   if (!first) return undefined;
-  return rest.length > 0 ? `${first.value} +${rest.length}` : first.value;
+  return rest.length > 0 ? `${first.label} +${rest.length}` : first.label;
 }
 
 const recipientOf = (invitation: AccessInvitation) => invitation.deliveryEmail ?? t("access.oneTimeLink");
@@ -346,8 +347,10 @@ function LinkedAccountList({ member }: Readonly<{ member: Member }>) {
       rows={member.links}
       tracks={[
         { id: "provider", header: t("access.provider"), width: "auto", kind: "plain", render: (link) => <span className="c-access-provider"><Icon name={providerIcon(link.kind)} size={18} /><span>{providerName(link.kind)}</span></span> },
-        { id: "account", header: t("common.account"), width: "minmax(0, 1fr)", kind: "stack", render: (link) => <TrackTitle title={<span className="c-mono" title={link.value}>{link.value}</span>} /> },
+        { id: "account", header: t("common.account"), width: "minmax(0, 1fr)", kind: "stack", render: (link) => <TrackTitle title={<span title={link.label}>{link.label}</span>} /> },
         { id: "state", header: t("common.state"), width: "auto", kind: "optional", render: (link) => <Status status={link.verified ? { kind: "ok", label: t("common.verified") } : { kind: "warning", label: t("access.unverified") }} /> },
+        // An id that is not the account's name stays behind Copy.
+        { id: "id", header: t("access.accountID"), width: "auto", kind: "end", quietHeader: true, blank: (link) => link.label === link.value, render: (link) => link.label !== link.value && <Copy value={link.value} what={t("access.accountID")} /> },
       ]}
     />
   );
@@ -478,12 +481,15 @@ function RoleEditorPanel({ model }: Readonly<{ model: RoleEditorModel }>) {
 function OwnerCard({ users }: Readonly<{ users: UsersModel }>) {
   const bootstrap = users.bootstrap;
   const claimed = bootstrap.state === "claimed";
+  const owner = claimed ? users.members.find((row) => row.member.id === bootstrap.ownerId)?.member : undefined;
+  // The Telegram account by its name; its numeric id stays behind Copy.
+  const telegram = owner?.links.find((link) => link.kind === "telegram" && link.value === bootstrap.telegramId)?.label ?? t("access.telegramAccount");
   return (
     <Card actions={claimed ? undefined : <Status status={{ kind: "warning", label: t("access.unclaimed") }} variant="pill" />} body={claimed ? "kv" : "pad"} title={t("access.initialOwner")}>
       {bootstrap.state === "claimed" ? (
         <DetailList columns="fit" details={[
-          { label: t("access.owner"), value: { type: "text", text: users.members.find((row) => row.member.id === bootstrap.ownerId)?.member.name ?? bootstrap.ownerId } },
-          ...(bootstrap.telegramId === null ? [] : [{ label: "Telegram", value: { type: "text" as const, text: bootstrap.telegramId, mono: true } }]),
+          { label: t("access.owner"), value: { type: "text", text: owner?.name ?? bootstrap.ownerId } },
+          ...(bootstrap.telegramId === null ? [] : [{ label: providerName("telegram"), value: { type: "text" as const, text: telegram }, copy: bootstrap.telegramId }]),
           { label: t("access.claimed"), value: { type: "time", at: bootstrap.claimedAt } },
         ]} />
       ) : (

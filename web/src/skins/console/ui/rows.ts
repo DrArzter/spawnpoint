@@ -15,7 +15,16 @@ export function useSkeletonRows(label: string, count: number, loading: boolean, 
   return Math.max(1, (count > 0 ? count : shown.get(label)) ?? fallback);
 }
 
-export type Tracks = Readonly<{ table: number; columns: readonly number[]; act: number | null }>;
+/**
+ * The columns a list draws: one that is `blank` in every loaded row says
+ * nothing, so it goes. While the rows load, or when there are none, all stay.
+ */
+export function filledColumns<Row, Column extends Readonly<{ blank?: (row: Row) => boolean }>>(columns: readonly Column[], rows: readonly Row[], loading: boolean): readonly Column[] {
+  if (loading || rows.length === 0) return columns;
+  return columns.filter((column) => column.blank === undefined || !rows.every(column.blank));
+}
+
+export type Tracks =Readonly<{ table: number; columns: readonly number[]; act: number | null }>;
 
 const tracks = new Map<string, Tracks>();
 

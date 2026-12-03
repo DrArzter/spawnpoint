@@ -5,7 +5,7 @@ import { GoogleLoginButton } from "../../components/GoogleLogin";
 import { TelegramLoginButton } from "../../components/TelegramLogin";
 import { action, type Action } from "../../core/actions";
 import type { AppearanceModel, AvatarModel, LoginAccountsModel, LookModel, ProfileModel } from "../../core/models";
-import { Icon, type IconName } from "../../icons";
+import type { IconName } from "../../icons";
 import { PASSWORD_MAXIMUM_LENGTH, PASSWORD_MINIMUM_LENGTH } from "../../lib/signin";
 import { DEFAULT_ACCENT, parseHex } from "../../styles/accent";
 import type { ThemePreference } from "../../telegram";
@@ -39,10 +39,8 @@ export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
         after={(
           <>
           {role && <Chip icon="shield_person">{role.name}</Chip>}
-          <span className="c-profile-id">
-            <span className="c-mono c-faint" data-tip={t("profile.identityID")} tabIndex={0 /* NOSONAR focusable tooltip trigger */}>{member.id}</span>
-            <Copy value={member.id} what={t("profile.identityID2")} />
-          </span>
+          {/* The name is the title; the identity id is no name, so it stays behind Copy. */}
+          <Copy value={member.id} what={t("profile.identityID2")} />
           </>
         )}
         lead={<Overflow actions={avatarActions(model.avatar)} avatar={{ name: member.name, photoUrl: viewer.photoUrl, size: "lg" }} label={t("profile.changePicture")} />}
@@ -170,11 +168,11 @@ function accountText(account: LinkedLoginAccount | null): ReactNode {
 function RowActions({ row }: Readonly<{ row: MethodRow }>) {
   const [first, ...rest] = row.actions;
   return (
-    <span className="c-profile-row-actions">
+    <>
       {row.widget}
       {first && <ActionButton action={first} size="sm" />}
       {rest.length > 0 && <Overflow actions={rest} label={t("common.moreLabel", { label: provider(row.provider).label })} size="sm" />}
-    </span>
+    </>
   );
 }
 
@@ -183,12 +181,13 @@ const tracks: readonly Track<MethodRow>[] = [
     id: "method",
     header: t("profile.method"),
     width: "minmax(140px, auto)",
-    compactWidth: "minmax(0, 1fr)",
+    // Room for a method's name on a phone; the row's controls wrap first.
+    compactWidth: "minmax(8em, 1fr)",
     kind: "stack",
     lines: 1,
     render: (row) => {
       const look = provider(row.provider);
-      return <TrackTitle compactLine={accountText(row.account)} title={<span className="c-profile-method"><Icon name={look.icon} size={18} />{look.label}</span>} />;
+      return <TrackTitle compactLine={accountText(row.account)} icon={look.icon} title={look.label} />;
     },
   },
   { id: "account", header: t("common.account"), width: "minmax(0, 1fr)", kind: "optional", render: (row) => accountText(row.account) },

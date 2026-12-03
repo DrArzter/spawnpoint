@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { action } from "../src/core/actions.ts";
-import { flashItems, pageKey, transitionKind } from "../src/skins/console/Shell.tsx";
+import { flashItems, pageKey, startsAtTop, transitionKind } from "../src/skins/console/Shell.tsx";
 import { ActionButton, LinkButton } from "../src/skins/console/ui/ActionButton.tsx";
 import { Address } from "../src/skins/console/ui/Address.tsx";
 import { relativeTime } from "../src/skins/console/ui/Ago.tsx";
@@ -24,7 +24,7 @@ import { elapsed } from "../src/skins/console/ui/Flashbar.tsx";
 import { frameItems } from "../src/skins/console/ui/Frame.tsx";
 import { Grid } from "../src/skins/console/ui/Grid.tsx";
 import { Indicator } from "../src/skins/console/ui/Indicator.tsx";
-import { menuStep, openFocus } from "../src/skins/console/ui/Menu.tsx";
+import { menuStep, menuTip, openFocus } from "../src/skins/console/ui/Menu.tsx";
 import { MenuButton } from "../src/skins/console/ui/MenuButton.tsx";
 import { nextLeaving, stackOf } from "../src/skins/console/ui/leaving.ts";
 import { restoredTracks } from "../src/skins/console/ui/rows.ts";
@@ -641,4 +641,58 @@ test("SourceRef: the repository and short commit in mono, a link only when given
   for (const screen of ["Releases.tsx", "tabs/Releases.tsx", "ui/DetailList.tsx"]) {
     assert.match(readFileSync(new URL(`../src/skins/console/${screen}`, import.meta.url), "utf8"), /<SourceRef /, `${screen} draws a preset's source with SourceRef`);
   }
+});
+
+test("Shell: another page starts at the top; a tab, a pane, the first view and Back or Forward keep the place", () => {
+  assert.equal(startsAtTop("worlds/mc/world", "home/mc", false), true, "a page switch starts at the top (F5)");
+  assert.equal(startsAtTop("worlds/mc/world", "worlds/mc/world", false), false, "a tab or another world keeps the reader's place");
+  assert.equal(startsAtTop(null, "home/mc", false), false, "the first view keeps what the browser restored");
+  assert.equal(startsAtTop("worlds/mc/world", "home/mc", true), false, "Back and Forward keep the place the browser restores");
+});
+
+test("Menu: an item is one line; what it does is its tooltip, and a refusal reason comes first", () => {
+  const markup = html(createElement(MenuButton, { id: "world.more", label: "More", groups: [{ actions: [
+    action("world.archive", "Archive", noop, { icon: "archive", detail: "Stops, backs up, hides from sessions" }),
+    action("world.promote", "Update release", noop, { disabled: true, detail: "Refused while players are online" }),
+    action("world.wipe", "Start a new wipe", noop, { disabled: true, hint: "Your role cannot wipe", detail: "From Industrial 1.3" }),
+  ] }] }));
+  assert.doesNotMatch(markup, /c-menu-end/, "no detail line beside the label");
+  assert.match(markup, /data-action="world.archive"[^>]*data-tip="Stops, backs up, hides from sessions"/);
+  assert.match(markup, /data-action="world.promote"[^>]*data-tip="Refused while players are online"/);
+  assert.match(markup, /data-action="world.wipe"[^>]*data-tip="Your role cannot wipe"/, "the refusal reason before the detail");
+  assert.equal(menuTip(action("x", "X", noop)), undefined, "an item with nothing to add has no tooltip");
+});
+
+test("Table and TrackList: a column blank in every loaded row is not drawn; a header of quiet labels is not drawn", () => {
+  const columns = [
+    { id: "name", header: "Name", kind: "lead" as const, render: (row: Row) => row.name },
+    { id: "note", header: "Note", blank: () => true, render: () => "—" },
+  ];
+  const table = html(createElement(Table<Row>, { label: "Worlds", rows: tableRows, rowKey: (row) => row.id, columns }));
+  assert.doesNotMatch(table, />Note</);
+  assert.equal((table.match(/<th /g) ?? []).length, 1);
+  assert.match(html(createElement(Table<Row>, { label: "Worlds", rows: [], loading: true, rowKey: (row) => row.id, columns })), />Note</, "kept while the rows load");
+  const kept = html(createElement(Table<Row>, { label: "Worlds", rows: tableRows, rowKey: (row) => row.id, columns: [columns[0]!, { ...columns[1]!, blank: (row: Row) => row.id === "a" }] }));
+  assert.match(kept, />Note</, "a column with one value stays");
+  const list = html(createElement(TrackList<Row>, {
+    label: "Downloads",
+    rows: tableRows,
+    rowKey: (row) => row.id,
+    tracks: [
+      { id: "source", header: "Source", width: "minmax(0, 1fr)", blank: () => true, render: () => null },
+      { id: "act", header: "Download", width: "auto", kind: "end", quietHeader: true, render: (row) => createElement(ActionButton, { action: row.act, size: "sm" }) },
+    ],
+  }));
+  assert.doesNotMatch(list, /Source|c-tracklist-head/);
+  assert.match(list, /--c-tracks:auto;/);
+  assert.equal((list.match(/data-action="world.invite"/g) ?? []).length, 2, "every row keeps its Action");
+  assert.match(list, /^<div class="c-tracklist-box"><div [^>]*class="c-tracklist"/, "the box measures the list's own width");
+});
+
+test("TrackTitle: an icon sits whole before the words, which give way with an ellipsis", () => {
+  const markup = html(createElement(TrackTitle, { title: "Telegram", icon: "send" }));
+  assert.match(markup, /<span class="c-track-title c-track-title-icon"><svg[^>]*>.*<\/svg><span class="c-track-title-text">Telegram<\/span><\/span>/);
+  const sheet = readFileSync(new URL("../src/skins/console/styles/tracklist.css", import.meta.url), "utf8");
+  assert.match(sheet, /\.c-track-title-text \{[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;/);
+  assert.match(sheet, /@container c-tracklist \(max-width: 399px\)[^@]*\.c-track-optional,[^{]*\.c-tracklist-head-wide \{\s*display: none;/, "a narrow list drops its optional tracks");
 });

@@ -110,6 +110,37 @@ function usePageTransition(key: string) {
   }, []);
 }
 
+// Whether the navigation in progress goes back or forward through history. The
+// Navigation API says so where a browser has it; elsewhere every move counts as
+// a new one, so a page switch still starts at the top.
+type HistoryNavigation = EventTarget & { addEventListener(type: "navigate", listener: (event: Event & { navigationType: string }) => void): void };
+let traversing = false;
+let watching = false;
+function watchTraversal() {
+  const navigation = (globalThis as { navigation?: HistoryNavigation }).navigation;
+  if (watching || !navigation) return;
+  watching = true;
+  navigation.addEventListener("navigate", (event) => { traversing = event.navigationType === "traverse"; });
+}
+
+/**
+ * Another page starts at the top; a tab or a pane of the same page keeps the
+ * reader's place. Back and Forward keep the place the browser restores.
+ */
+export function startsAtTop(previousPage: string | null, page: string, traverse: boolean): boolean {
+  return previousPage !== null && previousPage !== page && !traverse;
+}
+
+function useScrollReset(key: string) {
+  const previous = useRef<string | null>(null);
+  useLayoutEffect(watchTraversal, []);
+  useLayoutEffect(() => {
+    if (startsAtTop(previous.current, key, traversing)) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    previous.current = key;
+    traversing = false;
+  }, [key]);
+}
+
 const ARRIVAL = new Set(["c-rise", "c-reveal"]);
 
 // A4 runs once, on the first view of a page in this session, and never inside
@@ -214,6 +245,7 @@ export function Shell({ model, children }: Readonly<{ model: ShellModel; childre
   }, []);
   const key = pageKey(hash);
   usePageTransition(viewKey(hash));
+  useScrollReset(key);
   const first = useArrival(key, main);
   const openPalette = useMemo(() => () => setPalette(true), []);
   const openKeys = useMemo(() => () => setKeys(true), []);

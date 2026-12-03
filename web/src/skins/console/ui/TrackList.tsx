@@ -1,10 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import type { Action } from "../../../core/actions";
+import { Icon, type IconName } from "../../../icons";
 
 import { cx } from "../../../lib/cx";
 import { Skeleton } from "./Skeleton";
-import { useSkeletonRows } from "./rows";
+import { filledColumns, useSkeletonRows } from "./rows";
 import { ARRIVED, useArrivals } from "./Tick";
 
 /**
@@ -28,20 +29,24 @@ export type Track<Row> = Readonly<{
   quietHeader?: boolean;
   /** How many lines a stack cell holds, so its placeholder keeps the row's height; two by default. */
   lines?: 1 | 2;
+  /** The cell says nothing for this row; a track blank in every row is not drawn. */
+  blank?: (row: Row) => boolean;
 }>;
 
 /**
  * A short list whose rows share column tracks: one CSS grid, rows on
  * subgrid, labels once in the header. Under 1024px the row's title link
  * covers the row (link it with `TrackTitle`); controls in a row stay above it.
+ * Optional tracks drop under 1024px of window and under 400px of the list's
+ * own width (a card in a row of three).
  */
-export function TrackList<Row>({ label, tracks, rows, rowKey, empty, header = true, loading = false, arrivals = false, className }: Readonly<{
+export function TrackList<Row>({ label, tracks: all, rows, rowKey, empty, header = true, loading = false, arrivals = false, className }: Readonly<{
   label: string;
   tracks: readonly Track<Row>[];
   rows: readonly Row[];
   rowKey: (row: Row) => string;
   empty?: ReactNode;
-  /** Draw the header row; a list of one obvious shape may leave it out. */
+  /** Draw the header row; a list of one obvious shape may leave it out. A row of quiet labels only is never drawn, nor one whose only labels are of optional tracks while those are hidden. */
   header?: boolean;
   /** Placeholder rows on the same tracks, as many as the list showed last time. */
   loading?: boolean;
@@ -56,37 +61,41 @@ export function TrackList<Row>({ label, tracks, rows, rowKey, empty, header = tr
 }>) {
   const tracked = useArrivals(arrivals === true ? rows.map(rowKey) : []);
   const fresh = typeof arrivals === "object" ? arrivals : tracked;
+  const tracks = filledColumns(all, rows, loading);
   const style = {
     "--c-tracks": tracks.map((track) => track.width).join(" "),
     "--c-tracks-compact": tracks.filter((track) => track.kind !== "optional").map((track) => track.compactWidth ?? track.width).join(" "),
   } as CSSProperties;
   const placeholders = useSkeletonRows(label, rows.length, loading);
   if (!loading && rows.length === 0 && empty !== undefined) return <>{empty}</>;
+  // The box measures the list's own width, so a narrow card drops optional tracks as a narrow window does.
   return (
-    <div aria-busy={loading || undefined} aria-label={label} className={cx("c-tracklist", className)} data-layout="rows" role="table" style={style}>
-      {header && (
-        <div className="c-tracklist-head" role="row">
-          {tracks.map((track, index) => (
-            <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="columnheader">
-              {track.quietHeader ? <span className="c-sr">{track.header}</span> : track.header}
-            </span>
-          ))}
-        </div>
-      )}
-      {loading && Array.from({ length: placeholders }, (_, row) => (
-        <div className="c-tracklist-row" data-from="1024" data-layout="one-line" key={row} role="row">
-          {tracks.map((track, index) => (
-            <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="cell">{placeholder(track, tracks.some((other) => other.kind === "optional"))}</span>
-          ))}
-        </div>
-      ))}
-      {!loading && rows.map((row) => (
-        <div className={cx("c-tracklist-row", fresh.has(rowKey(row)) && ARRIVED)} data-from="1024" data-layout="one-line" key={rowKey(row)} role="row">
-          {tracks.map((track, index) => (
-            <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="cell">{track.render(row)}</span>
-          ))}
-        </div>
-      ))}
+    <div className="c-tracklist-box">
+      <div aria-busy={loading || undefined} aria-label={label} className={cx("c-tracklist", className)} data-layout="rows" role="table" style={style}>
+        {header && tracks.some((track) => !track.quietHeader) && (
+          <div className={cx("c-tracklist-head", !tracks.some((track) => !track.quietHeader && track.kind !== "optional") && "c-tracklist-head-wide")} role="row">
+            {tracks.map((track, index) => (
+              <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="columnheader">
+                {track.quietHeader ? <span className="c-sr">{track.header}</span> : track.header}
+              </span>
+            ))}
+          </div>
+        )}
+        {loading && Array.from({ length: placeholders }, (_, row) => (
+          <div className="c-tracklist-row" data-from="1024" data-layout="one-line" key={row} role="row">
+            {tracks.map((track, index) => (
+              <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="cell">{placeholder(track, tracks.some((other) => other.kind === "optional"))}</span>
+            ))}
+          </div>
+        ))}
+        {!loading && rows.map((row) => (
+          <div className={cx("c-tracklist-row", fresh.has(rowKey(row)) && ARRIVED)} data-from="1024" data-layout="one-line" key={rowKey(row)} role="row">
+            {tracks.map((track, index) => (
+              <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="cell">{track.render(row)}</span>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -111,14 +120,19 @@ function placeholder<Row>(track: Track<Row>, optional: boolean) {
 }
 
 /** A stack cell: the title (a link that covers the row on narrow widths) and its secondary line. */
-function titleOf(title: ReactNode, href: string | undefined, run: Action | undefined, current: boolean): ReactNode {
-  if (href) return <a className="c-track-title" href={href}>{title}</a>;
-  if (run) return <button aria-current={current || undefined} className="c-track-title" data-action={run.id} onClick={run.run} type="button">{title}</button>;
-  return <span className="c-track-title">{title}</span>;
+function titleOf(title: ReactNode, href: string | undefined, run: Action | undefined, current: boolean, icon: IconName | undefined): ReactNode {
+  const className = cx("c-track-title", icon && "c-track-title-icon");
+  // An icon stays whole on the words' centreline; the words give way with an ellipsis.
+  const content = icon ? <><Icon name={icon} size={18} /><span className="c-track-title-text">{title}</span></> : title;
+  if (href) return <a className={className} href={href}>{content}</a>;
+  if (run) return <button aria-current={current || undefined} className={className} data-action={run.id} onClick={run.run} type="button">{content}</button>;
+  return <span className={className}>{content}</span>;
 }
 
-export function TrackTitle({ title, href, action: run, current = false, line, compactLine }: Readonly<{
+export function TrackTitle({ title, icon, href, action: run, current = false, line, compactLine }: Readonly<{
   title: ReactNode;
+  /** A glyph before the title, such as a sign-in method's. */
+  icon?: IconName;
   href?: string;
   /** A title that opens its row in place rather than at a link: the row's button. */
   action?: Action;
@@ -130,7 +144,7 @@ export function TrackTitle({ title, href, action: run, current = false, line, co
 }>) {
   return (
     <span className="c-track-stack-body">
-      {titleOf(title, href, run, current)}
+      {titleOf(title, href, run, current, icon)}
       {line && (
         <span className="c-track-line">
           {line}

@@ -73,22 +73,10 @@ html[data-skin="console"] .c-menu-item[aria-disabled="true"] {
   cursor: not-allowed;
 }
 
-/* The label keeps one line; a long detail gives way with an ellipsis, so the icon stays on the label's line. */
+/* The label keeps one line, so the icon stays on its line; a detail is the item's tooltip. */
 html[data-skin="console"] .c-menu-text {
   flex: none;
   white-space: nowrap;
-}
-
-html[data-skin="console"] .c-menu-end {
-  min-width: 0;
-  overflow: hidden;
-  margin-left: auto;
-  padding-left: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--c-ink-3);
-  font-size: var(--c-fs-s);
-  font-weight: 600;
 }
 
 @media (max-width: 759px) {

@@ -1,4 +1,4 @@
-import type { ChangeRow, Detail, ModRow, ModsModel, ReleaseChangesModel, WorldModel } from "../../../core/models";
+import type { ChangeRow, Detail, ModRow, ModsModel, ReleaseChangesModel, ReleaseRow, WorldModel } from "../../../core/models";
 import type { ModSortKey } from "../../../api/contract";
 import { modSourceLabel, UNKNOWN_SOURCE } from "../../../core/release-mods";
 import { newestFirst } from "../../../core/release-order";
@@ -15,6 +15,7 @@ import { Empty, LoadError } from "../ui/Empty";
 import { FilterBar, type FilterProperty, type FilterToken } from "../ui/FilterBar";
 import { Indicator } from "../ui/Indicator";
 import { Pager } from "../ui/Pager";
+import { Skeleton, SkeletonGroup } from "../ui/Skeleton";
 import { Status } from "../ui/Status";
 import { nextSort, Table, type Column } from "../ui/Table";
 import { TrackList, TrackTitle } from "../ui/TrackList";
@@ -31,30 +32,59 @@ function releaseFacts(model: WorldModel): Detail[] {
   return facts;
 }
 
-/** The Release card says which release is active or desired; a download row names its release only (a state shown once). */
-/** The release and what comes with it; the last card takes the free height, and a long one grows the page. */
-export function ReleasesTab({ model }: Readonly<{ model: WorldModel }>) {
-  const rows = newestFirst(model.releases.rows);
-  const downloads = rows.some((row) => row.downloads.length > 0);
-  const { changes, mods } = model.releases;
-  const last = mods ? "mods" : changes ? "changes" : downloads ? "downloads" : "release";
+/** The release facts as the Downloads card's head: the active release, the desired one while it differs, a pointer that is not usable. */
+function ReleaseHead({ model }: Readonly<{ model: WorldModel }>) {
+  const { activeRelease, desiredRelease } = model.world.release;
   return (
     <>
-      <Card body="kv" fill={last === "release"} title={t("common.release")}><DetailList columns="fit" details={releaseFacts(model)} /></Card>
-      {downloads && (
-        <Card body="flush" fill={last === "downloads"} title={t("releases.downloads")}>
-          <TrackList
-            label={t("releases.downloads")}
-            rowKey={(row) => row.name}
-            rows={rows}
-            tracks={[
-              { id: "release", header: t("common.release"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle title={<span className="c-mono">{row.name}</span>} /> },
-              { id: "source", header: t("common.source"), width: "120px", kind: "optional", render: (row) => row.sourceRepository ? <SourceRef commit={row.sourceCommit} href={row.sourceHref ?? undefined} repository={row.sourceRepository} /> : <span className="c-faint">—</span> },
-              { id: "download", header: t("common.download"), width: "auto", compactWidth: "auto", kind: "end", quietHeader: true, render: (row) => <>{row.downloads.map((item) => <ActionButton action={item} key={item.id} size="sm" />)}</> },
-            ]}
-          />
-        </Card>
-      )}
+      {model.releases.state !== "available" && <Status status={{ kind: "warning", label: pointerStates[model.releases.state] }} />}
+      {desiredRelease && desiredRelease !== activeRelease && <Chip icon="schedule">{t("common.desiredDesiredRelease", { desiredRelease })}</Chip>}
+      {activeRelease && <Chip icon="deployed_code">{t("common.releaseActiveRelease", { activeRelease })}</Chip>}
+    </>
+  );
+}
+
+// While the manifest that says whether a release has side lists is read, the
+// client pack is offered and the server and full packs hold their place.
+const PENDING_PACKS = [t("common.server"), t("world.full")];
+function Packs({ row }: Readonly<{ row: ReleaseRow }>) {
+  return (
+    <>
+      {row.downloads.map((item) => <ActionButton action={item} key={item.id} size="sm" />)}
+      {row.packsPending && <SkeletonGroup flow>{PENDING_PACKS.map((label) => <Skeleton height="var(--c-ctl-sm)" key={label} width={`calc(${label.length}ch + 40px)`} />)}</SkeletonGroup>}
+    </>
+  );
+}
+
+/**
+ * The release and what comes with it. With downloads, the release is the
+ * Downloads card's head and its rows say only what to take; without, the
+ * Release card stands alone. The last card takes the free height, and a long
+ * one grows the page.
+ */
+export function ReleasesTab({ model }: Readonly<{ model: WorldModel }>) {
+  const rows = newestFirst(model.releases.rows).filter((row) => row.downloads.length > 0);
+  const { changes, mods } = model.releases;
+  const last = mods ? "mods" : changes ? "changes" : "release";
+  return (
+    <>
+      {rows.length === 0
+        ? <Card body="kv" fill={last === "release"} title={t("common.release")}><DetailList columns="fit" details={releaseFacts(model)} /></Card>
+        : (
+          <Card actions={<ReleaseHead model={model} />} body="flush" fill={last === "release"} title={t("releases.downloads")}>
+            <TrackList
+              label={t("releases.downloads")}
+              rowKey={(row) => row.name}
+              rows={rows}
+              tracks={[
+                // The head names the active release; a row names only another one.
+                { id: "release", header: t("common.release"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, blank: (row) => row.name === model.world.release.activeRelease, render: (row) => <TrackTitle title={<span className="c-mono">{row.name}</span>} /> },
+                { id: "source", header: t("common.source"), width: "minmax(0, 1fr)", kind: "optional", blank: (row) => !row.sourceRepository, render: (row) => row.sourceRepository && <SourceRef commit={row.sourceCommit} href={row.sourceHref ?? undefined} repository={row.sourceRepository} /> },
+                { id: "download", header: t("common.download"), width: "auto", compactWidth: "auto", kind: "end", quietHeader: true, render: (row) => <Packs row={row} /> },
+              ]}
+            />
+          </Card>
+        )}
       {changes && <Changes changes={changes} fill={last === "changes"} />}
       {mods && <Mods fill key={`${model.world.id}:${mods.release}`} mods={mods} />}
     </>
@@ -84,7 +114,7 @@ function Changes({ changes, fill }: Readonly<{ changes: ReleaseChangesModel; fil
                 { id: "item", header: t("common.item"), kind: "lead", clip: true, render: (row) => <strong className="c-mono" title={row.name}>{row.name}</strong> },
                 { id: "change", header: t("common.change"), render: (row) => <Status status={changeStatus[row.change]} /> },
                 { id: "part", header: t("common.part"), render: (row) => row.part },
-                { id: "detail", header: t("common.detail"), kind: "wide", render: (row) => row.detail ?? <span className="c-faint">—</span> },
+                { id: "detail", header: t("common.detail"), kind: "wide", blank: (row) => row.detail === null, render: (row) => row.detail ?? <span className="c-faint">—</span> },
               ]}
               empty={<Empty icon="history" size="sm" title={t("common.noChanges")} />}
               label={t("releases.changes")}

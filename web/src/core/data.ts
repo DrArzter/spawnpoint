@@ -354,6 +354,10 @@ function modsPending(state: Exclude<LoadState<ReleaseModPage>, { status: "ready"
 
 type ModsState = Readonly<{ key: string; view: ModsView }>;
 
+// Whether a release's players install their own set, as its manifest said it
+// this session: a release read once knows its packs before the next read lands.
+const splitReleases = new Map<string, boolean>();
+
 /**
  * A release's mods of both sides, read only while the tab that shows them is
  * open (ADR-0065, ADR-0069), one page at a time. The server searches, filters,
@@ -377,7 +381,9 @@ export function useReleaseMods(gameId: string, release: Readonly<{ presetId: str
   const [state, retry] = useLoad<ReleaseModPage>(release === null ? null : () => api.loadReleaseMods(gameId, release.presetId, release.version, query), [key, query.search, query.source, query.sort, query.order, query.page]);
   const [held, setHeld] = useState<Readonly<{ key: string; split: boolean; pages: number; sources: ReleaseModPage["sources"] }> | null>(null);
   useEffect(() => {
-    if (state.status === "ready") setHeld({ key, split: state.value.split, pages: state.value.pages, sources: state.value.sources });
+    if (state.status !== "ready") return;
+    splitReleases.set(key, state.value.split);
+    setHeld({ key, split: state.value.split, pages: state.value.pages, sources: state.value.sources });
   }, [state, key]);
   if (release === null) return null;
 
@@ -398,7 +404,8 @@ export function useReleaseMods(gameId: string, release: Readonly<{ presetId: str
   };
   return {
     release: release.version,
-    split: ready?.split ?? facts?.split ?? false,
+    // Unknown only until the first page lands; a release that cannot be read offers the one pack.
+    split: ready?.split ?? facts?.split ?? splitReleases.get(key) ?? (state.status === "error" ? false : null),
     search: view.search,
     setSearch: (value) => change({ search: value }),
     source: view.source,

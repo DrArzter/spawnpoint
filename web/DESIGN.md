@@ -193,12 +193,15 @@ accepted: `home` 1, 2 from 1024px, 3 from 1200px, 4 from 2000px; `metrics` 1, 2 
 | 1500px | The top bar shows the "Refreshed" text beside its Refresh button |
 | 2000px | The game home grid takes 4 columns |
 
-Two primitives step by their own width, not the window's, because a split page gives them much less than the window
+Three primitives step by their own width, not the window's, because a split page gives them much less than the window
 (container queries):
 
 - **Table**: `optional` columns drop under 1040px of table width, `wide` columns under 960px, and under 760px each row
   becomes a record whose cells carry their header as a label. The roles `matrix` stays a table and stands its role
-  names on end under 600px.
+  names on end under 600px. A column blank in every row (`blank`) is not drawn.
+- **TrackList**: `optional` tracks drop under 1024px of window and under 400px of the list's own width (a card in a
+  row of three). An end cell's controls wrap before the row's title is cut; a title with an `icon` keeps it whole and
+  cuts only its words.
 - **PageHeader**: under 760px of header width the trail becomes the back button. The title truncates at any width, down
   to its ellipsis, so it never runs under the status beside it; the header keeps one line with its actions at the end
   edge. On a phone the actions take a row of their own.

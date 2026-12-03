@@ -11,7 +11,7 @@ import { Card } from "./ui/Card";
 import { Empty, GamesEmpty, LoadError } from "./ui/Empty";
 import { RunningTime } from "./ui/Flashbar";
 import { GameGlyph } from "./ui/GameGlyph";
-import { Grid, GridCell } from "./ui/Grid";
+import { Grid, GridCell, type StepSpan } from "./ui/Grid";
 import { Notices } from "./ui/Notice";
 import { PageHeader } from "./ui/PageHeader";
 import { Person } from "./ui/Person";
@@ -83,6 +83,7 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
   const known = online.filter((row) => row.players !== null && row.players !== undefined);
   const players = known.reduce((sum, row) => sum + (row.players ?? 0), 0);
   const releases = routeHash({ page: "releases", accessTab: "users", gameId: game?.id ?? null, worldId: null });
+  const spans = homeSpans({ builds: builds.length > 0, requests: Boolean(model.requests) });
   return (
     <div className="c-page">
       {header}
@@ -132,6 +133,7 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
               ]}
             />
         </Card>
+        <GridCell span={spans.operations}>
         <Card body="flush" count={operations.length} title={t("common.operations")}>
           <TrackList
             arrivals
@@ -145,8 +147,9 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
             ]}
           />
         </Card>
-        {builds.length > 0 && (
-          <GridCell span="2-wide">
+        </GridCell>
+        {spans.builds && (
+          <GridCell span={spans.builds}>
             <Card actions={<LinkButton href={releases} label={t("common.releases")} size="sm" variant="ghost" />} body="flush" title={t("app.releaseBuilds")}>
               <TrackList
                 label={t("app.releaseBuilds")}
@@ -161,7 +164,7 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
             </Card>
           </GridCell>
         )}
-        {model.requests && <Requests model={model} requests={model.requests} />}
+        {model.requests && spans.requests && <Requests model={model} requests={model.requests} span={spans.requests} />}
         <GridCell span="full">
           <Card count={model.rows.length} title={t("app.worldsByState")}>
             <ByState list={list} onState={onState} rows={model.rows} />
@@ -172,11 +175,28 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
   );
 }
 
-function Requests({ model, requests }: Readonly<{ model: WorldsModel; requests: NonNullable<WorldsModel["requests"]> }>) {
+const ONE: StepSpan = { 1024: "1", 1200: "1", 2000: "1" };
+
+/**
+ * The spans of the home grid's second row (Operations, Release builds, Access
+ * requests) for the cards this role and game have, so the row reaches both
+ * edges at 2, 3 and 4 columns: a card left alone takes the row, and with
+ * neither of the others Operations closes the 3-column row.
+ */
+export function homeSpans(shown: Readonly<{ builds: boolean; requests: boolean }>): Readonly<{ operations: StepSpan; builds: StepSpan | null; requests: StepSpan | null }> {
+  const pair: StepSpan = { 1024: "1", 1200: "1", 2000: "2" };
+  const alone: StepSpan = { 1024: "full", 1200: "2", 2000: "full" };
+  if (shown.builds && shown.requests) return { operations: ONE, builds: pair, requests: pair };
+  if (shown.builds) return { operations: ONE, builds: alone, requests: null };
+  if (shown.requests) return { operations: ONE, builds: null, requests: alone };
+  return { operations: { 1024: "1", 1200: "full", 2000: "1" }, builds: null, requests: null };
+}
+
+function Requests({ model, requests, span }: Readonly<{ model: WorldsModel; requests: NonNullable<WorldsModel["requests"]>; span: StepSpan }>) {
   const access = routeHash({ page: "access", accessTab: "users", gameId: null, worldId: null });
   const verbs = (row: RequestSummary) => model.requestActions?.(row.id) ?? null;
   return (
-    <GridCell span="2-wide">
+    <GridCell span={span}>
       <Card actions={<LinkButton href={access} label={t("common.access")} size="sm" variant="ghost" />} body="flush" count={requests.status === "ready" ? requests.value.length : undefined} title={t("common.accessRequests")}>
         {requests.status === "error" && <LoadError error={requests.error} kind={requests.kind} retry={requests.retry} size="sm" title={t("common.requestsCouldNotLoaded")} verb={t("common.readRequests")} />}
         {requests.status !== "error" && (

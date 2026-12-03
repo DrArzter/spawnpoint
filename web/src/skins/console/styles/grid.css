@@ -54,14 +54,36 @@ html[data-skin="console"] .c-span-full {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  html[data-skin="console"] .c-grid-home > .c-span-2 {
+  html[data-skin="console"] .c-grid-home > .c-span-2,
+  html[data-skin="console"] .c-grid-home > .c-span-1024-2 {
     grid-column: span 2;
+  }
+
+  /* A per-step span: the cell takes what its row leaves at this step, so the row reaches both edges. */
+  html[data-skin="console"] .c-grid-home > .c-span-1024-1 {
+    grid-column: auto;
+  }
+
+  html[data-skin="console"] .c-grid-home > .c-span-1024-full {
+    grid-column: 1 / -1;
   }
 }
 
 @media (min-width: 1200px) {
   html[data-skin="console"] .c-grid-home {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  html[data-skin="console"] .c-grid-home > .c-span-1200-1 {
+    grid-column: auto;
+  }
+
+  html[data-skin="console"] .c-grid-home > .c-span-1200-2 {
+    grid-column: span 2;
+  }
+
+  html[data-skin="console"] .c-grid-home > .c-span-1200-full {
+    grid-column: 1 / -1;
   }
 }
 
@@ -82,8 +104,16 @@ html[data-skin="console"] .c-span-full {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  html[data-skin="console"] .c-grid-home > .c-span-2-wide {
+  html[data-skin="console"] .c-grid-home > .c-span-2000-2 {
     grid-column: span 2;
+  }
+
+  html[data-skin="console"] .c-grid-home > .c-span-2000-1 {
+    grid-column: auto;
+  }
+
+  html[data-skin="console"] .c-grid-home > .c-span-2000-full {
+    grid-column: 1 / -1;
   }
 }
 

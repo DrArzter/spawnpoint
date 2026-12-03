@@ -60,6 +60,8 @@ const ROUTES = [
   ["landing", "/#/"],
   ["landing-signed-in", "/?demo&latency=0#/"],
   ["home", "/?demo&latency=0#/home/minecraft"],
+  // A game with no release builds: the home grid's second row has one card fewer.
+  ["home-no-builds", "/?demo&latency=0#/home/zomboid"],
   ["worlds", "/?demo&latency=0#/worlds/minecraft"],
   ["worlds-factorio", "/?demo&latency=0#/worlds/factorio"],
   ["world", WORLD],

@@ -8,7 +8,8 @@ export type StatusTone = "ok" | "warn" | "err" | "busy" | "off";
 
 const looks: Readonly<Record<StatusKind, Readonly<{ tone: StatusTone; icon: IconName | "spinner" }>>> = {
   ok: { tone: "ok", icon: "check_circle" },
-  ready: { tone: "ok", icon: "check_circle" },
+  // A stopped world that can start: ready, but not running, so not the ok tone of Online.
+  ready: { tone: "off", icon: "check_circle_outline" },
   progress: { tone: "busy", icon: "spinner" },
   pending: { tone: "busy", icon: "pending" },
   off: { tone: "off", icon: "stop_circle" },

@@ -93,6 +93,9 @@ test("Status: an icon and a word in the state's tone, never colour alone", () =>
   assert.match(html(createElement(Status, { status: { kind: "ok", label: "Online" } })), /c-status c-status-text c-tone-ok.*Online/);
   assert.match(html(createElement(Status, { status: { kind: "progress", label: "Starting" }, variant: "pill" })), /c-status-pill c-tone-busy.*c-spin.*Starting/);
   assert.match(html(createElement(Status, { status: { kind: "archived", label: "Archived" } })), /c-tone-off/);
+  const ready = html(createElement(Status, { status: { kind: "ready", label: "Ready" } }));
+  assert.match(ready, /c-tone-off[^"]*" data-status="ready"/, "a world that can start is not drawn as Online");
+  assert.match(ready, /M16\.59 7\.58/, "its mark is the hollow check");
   assert.match(html(createElement(Status, { status: { kind: "unknown", label: "Unknown" } })), /c-tone-warn/);
 });
 

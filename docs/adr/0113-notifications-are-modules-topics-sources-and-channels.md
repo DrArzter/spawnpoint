@@ -43,13 +43,14 @@ A topic is declared once, by the module that owns it, in a typed catalogue:
   id: "world.stop_failed",                    // <module>.<event>, stable
   module: "worlds",
   audience: { permission: "world.manage" },   // or { self: true }, or { owner: true }
-  defaults: { inbox: true, push: true },      // channels a person gets until they choose
   severity: "warning",                        // info | success | warning | critical
   message: "notification.world.stopFailed",   // ids in the message catalogue
   schema: worldStopFailedDetail,              // the detail the topic carries
 }
 ```
 
+- **By default every topic goes only to the inbox.** No topic sends a push, an email or a chat message until the
+  person turns that channel on for it. The owner's decision of 2026-12-03; a topic carries no defaults of its own.
 - **Audience** is a permission, not a list of people. Roles are owner-defined data, so the Owner decides who hears what
   by editing roles. `self` is for an event about one identity (an invitation for them). `owner` is for the account's
   costs and safety.
@@ -57,6 +58,23 @@ A topic is declared once, by the module that owns it, in a typed catalogue:
   without its messages.
 - **A game declares its own topics** in `server/games/<id>/game.json` under `notifications`, such as a player joining
   or a crash its health check found. The platform lists them through the game modules and never names the game.
+- **Every part of the platform is a topic module, not only the games.** The first modules and examples of their
+  topics:
+
+  | Module | Example topics |
+  | --- | --- |
+  | `worlds` | started, stopped, start failed, stop failed (ADR-0111), idle stop |
+  | `backups` | done, failed, restored |
+  | `releases` | built, build failed, promoted, retired |
+  | `hosts` | launched, Spot interruption, host lost |
+  | `access` | access requested, approved, invitation, a new sign-in method linked |
+  | `costs` | budget threshold, cost anomaly, running-hours alarm |
+  | `platform` | update installed, update stopped on a deleting plan, a feature flag changed |
+  | `alarms` | any CloudWatch alarm of the deployment going into or out of alarm |
+  | `aws` | AWS Health events for the account's services and region |
+  | a game | its own topics from `game.json` |
+
+  A new module adds its topics the same way; nothing else changes.
 - **Sensitive detail** stays out of the topic: a notification names the world and the outcome, and links to the record
   that holds the rest. A secret, a token or an address never goes in a detail.
 
@@ -69,7 +87,9 @@ Every notification enters as an EventBridge event on the default bus with `sourc
 - a game host, which may publish only its own game's topics: its role allows `events:PutEvents` with a condition on
   `detail-type`;
 - AWS's own events, through small source adapters that translate them into topics: Step Functions executions,
-  Budgets and Cost Anomaly Detection through the alert topic, and CodeBuild for the updater.
+  Budgets and Cost Anomaly Detection through the alert topic, CodeBuild for the updater, and AWS Health.
+- **Every CloudWatch alarm**, through one generic adapter: an alarm's state change becomes the `alarms.state_changed`
+  topic with the alarm's name and new state. A new alarm in any root notifies with no change to the notification code.
 
 The router refuses an event whose topic is not in the catalogue, or whose detail does not match the topic's schema. It
 logs the refusal with the topic ID only.
@@ -107,7 +127,7 @@ The table `spawnpoint-notifications` is on-demand, has a TTL and a stream. Each 
 | Event | `EVENT#<eventId>` / `EVENT` | router | topic, detail, time; the conditional write makes a repeated event a no-op |
 | Inbox entry | `INBOX#<identityId>` / `<time>#<eventId>` | router | rendered message ids and arguments, read time; TTL 30 days |
 | Delivery | `DELIVERY#<eventId>` / `<channel>#<identityId>` | delivery Lambda | outcome and error class; TTL 30 days |
-| Preferences | `PREFS#<identityId>` / `PREFS` | the panel | channel choices per topic, overriding the topic's defaults |
+| Preferences | `PREFS#<identityId>` / `PREFS` | the panel | the channels a person turned on per topic, beyond the inbox |
 
 The flow:
 
@@ -150,8 +170,7 @@ Telegram channel is the only part that needs the bot.
 **Mitigations**
 
 - The router and the delivery Lambda are small and tested through their ports; the topics are data.
-- Each topic declares conservative defaults: only `critical` and the person's own events go beyond the inbox until
-  they choose otherwise.
+- Only the inbox is on by default; a person turns on push, email or chat per topic.
 - The 30-day TTL bounds how long names are kept, and deleting an identity deletes its inbox, deliveries and
   preferences (UK GDPR storage limitation).
 - The panel says once, where push is offered, that an iPhone needs the Home Screen app.

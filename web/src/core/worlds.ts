@@ -82,7 +82,7 @@ export function sessionControlAvailability(
   if (!world.sessionControlAvailable) return refuse(unavailableReason(world));
   if (!permitted) return refuse(action === "start" ? t("world.roleCannotStartSessions") : t("world.roleCannotStopSessions"));
   if (controlBusy || (fleet ? blocking.length > 0 : sharedSession.operationRunning)) return refuse(t("world.controlPlaneOperationAlreadyProgress"));
-  // A failed stop is over (ADR-0110): its answer is to stop again, on either placement.
+  // A failed stop is over (ADR-0111): its answer is to stop again, on either placement.
   if (action === "stop" && (fleet || !sharedSession.recoveryPending) && failedStop(game, world, blocking) !== null) return { action, disabled: false, hint: t("world.stopDidNotFinish") };
   const refusal = fleet ? fleetRefusal(world, game) : sharedRefusal(sharedSession, action);
   if (refusal !== null) return refuse(refusal);
@@ -482,7 +482,7 @@ export function worldNotices(world: World, stopFailure: SessionStopFailure | nul
   const notices: Notice[] = [];
   // A request in flight shows on its busy verb and in Operations, not as a notice.
   if (world.materialization === "archived") notices.push({ id: "archived", tone: "warning", title: t("world.worldArchived") });
-  // A failed stop is over and needs a person (ADR-0110). The pill says it failed; the notice says why, and Stop is the way back.
+  // A failed stop is over and needs a person (ADR-0111). The pill says it failed; the notice says why, and Stop is the way back.
   if (stopFailure) notices.push({ id: "stop-failed", tone: "error", title: stopFailureText(stopFailure.reason) });
   return notices;
 }

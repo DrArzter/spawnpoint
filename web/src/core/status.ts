@@ -12,7 +12,7 @@ export type StatusKind = "ok" | "progress" | "off" | "unknown" | "ready" | "erro
 
 export type StatusDescriptor = { kind: StatusKind; label: string };
 
-/** A session's state; a stop that failed and left it stopping is not progress (ADR-0110). */
+/** A session's state; a stop that failed and left it stopping is not progress (ADR-0111). */
 export function sessionStatus(state: ServerState, stopFailure: SessionStopFailure | null = null): StatusDescriptor {
   if (state === "stopping" && stopFailure !== null) return { kind: "error", label: t("world.stopFailed") };
   switch (state) {

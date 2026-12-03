@@ -18,7 +18,7 @@ export const SHOW_RELOAD_GAP_MS = 2000;
 
 const MOVING_SESSION = new Set(["starting", "stopping", "moving"]);
 
-// A session on its way somewhere; a stop that failed is over, so it is not (ADR-0110).
+// A session on its way somewhere; a stop that failed is over, so it is not (ADR-0111).
 function moving(session: WorldSession | null | undefined): boolean {
   return MOVING_SESSION.has(session?.observedState ?? "") && !session?.stopFailure;
 }

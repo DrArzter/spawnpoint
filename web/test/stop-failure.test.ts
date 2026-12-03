@@ -11,7 +11,7 @@ import { deriveSharedHostSession, failedStop, operationsBlockingWorld } from "..
 import { NO_PENDING } from "../src/shell/actions.ts";
 import { t } from "../src/i18n/index.ts";
 
-// ADR-0110: a stop that failed leaves the session stopping, so it stays fenced.
+// ADR-0111: a stop that failed leaves the session stopping, so it stays fenced.
 // The panel shows it failed, with its reason, and offers Stop again: never progress.
 
 const FAILURE = { reason: "save_failed" as const, atEpochSeconds: 100 };

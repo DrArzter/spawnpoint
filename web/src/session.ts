@@ -30,7 +30,7 @@ export function fleetPlayersOnline(game: Game, world: World, nowEpochSeconds = e
 }
 
 /**
- * The stop that failed and left this world's session stopping (ADR-0110). Null
+ * The stop that failed and left this world's session stopping (ADR-0111). Null
  * while an operation holds the world, since a stop again ends the failure.
  */
 export function failedStop(game: Game, world: World, blocking: readonly Operation[]): SessionStopFailure | null {

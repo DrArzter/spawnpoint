@@ -57,7 +57,7 @@ export function stressState(): DemoState {
   return state;
 }
 
-/** A fleet world whose stop failed (ADR-0110), with the longest reason: the pill, the notice and Stop again. */
+/** A fleet world whose stop failed (ADR-0111), with the longest reason: the pill, the notice and Stop again. */
 function stopFailed(minecraft: Game): void {
   const creative = minecraft.worlds.find((world) => world.id === "minecraft-creative-5e1c9a07");
   if (!creative) return;

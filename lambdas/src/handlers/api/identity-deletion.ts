@@ -1,7 +1,7 @@
 import { type Identity } from "../../access/domain.ts";
 import { type TableKey } from "../../access/keys.ts";
 import {
-  accessIndexName, accessInvitationPrefix, assistantAnswerPrefix, assistantConversationPrefix, worldLogPrefix, accountItemKey, accountSort, consolePrefix, downloadPrefix, emailActionPrefix, identityIndex,
+  accessIndexName, accessInvitationPrefix, assistantConversationPrefix, worldLogPrefix, accountItemKey, accountSort, consolePrefix, downloadPrefix, emailActionPrefix, identityIndex,
   isLoginProviderSort, oauthCredentialPrefix, accessInvitationProofSort, parseAccountKey, playerInvitationPrefix, profileKey, profileSort,
   identityPartition, sessionAccountIndex,
 } from "../../access/keys.ts";
@@ -140,7 +140,7 @@ function placeholders(prefix: string, count: number): string {
 type Secondary = Readonly<{
   oauth: Item[]; emailActions: Item[]; invitee: Item[]; proofs: Item[]; playerInvitations: Item[];
   pendingInvitations: Item[]; console: Item[]; downloads: Item[]; bootstrap: Item | null;
-  /** The person's conversations and answers with the assistant, and their log reads (ADR-0094, ADR-0096). */
+  /** The person's conversations with the assistant, and their log reads (ADR-0094, ADR-0096). */
   assistant: Item[];
 }>;
 
@@ -177,7 +177,7 @@ async function secondaryRecords(identityId: string, accounts: readonly Account[]
     console: items.filter((item) => named(item) && is(item, consolePrefix) && item.display_name !== undefined),
     downloads: items.filter((item) => named(item) && is(item, downloadPrefix) && item.display_name !== undefined),
     bootstrap: items.find((item) => named(item) && item.pk === "SYSTEM" && item.sk === "BOOTSTRAP") ?? null,
-    assistant: items.filter((item) => named(item) && [assistantConversationPrefix, assistantAnswerPrefix, worldLogPrefix].some((prefix) => is(item, prefix))),
+    assistant: items.filter((item) => named(item) && [assistantConversationPrefix, worldLogPrefix].some((prefix) => is(item, prefix))),
   };
 }
 

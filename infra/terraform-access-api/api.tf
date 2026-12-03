@@ -72,7 +72,7 @@ data "aws_iam_policy_document" "access_api" {
     resources = [local.release_retirement_function_arn]
   }
 
-  # The log assistant's worker (ADR-0094), under assistant.use, which only the
+  # The assistant's worker (ADR-0096), under assistant.use, which only the
   # Owner role holds. No other Lambda is reachable.
   statement {
     sid       = "StartAssistantAnswers"
@@ -531,8 +531,6 @@ locals {
     "DELETE /games/{gameId}/worlds/{worldId}/config-files",
     "POST /games/{gameId}/worlds/{worldId}/log",
     "GET /games/{gameId}/worlds/{worldId}/log/{readId}",
-    "POST /games/{gameId}/worlds/{worldId}/assistant",
-    "GET /games/{gameId}/worlds/{worldId}/assistant/{answerId}",
     "GET /assistant/conversations",
     "POST /assistant/conversations",
     "GET /assistant/conversations/{conversationId}",

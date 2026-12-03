@@ -32,7 +32,6 @@ const handler = createDispatcher(routes, {
 const READS_BODY = [
   "POST /assistant/conversations",
   "POST /assistant/conversations/{conversationId}/messages",
-  "POST /games/{gameId}/worlds/{worldId}/assistant",
   "POST /access/candidates/{platform}/{platformUserId}/approve",
   "POST /access/identities/{identityId}/role",
   "POST /access/roles",

@@ -169,13 +169,11 @@ export const API_ERROR_TEXT: Readonly<Record<ApiErrorCode, string>> = {
   unknown_config_file: t("error.unknown_config_file"),
 
   // World log and assistant (ADR-0094)
-  log_not_ready: t("error.log_not_ready"),
   unknown_log_read: t("error.unknown_log_read"),
   assistant_disabled: t("error.assistant_disabled"),
   assistant_daily_limit: t("error.assistant_daily_limit"),
   assistant_monthly_limit: t("error.assistant_monthly_limit"),
   invalid_assistant_request: t("error.invalid_assistant_request"),
-  unknown_assistant_answer: t("error.unknown_assistant_answer"),
   unknown_conversation: t("error.unknown_conversation"),
   unknown_proposal: t("error.unknown_proposal"),
   proposal_decided: t("error.proposal_decided"),

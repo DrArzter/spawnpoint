@@ -1,5 +1,5 @@
-# The owner's log assistant (ADR-0094). The API checks the request and the
-# limits, then hands a job to this worker without waiting. Only the worker may
+# The owner's assistant (ADR-0096). The API checks the request and the
+# limits, then hands a turn to this worker without waiting. Only the worker may
 # call Bedrock, and only the two configured EU inference profiles.
 
 locals {
@@ -38,10 +38,10 @@ resource "aws_iam_role_policy_attachment" "assistant_logs" {
 }
 
 data "aws_iam_policy_document" "assistant" {
-  # The worker settles the answer it was handed, reads and writes the
-  # conversation it was handed (ADR-0096), and adds what it cost to the month.
+  # The worker reads and writes the conversation it was handed (ADR-0096)
+  # and adds what it cost to the month.
   statement {
-    sid       = "KeepAnswersConversationsAndSpend"
+    sid       = "KeepConversationsAndSpend"
     actions   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"]
     resources = [data.aws_dynamodb_table.access.arn]
   }
@@ -113,7 +113,7 @@ resource "aws_lambda_function" "assistant" {
   ]
 }
 
-# A failed answer is settled as failed by the worker itself; a retry would ask
+# A failed turn is settled as failed by the worker itself; a retry would ask
 # the model, and spend, a second time.
 resource "aws_lambda_function_event_invoke_config" "assistant" {
   function_name                = aws_lambda_function.assistant.function_name

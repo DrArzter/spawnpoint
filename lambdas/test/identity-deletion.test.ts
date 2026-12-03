@@ -60,9 +60,8 @@ function targetRecords(roleId = "operator"): Item[] {
     { pk: "INVITATION#p1", sk: "EVENT", sender_identity_id: t, recipient_identity_ids: [ids.owner], gsi1pk: `INVITATION#SENDER#${t}#GAME#minecraft#WORLD#w1` },
     { pk: "CONSOLE#w1", sk: "2026-11-20T10:00:00.000Z#cmd1", identity_id: t, display_name: person.name, command: "list" },
     { pk: "DOWNLOAD#w1", sk: "2026-11-20T11:00:00.000Z#d1", identity_id: t, display_name: person.name, key: "worlds/w1/archives/a.tar.zst" },
-    // The assistant's records of the person go whole (ADR-0094, ADR-0096).
+    // The assistant's records of the person go whole (ADR-0096), and their log reads (ADR-0094).
     { pk: `ASSISTANT_CONVERSATION#${t}`, sk: "c1", identity_id: t, conversation_id: "c1", title: "Why the lag?" },
-    { pk: "ASSISTANT#w1", sk: "a1", identity_id: t, answer_id: "a1", model: "haiku" },
     { pk: "WORLD_LOG#w1", sk: "r1", identity_id: t, read_id: "r1", host_id: "i-1" },
   ];
 }
@@ -186,7 +185,7 @@ test("every record of the person goes, and records about other people stay", asy
   assert.deepEqual(JSON.parse(f.audit[0]!), {
     ...JSON.parse(f.audit[0]!),
     event: "identity_deleted", actorIdentityId: ids.owner, deletedIdentityId: ids.target, roleId: "operator",
-    removed: { accounts: 2, credentials: 1, loginSessions: 2, oauth: 3, emailActions: 1, invitations: 2, playerInvitations: 1, avatars: 1, assistant: 3 },
+    removed: { accounts: 2, credentials: 1, loginSessions: 2, oauth: 3, emailActions: 1, invitations: 2, playerInvitations: 1, avatars: 1, assistant: 2 },
     revoked: { accessInvitations: 1 },
     anonymised: { console: 1, downloads: 1, worlds: 1, bootstrap: 0 },
     sweep2: "complete",

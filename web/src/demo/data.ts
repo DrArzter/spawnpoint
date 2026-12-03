@@ -1,5 +1,5 @@
 import type { AccessCandidate, AccessIdentity, AccessPermission, AccessRole, ActiveSession, AppearancePreference, BackupEntry, InvitationSummary, SubscriptionState } from "../api/contract";
-import type { AssistantAnswer, AssistantConversation, ConsoleEntry, WorldLogRead } from "../api/contract";
+import type { AssistantConversation, ConsoleEntry, WorldLogRead } from "../api/contract";
 import type { ControlPlaneSnapshot, Game, GamePresentation, SettingDefinition, World, WorldSession } from "../model";
 import { DEFAULT_ACCENT } from "../styles/accent";
 

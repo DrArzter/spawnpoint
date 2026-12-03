@@ -3,33 +3,24 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { LambdaClient } from "@aws-sdk/client-lambda";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 
-import { isAssistantModel } from "../../../contract/assistant.ts";
-import { type AssistantJob, assistantConfigFromEnv, runAssistantJob } from "../control-plane/assistant.ts";
+import { assistantConfigFromEnv } from "../control-plane/assistant.ts";
 import { type AgentTool, runTurn } from "../control-plane/assistant-conversation.ts";
-import { tableAssistantAnswers, tableAssistantBudget } from "../control-plane/assistant-store.ts";
+import { tableAssistantBudget } from "../control-plane/assistant-store.ts";
 import tools from "../control-plane/assistant-tools.generated.json" with { type: "json" };
-import { bedrockAssistantModel, bedrockConverse } from "../control-plane/aws-bedrock-assistant-model.ts";
+import { bedrockConverse } from "../control-plane/aws-bedrock-assistant-model.ts";
 import { lambdaAssistantReads } from "../control-plane/aws-lambda-assistant-reads.ts";
 import { tableConversationStore } from "../control-plane/conversation-store.ts";
 import { dynamoTable } from "../control-plane/dynamo-table.ts";
 
-// The assistant's worker (ADR-0094, ADR-0096): the API hands it one job at a
-// time, asynchronously. A log question carries its redacted log; a
-// conversation's turn is read from the table, and its reads go back to the
-// API, which runs them as the owner. The worker never runs a write.
+// The assistant's worker (ADR-0096): the API hands it one conversation turn at
+// a time, asynchronously. The turn is read from the table, and its reads go
+// back to the API, which runs them as the owner. The worker never runs a write.
 
 type ConversationJob = Readonly<{ kind: "conversation"; identityId: string; conversationId: string }>;
 
 function isConversationJob(event: unknown): event is ConversationJob {
   const job = event as Partial<ConversationJob> | null;
   return job?.kind === "conversation" && typeof job.identityId === "string" && typeof job.conversationId === "string";
-}
-
-function isLogJob(event: unknown): event is AssistantJob {
-  const job = event as Partial<AssistantJob> | null;
-  return typeof job?.worldId === "string" && typeof job.answerId === "string" && isAssistantModel(job.model)
-    && typeof job.gameName === "string" && Array.isArray(job.lines) && job.lines.every((line) => typeof line === "string")
-    && (job.question === null || typeof job.question === "string");
 }
 
 function requiredEnv(name: string): string {
@@ -75,15 +66,5 @@ async function runConversation(job: ConversationJob, tableName: string): Promise
 export async function handler(event: unknown): Promise<Readonly<{ status: string }>> {
   const tableName = requiredEnv("ACCESS_TABLE_NAME");
   if (isConversationJob(event)) return { status: await runConversation(event, tableName) };
-  if (!isLogJob(event)) throw new Error("the assistant worker was handed something that is not a job");
-  const config = assistantConfigFromEnv(process.env);
-  const answers = tableAssistantAnswers(table, tableName);
-  // Switched off after the API accepted the job: the answer fails, nothing is spent.
-  if (!config.enabled) {
-    await answers.settle(event.worldId, event.answerId, { status: "failed" });
-    return { status: "failed" };
-  }
-  const model = bedrockAssistantModel(bedrock);
-  const outcome = await runAssistantJob(event, { model, answers, budget: tableAssistantBudget(table, tableName), config, now: () => new Date() });
-  return { status: outcome.status };
+  throw new Error("the assistant worker was handed something that is not a job");
 }

@@ -896,7 +896,7 @@ run "api_may_invoke_only_the_release_retirement_function" {
     error_message = "The API routes the retire request and may invoke exactly the retirement function: no wildcard, no other function."
   }
 
-  # Only that statement and the assistant's (ADR-0094) may invoke a Lambda.
+  # Only that statement and the assistant's (ADR-0096) may invoke a Lambda.
   assert {
     condition = alltrue([
       for statement in data.aws_iam_policy_document.access_api.statement :
@@ -983,7 +983,7 @@ run "an_ses_sender_outside_the_zone_gets_no_records" {
   }
 }
 
-run "the_log_assistant_is_off_by_default_and_reaches_only_its_eu_models" {
+run "the_assistant_is_off_by_default_and_reaches_only_its_eu_models" {
   command = plan
 
   variables {
@@ -1007,7 +1007,7 @@ run "the_log_assistant_is_off_by_default_and_reaches_only_its_eu_models" {
       for statement in data.aws_iam_policy_document.assistant.statement :
       alltrue([for action in statement.actions : contains(["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "bedrock:InvokeModel", "lambda:InvokeFunction"], action)])
     ])
-    error_message = "The assistant's worker may only keep its answers and conversations, call Bedrock, and ask the API for reads."
+    error_message = "The assistant's worker may only keep its conversations and spend, call Bedrock, and ask the API for reads."
   }
 
   assert {
@@ -1032,9 +1032,10 @@ run "the_log_assistant_is_off_by_default_and_reaches_only_its_eu_models" {
     condition = alltrue([
       contains(local.access_routes, "POST /games/{gameId}/worlds/{worldId}/log"),
       contains(local.access_routes, "GET /games/{gameId}/worlds/{worldId}/log/{readId}"),
-      contains(local.access_routes, "POST /games/{gameId}/worlds/{worldId}/assistant"),
-      contains(local.access_routes, "GET /games/{gameId}/worlds/{worldId}/assistant/{answerId}"),
+      contains(local.access_routes, "GET /assistant/conversations"),
+      !contains(local.access_routes, "POST /games/{gameId}/worlds/{worldId}/assistant"),
+      !contains(local.access_routes, "GET /games/{gameId}/worlds/{worldId}/assistant/{answerId}"),
     ])
-    error_message = "The log and the assistant are routed."
+    error_message = "The log and the assistant's conversations are routed; the retired log questions are not."
   }
 }

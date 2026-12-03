@@ -36,7 +36,7 @@ import { pageOf, Pager } from "../src/skins/console/ui/Pager.tsx";
 import { Person } from "../src/skins/console/ui/Person.tsx";
 import { TablePreferences } from "../src/skins/console/ui/Preferences.tsx";
 import { HostLog } from "../src/skins/console/ui/HostLog.tsx";
-import { Segmented } from "../src/skins/console/ui/Segmented.tsx";
+import { scrollToShow, Segmented } from "../src/skins/console/ui/Segmented.tsx";
 import { SidePanel } from "../src/skins/console/ui/SidePanel.tsx";
 import { clampPanelWidth, PANEL_MIN_WIDTH, PANEL_PAGE_STRIP } from "../src/skins/console/ui/panel-width.ts";
 import { Skeleton, SkeletonGroup } from "../src/skins/console/ui/Skeleton.tsx";
@@ -451,6 +451,14 @@ test("Segmented: a choice's meaning is its tooltip", () => {
   const seg = html(createElement(Segmented<"haiku" | "sonnet">, { label: "Model", options: [{ value: "haiku", label: "Haiku", hint: "Fast and cheap" }, { value: "sonnet", label: "Sonnet" }], value: "haiku", onChange: noop }));
   assert.match(seg, /class="c-segment" data-tip="Fast and cheap"/);
   assert.doesNotMatch(seg.slice(seg.indexOf("Sonnet") - 120), /data-tip/);
+});
+
+test("Segmented: a track that overflows scrolls by contract, and the chosen segment is brought into view", () => {
+  const seg = html(createElement(Segmented<"a" | "b">, { label: "Palette", options: [{ value: "a", label: "A" }, { value: "b", label: "B" }], value: "a", onChange: noop }));
+  assert.match(seg, /<div aria-label="Palette" class="c-segmented" data-scroll="expected" role="radiogroup">/);
+  assert.equal(scrollToShow({ scrollLeft: 0, clientWidth: 296 }, { offsetLeft: 300, offsetWidth: 89 }), 93, "a segment past the end edge scrolls in");
+  assert.equal(scrollToShow({ scrollLeft: 93, clientWidth: 296 }, { offsetLeft: 5, offsetWidth: 51 }), -88, "one before the start edge scrolls back");
+  assert.equal(scrollToShow({ scrollLeft: 0, clientWidth: 296 }, { offsetLeft: 60, offsetWidth: 86 }), 0, "one already in view stays");
 });
 
 test("HostLog: a game's own line has no time of ours, and a whole log is the tall variant", () => {

@@ -237,7 +237,7 @@ export type DetailValue =
   | Readonly<{ type: "preset"; name: string; source: Readonly<{ commit: string; short: string; href: string }> | null }>;
 
 /** What a detail is about, so a skin that shows a fact elsewhere can leave it out here. */
-export type DetailKey = "session" | "host" | "launched" | "players" | "observed" | "world-id" | "availability" | "preset" | "release" | "wipe" | "address" | "hosting" | "connection" | "game-settings" | "cause" | "caught-cause";
+export type DetailKey = "session" | "host" | "launched" | "players" | "observed" | "world-id" | "availability" | "preset" | "release" | "wipe" | "address" | "hosting" | "connection" | "game-settings" | "cause" | "caught-cause" | "operation";
 
 export type Detail = Readonly<{
   key?: DetailKey;

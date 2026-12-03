@@ -39,10 +39,9 @@ html[data-skin="console"] .c-detail-item {
   min-width: 0;
 }
 
-/* An item alone in its row takes the whole row, so its value is not cut while the other column stays empty.
-   Counted by position, so only in a list where no item spans columns of its own. */
-html[data-skin="console"] .c-detail > .c-detail-item:only-child,
-html[data-skin="console"] .c-detail-two:not(:has(> [class*="c-span-"])) > .c-detail-item:last-child:nth-child(odd) {
+/* An item alone in its list takes the whole row, so its value is not cut while the other columns stay empty.
+   In two columns DetailList gives every lone item the row itself (pairedSpans). */
+html[data-skin="console"] .c-detail > .c-detail-item:only-child {
   grid-column: 1 / -1;
 }
 

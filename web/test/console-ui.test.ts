@@ -14,7 +14,7 @@ import { relativeTime } from "../src/skins/console/ui/Ago.tsx";
 import { Card } from "../src/skins/console/ui/Card.tsx";
 import { Copy } from "../src/skins/console/ui/Copy.tsx";
 import { GameGlyph } from "../src/skins/console/ui/GameGlyph.tsx";
-import { DetailList } from "../src/skins/console/ui/DetailList.tsx";
+import { DetailList, pairedSpans } from "../src/skins/console/ui/DetailList.tsx";
 import { Decision } from "../src/skins/console/ui/Decision.tsx";
 import { Dialog, FIRST_FOCUS, firstFocus, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
 import { Empty, LoadError } from "../src/skins/console/ui/Empty.tsx";
@@ -596,12 +596,21 @@ test("Notice detail as a tooltip, the dialog footer start, a card's meta, an ico
   assert.match(html(createElement(Tick, { value: null })), /—/);
 });
 
-test("DetailList: a hint is its own faint line, and a detail without a key spans by label", () => {
+test("DetailList: two columns leave no cell empty: a fact alone in its row takes it", () => {
+  const half = (key: "players" | "launched" | "hosting" | "release" | "wipe") => ({ key, label: key, value: { type: "text" as const, text: "x" } });
+  const full = (key: "operation" | "address") => ({ key, label: key, value: { type: "text" as const, text: "x" } });
+  assert.deepEqual(pairedSpans([half("players"), half("launched"), half("hosting"), half("release"), half("wipe"), full("address")], { address: "full" }), [undefined, undefined, undefined, undefined, "full", "full"], "the fifth fact before the full-width address");
+  assert.deepEqual(pairedSpans([half("players"), half("launched"), half("wipe"), full("operation"), full("address")], { operation: "full", address: "full" }), ["", "", "full", "full", "full"].map((span) => span || undefined));
+  assert.deepEqual(pairedSpans([half("players"), half("launched"), half("wipe")], {}), [undefined, undefined, "full"], "the last of an odd count");
+  assert.deepEqual(pairedSpans([half("players"), half("launched")], {}), [undefined, undefined]);
+});
+
+test("DetailList: a hint is its own faint line, and a span is named by key, never by a label", () => {
   const markup = html(createElement(DetailList, {
-    spans: { Operation: "full" },
+    spans: { operation: "full" },
     details: [
       { key: "host", label: "Compute host", value: { type: "status", status: { kind: "ok", label: "Running" } }, hint: "Shared game host · m7i-flex.large in eu-central-1a" },
-      { label: "Operation", value: { type: "text", text: "Starting session" } },
+      { key: "operation", label: "Operation", value: { type: "text", text: "Starting session" } },
     ],
   }));
   assert.match(markup, /<span class="c-detail-value">.*Running.*<\/span><span class="c-detail-hint" data-tip="Shared game host · m7i-flex.large in eu-central-1a" tabindex="0"><span class="c-detail-hint-text">/);

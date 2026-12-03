@@ -152,12 +152,23 @@ export function openInBrowser(): void {
   else window.open(url, "_blank", "noopener,noreferrer");
 }
 
+/**
+ * The chrome colours of what is drawn now: the console's band and ground in
+ * its palette and theme (read from its tokens), else the front door's own.
+ */
+export function chromeColours(root: HTMLElement, theme: Theme): Readonly<{ bar: string; canvas: string }> {
+  const tokens = getComputedStyle(root);
+  const band = tokens.getPropertyValue("--c-band").trim();
+  const ground = tokens.getPropertyValue("--c-bg").trim();
+  if (band && ground) return { bar: band, canvas: ground };
+  return { bar: theme === "dark" ? "#222222" : "#ffffff", canvas: theme === "dark" ? "#222222" : "#f1f1f1" };
+}
+
 export function applyTheme(theme: Theme): void {
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
-  // The app bar colour, so the Telegram chrome continues the bar.
-  const bar = theme === "dark" ? "#222222" : "#ffffff";
-  const canvas = theme === "dark" ? "#222222" : "#f1f1f1";
+  // The bar's colour, so the browser and Telegram chrome continue it in every palette.
+  const { bar, canvas } = chromeColours(document.documentElement, theme);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bar);
   const app = window.Telegram?.WebApp;
   if (!app?.initData) return;

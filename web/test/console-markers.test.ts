@@ -116,7 +116,7 @@ test("rule 7: the top bar holds no theme control", () => {
     openProfile: action("shell.profile", "Open my profile", noop),
     observedAtIso: "2026-09-23T14:01:00Z",
     refreshAction: () => action("refresh", "Refresh", noop),
-    appearance: { preference: "system", theme: "light", accent: "#1a73e8", label: "System theme (light)", setPreference: async () => undefined, setAccent: async () => undefined },
+    appearance: { preference: "system", theme: "light", accent: "#1a73e8", label: "System theme (light)", setPreference: async () => undefined, setAccent: async () => undefined, palette: "iris", setPalette: async () => undefined },
   });
   const markup = html(createElement(TopBar, { model, scope: null, onSearch: noop }));
   assert.match(markup, /class="c-topbar"/);

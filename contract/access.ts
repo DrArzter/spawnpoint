@@ -158,13 +158,19 @@ export type SubscriptionState = Readonly<Record<string, boolean>>;
 
 /**
  * How the console looks for one person. `system` follows the device; the accent
- * is a hex colour the panel derives its blues from. Stored against the identity
- * rather than the browser, so a phone and a laptop agree.
+ * is a hex colour the panel derives its blues from; the palette is the set of
+ * colour tokens around it (Iris by default, or a season). Stored against the
+ * identity rather than the browser, so a phone and a laptop agree.
  */
 export type AppearancePreference = Readonly<{
   theme: "light" | "dark" | "system";
   accent: string;
+  palette: AppearancePalette;
 }>;
+
+/** The console's palettes; a stored preference without one reads as Iris. */
+export const APPEARANCE_PALETTES = ["iris", "autumn", "winter", "spring", "summer"] as const;
+export type AppearancePalette = (typeof APPEARANCE_PALETTES)[number];
 
 /** Someone a player invitation can go to, and whether it would reach them. */
 export type InvitationRecipient = Readonly<{

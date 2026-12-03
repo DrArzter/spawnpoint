@@ -1490,6 +1490,10 @@ export const ru: Catalogue = {
   "error.invalid_notification_read": "Не удалось отметить эти уведомления прочитанными.",
   "error.notifications_unavailable": "Уведомления недоступны в этой установке.",
   "profile.palette": "Палитра",
-  "profile.paletteDefault": "Ирис",
+  "profile.paletteIris": "Ирис",
   "profile.paletteAutumn": "Осень",
+  "profile.paletteWinter": "Зима",
+  "profile.paletteSpring": "Весна",
+  "profile.paletteSummer": "Лето",
+  "profile.paletteCouldNotSaved": "Не удалось сохранить палитру.",
 };

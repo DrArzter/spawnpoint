@@ -2,6 +2,7 @@ import type { AccessCandidate, AccessIdentity, AccessPermission, AccessRole, Act
 import type { AssistantConversation, ConsoleEntry, WorldLogRead } from "../api/contract";
 import type { ControlPlaneSnapshot, Game, GamePresentation, SettingDefinition, World, WorldSession } from "../model";
 import { DEFAULT_ACCENT } from "../styles/accent";
+import { getStoredPalette } from "../styles/palette";
 
 /** A game whose session record says nothing runs. */
 function stoppedLifecycle(serverId: string): WorldSession {
@@ -277,7 +278,8 @@ export function initialState(): DemoState {
       "minecraft.started": true, "minecraft.stopped": true, "factorio.started": true, "factorio.stopped": false,
       "invitation.broadcast": true, "invitation.direct": true,
     },
-    appearance: { theme: "system", accent: DEFAULT_ACCENT },
+    // The console adopts this on load, so it starts from ?palette= (the gate's palette runs) or the browser's choice.
+    appearance: { theme: "system", accent: DEFAULT_ACCENT, palette: getStoredPalette() },
     invitations: {
       "minecraft/minecraft-rostik-12345678": [
         { id: "invite-1", audience: "broadcast", status: "DELIVERED", recipientCount: null, targetCount: 2, successCount: 2, failureCount: 0, createdAt: "2026-09-14T17:55:00.000Z" },

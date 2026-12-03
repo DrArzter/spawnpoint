@@ -500,6 +500,8 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     accent: appearance.accent,
     setPreference: appearance.setPreference,
     setAccent: appearance.setAccent,
+    palette: appearance.palette,
+    setPalette: appearance.setPalette,
   };
 
   // The assistant is an Owner's: assistant.use is reserved to the Owner role (ADR-0094, ADR-0096).

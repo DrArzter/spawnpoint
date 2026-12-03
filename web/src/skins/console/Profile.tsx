@@ -9,9 +9,8 @@ import type { IconName } from "../../icons";
 import { PASSWORD_MAXIMUM_LENGTH, PASSWORD_MINIMUM_LENGTH } from "../../lib/signin";
 import { DEFAULT_ACCENT, parseHex } from "../../styles/accent";
 import type { Palette } from "../../styles/palette";
-import { usePalette } from "../../shell/hooks";
 import type { ThemePreference } from "../../telegram";
-import { AUTUMN_CRIMSON, IRIS } from "./ui/accent";
+import { PALETTE_ACCENT } from "./ui/accent";
 import { ActionButton } from "./ui/ActionButton";
 import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
@@ -69,13 +68,18 @@ const THEMES: readonly { value: ThemePreference; label: string; icon: IconName }
 ];
 
 const PALETTE_OPTIONS: readonly SegmentOption<Palette>[] = [
-  { value: "default", label: t("profile.paletteDefault") },
+  { value: "iris", label: t("profile.paletteIris") },
   { value: "autumn", label: t("profile.paletteAutumn") },
+  { value: "winter", label: t("profile.paletteWinter") },
+  { value: "spring", label: t("profile.paletteSpring") },
+  { value: "summer", label: t("profile.paletteSummer") },
 ];
 
 function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel; look: LookModel | null; language: LookModel }>) {
   const toast = useToast();
-  const palette = usePalette();
+  const choosePalette = (next: Palette) => {
+    model.setPalette(next).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.paletteCouldNotSaved"), "err"));
+  };
   const choose = (next: ThemePreference) => {
     model.setPreference(next).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.themeCouldNotSaved"), "err"));
   };
@@ -85,8 +89,8 @@ function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel
     model.setAccent(next.trim().toLowerCase()).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.accentCouldNotSaved"), "err"));
   };
   const chosen = model.accent.toLowerCase() !== DEFAULT_ACCENT;
-  // Without a pick the well shows what the console draws: its own iris.
-  const shown = chosen && parseHex(model.accent) ? model.accent : palette.palette === "autumn" ? AUTUMN_CRIMSON : IRIS;
+  // Without a pick the well shows what the console draws: the palette's own accent.
+  const shown = chosen && parseHex(model.accent) ? model.accent : PALETTE_ACCENT[model.palette];
   const reset = action("appearance.accent.reset", t("profile.reset"), () => pick(DEFAULT_ACCENT), { icon: "restore", disabled: !chosen, hint: chosen ? undefined : t("profile.defaultAccentUse") });
   return (
     <Card title={t("profile.appearance")}>
@@ -110,7 +114,7 @@ function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel
         />
         <Field label={t("profile.palette")}>
           <span className="c-profile-accent">
-            <Segmented label={t("profile.palette")} onChange={palette.choose} options={PALETTE_OPTIONS} value={palette.palette} />
+            <Segmented label={t("profile.palette")} onChange={choosePalette} options={PALETTE_OPTIONS} value={model.palette} />
           </span>
         </Field>
         <Field label={t("profile.accent")}>

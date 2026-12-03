@@ -1489,6 +1489,10 @@ export const en = {
   "error.invalid_notification_read": "These notifications could not be marked read.",
   "error.notifications_unavailable": "Notifications are not available in this deployment.",
   "profile.palette": "Palette",
-  "profile.paletteDefault": "Iris",
+  "profile.paletteIris": "Iris",
   "profile.paletteAutumn": "Autumn",
+  "profile.paletteWinter": "Winter",
+  "profile.paletteSpring": "Spring",
+  "profile.paletteSummer": "Summer",
+  "profile.paletteCouldNotSaved": "The palette could not be saved.",
 } as const;

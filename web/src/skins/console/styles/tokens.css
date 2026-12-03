@@ -199,9 +199,17 @@ html[data-skin="console"][data-density="compact"] {
   --c-tile: 44px;
 }
 
-/* The Autumn palette (a proof of concept, src/styles/palette.ts), taken from the "Autumn" vessel: its signal
-   crimson is the accent; the rest is the ship's neutral side, gunmetal, graphite, stone and sand. Crimson is the
-   accent, so an error turns burnt orange and keeps its icon and word. */
+/*
+ * Palettes (src/styles/palette.ts): Iris above is the default; each season sets its neutrals, its band and one
+ * accent, and keeps the status tones and game tints of the base, except where its accent would read as one.
+ * A dark block is written with :where([data-theme="dark"]) so it weighs no more than the chosen-accent rule
+ * below: a colour picked in Profile then overrides the palette's accent in both themes.
+ * test/palettes.test.ts holds every palette to the contrast and hue rules in DESIGN.md.
+ */
+
+/* Autumn, taken from the "Autumn" vessel: its signal crimson is the accent; the rest is the ship's neutral side,
+   gunmetal, graphite, stone and sand. Crimson is the accent, so an error turns burnt orange and keeps its icon
+   and word. */
 html[data-skin="console"][data-palette="autumn"] {
   --c-bg: #ECEBE7;
   --c-surface: #FAFAF8;
@@ -238,7 +246,7 @@ html[data-skin="console"][data-palette="autumn"] {
   --c-avatar: #8E1415;
 }
 
-html[data-skin="console"][data-palette="autumn"][data-theme="dark"] {
+html[data-skin="console"][data-palette="autumn"]:where([data-theme="dark"]) {
   --c-bg: #1F2023;
   --c-surface: #2A2B2E;
   --c-surface-2: #323336;
@@ -268,6 +276,180 @@ html[data-skin="console"][data-palette="autumn"][data-theme="dark"] {
   --c-off-bg: #36373A;
   --c-tip: #3C3D41;
   --c-tint-ink: #1F2023;
+}
+
+/* Winter: frost-grey neutrals and a glacier azure. */
+html[data-skin="console"][data-palette="winter"] {
+  --c-bg: #EDF0F3;
+  --c-surface: #FAFBFC;
+  --c-surface-2: #F2F4F7;
+  --c-surface-3: #E3E7EC;
+  --c-surface-pop: #FFFFFF;
+  --c-line: #DCE1E7;
+  --c-line-2: #BCC4CE;
+  --c-ink: #151B22;
+  --c-ink-2: #4A5562;
+  --c-ink-3: #5C6773;
+  --c-accent: #0A6F86;
+  --c-accent-ink: #FFFFFF;
+  --c-accent-soft: #E0EFF3;
+  --c-accent-text: #095C70;
+  --c-accent-line: #A6CCD7;
+  --c-band: #1E2833;
+  --c-band-2: #2B3744;
+  --c-band-3: #3B4856;
+  --c-band-ink: #FFFFFF;
+  --c-band-ink-2: #B9C4D0;
+  --c-band-focus: #9FD6E6;
+  --c-off: #4A5562;
+  --c-off-bg: #E6EAEE;
+  --c-tip: #1E2833;
+  --c-mark-from: #2B95AE;
+  --c-mark-to: #0A6F86;
+  --c-avatar: #095C70;
+}
+
+html[data-skin="console"][data-palette="winter"]:where([data-theme="dark"]) {
+  --c-bg: #1A212A;
+  --c-surface: #222B35;
+  --c-surface-2: #29333E;
+  --c-surface-3: #333E4A;
+  --c-surface-pop: #2A343F;
+  --c-line: #313C48;
+  --c-line-2: #46525F;
+  --c-ink: #E9EEF3;
+  --c-ink-2: #B5C0CB;
+  --c-ink-3: #9AA6B2;
+  --c-accent: #5EC4E0;
+  --c-accent-ink: #062530;
+  --c-accent-soft: #1D3A46;
+  --c-accent-text: #8FD8EC;
+  --c-accent-line: #2F6475;
+  --c-band: #141A21;
+  --c-band-2: #212932;
+  --c-band-3: #303A45;
+  --c-band-ink-2: #A9B5C1;
+  --c-band-focus: #8FD8EC;
+  --c-off: #B5C0CB;
+  --c-off-bg: #2C3540;
+  --c-tip: #333E4A;
+  --c-tint-ink: #1A212A;
+}
+
+/* Spring: blush neutrals and a blossom orchid (a green would read as ok). */
+html[data-skin="console"][data-palette="spring"] {
+  --c-bg: #F2EEF0;
+  --c-surface: #FCFAFB;
+  --c-surface-2: #F5F1F3;
+  --c-surface-3: #E9E3E6;
+  --c-surface-pop: #FFFFFF;
+  --c-line: #E0D8DC;
+  --c-line-2: #C3B7BD;
+  --c-ink: #1D171A;
+  --c-ink-2: #51464B;
+  --c-ink-3: #675B61;
+  --c-accent: #9A2F9E;
+  --c-accent-ink: #FFFFFF;
+  --c-accent-soft: #F4E6F4;
+  --c-accent-text: #82267D;
+  --c-accent-line: #DDB3DE;
+  --c-band: #2B2129;
+  --c-band-2: #3A2D37;
+  --c-band-3: #4C3D48;
+  --c-band-ink: #FFFFFF;
+  --c-band-ink-2: #CBB9C6;
+  --c-band-focus: #EBB8EC;
+  --c-off: #51464B;
+  --c-off-bg: #EDE7EA;
+  --c-tip: #2B2129;
+  --c-mark-from: #C35BC6;
+  --c-mark-to: #9A2F9E;
+  --c-avatar: #82267D;
+}
+
+html[data-skin="console"][data-palette="spring"]:where([data-theme="dark"]) {
+  --c-bg: #221C21;
+  --c-surface: #2C252B;
+  --c-surface-2: #332B32;
+  --c-surface-3: #3E353D;
+  --c-surface-pop: #352D34;
+  --c-line: #3E353C;
+  --c-line-2: #554A53;
+  --c-ink: #F2ECF0;
+  --c-ink-2: #C3B7BF;
+  --c-ink-3: #A79AA3;
+  --c-accent: #E08AE6;
+  --c-accent-ink: #2A0B29;
+  --c-accent-soft: #462A47;
+  --c-accent-text: #F0B0EE;
+  --c-accent-line: #7D4A80;
+  --c-band: #181317;
+  --c-band-2: #261F25;
+  --c-band-3: #383037;
+  --c-band-ink-2: #B9AAB5;
+  --c-band-focus: #F0B0EE;
+  --c-off: #C3B7BF;
+  --c-off-bg: #3A3139;
+  --c-tip: #3E353D;
+  --c-tint-ink: #221C21;
+}
+
+/* Summer: sun-bleached sand neutrals and a sunlit chartreuse (an amber would read as warn). */
+html[data-skin="console"][data-palette="summer"] {
+  --c-bg: #F1F0E8;
+  --c-surface: #FCFBF6;
+  --c-surface-2: #F4F3EB;
+  --c-surface-3: #E6E4D8;
+  --c-surface-pop: #FFFFFF;
+  --c-line: #DEDBCD;
+  --c-line-2: #BEBAA8;
+  --c-ink: #1A1A14;
+  --c-ink-2: #4C4B40;
+  --c-ink-3: #636255;
+  --c-accent: #6B7000;
+  --c-accent-ink: #FFFFFF;
+  --c-accent-soft: #EEF0D6;
+  --c-accent-text: #4F5B00;
+  --c-accent-line: #C4CB86;
+  --c-band: #24261C;
+  --c-band-2: #31342A;
+  --c-band-3: #43473A;
+  --c-band-ink: #FFFFFF;
+  --c-band-ink-2: #BFC2B0;
+  --c-band-focus: #D5E67E;
+  --c-off: #4C4B40;
+  --c-off-bg: #EAE8DE;
+  --c-tip: #24261C;
+  --c-mark-from: #A3B21E;
+  --c-mark-to: #6B7000;
+  --c-avatar: #4F5B00;
+}
+
+html[data-skin="console"][data-palette="summer"]:where([data-theme="dark"]) {
+  --c-bg: #1E2019;
+  --c-surface: #272A21;
+  --c-surface-2: #2E3127;
+  --c-surface-3: #383C30;
+  --c-surface-pop: #30332A;
+  --c-line: #363A2E;
+  --c-line-2: #4B5042;
+  --c-ink: #EFF0E6;
+  --c-ink-2: #BDC0AE;
+  --c-ink-3: #A1A492;
+  --c-accent: #C2D94A;
+  --c-accent-ink: #1A1F05;
+  --c-accent-soft: #353D1A;
+  --c-accent-text: #D5E67E;
+  --c-accent-line: #66752A;
+  --c-band: #15170F;
+  --c-band-2: #22251B;
+  --c-band-3: #33372A;
+  --c-band-ink-2: #AEB29E;
+  --c-band-focus: #D5E67E;
+  --c-off: #BDC0AE;
+  --c-off-bg: #33362C;
+  --c-tip: #383C30;
+  --c-tint-ink: #1E2019;
 }
 
 /* A colour picked in Profile overrides the iris; styles/accent.ts derives each role with its contrast checked. */

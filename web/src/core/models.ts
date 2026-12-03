@@ -7,6 +7,7 @@ import type { AccessTab, ControlPlaneSnapshot, Game, Member, Operation, OwnerBoo
 import type { WorldsView } from "../routing";
 import type { SessionReason } from "../session";
 import type { Theme, ThemePreference, ViewerProfile } from "../telegram";
+import type { Palette } from "../styles/palette";
 import type { Action } from "./actions";
 
 /*
@@ -44,6 +45,8 @@ export type AppearanceModel = Readonly<{
   accent: string;
   setPreference: (next: ThemePreference) => Promise<void>;
   setAccent: (next: string) => Promise<void>;
+  palette: Palette;
+  setPalette: (next: Palette) => Promise<void>;
 }>;
 
 /** A world of the scoped game, as data a frame can list and link to; its verbs are asked for through `ShellModel.worldActions`. */

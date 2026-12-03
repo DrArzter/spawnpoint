@@ -135,7 +135,14 @@ html[data-skin="console"] .c-page-actions {
     height: var(--c-target);
   }
 
-  /* One row: every worded control takes an equal share (a labelled menu too), an icon-only one keeps its size, and a long label truncates before the row would wrap. So a control keeps its box between pages and the "more" menu never sits alone on a second row. */
+  /*
+   * One row, so the "more" menu never sits alone on a second one. Worded
+   * controls take equal shares and never shrink below their label, so a
+   * control keeps its box between pages. Only when the labels cannot all be
+   * whole (PageHeader marks the row tight) do the later ones truncate; the
+   * first, the page's main verb, stays whole, and a cut label's tip shows it
+   * all. An icon-only control keeps its size.
+   */
   html[data-skin="console"] .c-page-actions {
     width: 100%;
     min-height: var(--c-target);
@@ -149,6 +156,12 @@ html[data-skin="console"] .c-page-actions {
   html[data-skin="console"] .c-page-actions > .c-btn:not(.c-btn-icon),
   html[data-skin="console"] .c-page-actions > .c-menu-btn > .c-btn {
     flex: 1 1 0;
+    min-width: auto;
+  }
+
+  html[data-skin="console"] .c-page-actions[data-tight] > .c-btn:not(.c-btn-icon):not(:first-child),
+  html[data-skin="console"] .c-page-actions[data-tight] > .c-menu-btn:not(:first-child) > .c-btn {
+    flex-basis: auto;
     min-width: 0;
   }
 

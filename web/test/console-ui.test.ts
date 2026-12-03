@@ -31,7 +31,7 @@ import { restoredTracks } from "../src/skins/console/ui/rows.ts";
 import { SourceRef } from "../src/skins/console/ui/SourceRef.tsx";
 import { ListColumn, ListItemIcon, ListItemPerson, ListItemWorld, ListItemWorldSkeleton } from "../src/skins/console/ui/ListColumn.tsx";
 import { Notice } from "../src/skins/console/ui/Notice.tsx";
-import { PageHeader } from "../src/skins/console/ui/PageHeader.tsx";
+import { PageHeader, rowIsTight } from "../src/skins/console/ui/PageHeader.tsx";
 import { pageOf, Pager } from "../src/skins/console/ui/Pager.tsx";
 import { Person } from "../src/skins/console/ui/Person.tsx";
 import { TablePreferences } from "../src/skins/console/ui/Preferences.tsx";
@@ -69,6 +69,18 @@ test("ActionButton: a refused action stays focusable, says why, and keeps its id
   assert.match(iconOnly, /c-btn-sm c-btn-icon/);
   assert.match(html(createElement(ActionButton, { action: action("x", "Save", noop, { busy: true }) })), /aria-busy="true"/);
   assert.match(html(createElement(LinkButton, { href: "#/worlds", label: "All worlds" })), /<a class="c-btn c-btn-default" href="#\/worlds">/);
+});
+
+test("PageHeader: the actions row is tight only when its whole labels cannot fit, counting a cut label at its whole width", () => {
+  const items = [{ width: 98, cut: 0 }, { width: 161, cut: 0 }, { width: 44, cut: 0 }];
+  assert.equal(rowIsTight({ width: 328, gap: 8, items }), false, "English at 360: 319px of labels in a 328px row");
+  assert.equal(rowIsTight({ width: 328, gap: 8, items: [{ width: 153, cut: 0 }, { width: 115, cut: 115 }, { width: 44, cut: 0 }] }), true, "Russian at 360 stays tight while its label is cut");
+  assert.equal(rowIsTight({ width: 500, gap: 8, items: [{ width: 153, cut: 0 }, { width: 115, cut: 115 }, { width: 44, cut: 0 }] }), false, "a wider row frees it again");
+});
+
+test("MenuButton: a labelled menu is wrapped as c-menu-btn, so a header row shares it like a button", () => {
+  const markup = html(createElement(MenuButton, { id: "worlds.bulk", label: "Actions", groups: [{ actions: [action("a", "Start", noop)] }] }));
+  assert.match(markup, /^<span class="c-overflow c-menu-btn"><button[^>]*class="c-btn/);
 });
 
 test("PageHeader: the breadcrumb is the title, with a back button for the phone", () => {

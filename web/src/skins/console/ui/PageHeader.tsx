@@ -1,7 +1,46 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { Icon } from "../../../icons";
 import { t } from "../../../i18n";
+
+// The controls that stand in the actions row, a labelled menu's button in place of its wrapper.
+const ROW_ITEMS = ":scope > .c-btn, :scope > .c-menu-btn > .c-btn, :scope > .c-overflow:not(.c-menu-btn)";
+
+/**
+ * Whether the row's controls need more than its width at their whole labels.
+ * A cut label counts at its whole width, so the answer is the same before and
+ * after the row is marked tight.
+ */
+export function rowIsTight(row: Readonly<{ width: number; gap: number; items: readonly Readonly<{ width: number; cut: number }>[] }>): boolean {
+  const natural = row.items.reduce((sum, item) => sum + item.width + item.cut, 0) + row.gap * Math.max(0, row.items.length - 1);
+  return natural > row.width + 0.5;
+}
+
+/** Marks the phone's actions row tight when its labels cannot all be whole, so only then do the later ones truncate. */
+function useTightRow() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = ref.current;
+    if (!row || typeof ResizeObserver === "undefined") return;
+    const check = () => {
+      const items = [...row.querySelectorAll<HTMLElement>(ROW_ITEMS)].map((item) => {
+        const label = item.querySelector<HTMLElement>(":scope > span:not(.c-sr)");
+        return { width: item.getBoundingClientRect().width, cut: label ? label.scrollWidth - label.clientWidth : 0 };
+      });
+      const tight = rowIsTight({ width: row.clientWidth, gap: Number.parseFloat(getComputedStyle(row).columnGap) || 0, items });
+      if (tight !== (row.dataset.tight !== undefined)) {
+        if (tight) row.dataset.tight = "";
+        else delete row.dataset.tight;
+      }
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(row);
+    for (const item of row.querySelectorAll(ROW_ITEMS)) observer.observe(item);
+    return () => observer.disconnect();
+  });
+  return ref;
+}
 
 export type Crumb = Readonly<{ label: string; href: string; /** The game segment, hidden where the top bar already names the game. */ game?: boolean }>;
 
@@ -21,6 +60,7 @@ export function PageHeader({ trail = [], title, count, lead, after, actions }: R
   actions?: ReactNode;
 }>) {
   const back = trail.at(-1);
+  const row = useTightRow();
   return (
     <header className="c-page-header" data-from="760" data-layout="one-line spread" data-tip-side="bottom">
       <div className="c-page-title">
@@ -44,7 +84,7 @@ export function PageHeader({ trail = [], title, count, lead, after, actions }: R
         </nav>
         {after}
       </div>
-      {actions && <div className="c-page-actions">{actions}</div>}
+      {actions && <div className="c-page-actions" ref={row}>{actions}</div>}
     </header>
   );
 }

@@ -1,9 +1,60 @@
 # Run Spawnpoint in your own AWS account
 
-One group, one AWS account, one fork of this repository. `scripts/onboard.sh` prepares the account and the fork;
-GitHub Actions then deploys everything else, as it does here.
+You need only an AWS account. No domain, no chat account, no GitHub account and no tools on your computer
+([ADR-0112](adr/0112-install-from-aws-cloudshell-with-nothing-but-an-aws-account.md)).
 
-## You need
+## Install
+
+1. Sign in to the [AWS console](https://console.aws.amazon.com/) and open **CloudShell** (the `>_` icon in the top
+   bar).
+2. Paste these two lines:
+
+   ```bash
+   git clone https://github.com/DrArzter/spawnpoint.git
+   ./spawnpoint/install.sh
+   ```
+
+3. Give an address for cost alerts when it asks, and answer `y` to each step. The first install takes about 20 minutes.
+4. At the end it prints the panel address and a one-time Owner link. Open the panel, create an account with your email
+   and a password, then open the link. You are now the Owner. The link works once and expires in seven days.
+5. Confirm the email AWS sends to the alert address, so cost alerts arrive.
+
+Run `./spawnpoint/install.sh --dry-run` first to see what it would do; it changes nothing.
+
+The installer:
+
+- downloads Terraform and Node.js into temporary space when the shell does not have them, checked against their
+  published checksums;
+- creates the Terraform state bucket and generates every secret into SSM Parameter Store, never printed;
+- applies every Terraform root, and stops on a plan that would delete or replace anything;
+- serves the panel and its API at one CloudFront address, `https://<id>.cloudfront.net`;
+- publishes the panel and prints the Owner link.
+
+Every step checks what exists first, so a run that stopped part-way finishes on the next run.
+
+## Update
+
+```bash
+cd spawnpoint && git pull && ./install.sh
+```
+
+## Your own domain
+
+`./install.sh --domain play.example.com` serves the panel at a subdomain of a domain whose DNS you control. The
+installer creates its Route 53 zone and prints the NS records to add at the parent domain's DNS provider. The panel's
+certificate is issued once they resolve.
+
+## On a laptop
+
+The same command works on a computer that has `aws` (v2), `git`, `jq`, `curl`, `python3`, `zip` and `unzip`. Sign in
+with `aws login`; set `AWS_PROFILE` to use a named profile.
+
+## With a GitHub pipeline
+
+A group that wants pull requests and gated deploys runs Spawnpoint from a public fork with GitHub Actions instead.
+`scripts/onboard.sh` prepares the account and the fork for that.
+
+### You need
 
 - An AWS account and an administrator sign-in that is not the root user.
 - A public fork of this repository. Launched hosts clone it without a credential.
@@ -11,7 +62,7 @@ GitHub Actions then deploys everything else, as it does here.
   subdomain's zone to Route 53.
 - `aws` (v2), `gh`, `terraform` 1.15 or later, `jq`, `openssl`, `python3` and `git`.
 
-## Steps
+### Steps
 
 ```bash
 git clone https://github.com/<you>/spawnpoint.git
@@ -40,7 +91,7 @@ The script:
 Every step checks what exists first, so running the script again finishes a run that stopped part-way and changes
 nothing else.
 
-## After the script
+### After the script
 
 - Add the NS records it printed. The panel certificate is issued only once they resolve.
 - Confirm the email AWS sends to the alert address.
@@ -49,12 +100,11 @@ nothing else.
 - A new account starts in the SES sandbox. Email is optional; to send it, set a sender and ask AWS for production access
   ([ADR-0020](adr/0020-email-channel.md)).
 
-## Not yet automated
+### Not yet automated
 
 - Claiming the first Owner from the script. After the first deploy, mint the one-time Owner link
   ([ADR-0112](adr/0112-install-from-aws-cloudshell-with-nothing-but-an-aws-account.md)) with
   `node lambdas/tools/owner-invitation.ts --table <access table> --panel-url https://<domain>`, sign in with email and
   password, and open the link. `TF_VAR_BOOTSTRAP_OWNER_TELEGRAM_ID` remains an option for a deployment with a bot.
 - Starting the first deploy from the script.
-- A quick start without a domain.
 - Branch protection for `main`.

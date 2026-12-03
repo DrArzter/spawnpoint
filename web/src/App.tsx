@@ -4,7 +4,7 @@ import { useApi } from "./api/context";
 import type { AuthState } from "./api/contract";
 import { SnackbarProvider } from "./components/ui/Snackbar";
 import { ConsoleRoot } from "./core/Console";
-import { isLandingHash, isRootHash, readAccessInvitationRoute, readEmailActionRoute, readMcpConnectRoute } from "./routing";
+import { CONSOLE_HOME_HASH, isLandingHash, isRootHash, readAccessInvitationRoute, readEmailActionRoute, readMcpConnectRoute } from "./routing";
 import { AuthScreen } from "./screens/AuthScreen";
 import { EmailActionScreen } from "./screens/EmailActionScreen";
 import { JoinScreen } from "./screens/JoinScreen";
@@ -42,7 +42,7 @@ export function App() {
         // and so does a browser that still holds its refresh cookie. The front
         // door keeps its own address at `#/welcome`.
         if (state.status === "authenticated" && state.session.state === "active" && isRootHash()) {
-          window.history.replaceState(null, "", "#/worlds");
+          window.history.replaceState(null, "", CONSOLE_HOME_HASH);
           setAtLanding(false);
         }
       }))
@@ -69,7 +69,7 @@ export function App() {
   // holds no role yet lands on the card that asks for one.
   const handleAuth = useCallback((state: AuthState) => {
     setAuth(state);
-    if (state.status === "authenticated" && isLandingHash()) window.location.hash = "#/worlds";
+    if (state.status === "authenticated" && isLandingHash()) window.location.hash = CONSOLE_HOME_HASH;
   }, []);
 
   // The session is settled before anything else is drawn. Deciding later is what

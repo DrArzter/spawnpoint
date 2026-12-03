@@ -5,7 +5,7 @@ import type { AuthState } from "../api/contract";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/Fields";
 import { PASSWORD_MAXIMUM_LENGTH, PASSWORD_MINIMUM_LENGTH } from "../lib/signin";
-import type { EmailActionRoute } from "../routing";
+import { CONSOLE_HOME_HASH, type EmailActionRoute } from "../routing";
 import { SpawnpointMark } from "../shell/AppBar";
 import { t } from "../i18n";
 
@@ -35,7 +35,7 @@ export function EmailActionScreen({ action, onAuth }: Readonly<{ action: EmailAc
         if (!active) return;
         onAuth(auth);
         const pendingInvite = action.invitationToken ?? window.sessionStorage.getItem("spawnpoint.pending-access-invitation");
-        window.location.hash = pendingInvite ? `#/join?token=${encodeURIComponent(pendingInvite)}` : "#/worlds";
+        window.location.hash = pendingInvite ? `#/join?token=${encodeURIComponent(pendingInvite)}` : CONSOLE_HOME_HASH;
       })
       .catch((error) => {
         if (!active) return;

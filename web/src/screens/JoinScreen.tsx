@@ -5,6 +5,7 @@ import type { AuthState } from "../api/contract";
 import { SignInPanel } from "../components/SignIn";
 import { Button } from "../components/ui/Button";
 import { SpawnpointMark } from "../shell/AppBar";
+import { CONSOLE_HOME_HASH } from "../routing";
 import { t } from "../i18n";
 
 const pendingInvitationKey = "spawnpoint.pending-access-invitation";
@@ -33,7 +34,7 @@ export function JoinScreen({ auth, onAuth, token, proof }: Readonly<{ auth: Auth
       await api.redeemAccessInvitation(token, proof ?? undefined);
       window.sessionStorage.removeItem(pendingInvitationKey);
       onAuth(await api.restoreSession());
-      window.location.hash = "#/worlds";
+      window.location.hash = CONSOLE_HOME_HASH;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("join.invitationCouldNotAccepted"));
     } finally {
@@ -89,7 +90,7 @@ export function JoinScreen({ auth, onAuth, token, proof }: Readonly<{ auth: Auth
       {validity === "valid" && invitedEmail && passwordVisitor && !emailMismatch && <Button loading={accepting} onClick={() => void accept()} variant="filled">{t("join.acceptInvitation")}</Button>}
       {validity === "valid" && invitedEmail && visitor && !passwordVisitor && !proof && <Button loading={accepting} onClick={() => void sendProof()} variant="filled">{proofSent ? t("join.sendAnotherConfirmation") : t("join.confirmInvitedEmail")}</Button>}
       {validity === "valid" && invitedEmail && visitor && !passwordVisitor && proof && <Button loading={accepting} onClick={() => void accept()} variant="filled">{t("join.acceptInvitation")}</Button>}
-      {validity === "valid" && member && <Button onClick={() => { window.location.hash = "#/worlds"; }} variant="filled">{t("join.openDashboard")}</Button>}
+      {validity === "valid" && member && <Button onClick={() => { window.location.hash = CONSOLE_HOME_HASH; }} variant="filled">{t("join.openDashboard")}</Button>}
       {validity === "valid" && (member || emailMismatch) && <Button loading={accepting} onClick={() => void useDifferentAccount()} variant="text">{t("join.useDifferentAccount")}</Button>}
       {error && <p className="boot-error" role="alert">{error}</p>}
       {validity === "error" && <Button onClick={() => { setValidity("checking"); void api.checkAccessInvitation(token).then((result) => { setValidity(result.valid ? "valid" : "invalid"); setInvitedEmail(result.email); }).catch(() => setValidity("error")); }} variant="outlined">{t("common.tryAgain")}</Button>}

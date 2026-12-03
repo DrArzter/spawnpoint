@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { NavigationItem, ShellModel } from "../../../core/models";
 import { Icon, type IconName } from "../../../icons";
+import { CONSOLE_HOME_HASH } from "../../../routing";
 import { Avatar } from "./Avatar";
 import { relativeTime } from "./Ago";
 import { ActionButton } from "./ActionButton";
@@ -100,7 +101,7 @@ function Refreshed({ model }: Readonly<{ model: ShellModel }>) {
 export function TopBar({ model, scope, onSearch }: Readonly<{ model: ShellModel; scope: ReactNode; onSearch: () => void }>) {
   return (
     <header className="c-topbar" data-covers-top>
-      <a className="c-brand" href={model.overview?.href ?? "#/worlds"}>
+      <a className="c-brand" href={model.overview?.href ?? CONSOLE_HOME_HASH}>
         <Mark />
         <span className="c-brand-name">Spawnpoint</span>
       </a>

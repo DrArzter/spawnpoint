@@ -12,12 +12,13 @@ import { Menu } from "../components/ui/Menu";
 import { Status } from "../components/ui/Status";
 import { Banner } from "../components/ui/Surfaces";
 import { demoUrl } from "../demo";
+import { CONSOLE_HOME_HASH } from "../routing";
 import { Icon, IconName } from "../icons";
 import { DemoBadge, SpawnpointMark } from "../shell/AppBar";
 import { useAppearance } from "../shell/hooks";
 import { rich, t } from "../i18n";
 
-const CONSOLE_HASH = "#/worlds";
+const CONSOLE_HASH = CONSOLE_HOME_HASH;
 
 // The front door: the console's own chrome, the console itself as the proof.
 // Signing in lives in the app bar; a signed-in person sees their avatar there.

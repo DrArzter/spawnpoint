@@ -100,6 +100,8 @@ export const worldLogPrefix = "WORLD_LOG#";
 /** One log read in its world's partition: who asked, and the host that answers. */
 export const worldLogKey = (worldId: string, readId: string): TableKey => ({ pk: `${worldLogPrefix}${worldId}`, sk: readId });
 
+/** The retired log assistant's answers (ADR-0110): no longer written, but erased with their author until their TTL lapses. */
+export const retiredAssistantAnswerPrefix = "ASSISTANT#";
 /** How many messages one identity sent on one UTC day. */
 export const assistantDailyUseKey = (identityId: string, day: string): TableKey => ({ pk: `ASSISTANT_USE#${identityId}`, sk: day });
 /** What the deployment's assistant cost in one UTC month, in millionths of a dollar. */

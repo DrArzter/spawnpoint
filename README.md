@@ -202,8 +202,13 @@ web/                        React/Vite Mini App and browser panel — deployed
 
 ## Running your own
 
-To run Spawnpoint in your own AWS account, fork this repository and follow [docs/onboarding.md](docs/onboarding.md):
-`aws login`, `gh auth login`, then `scripts/onboard.sh`.
+To run Spawnpoint in your own AWS account, open AWS CloudShell in the AWS console and paste two lines; no domain, chat
+or GitHub account is needed ([docs/onboarding.md](docs/onboarding.md)):
+
+```bash
+git clone https://github.com/DrArzter/spawnpoint.git
+./spawnpoint/install.sh
+```
 
 ## Checking your work
 

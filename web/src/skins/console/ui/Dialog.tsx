@@ -128,7 +128,7 @@ export function DialogFrame({ kind, title, cancel, actions, start, children, cla
       {footer && (
         <div className={part.foot}>
           {start && <span className="c-dialog-start">{start}</span>}
-          <span data-cancel="" className="c-dialog-cancel"><ActionButton action={{ ...cancel, label: t("common.cancel") }} /></span>
+          <span data-cancel="" className="c-dialog-cancel"><ActionButton action={cancel} /></span>
           {actions}
         </div>
       )}

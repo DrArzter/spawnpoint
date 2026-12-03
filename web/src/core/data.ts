@@ -273,7 +273,7 @@ export function useConfigFiles(gameId: string, world: World, open: boolean, noti
         .finally(() => setWorking(false));
     }, { icon: "restore", disabled: working, hint: t("config.dropWorldsVersionUse") }) : null,
     reload: stale ? action("config.reload", t("config.reload"), () => { setDraft(null); setStale(false); reloadContent(); void refresh(); }, { icon: "refresh" }) : null,
-    close: action("config.close", t("common.close"), close, { icon: "close" }),
+    close: action("config.close", t("common.cancel"), close),
   };
   const list: ConfigFilesModel["list"] = state.status !== "ready" ? asLoading(state, retry, "config.list.retry") : { status: "ready", value: { release: state.value.release, rows } };
   return { world, list, editor };
@@ -705,7 +705,7 @@ export function useUsers(opts: Readonly<{ bootstrap: OwnerBootstrap; canInvite: 
     roles,
     invitations,
     managed: members.find((member) => member.id === managing) ?? null,
-    closeManaged: action("sheet.close", t("common.closePanel"), () => setManaging(null)),
+    closeManaged: action("sheet.close", t("common.cancel"), () => setManaging(null)),
     deletion: target === null ? null : deletionConfirmation(target, { typed, setTyped, busy: removing, error: refusal, confirm: () => void confirmDeletion(target), cancel: () => setDeleting(null) }),
   };
 }
@@ -922,7 +922,7 @@ export function useRoles(opts: Readonly<{ directory: AccessDirectory; granted: R
     roles: state,
     reading: roles.find((item) => item.id === reading) ?? null,
     read: (role) => action("access.role.read", t("access.permissionCount", { count: role.permissions.length }), () => setReading(role.id), { icon: "chevron_right" }),
-    closeReading: action("sheet.close", t("common.closePanel"), () => setReading(null)),
+    closeReading: action("sheet.close", t("common.cancel"), () => setReading(null)),
     create: action("access.role.create", t("access.newRole"), () => open({ mode: "create" }, { id: "", name: "", description: "", permissions: [] }), { icon: "add", disabled: !canManage, hint: why }),
     edit: (role) => roleEditAction(role, () => { setReading(null); open({ mode: "edit", roleId: role.id, version: role.version }, role); }),
     remove: (role) => roleRemoveAction(role, directory.defaultRoleId, () => { setReading(null); setRefusal(null); setDeleting({ roleId: role.id, version: role.version }); }),
@@ -1084,7 +1084,7 @@ export function useInvitation(game: Game, world: World, opts: Readonly<{ onClose
       : { status: "ready", value: historyState.value.slice(0, 5).map((item) => ({ id: item.id, status: { kind: invitationStatusKind(item.status), label: invitationStatusLabel(item.status) }, audience: item.audience === "broadcast" ? t("common.everyone") : t("invitations.valueSelected", { value: item.recipientCount ?? 0 }), detail: deliveryDetail(item), createdAt: item.createdAt })) },
     refreshHistory: action("invitation.history.refresh", t("common.refresh"), refreshHistory, { icon: "refresh", disabled: historyState.status === "loading" }),
     send: action("invitation.send", t("invitations.sendInvitation"), () => void submit(), { icon: "send", busy: sending, disabled: sending || (audience === "direct" && selected.size === 0), hint: sendHint(audience, selected.size) }),
-    close: action("sheet.close", t("common.closePanel"), opts.onClose),
+    close: action("sheet.close", t("common.cancel"), opts.onClose),
   };
 }
 

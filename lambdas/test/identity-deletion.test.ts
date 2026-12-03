@@ -187,7 +187,7 @@ test("every record of the person goes, and records about other people stay", asy
   assert.deepEqual(JSON.parse(f.audit[0]!), {
     ...JSON.parse(f.audit[0]!),
     event: "identity_deleted", actorIdentityId: ids.owner, deletedIdentityId: ids.target, roleId: "operator",
-    removed: { accounts: 2, credentials: 1, loginSessions: 2, oauth: 3, emailActions: 1, invitations: 2, playerInvitations: 1, avatars: 1, assistant: 3 },
+    removed: { accounts: 2, credentials: 1, loginSessions: 2, oauth: 3, emailActions: 1, invitations: 2, playerInvitations: 1, avatars: 1, assistant: 3, notifications: 0 },
     revoked: { accessInvitations: 1 },
     anonymised: { console: 1, downloads: 1, worlds: 1, bootstrap: 0 },
     sweep2: "complete",

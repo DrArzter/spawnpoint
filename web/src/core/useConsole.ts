@@ -21,6 +21,7 @@ import type { Notify } from "./notify";
 import { openDownload } from "./download";
 import type { AppearanceModel, NavigationItem, ShellModel, WorldMarket, WorldPlacement } from "./models";
 import { useAssistantChat } from "./assistant-chat";
+import { useInbox } from "./inbox";
 import { visibleNavigation } from "./navigation";
 import { presetOf, stopDisconnect, type WorldCallbacks } from "./worlds";
 import { t } from "../i18n";
@@ -310,9 +311,13 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     return () => { cancelled = true; };
   }, [adopt]);
 
+  // The same reload message reads the inbox's count again (ADR-0113).
+  const [inboxRevision, setInboxRevision] = useState(0);
+
   // EventBridge updates the projection and the socket carries only an
   // invalidation. Permission-filtered state still comes from the HTTP API.
   useEffect(() => api.subscribeControlPlane(() => {
+    setInboxRevision((value) => value + 1);
     lastLoadStarted.current = Date.now();
     const ticket = loads.current.begin();
     api.loadControlPlane().then((next) => { if (loads.current.keep(ticket)) setControlPlane({ status: "ready", snapshot: next, error: "" }); }).catch(() => undefined);
@@ -499,6 +504,8 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
 
   // The assistant is an Owner's: assistant.use is reserved to the Owner role (ADR-0094, ADR-0096).
   const assistant = useAssistantChat(granted.has("assistant.use") && capabilities.has("assistant"), notify);
+  const gameName = useCallback((gameId: string) => games.find((item) => item.id === gameId)?.displayName ?? null, [games]);
+  const inbox = useInbox(inboxRevision, gameName);
 
   const shell: ShellModel = {
     navigation: [...navItems, { id: "profile" as const, label: t("common.profile"), href: "#/profile" }].map((item): NavigationItem => ({ ...item, current: item.id === page })),
@@ -521,6 +528,7 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     ...(snapshot ? { observedAtIso: snapshot.observedAt } : {}),
     requests: directory.requestCount,
     assistant,
+    inbox,
   };
 
   const changeAvatar = async (file: File) => {

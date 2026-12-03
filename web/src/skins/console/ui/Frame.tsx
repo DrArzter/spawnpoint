@@ -115,6 +115,13 @@ export function TopBar({ model, scope, onSearch }: Readonly<{ model: ShellModel;
       <Refreshed model={model} />
       {/* The Owner's assistant opens over any page (ADR-0096). */}
       {model.assistant && <IconButton data-action={model.assistant.open.id} icon="bolt" label={model.assistant.open.label} onClick={model.assistant.open.run} tone="band" />}
+      {/* The notification inbox (ADR-0113): its count on the bell, its entries in a panel. */}
+      {model.inbox && (
+        <span className="c-topbar-bell">
+          <IconButton data-action={model.inbox.open.id} icon="notifications" label={model.inbox.open.label} onClick={model.inbox.open.run} tone="band" />
+          {model.inbox.unread > 0 && <span aria-hidden="true" className="c-badge" data-layer="glyph">{model.inbox.unread > 99 ? "99+" : model.inbox.unread}</span>}
+        </span>
+      )}
       {model.demo && <span className="c-demo">{t("shell.demo")}</span>}
       <button aria-label={model.openProfile.label} className="c-account" data-action={model.openProfile.id} data-tip={model.viewer.displayName} onClick={model.openProfile.run} type="button">
         <Avatar name={model.viewer.displayName} photoUrl={model.viewer.photoUrl} size="md" />

@@ -14,6 +14,11 @@ data "aws_dynamodb_table" "lifecycle" {
   name = "spawnpoint-lifecycle-v2"
 }
 
+# Owned by infra/terraform-notifications, which applies before this root (ADR-0113).
+data "aws_dynamodb_table" "notifications" {
+  name = "spawnpoint-notifications"
+}
+
 data "aws_s3_bucket" "backups" {
   bucket = "spawnpoint-backups-${data.aws_caller_identity.current.account_id}"
 }

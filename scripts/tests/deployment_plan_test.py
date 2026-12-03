@@ -74,7 +74,7 @@ class DeploymentPlanTest(unittest.TestCase):
         self.assertFalse(plan["web"])
         self.assertEqual(
             sorted(plan["terraform_roots"]),
-            sorted(["infra/terraform-operations", "infra/terraform-access-api", "infra/terraform-releases"]),
+            sorted(["infra/terraform-operations", "infra/terraform-access-api", "infra/terraform-releases", "infra/terraform-notifications"]),
         )
 
     def test_a_lambda_test_change_applies_no_root(self) -> None:

@@ -189,6 +189,7 @@ infra/terraform-operations/ Lifecycle V2 start, stop and watchdog, promotion, an
 infra/terraform-access/     The DynamoDB access directory: identities, roles, subscriptions, invitations
 infra/terraform-access-api/ Sign-in (email and password, Telegram), the session-protected HTTP API and the world-lifecycle workflow
 infra/terraform-bot/        The Telegram command bot and the notifier
+infra/terraform-notifications/ The notification router and every inbox (ADR-0113)
 infra/terraform-web/        Private S3 + CloudFront hosting for the Mini App and browser panel
 infra/terraform-github/     GitHub OIDC identities: release trigger, production deploy, read-only plan
 lambdas/                    Control-plane handlers and the shared domain code

@@ -35,6 +35,8 @@ export const STATES = [
   { name: "config-file", route: `${WORLD}/config`, steps: [{ action: "config.open.config/claims.toml" }] },
   // The Owner's assistant opens over any page: its conversations, the open one and the message box (ADR-0096).
   { name: "assistant", route: WORLD, steps: [{ action: "assistant.show" }] },
+  // The notification inbox opens over any page: what was new, then the rest (ADR-0113).
+  { name: "inbox", route: WORLD, steps: [{ action: "inbox.show" }] },
   { name: "wipe", route: `${WORLD}/wipes`, steps: [{ action: "world.wipe" }] },
   { name: "restore", route: `${WORLD}/backups`, steps: [{ action: "backup.restore" }] },
   { name: "promote", route: "/?demo&latency=0#/worlds/minecraft/minecraft-creative-5e1c9a07", steps: [{ action: "world.promote" }] },
@@ -77,6 +79,7 @@ export const SURFACES = {
     "Shell.tsx": { Shell: ["shortcuts"] },
     "ConfigSheet.tsx": { ConfigFileSheet: ["config-file"] },
     "AssistantPanel.tsx": { AssistantPanel: ["assistant"] },
+    "InboxPanel.tsx": { InboxPanel: ["inbox"] },
     "Access.tsx": { LinkedAccountsPanel: ["linked-accounts"], RolesPane: ["role"], RoleEditorPanel: ["role-create", "role-edit"] },
     "Scope.tsx": { ScopeDialog: ["scope"] },
     "Profile.tsx": { PasswordPanel: ["password"] },

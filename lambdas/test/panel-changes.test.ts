@@ -4,7 +4,7 @@ import test from "node:test";
 import { isStreamBatch, streamChanges, streamTableName } from "../src/control-plane/dynamo-stream-changes.ts";
 import { PROJECTION_TARGET, panelReloads, type TableChange } from "../src/control-plane/panel-changes.ts";
 
-const TABLES = { lifecycle: "spawnpoint-lifecycle-v2", view: "spawnpoint-control-plane-view" };
+const TABLES = { lifecycle: "spawnpoint-lifecycle-v2", view: "spawnpoint-control-plane-view", notifications: "spawnpoint-notifications" };
 const LIFECYCLE_ARN = "arn:aws:dynamodb:eu-central-1:123456789012:table/spawnpoint-lifecycle-v2/stream/2026-11-27T12:00:00.000";
 const VIEW_ARN = "arn:aws:dynamodb:eu-central-1:123456789012:table/spawnpoint-control-plane-view/stream/2026-11-27T12:00:00.000";
 
@@ -134,4 +134,12 @@ test("a WebSocket route is not a stream batch, and a table name comes only from 
   assert.equal(streamTableName(LIFECYCLE_ARN), "spawnpoint-lifecycle-v2");
   assert.equal(streamTableName("arn:aws:dynamodb:eu-central-1:123456789012:table/spawnpoint-lifecycle-v2"), null);
   assert.equal(streamTableName(undefined), null);
+});
+
+test("a notification event reloads open panels once, and its inbox entries never", () => {
+  const change = (sk: string, kind: TableChange["kind"] = "insert"): TableChange =>
+    ({ table: TABLES.notifications, kind, keys: { pk: sk === "EVENT" ? "EVENT#e1" : "INBOX#a", sk }, oldImage: null, newImage: null, atEpochMilliseconds: 3_000 });
+  assert.deepEqual(panelReloads([change("2026-12-03T10:00:00.000Z#e1"), change("2026-12-03T10:00:00.000Z#e1"), change("EVENT")], TABLES).targets, ["notifications"]);
+  assert.deepEqual(panelReloads([change("2026-12-03T10:00:00.000Z#e1")], TABLES).targets, []);
+  assert.deepEqual(panelReloads([change("EVENT", "remove")], TABLES).targets, []);
 });

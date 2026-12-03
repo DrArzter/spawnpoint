@@ -19,6 +19,7 @@ TF_WEB = "infra/terraform-web"
 TF_GITHUB = "infra/terraform-github"
 TF_IDENTITY_ADMIN = "infra/terraform-identity-admin"
 TF_BOOTSTRAP = "infra/terraform-bootstrap"
+TF_NOTIFICATIONS = "infra/terraform-notifications"
 
 TERRAFORM_ROOTS = (
     "infra/terraform-guardrails",
@@ -28,6 +29,7 @@ TERRAFORM_ROOTS = (
     TF_RELEASES,
     TF_OPERATIONS,
     "infra/terraform-access",
+    TF_NOTIFICATIONS,
     "infra/terraform-bot",
     TF_ACCESS_API,
     TF_WEB,
@@ -56,11 +58,12 @@ BUNDLED_BY_LAMBDAS = ("contract/", "server/games/", "server/scripts/host-output.
 BUNDLED_BY_WEB = ("contract/",)
 # Lambda bundles that only Terraform deploys (scripts/deploy-lambdas.sh does not
 # know them): spot-interruption, the sweepers and the reconciler in operations,
-# the assistant worker and subscriptions in the access API, the release writer.
+# the assistant worker and subscriptions in the access API, the release writer,
+# and the notification router.
 # A change to their code must apply these roots; a root whose zips are
 # unchanged plans no change.
 LAMBDA_CODE = ("lambdas/src/", "lambdas/scripts/build.sh", "lambdas/package.json", "lambdas/package-lock.json")
-ROOTS_PACKAGING_LAMBDAS = (TF_OPERATIONS, TF_ACCESS_API, TF_RELEASES)
+ROOTS_PACKAGING_LAMBDAS = (TF_OPERATIONS, TF_ACCESS_API, TF_RELEASES, TF_NOTIFICATIONS)
 
 RELEASE_SCRIPTS = {
     "scripts/aws-release-builder.sh",

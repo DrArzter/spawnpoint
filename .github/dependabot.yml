@@ -35,6 +35,7 @@ updates:
       - /infra/terraform-github
       - /infra/terraform-guardrails
       - /infra/terraform-identity-admin
+      - /infra/terraform-notifications
       - /infra/terraform-operations
       - /infra/terraform-releases
       - /infra/terraform-storage

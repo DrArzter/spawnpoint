@@ -1,4 +1,4 @@
-import type { AssistantConversation, AssistantModel, ConversationEntry, ConversationSummary, WorldLogRead, ConfigFileContent, ConfigFileList, SavedConfigFile, AccessCandidate, AccessIdentity, AccessRole, AccessRoleDirectory, AccessRoleDraft, AppearancePreference, BackupEntry, BackupInventory, InvitationRecipient, InvitationSummary, SubscriptionState } from "../api/contract";
+import type { Inbox, InboxEntry, MarkRead, AssistantConversation, AssistantModel, ConversationEntry, ConversationSummary, WorldLogRead, ConfigFileContent, ConfigFileList, SavedConfigFile, AccessCandidate, AccessIdentity, AccessRole, AccessRoleDirectory, AccessRoleDraft, AppearancePreference, BackupEntry, BackupInventory, InvitationRecipient, InvitationSummary, SubscriptionState } from "../api/contract";
 import { ApiError, identityDeletionRefusal, type ApiErrorCode, type HostLogLine, type PromotionResult, type ConsoleEntry, type FileLink, type DiffClasses, type DiffMod, type DiffValue, type HostMetrics, type MetricRange, type OperationProgress, type OperationStep, type ReleaseDiff, type ModSource, type ReleaseMod, type ReleaseModPage, type ReleaseModQuery, type ReleasePackName, type SavedWhitelist, type WorldWhitelist } from "../api/contract";
 import { API_ERROR_TEXT } from "../api/error-text";
 import { startableReleases } from "../core/presets";
@@ -1404,3 +1404,33 @@ function seedOperation(): void {
 }
 
 seedOperation();
+
+// The notification inbox (ADR-0113): entries as the router writes them, words
+// and all left to the panel. The stress fixture names a world at full length.
+function demoInbox(): InboxEntry[] {
+  const minute = 60_000;
+  const at = (minutes: number) => new Date(Date.now() - minutes * minute).toISOString();
+  const world = demoFixture() === "stress" ? "Rostik and the very long name of a world that keeps going past any column" : "Rostik";
+  const link = { gameId: "minecraft", worldId: "minecraft-rostik-12345678" };
+  const entry = (id: string, topic: string, severity: InboxEntry["severity"], message: string, args: Record<string, string>, minutes: number, read: boolean, linked = true): InboxEntry =>
+    ({ id: `${at(minutes)}#${id}`, topic, severity, message, args, link: linked ? link : null, at: at(minutes), read });
+  return [
+    entry("e6", "worlds.started", "success", "notification.worldsStarted", { game: "minecraft", world, address: "play.example.test:25565" }, 4, false),
+    entry("e5", "worlds.stop_failed", "critical", "notification.worldsStopFailed", { game: "minecraft", world, execution: "op-20261203T0900" }, 55, false),
+    entry("e4", "worlds.invited_you", "info", "notification.worldsInvitedYou", { sender: "Sam", gameName: "Minecraft", world }, 180, false),
+    entry("e3", "releases.promoted", "success", "notification.releasesPromoted", { release: "1.3" }, 60 * 26, true, false),
+    entry("e2", "costs.budget", "critical", "notification.costsBudget", { subject: "AWS Budgets: spawnpoint-monthly has exceeded 80%" }, 60 * 50, true, false),
+    entry("e1", "alarms.state_changed", "warning", "notification.alarmsStateChanged", { alarm: "spawnpoint-running-hours", state: "ALARM" }, 60 * 74, true, false),
+  ];
+}
+
+let inboxEntries: InboxEntry[] = demoInbox();
+
+export function inbox(): Inbox {
+  return { entries: inboxEntries, unread: inboxEntries.filter((item) => !item.read).length };
+}
+
+export function markInboxRead(request: MarkRead): void {
+  const ids = "all" in request ? null : new Set(request.ids);
+  inboxEntries = inboxEntries.map((item) => (ids === null || ids.has(item.id) ? { ...item, read: true } : item));
+}

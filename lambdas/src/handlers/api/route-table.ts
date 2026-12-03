@@ -1,6 +1,7 @@
 import { authRoutes } from "./auth-routes.ts";
 import { sessionRoutes } from "./session-routes.ts";
 import { profileRoutes } from "./profile-routes.ts";
+import { notificationsRoutes } from "./notifications-routes.ts";
 import { accessRoutes } from "./access-routes.ts";
 import { accessInvitationsRoutes } from "./access-invitations-routes.ts";
 import { controlPlaneRoutes } from "./control-plane-routes.ts";
@@ -61,6 +62,7 @@ export function apiDeployment(flags: FeatureFlags): ApiDeployment {
     withoutTools("signs a person in", authRoutes),
     withoutTools("a person's own session", sessionRoutes(sessionFlags)),
     withoutTools("a person's own profile", profileRoutes),
+    withoutTools("a person's own inbox", notificationsRoutes),
     accessRoutes,
     accessInvitationsRoutes,
     controlPlaneRoutes,

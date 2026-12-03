@@ -1,0 +1,6 @@
+/* The notification inbox (ADR-0113): its cards stack in the side panel. */
+html[data-skin="console"] .c-inbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--c-gap);
+}

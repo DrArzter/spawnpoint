@@ -9,6 +9,7 @@ import { playerInvitationsApi } from "./live/player-invitations";
 import { preferencesApi } from "./live/preferences";
 import { worldsApi } from "./live/worlds";
 import { assistantApi } from "./live/assistant";
+import { notificationsApi } from "./live/notifications";
 
 export { googleOidcClientId, liveAuthConfigured, telegramOidcClientId } from "./live/auth";
 
@@ -25,4 +26,5 @@ export const liveApi: SpawnpointApi = {
   ...playerInvitationsApi,
   ...preferencesApi,
   ...assistantApi,
+  ...notificationsApi,
 };

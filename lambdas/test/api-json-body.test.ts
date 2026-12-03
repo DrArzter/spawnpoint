@@ -30,6 +30,7 @@ const handler = createDispatcher(routes, {
 // Routes that read a JSON object body. A body that is not one object is a 400
 // before the handler does anything else.
 const READS_BODY = [
+  "POST /me/notifications/read",
   "POST /assistant/conversations",
   "POST /assistant/conversations/{conversationId}/messages",
   "POST /access/candidates/{platform}/{platformUserId}/approve",

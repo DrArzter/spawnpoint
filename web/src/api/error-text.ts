@@ -73,6 +73,8 @@ export const API_ERROR_TEXT: Readonly<Record<ApiErrorCode, string>> = {
   avatar_too_large: t("error.avatar_too_large"),
   invalid_appearance: t("error.invalid_appearance"),
   invalid_subscriptions: t("error.invalid_subscriptions"),
+  invalid_notification_read: t("error.invalid_notification_read"),
+  notifications_unavailable: t("error.notifications_unavailable"),
 
   // Player invitations
   invalid_audience: t("error.invalid_audience"),

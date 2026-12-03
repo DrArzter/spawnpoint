@@ -87,10 +87,15 @@ interchangeable.
 `stop-server-v2.asl.json.tftpl` provides the matching session-level stop contract. It first returns `already_stopped`
 without a write for a closed server and rejects a stale session before it can acquire a lease. Otherwise it acquires a fenced lease for the
 exact active `sessionId`, moves it to `stopping`, and holds authority while the accepted V1 stop rechecks players,
-saves, verifies the S3 archive and stops EC2. Only then does it mark the session stopped and release the lease. A V1
-failure leaves the truthful `stopping` state in place so a later operation can retry; it never converts uncertainty
-into a false success. The one non-fault outcome is `Spawnpoint.PlayersOnline`: V2 cancels that stop, restores `ready`,
-resets the session's empty streak and releases the lease before returning a distinct refusal.
+saves and verifies the S3 archive. V2 asks it to leave the host running (`instance: "leave"`), marks the session
+stopped as soon as the archive is verified, and only then stops an on-demand host itself and waits for it, before it
+releases the session volume, the placement and the lease ([ADR-0111](../docs/adr/0111-a-failed-stop-says-so-and-a-verified-stop-does-not-wait-for-ec2.md)).
+A host that does not stop within `maxInstancePolls` is recorded as a caught error; the session is already stopped. A
+V1 failure, or a placement that cannot be read, leaves the truthful `stopping` state in place so a later operation can
+retry; it never converts uncertainty into a false success. The stop then records the failure and its reason on the
+session record (`recordStopFailure`), so the panel shows a failed stop instead of progress. The one non-fault outcome
+is `Spawnpoint.PlayersOnline`: V2 cancels that stop, restores `ready`, resets the session's empty streak and releases
+the lease before returning a distinct refusal.
 
 ## Session volume
 
@@ -108,7 +113,7 @@ ready fails the start into its compensation.
 
 After the accepted V1 stop has verified the archive, Stop server V2 and the start's compensation release the volume:
 they find it by its `SessionId` tag, unmount it through the `spawnpoint-unmount-session-volume` document when the host
-keeps running for another session, detach it, wait until it is available and delete it. A host that stopped unmounted
+keeps running (for another session, on Spot, or because its stop was not confirmed), detach it, wait until it is available and delete it. A host that stopped unmounted
 it when it shut down. Every failure in the release goes on to mark the session stopped: the archive is already
 verified, and a volume left behind is the sweeper's to delete. The forced-stop path of a failed start does not release
 the volume either; it becomes available when the drain terminates the host.
@@ -159,7 +164,10 @@ and `[BACK]` with the address when it is ready.
 SSM document, which invokes the host's indivisible session-close contract, then stops EC2 only after that command
 succeeds. The host rechecks zero players, flushes the world, stops all session containers, creates a full archive and
 verifies its immutable S3 upload. Any refusal, archive failure or upload mismatch ends the workflow visibly while EC2
-remains running for diagnosis. An already-stopped instance is an idempotent successful result.
+remains running for diagnosis. An already-stopped instance is an idempotent successful result. A caller that sends
+`instance: "leave"` gets the verified stop without the EC2 stop (`session_stopped_host_left`) and stops the host
+itself; Stop server V2 does so, so it can mark the session stopped first (ADR-0111). Any other caller gets the host
+stopped here, as before.
 
 A player appearing during the final recheck is the distinct `Spawnpoint.PlayersOnline` failure. The host script uses
 exit code `3` for this expected race; save and backup faults retain ordinary failure codes. Lifecycle V2 uses that

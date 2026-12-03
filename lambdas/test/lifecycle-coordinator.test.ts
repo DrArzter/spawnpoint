@@ -180,3 +180,23 @@ test("coordinator cancels a player-race stop without changing session identity",
   assert.equal(cancelled.record.observedState, "ready");
   assert.equal(cancelled.record.activeSessionId, "session-1");
 });
+
+// ADR-0111: the stop workflow hands over what it caught; the coordinator names the reason.
+test("coordinator records a failed stop with the reason read from what the workflow caught", async () => {
+  const store = new MemoryStore();
+  let now = 1_786_665_600;
+  const coordinate = createLifecycleCoordinator(store, () => now++);
+  await coordinate({ action: "initialize", serverId: "world#w1" });
+  const acquired = await coordinate({ action: "acquireLease", serverId: "world#w1", operationId: "stop-op", ttlSeconds: 300 });
+  const ownership = acquired.ownership!;
+  await coordinate({ action: "beginSession", serverId: "world#w1", ownership, sessionId: "session-1", worldId: "w1" });
+  await coordinate({ action: "markSessionReady", serverId: "world#w1", ownership, sessionId: "session-1" });
+  await coordinate({ action: "beginStopping", serverId: "world#w1", ownership, sessionId: "session-1" });
+
+  const caught = { Error: "States.TaskFailed", Cause: "{\"error\":\"Spawnpoint.WorldNotOnHost\"}" };
+  const failed = await coordinate({ action: "recordStopFailure", serverId: "world#w1", ownership, sessionId: "session-1", failure: caught });
+  assert.equal(failed.record.observedState, "stopping");
+  assert.equal(failed.record.stopFailure?.reason, "world_not_on_host");
+  assert.equal(failed.record.stopFailure?.operationId, "stop-op");
+  assert.equal(store.value?.record.stopFailure?.reason, "world_not_on_host", "the record is written");
+});

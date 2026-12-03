@@ -71,6 +71,21 @@ export type SessionIdle = Readonly<{
   freshUntilEpochSeconds: number | null;
 }>;
 
+/** Why a stop failed and left its session `stopping` (ADR-0111); `unknown` is an error the stop does not name. */
+export type StopFailureReason =
+  | "placement_unreadable"
+  | "host_unreachable"
+  | "save_failed"
+  | "save_timed_out"
+  | "world_not_on_host"
+  | "host_activity_unknown"
+  | "host_not_stoppable"
+  | "host_stop_timed_out"
+  | "unknown";
+
+/** A stop that failed and is over; the session stays `stopping` until a stop again ends it. */
+export type SessionStopFailure = Readonly<{ reason: StopFailureReason; atEpochSeconds: number }>;
+
 /** A session record as a viewer may know it: never the lease or the fence. */
 export type WorldSession = Readonly<{
   serverId: string;
@@ -83,6 +98,8 @@ export type WorldSession = Readonly<{
   idle: SessionIdle | null;
   /** When the session became ready: its uptime starts here. */
   readyAtEpochSeconds?: number | null;
+  /** The stop that failed and left the session `stopping`; null or absent when none did (ADR-0111). */
+  stopFailure?: SessionStopFailure | null;
   updatedAtEpochSeconds: number;
 }>;
 

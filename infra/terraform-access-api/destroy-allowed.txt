@@ -1,5 +1,2 @@
 # Add an exact resource address only for one reviewed destructive deployment,
 # then remove it after that deployment succeeds.
-# ADR-0110: the log-question assistant's two routes are retired; the panel no longer calls them.
-aws_apigatewayv2_route.access["POST /games/{gameId}/worlds/{worldId}/assistant"]
-aws_apigatewayv2_route.access["GET /games/{gameId}/worlds/{worldId}/assistant/{answerId}"]

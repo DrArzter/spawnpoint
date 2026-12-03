@@ -53,5 +53,23 @@ export function stressState(): DemoState {
   }
   crowdPeople(state);
   crowdRecords(state);
+  stopFailed(minecraft);
   return state;
+}
+
+/** A fleet world whose stop failed (ADR-0111), with the longest reason: the pill, the notice and Stop again. */
+function stopFailed(minecraft: Game): void {
+  const creative = minecraft.worlds.find((world) => world.id === "minecraft-creative-5e1c9a07");
+  if (!creative) return;
+  const now = Math.floor(Date.now() / 1000);
+  creative.session = {
+    serverId: `world#${creative.id}`,
+    desiredState: "stopped",
+    observedState: "stopping",
+    activeSessionId: "session-stop-failed",
+    activeWorldId: creative.id,
+    idle: null,
+    stopFailure: { reason: "placement_unreadable", atEpochSeconds: now - 600 },
+    updatedAtEpochSeconds: now - 600,
+  };
 }

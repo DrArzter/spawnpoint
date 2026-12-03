@@ -1,14 +1,14 @@
 import type { ReleasePackName } from "../api/contract";
 import { commitUrl, shortCommit } from "../lib/format";
-import type { ControlPlaneSnapshot, Game, Operation, ServerState, Wipe, World, WorldTab } from "../model";
+import type { ControlPlaneSnapshot, Game, Operation, ServerState, SessionStopFailure, Wipe, World, WorldTab } from "../model";
 import { routeHash } from "../routing";
-import { configuredHosts, fleetPlayersOnline, fleetSessionOf, fleetWorldState, operationsBlockingWorld, playersOnline, sessionReason, sharedSessionOwnerLabel, worldOwnsSharedSession, worldSessionActive, worldState, type SessionReason, type SharedHostSession } from "../session";
+import { configuredHosts, failedStop, fleetPlayersOnline, fleetSessionOf, fleetWorldState, operationsBlockingWorld, playersOnline, sessionReason, sharedSessionOwnerLabel, worldOwnsSharedSession, worldSessionActive, worldState, type SessionReason, type SharedHostSession } from "../session";
 import type { PendingMap, SessionAction, WorldActionKind } from "../shell/actions";
 import { changedSettings, settingsAvailable } from "./settings";
 import { controlPending, pendingFor } from "../shell/actions";
 import { action, type Action } from "./actions";
 import { promotableReleases, startableLatest, startableReleases } from "./presets";
-import { buildStatus, hostStatus, sessionStatus, worldStatus, type StatusDescriptor } from "./status";
+import { buildStatus, hostStatus, sessionStatus, stopFailureText, worldStatus, type StatusDescriptor } from "./status";
 import type { AddressFacts, Detail, Notice, SessionOverview, SiblingRow, WorldRow } from "./models";
 import { t } from "../i18n";
 
@@ -82,6 +82,8 @@ export function sessionControlAvailability(
   if (!world.sessionControlAvailable) return refuse(unavailableReason(world));
   if (!permitted) return refuse(action === "start" ? t("world.roleCannotStartSessions") : t("world.roleCannotStopSessions"));
   if (controlBusy || (fleet ? blocking.length > 0 : sharedSession.operationRunning)) return refuse(t("world.controlPlaneOperationAlreadyProgress"));
+  // A failed stop is over (ADR-0111): its answer is to stop again, on either placement.
+  if (action === "stop" && (fleet || !sharedSession.recoveryPending) && failedStop(game, world, blocking) !== null) return { action, disabled: false, hint: t("world.stopDidNotFinish") };
   const refusal = fleet ? fleetRefusal(world, game) : sharedRefusal(sharedSession, action);
   if (refusal !== null) return refuse(refusal);
   if (fleet && fleetSessionOf(world)?.observedState === "stopping") return { action, disabled: false, hint: t("world.stopDidNotFinish") };
@@ -292,9 +294,9 @@ function worldRunning(game: Game, world: World, opts: Readonly<{ fleet: boolean;
   return worldOwnsSharedSession(opts.sharedSession, game, world) && opts.sharedSession.state === "running";
 }
 
-function rowStatus(world: World, active: boolean, state: ServerState | null): StatusDescriptor {
+function rowStatus(world: World, active: boolean, state: ServerState | null, stopFailure: SessionStopFailure | null): StatusDescriptor {
   if (active) return sessionStatus("running");
-  if (state === "starting" || state === "stopping" || state === "moving") return sessionStatus(state);
+  if (state === "starting" || state === "stopping" || state === "moving") return sessionStatus(state, stopFailure);
   return worldStatus(world);
 }
 
@@ -335,7 +337,7 @@ export function buildWorldRow(game: Game, world: World, opts: Readonly<{ fleet: 
   return {
     world,
     href: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: world.id }),
-    status: rowStatus(world, active, state),
+    status: rowStatus(world, active, state, failedStop(game, world, operationsBlockingWorld(opts.snapshot ?? null, world))),
     presetName: presetOf(game, world)?.displayName ?? world.profileId,
     releaseSummary: releaseSummary(world),
     wipe: wipe ? { number: wipe.number } : null,
@@ -406,11 +408,12 @@ export function sessionDetails(game: Game, world: World, sharedSession: SharedHo
   const host = configuredHosts(snapshot)[0];
   const reason = sessionReason(sharedSession, game, world);
   const players = worldPlayers(game, world, sharedSession);
+  const stopFailure = failedStop(game, world, operationsBlockingWorld(snapshot, world));
   const details: Detail[] = [{
     key: "session",
     label: t("world.session"),
-    value: { type: "status", status: sessionStatus(serverState) },
-    explain: sessionHint(fleet, game, world, reason),
+    value: { type: "status", status: sessionStatus(serverState, stopFailure) },
+    explain: stopFailure ? stopFailureText(stopFailure.reason) : sessionHint(fleet, game, world, reason),
   }];
   // A fleet world's host is its own; the fleet-wide count belongs to the Worlds overview.
   if (!fleet) {
@@ -475,10 +478,12 @@ export function operationLabel(type: Operation["type"]): string {
   return operationLabels[type];
 }
 
-export function worldNotices(world: World): Notice[] {
+export function worldNotices(world: World, stopFailure: SessionStopFailure | null = null): Notice[] {
   const notices: Notice[] = [];
   // A request in flight shows on its busy verb and in Operations, not as a notice.
   if (world.materialization === "archived") notices.push({ id: "archived", tone: "warning", title: t("world.worldArchived") });
+  // A failed stop is over and needs a person (ADR-0111). The pill says it failed; the notice says why, and Stop is the way back.
+  if (stopFailure) notices.push({ id: "stop-failed", tone: "error", title: stopFailureText(stopFailure.reason) });
   return notices;
 }
 

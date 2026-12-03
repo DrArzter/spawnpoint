@@ -352,6 +352,8 @@ export function stopSession(gameId: string, worldId: string): { result: "request
   if (session.activeWorldId !== worldId) throw new Error("This world is not the one running.");
   session.observedState = "stopping";
   session.desiredState = "stopped";
+  // A stop again ends the failed one (ADR-0111).
+  session.stopFailure = null;
   session.updatedAtEpochSeconds = Math.floor(Date.now() / 1000);
   const box = fleet ? state.snapshot.hosts.find((item) => item.id === launchedHostId(worldId)) : configuredHost();
   if (box) box.state = "stopping";

@@ -1,3 +1,15 @@
+/** Why a stop failed (ADR-0111); the read model hands it to the panel as `StopFailureReason` of contract/control-plane.ts. */
+export type StopFailureReason =
+  | "placement_unreadable"
+  | "host_unreachable"
+  | "save_failed"
+  | "save_timed_out"
+  | "world_not_on_host"
+  | "host_activity_unknown"
+  | "host_not_stoppable"
+  | "host_stop_timed_out"
+  | "unknown";
+
 export type DesiredServerState = "stopped" | "running";
 /**
  * `moving`: the session's Spot host is being reclaimed (ADR-0102). The session
@@ -31,6 +43,16 @@ export type IdleState = Readonly<{
   playersOnline: number | null;
 }>;
 
+/**
+ * A stop that failed and left its session `stopping` (ADR-0111). The state
+ * stays `stopping`, so the session stays fenced; this says the stop is over.
+ */
+export type StopFailure = Readonly<{
+  operationId: string;
+  reason: StopFailureReason;
+  atEpochSeconds: number;
+}>;
+
 export type LifecycleRecord = Readonly<{
   schemaVersion: 1;
   serverId: string;
@@ -53,6 +75,8 @@ export type LifecycleRecord = Readonly<{
   fencingToken: number;
   lease: Lease | null;
   idle: IdleState | null;
+  /** Set by the stop that failed; the next stop, its cancel or its stopped mark removes it. Absent on older records. */
+  stopFailure?: StopFailure | null;
   updatedAtEpochSeconds: number;
 }>;
 
@@ -385,7 +409,10 @@ export function beginStopping(
 ): LifecycleRecord {
   requireOwnership(record, ownership, nowEpochSeconds);
   requireSession(record, sessionId);
-  if (record.observedState === "stopping" && record.desiredState === "stopped") return record;
+  if (record.observedState === "stopping" && record.desiredState === "stopped") {
+    // A stop again after a failed one: the failure is over once this stop begins.
+    return record.stopFailure ? { ...withoutStopFailure(record), updatedAtEpochSeconds: nowEpochSeconds } : record;
+  }
   if (
     record.desiredState !== "running" ||
     (record.observedState !== "starting" && record.observedState !== "ready")
@@ -413,7 +440,7 @@ export function cancelStopping(
     throw new LifecycleConflict("only a stopping session can return to ready");
   }
   return {
-    ...record,
+    ...withoutStopFailure(record),
     desiredState: "running",
     observedState: "ready",
     idle: record.idle === null ? null : { ...record.idle, consecutiveEmpty: 0 },
@@ -433,7 +460,7 @@ export function markStopped(
     throw new LifecycleConflict("only the stopping session can become stopped");
   }
   return {
-    ...record,
+    ...withoutStopFailure(record),
     observedState: "stopped",
     activeSessionId: null,
     activeWorldId: null,
@@ -442,6 +469,62 @@ export function markStopped(
     idle: null,
     updatedAtEpochSeconds: nowEpochSeconds,
   };
+}
+
+/**
+ * The stop that holds this session failed and leaves it `stopping` (ADR-0111).
+ * Its lease may have expired by now, so the fence decides: no operation may
+ * have taken a lease since this stop took its own.
+ */
+export function recordStopFailure(
+  record: LifecycleRecord,
+  ownership: LeaseOwnership,
+  sessionId: string,
+  reason: StopFailureReason,
+  nowEpochSeconds: number,
+): LifecycleRecord {
+  requireEpoch("nowEpochSeconds", nowEpochSeconds);
+  requireSession(record, sessionId);
+  if (record.fencingToken !== ownership.fencingToken || (record.lease !== null && record.lease.ownerOperationId !== ownership.ownerOperationId)) {
+    throw new LifecycleConflict("a later operation holds the session");
+  }
+  if (record.desiredState !== "stopped" || record.observedState !== "stopping") {
+    throw new LifecycleConflict("only a stopping session can record a failed stop");
+  }
+  if (record.stopFailure?.operationId === ownership.ownerOperationId && record.stopFailure.reason === reason) return record;
+  return {
+    ...record,
+    stopFailure: { operationId: ownership.ownerOperationId, reason, atEpochSeconds: nowEpochSeconds },
+    updatedAtEpochSeconds: nowEpochSeconds,
+  };
+}
+
+// The errors the stop workflows end with, by the reason the panel shows.
+const STOP_FAILURE_ERRORS: ReadonlyArray<readonly [string, StopFailureReason]> = [
+  ["Spawnpoint.V2PlacementLookupFailed", "placement_unreadable"],
+  ["Spawnpoint.SsmTimedOut", "host_unreachable"],
+  ["Spawnpoint.SessionStopTimedOut", "save_timed_out"],
+  ["Spawnpoint.SessionStopFailed", "save_failed"],
+  ["Spawnpoint.WorldNotOnHost", "world_not_on_host"],
+  ["Spawnpoint.HostActivityUnknown", "host_activity_unknown"],
+  ["Spawnpoint.InstanceCannotStop", "host_not_stoppable"],
+  ["Spawnpoint.InstanceStopTimedOut", "host_stop_timed_out"],
+];
+
+/**
+ * The reason of a failed stop, from what its workflow caught: an error and a
+ * cause. A nested run's own error is inside the cause.
+ */
+export function stopFailureReason(caught: unknown): StopFailureReason {
+  const fields = caught !== null && typeof caught === "object" ? caught as Record<string, unknown> : {};
+  const text = [fields.Error, fields.Cause].filter((value): value is string => typeof value === "string").join(" ");
+  return STOP_FAILURE_ERRORS.find(([name]) => text.includes(name))?.[1] ?? "unknown";
+}
+
+function withoutStopFailure(record: LifecycleRecord): LifecycleRecord {
+  if (record.stopFailure === undefined) return record;
+  const { stopFailure: _removed, ...rest } = record;
+  return rest;
 }
 
 /**

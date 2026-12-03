@@ -39,6 +39,17 @@ test("a session record that changes what the panel shows reloads it", () => {
   assert.deepEqual(panelReloads([lifecycleChange("world#alpha", ready, null)], TABLES).targets, ["world#alpha"], "a removed record");
 });
 
+// ADR-0111: a failed stop leaves the state as it was; only its own field changes.
+test("a recorded or ended stop failure reloads the panel; the same failure written again does not", () => {
+  const stopping = { ...ready, observedState: "stopping", desiredState: "stopped" };
+  const failure = { operationId: "stop-1", reason: "save_failed", atEpochSeconds: 200 };
+  const failed = { ...stopping, stopFailure: failure };
+  assert.deepEqual(panelReloads([lifecycleChange("world#alpha", stopping, failed)], TABLES).targets, ["world#alpha"]);
+  assert.deepEqual(panelReloads([lifecycleChange("world#alpha", failed, stopping)], TABLES).targets, ["world#alpha"]);
+  const copy = { ...stopping, stopFailure: { ...failure }, updatedAtEpochSeconds: 201 };
+  assert.deepEqual(panelReloads([lifecycleChange("world#alpha", failed, copy)], TABLES).targets, []);
+});
+
 test("a lease, a heartbeat or a player count reloads nothing", () => {
   const lease = { ownerOperationId: "op", fencingToken: 4, expiresAtEpochSeconds: 500 };
   const changes = [

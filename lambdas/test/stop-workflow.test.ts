@@ -26,7 +26,7 @@ test("stop workflow stops EC2 only after the host command succeeds", async () =>
   const definition = await loadDefinition();
   const choice = definition.States["Stop Command Complete"];
   assert.ok(choice);
-  const toStop = choice.Choices?.filter((candidate) => candidate.Next === "Describe Host Market") ?? [];
+  const toStop = choice.Choices?.filter((candidate) => candidate.Next === "Route Host Release") ?? [];
   const playerRace = choice.Choices?.find((candidate) => JSON.stringify(candidate).includes('"NumericEquals":3'));
 
   assert.equal(toStop.length, 1);
@@ -50,7 +50,7 @@ test("SSM Success alone never stops the host; the verified-archive line does (AD
   const definition = await loadDefinition();
   const choice = definition.States["Stop Command Complete"];
   assert.ok(choice);
-  const toStop = choice.Choices?.find((candidate) => candidate.Next === "Describe Host Market") as Record<string, any>;
+  const toStop = choice.Choices?.find((candidate) => candidate.Next === "Route Host Release") as Record<string, any>;
   const [status, line] = toStop.And as [Record<string, any>, Record<string, any>];
 
   assert.deepEqual(status, { Variable: "$.observed.invocation.Status", StringEquals: "Success" });
@@ -175,4 +175,21 @@ test("a verified stop leaves a Spot host running for the drain, and stops any ot
     const text = await readFile(new URL(`../../workflows/${file}`, import.meta.url), "utf8");
     assert.match(text, /"StringEquals": "session_stopped_spot_host"/, `${file} unmounts the volume of a Spot host that stays running`);
   }
+});
+
+// ADR-0111: the V2 stop marks the session stopped first and stops the host itself.
+test("a caller that asks to leave the host gets the verified stop without an EC2 stop; any other caller gets it stopped as before", async () => {
+  const definition = await loadDefinition();
+  assert.match(JSON.stringify(definition.States["Initialize"]), /"instance":"stop"/, "a request that names nothing stops the host");
+  const route = definition.States["Route Host Release"]!;
+  assert.deepEqual(route.Choices?.[0], { Variable: "$.request.instance", StringEquals: "leave", Next: "Host Left For Caller" });
+  assert.equal(route.Default, "Describe Host Market");
+  const left = definition.States["Host Left For Caller"]!;
+  assert.equal(left.Type, "Pass");
+  assert.equal(left.End, true);
+  assert.match(JSON.stringify(left), /"status":"session_stopped_host_left"/);
+  assert.doesNotMatch(JSON.stringify(left), /stopInstances/);
+  // Only the verified-archive answer reaches the choice; every refusal and failure ends as before.
+  const choice = definition.States["Stop Command Complete"]!;
+  assert.deepEqual(choice.Choices?.filter((candidate) => candidate.Next === "Route Host Release").length, 1);
 });

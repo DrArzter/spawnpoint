@@ -5,7 +5,7 @@ import type { ActiveSession } from "../api/contract";
 import { useSnackbar } from "../components/ui/Snackbar";
 import type { Game, Preset, World, WorldTab } from "../model";
 import { routeHash, type WorldsView } from "../routing";
-import { operationsBlockingWorld, runningWorlds, worldSessionId, worldState } from "../session";
+import { failedStop, operationsBlockingWorld, runningWorlds, worldSessionId, worldState } from "../session";
 import { pendingFor, pendingOf } from "../shell/actions";
 import type { Skin } from "../skins/skin";
 import { action, type Action } from "./actions";
@@ -242,6 +242,7 @@ function WorldPage({ console, skin, game, world }: Controlled & Readonly<{ game:
   // The page tells this world's own session, never the game's (ADR-0062).
   const state = worldState(game, world, sharedSession);
   const operations = operationsBlockingWorld(snapshot, world);
+  const stopFailure = failedStop(game, world, operations);
   const offersProgress = capabilities.has("operationProgress");
   const running = newestRunning(snapshot?.operations ?? [], world.id);
   const progress = progressModel(offersProgress ? running : null, useOperationProgress(offersProgress ? { gameId: game.id, worldId: world.id } : null, running, undefined, () => void console.refresh(true)));
@@ -261,8 +262,8 @@ function WorldPage({ console, skin, game, world }: Controlled & Readonly<{ game:
     world,
     worldsHref: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null }),
     availability: worldStatus(world),
-    sessionStatus: sessionStatus(state),
-    notices: worldNotices(world),
+    sessionStatus: sessionStatus(state, stopFailure),
+    notices: worldNotices(world, stopFailure),
     tabs: shown.tabs,
     tab: route.worldTab,
     setTab: (tab) => navigate({ worldTab: tab }),

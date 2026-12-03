@@ -276,7 +276,9 @@ run "stop_workflow_is_standard_and_stops_only_after_backup_step" {
   assert {
     condition = alltrue([
       # The record names the step first (ADR-0105).
-      jsondecode(aws_sfn_state_machine.stop_server.definition).States["Stop Command Complete"].Choices[0].Next == "Report Describe Host Market",
+      # ADR-0111: a caller that asks to leave the host stops it itself; any other is stopped here.
+      jsondecode(aws_sfn_state_machine.stop_server.definition).States["Stop Command Complete"].Choices[0].Next == "Route Host Release",
+      jsondecode(aws_sfn_state_machine.stop_server.definition).States["Route Host Release"].Default == "Report Describe Host Market",
       jsondecode(aws_sfn_state_machine.stop_server.definition).States["Report Describe Host Market"].Next == "Describe Host Market",
       jsondecode(aws_sfn_state_machine.stop_server.definition).States["Describe Host Market"].Next == "Host Is Spot",
       jsondecode(aws_sfn_state_machine.stop_server.definition).States["Host Is Spot"].Default == "Stop Instance",

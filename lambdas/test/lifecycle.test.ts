@@ -12,9 +12,11 @@ import {
   markSessionReady,
   markStopped,
   recordPlayerObservation,
+  recordStopFailure,
   registerWatchdog,
   releaseLease,
   renewLease,
+  stopFailureReason,
 } from "../src/domain/lifecycle.ts";
 
 const NOW = 1_786_665_600;
@@ -250,4 +252,63 @@ test("a ready record written before the field existed stays without a ready time
   const starting = beginSession(acquired.record, acquired.ownership, "session-1", "world-1", NOW + 1);
   const { readyAtEpochSeconds: _unused, ...legacy } = markSessionReady(starting, acquired.ownership, "session-1", NOW + 2);
   assert.equal(markSessionReady(legacy, acquired.ownership, "session-1", NOW + 3), legacy);
+});
+
+// ADR-0111: a failed stop leaves the session stopping and says the stop is over.
+function failedStop() {
+  const ready = readySession();
+  const released = releaseLease(ready.record, ready.ownership, NOW + 3);
+  const stop = acquireLease(released, "stop-op", NOW + 4, 300);
+  const stopping = beginStopping(stop.record, stop.ownership, "session-1", NOW + 5);
+  const failed = recordStopFailure(stopping, stop.ownership, "session-1", "save_failed", NOW + 6);
+  return { stopping, failed, ownership: stop.ownership };
+}
+
+test("a failed stop is recorded on the stopping session it held, and the session stays stopping", () => {
+  const { stopping, failed, ownership } = failedStop();
+  assert.equal(failed.observedState, "stopping");
+  assert.equal(failed.desiredState, "stopped");
+  assert.equal(failed.activeSessionId, "session-1");
+  assert.deepEqual(failed.stopFailure, { operationId: "stop-op", reason: "save_failed", atEpochSeconds: NOW + 6 });
+  assert.deepEqual(failed.lease, stopping.lease, "the lease is left to expire, as before");
+  assert.equal(recordStopFailure(failed, ownership, "session-1", "save_failed", NOW + 7), failed, "a repeated write changes nothing");
+});
+
+test("a failed stop is recorded even after its lease expired, but never over a later operation's lease", () => {
+  const { stopping, ownership } = failedStop();
+  const late = recordStopFailure(stopping, ownership, "session-1", "save_timed_out", NOW + 10_000);
+  assert.equal(late.stopFailure?.reason, "save_timed_out");
+
+  const retry = acquireLease(stopping, "stop-op-2", NOW + 10_000, 300);
+  assert.throws(() => recordStopFailure(retry.record, ownership, "session-1", "save_failed", NOW + 10_001), LifecycleConflict);
+  assert.throws(() => recordStopFailure(stopping, ownership, "session-2", "save_failed", NOW + 7), LifecycleConflict);
+  const ready = readySession();
+  assert.throws(() => recordStopFailure(ready.record, ready.ownership, "session-1", "save_failed", NOW + 3), LifecycleConflict, "only a stopping session");
+});
+
+test("the next stop, its cancel or its stopped mark ends a recorded failure", () => {
+  const { failed } = failedStop();
+  const retry = acquireLease(failed, "stop-op-2", NOW + 400, 300);
+  const again = beginStopping(retry.record, retry.ownership, "session-1", NOW + 401);
+  assert.equal("stopFailure" in again, false);
+  assert.equal(again.observedState, "stopping");
+  assert.equal(beginStopping(again, retry.ownership, "session-1", NOW + 402), again, "a repeated begin without a failure changes nothing");
+
+  assert.equal("stopFailure" in markStopped(retry.record, retry.ownership, "session-1", NOW + 401), false);
+  assert.equal("stopFailure" in cancelStopping(retry.record, retry.ownership, "session-1", NOW + 401), false);
+});
+
+test("a failed stop's reason comes from the error its workflow caught, the nested run's inside the cause", () => {
+  assert.equal(stopFailureReason({ Error: "Spawnpoint.V2PlacementLookupFailed" }), "placement_unreadable");
+  const nested = (error: string) => ({ Error: "States.TaskFailed", Cause: JSON.stringify({ status: "FAILED", error, cause: "..." }) });
+  assert.equal(stopFailureReason(nested("Spawnpoint.SsmTimedOut")), "host_unreachable");
+  assert.equal(stopFailureReason(nested("Spawnpoint.SessionStopFailed")), "save_failed");
+  assert.equal(stopFailureReason(nested("Spawnpoint.SessionStopTimedOut")), "save_timed_out");
+  assert.equal(stopFailureReason(nested("Spawnpoint.WorldNotOnHost")), "world_not_on_host");
+  assert.equal(stopFailureReason(nested("Spawnpoint.HostActivityUnknown")), "host_activity_unknown");
+  assert.equal(stopFailureReason(nested("Spawnpoint.InstanceCannotStop")), "host_not_stoppable");
+  assert.equal(stopFailureReason(nested("Spawnpoint.InstanceStopTimedOut")), "host_stop_timed_out");
+  assert.equal(stopFailureReason({ Error: "States.Runtime", Cause: "something else" }), "unknown");
+  assert.equal(stopFailureReason(null), "unknown");
+  assert.equal(stopFailureReason("Spawnpoint.SsmTimedOut"), "unknown", "only an object with Error and Cause is read");
 });

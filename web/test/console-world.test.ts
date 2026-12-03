@@ -82,7 +82,8 @@ const render = (patch: Partial<WorldModel> = {}) => renderToStaticMarkup(createE
 test("console world: Details is a filling stack of fact bands, and only Activity takes the free height (R14)", () => {
   const markup = render();
   assert.match(markup, /class="c-grid c-grid-stack" data-fill="true"/);
-  assert.equal(markup.match(/c-detail-band/g)?.length, markup.match(/c-card-body-kv/g)?.length, "every fact card lays its facts across the row");
+  // Across the row on desktop: a band (two columns on a phone) or fit (one column on a phone, for long backup values).
+  assert.equal(markup.match(/c-detail-(?:band|fit)"/g)?.length, markup.match(/c-card-body-kv/g)?.length, "every fact card lays its facts across the row");
   const filling = [...markup.matchAll(/<section[^>]*class="c-card"[^>]*data-fill="true"[^>]*>.*?<h2[^>]*>([^<]+)/g)].map((match) => match[1]);
   assert.deepEqual(filling, ["Activity"]);
 });

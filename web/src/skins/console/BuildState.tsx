@@ -7,8 +7,7 @@ export function BuildState({ row }: Readonly<{ row: Pick<PresetRow, "status" | "
   return (
     <span className="c-releases-build">
       <Status status={row.status} />
-      {/* The mark keeps its slot in every row, so in an end-aligned column the state ends at one edge. */}
-      <span className="c-releases-build-rev">{row.revision && <Indicator status={row.revision} />}</span>
+      {row.revision && <Indicator status={row.revision} />}
     </span>
   );
 }

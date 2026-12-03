@@ -11,9 +11,7 @@ html[data-skin="console"] .c-releases-build {
   gap: 6px;
 }
 
-/* One Indicator wide (its 17px mark), drawn empty where there is no newer revision. */
-html[data-skin="console"] .c-releases-build-rev {
-  display: inline-grid;
-  place-items: center;
-  width: 17px;
+/* In an end-aligned column the revision mark stands before the state, so the state ends at the edge in every row. */
+html[data-skin="console"] .c-track-end > .c-releases-build {
+  flex-direction: row-reverse;
 }

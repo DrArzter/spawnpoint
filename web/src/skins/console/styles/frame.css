@@ -281,6 +281,18 @@ html[data-skin="console"] .c-bottom-item[aria-current="page"] .c-nav-pill {
   view-transition-name: c-bottom-pill;
 }
 
+/* The bell's count sits on the bell, as the rail's does on its item. */
+html[data-skin="console"] .c-topbar-bell {
+  position: relative;
+  display: inline-flex;
+}
+
+html[data-skin="console"] .c-topbar-bell .c-badge {
+  top: -2px;
+  left: calc(50% + 4px);
+  pointer-events: none;
+}
+
 html[data-skin="console"] .c-badge {
   position: absolute;
   top: 0;
@@ -354,14 +366,14 @@ html[data-skin="console"] .c-keys-row dd {
   margin: 0;
 }
 
-@media (max-width: 1499px) {
+@media (max-width: 1599px) {
   html[data-skin="console"] .c-refreshed-text {
     display: none;
   }
 }
 
-/* Under 1280px the game pills and the Owner's assistant leave no room for the search field: its icon stands in. */
-@media (max-width: 1279px) {
+/* Under 1400px the game pills, the Owner's assistant and the bell leave no room for the search field: its icon stands in. */
+@media (max-width: 1399px) {
   html[data-skin="console"] .c-search {
     display: none;
   }
@@ -381,9 +393,11 @@ html[data-skin="console"] .c-keys-row dd {
     min-height: var(--c-target);
   }
 
+  /* The bell takes the Demo chip's room on a phone; the demo's data still says what it is. */
   html[data-skin="console"] .c-brand-name,
   html[data-skin="console"] .c-rail,
-  html[data-skin="console"] .c-account {
+  html[data-skin="console"] .c-account,
+  html[data-skin="console"] .c-demo {
     display: none;
   }
 

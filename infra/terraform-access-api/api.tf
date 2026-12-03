@@ -86,6 +86,22 @@ data "aws_iam_policy_document" "access_api" {
     resources = [data.aws_dynamodb_table.lifecycle.arn]
   }
 
+  # A person's own inbox: read it, mark it read, and erase it with the identity (ADR-0113).
+  dynamic "statement" {
+    for_each = data.aws_dynamodb_table.notifications
+    content {
+      sid       = "ReadAndMarkInboxes"
+      actions   = ["dynamodb:Query", "dynamodb:UpdateItem", "dynamodb:DeleteItem"]
+      resources = [statement.value.arn]
+
+      condition {
+        test     = "ForAllValues:StringLike"
+        variable = "dynamodb:LeadingKeys"
+        values   = ["INBOX#*"]
+      }
+    }
+  }
+
   statement {
     sid       = "ReadControlPlaneViewAndIssueSubscriptionTickets"
     actions   = ["dynamodb:GetItem", "dynamodb:PutItem"]
@@ -370,6 +386,7 @@ resource "aws_lambda_function" "access_api" {
       API_URL                          = local.public_api_url
       LEGACY_PANEL_URL                 = var.legacy_panel_url == null ? "" : trimsuffix(var.legacy_panel_url, "/")
       LIFECYCLE_TABLE_NAME             = data.aws_dynamodb_table.lifecycle.name
+      NOTIFICATIONS_TABLE              = local.notifications_table_name
       CONTROL_PLANE_VIEW_TABLE         = var.control_plane_view_table_name
       CONTROL_PLANE_WEBSOCKET_URL      = "wss://${aws_apigatewayv2_api.control_plane.id}.execute-api.${var.aws_region}.amazonaws.com/${aws_apigatewayv2_stage.control_plane.name}"
       OPERATION_STATE_MACHINES         = jsonencode(local.operation_state_machines)
@@ -475,6 +492,8 @@ locals {
     "PUT /me/subscriptions",
     "GET /me/appearance",
     "PUT /me/appearance",
+    "GET /me/notifications",
+    "POST /me/notifications/read",
     "GET /invitations/recipients",
     "POST /games/{gameId}/worlds/{worldId}/start",
     "POST /games/{gameId}/worlds/{worldId}/stop",

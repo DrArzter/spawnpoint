@@ -410,4 +410,14 @@ export const demoApi: SpawnpointApi = {
     await demoLatency();
     return store.setAppearance(appearance);
   },
+
+  async loadInbox() {
+    await demoLatency();
+    return store.inbox();
+  },
+
+  async markInboxRead(request) {
+    await demoLatency();
+    store.markInboxRead(request);
+  },
 };

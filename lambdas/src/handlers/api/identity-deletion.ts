@@ -15,6 +15,7 @@ import { accessTable, tableName, type Item } from "./access-store.ts";
 import { deleteIdentityAvatars } from "./avatars.ts";
 import { callerCondition, escalationRefusal, lastHolderRefusal } from "./owner-guard.ts";
 import { readRole } from "./role-store.ts";
+import { eraseNotifications } from "./notifications.ts";
 import { credentialKey } from "./credentials.ts";
 
 // --- Delete an identity and every record that names it (ADR-0071) -----------
@@ -38,7 +39,7 @@ type Key = TableKey;
 type Account = Readonly<{ key: Key; provider: string; subject: string; email: string | null }>;
 
 type Counts = {
-  removed: { accounts: number; credentials: number; loginSessions: number; oauth: number; emailActions: number; invitations: number; playerInvitations: number; avatars: number; assistant: number };
+  removed: { accounts: number; credentials: number; loginSessions: number; oauth: number; emailActions: number; invitations: number; playerInvitations: number; avatars: number; assistant: number; notifications: number };
   revoked: { accessInvitations: number };
   anonymised: { console: number; downloads: number; worlds: number; bootstrap: number };
 };
@@ -351,6 +352,7 @@ async function sweepRemainder(identityId: string, accounts: readonly Account[], 
     counts.anonymised.worlds += await anonymiseWorlds(identityId, worlds());
     counts.removed.avatars += await deleteIdentityAvatars(identityId);
     counts.removed.assistant += await remove(after.assistant);
+    counts.removed.notifications += await eraseNotifications(identityId);
     return "complete";
   } catch (error) {
     console.error(JSON.stringify({
@@ -379,7 +381,7 @@ export async function deleteIdentity(caller: Identity, identityId: string, world
   const credentials = await passwordCredentialItems(accounts);
   const before = await secondaryRecords(identityId, accounts);
   const counts: Counts = {
-    removed: { accounts: 0, credentials: 0, loginSessions: 0, oauth: 0, emailActions: 0, invitations: 0, playerInvitations: 0, avatars: 0, assistant: 0 },
+    removed: { accounts: 0, credentials: 0, loginSessions: 0, oauth: 0, emailActions: 0, invitations: 0, playerInvitations: 0, avatars: 0, assistant: 0, notifications: 0 },
     revoked: { accessInvitations: 0 },
     anonymised: { console: 0, downloads: 0, worlds: 0, bootstrap: 0 },
   };

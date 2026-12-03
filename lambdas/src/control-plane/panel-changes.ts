@@ -17,12 +17,14 @@ export type TableChange = Readonly<{
   atEpochMilliseconds: number | null;
 }>;
 
-export type StreamedTables = Readonly<{ lifecycle: string; view: string }>;
+export type StreamedTables = Readonly<{ lifecycle: string; view: string; notifications: string }>;
 
 /** What to reload: the dashboard projection, one session record by its key (a game id or `world#<id>`), or one operation record by its key. */
 export type PanelReloads = Readonly<{ targets: readonly string[]; observedAtEpochMilliseconds: number | null }>;
 
 export const PROJECTION_TARGET = "projection";
+/** A notification event landed (ADR-0113): open panels read their inbox again. */
+export const NOTIFICATIONS_TARGET = "notifications";
 const PROJECTION_KEY = { pk: "PROJECTION#CONTROL_PLANE", sk: "DYNAMIC" } as const;
 
 // The record fields the panel draws. A lease, a fencing token, a player count
@@ -55,9 +57,15 @@ function viewTarget(change: TableChange): string | null {
   return operationId === null ? null : operationRecordKey(operationId).pk;
 }
 
+// One reload per event, not per recipient: the event item is written after its entries.
+function notificationsTarget(change: TableChange): string | null {
+  return change.kind !== "remove" && change.keys.sk === "EVENT" ? NOTIFICATIONS_TARGET : null;
+}
+
 function reloadTarget(change: TableChange, tables: StreamedTables): string | null {
   if (change.table === tables.lifecycle) return lifecycleTarget(change);
   if (change.table === tables.view) return viewTarget(change);
+  if (change.table === tables.notifications) return notificationsTarget(change);
   return null;
 }
 

@@ -145,6 +145,7 @@ resource "aws_lambda_function" "control_plane_subscriptions" {
     variables = {
       CONTROL_PLANE_VIEW_TABLE             = var.control_plane_view_table_name
       LIFECYCLE_TABLE_NAME                 = data.aws_dynamodb_table.lifecycle.name
+      NOTIFICATIONS_TABLE                  = local.notifications_table_name
       CONTROL_PLANE_WEBSOCKET_CALLBACK_URL = "https://${aws_apigatewayv2_api.control_plane.id}.execute-api.${var.aws_region}.amazonaws.com/${aws_apigatewayv2_stage.control_plane.name}"
     }
   }
@@ -259,6 +260,11 @@ locals {
         jsonencode({ dynamodb = { Keys = { pk = { S = [{ prefix = "OPERATION#" }] }, sk = { S = ["RECORD"] } } } }),
       ]
     }
+    # A notification event, written after its inbox entries (ADR-0113); the entries pass nothing.
+    notifications = {
+      arn     = one(data.aws_dynamodb_table.notifications[*].stream_arn)
+      filters = [jsonencode({ eventName = ["INSERT", "MODIFY"], dynamodb = { Keys = { sk = { S = ["EVENT"] } } } })]
+    }
   }
   panel_streams = { for name, stream in local.panel_stream_candidates : name => stream if stream.arn != null && stream.arn != "" }
 }
@@ -266,7 +272,7 @@ locals {
 check "panel_streams_are_enabled" {
   assert {
     condition     = length(local.panel_streams) == length(local.panel_stream_candidates)
-    error_message = "A panel table has no stream yet, so no reload message comes from it. Apply infra/terraform and infra/terraform-storage first (ADR-0104)."
+    error_message = "A panel table has no stream yet, so no reload message comes from it. Apply infra/terraform, infra/terraform-storage and infra/terraform-notifications first (ADR-0104)."
   }
 }
 

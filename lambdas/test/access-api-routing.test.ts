@@ -62,6 +62,8 @@ const WITHOUT_PERMISSION = new Map<string, string>([
   ["PUT /me/subscriptions", "the caller's own notification choices"],
   ["GET /me/appearance", "the caller's own theme and accent"],
   ["PUT /me/appearance", "the caller's own theme and accent"],
+  ["GET /me/notifications", "the caller's own notification inbox"],
+  ["POST /me/notifications/read", "marks the caller's own inbox entries read"],
 ]);
 
 async function deployedRouteKeys(): Promise<Set<string>> {

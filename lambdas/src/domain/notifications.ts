@@ -62,7 +62,7 @@ const str = (record: Record<string, unknown> | null, key: string): string | null
 
 // A watchdog child stop is named <op>-idle-N / <op>-cap-N; promotion's
 // children end in -stop / -restop / -rollback / -rollback-stop / -start.
-const CHILD_NAME = /-(idle|cap)-\d+$|-(re)?stop$|-rollback(-stop)?$|-start$/;
+export const CHILD_NAME = /-(idle|cap)-\d+$|-(re)?stop$|-rollback(-stop)?$|-start$/;
 
 const GAME_ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
@@ -72,7 +72,7 @@ export type KnownGames = Readonly<{ ids: readonly string[]; legacy: string }>;
 // A V2 input names its game as the lifecycle's server id; a V1 input, the
 // legacy shape, named the world: a world named after a game was that game's
 // own, and any other belonged to the legacy game.
-function eventGame(event: ExecutionEvent, games: KnownGames): string {
+export function eventGame(event: ExecutionEvent, games: KnownGames): string {
   const named = str(event.input, "gameId") ?? str(event.input, "serverId");
   if (named !== null && GAME_ID.test(named)) return named;
   const worldId = str(event.input, "worldId") ?? str(event.input, "world");

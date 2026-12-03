@@ -7,6 +7,7 @@ import type { ApiErrorCode } from "../../../contract/errors";
 import type { AccessCandidate, AccessIdentity, AccessInvitation, AccessPermission, AccessRole, AccessRoleDirectory, AccountProfile, AppearancePreference, ApprovedIdentity, InvitationRecipient, InvitationSummary, IssuedAccessInvitation, LinkedLoginAccount, LinkedLoginAccounts, LoginOptions, RoleDefinition, SubscriptionState, VisitorSession, ActiveSession as ServedSession } from "../../../contract/access";
 import type { HostLogLine, OperationProgress, OperationStep } from "../../../contract/operations";
 import type { WorldLogRead } from "../../../contract/world-log";
+import type { Inbox, MarkRead } from "../../../contract/notifications";
 import type { AssistantConversation, AssistantModel, ConversationSummary } from "../../../contract/assistant";
 import type { ConfigFile, ConfigFileContent, ConfigFileList, ConfigFileSource, SavedConfigFile } from "../../../contract/config-files";
 import { t } from "../i18n";
@@ -19,6 +20,7 @@ export type { AccessCandidate, AccessIdentity, AccessInvitation, AccessPermissio
 export type ActiveSession = ServedSession & Readonly<{ demo?: boolean }>;
 /** A world's recent log, and the owner's assistant (contract/world-log.ts, contract/assistant.ts). */
 export type { WorldLogRead, WorldLogStatus } from "../../../contract/world-log";
+export type { Inbox, InboxEntry, MarkRead, NotificationLink, NotificationSeverity } from "../../../contract/notifications";
 export type { AssistantConversation, AssistantModel, AssistantProposal, ConversationEntry, ConversationStatus, ConversationSummary } from "../../../contract/assistant";
 /** A world's own config files (contract/config-files.ts). */
 export type { ConfigFile, ConfigFileContent, ConfigFileList, ConfigFileSource, SavedConfigFile } from "../../../contract/config-files";
@@ -300,4 +302,8 @@ export type SpawnpointApi = Readonly<{
 
   loadAppearance(): Promise<AppearancePreference>;
   updateAppearance(appearance: AppearancePreference): Promise<AppearancePreference>;
+
+  /** The person's own notification inbox, newest first (ADR-0113). */
+  loadInbox(): Promise<Inbox>;
+  markInboxRead(request: MarkRead): Promise<void>;
 }>;

@@ -353,6 +353,7 @@ infrastructure() {
   apply_root terraform-releases
   apply_root terraform-operations
   apply_root terraform-access
+  apply_root terraform-notifications
 
   if [[ -n "${domain}" ]]; then
     export TF_VAR_panel_url="https://${domain}/"

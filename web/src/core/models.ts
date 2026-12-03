@@ -76,6 +76,31 @@ export type ShellModel = Readonly<{
   flash?: Readonly<{ operations: readonly FlashOperation[] }>;
   /** The Owner's assistant; null for anyone else, or while the deployment keeps it off. */
   assistant?: AssistantChatModel | null;
+  /** The person's notification inbox (ADR-0113); absent where a skin's host has none. */
+  inbox?: InboxModel;
+}>;
+
+/** One inbox entry as a skin draws it: its words, its state and where it leads. */
+export type InboxRow = Readonly<{
+  id: string;
+  text: string;
+  status: StatusDescriptor;
+  at: string;
+  /** Opens the record the entry is about and marks the entry read; null for an entry about no record. */
+  open: Action | null;
+}>;
+
+/**
+ * The notification inbox (ADR-0113): the count on the frame's button, and the
+ * entries while the panel is open. Opening the panel reads it again and marks
+ * everything read; what was unread then stays under New until it closes.
+ */
+export type InboxModel = Readonly<{
+  open: Action;
+  close: Action;
+  shown: boolean;
+  unread: number;
+  rows: Loading<Readonly<{ fresh: readonly InboxRow[]; earlier: readonly InboxRow[] }>>;
 }>;
 
 /** One line of a conversation as both skins draw it (ADR-0096). */

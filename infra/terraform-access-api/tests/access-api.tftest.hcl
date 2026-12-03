@@ -47,6 +47,22 @@ mock_provider "aws" {
     }
   }
 
+  override_data {
+    target = data.aws_dynamodb_tables.all
+    values = {
+      names = ["spawnpoint-access", "spawnpoint-lifecycle-v2", "spawnpoint-control-plane-view", "spawnpoint-notifications"]
+    }
+  }
+
+  override_data {
+    target = data.aws_dynamodb_table.notifications
+    values = {
+      name       = "spawnpoint-notifications"
+      arn        = "arn:aws:dynamodb:eu-central-1:123456789012:table/spawnpoint-notifications"
+      stream_arn = "arn:aws:dynamodb:eu-central-1:123456789012:table/spawnpoint-notifications/stream/2026-12-03T12:00:00.000"
+    }
+  }
+
   override_resource {
     target = aws_sqs_queue.panel_stream_failures
     values = { arn = "arn:aws:sqs:eu-central-1:123456789012:spawnpoint-panel-stream-failures" }
@@ -577,7 +593,9 @@ run "access_api_verifies_telegram_sessions_and_is_scoped" {
   assert {
     condition = (
       aws_lambda_function.control_plane_subscriptions.environment[0].variables.LIFECYCLE_TABLE_NAME == "spawnpoint-lifecycle-v2" &&
-      toset(keys(aws_lambda_event_source_mapping.panel_streams)) == toset(["lifecycle", "view"]) &&
+      aws_lambda_function.control_plane_subscriptions.environment[0].variables.NOTIFICATIONS_TABLE == "spawnpoint-notifications" &&
+      toset(keys(aws_lambda_event_source_mapping.panel_streams)) == toset(["lifecycle", "view", "notifications"]) &&
+      aws_lambda_event_source_mapping.panel_streams["notifications"].event_source_arn == "arn:aws:dynamodb:eu-central-1:123456789012:table/spawnpoint-notifications/stream/2026-12-03T12:00:00.000" &&
       aws_lambda_event_source_mapping.panel_streams["lifecycle"].event_source_arn == "arn:aws:dynamodb:eu-central-1:123456789012:table/spawnpoint-lifecycle-v2/stream/2026-11-27T12:00:00.000" &&
       aws_lambda_event_source_mapping.panel_streams["view"].event_source_arn == "arn:aws:dynamodb:eu-central-1:123456789012:table/spawnpoint-control-plane-view/stream/2026-11-27T12:00:00.000"
     )
@@ -604,9 +622,12 @@ run "access_api_verifies_telegram_sessions_and_is_scoped" {
         can(jsondecode(filter.pattern).dynamodb.NewImage.lifecycle.M.observedState) || (
           jsondecode(filter.pattern).eventName == ["REMOVE"] && can(jsondecode(filter.pattern).dynamodb.OldImage.lifecycle.M.observedState)
         )
-      ])
+      ]) &&
+      [for filter in aws_lambda_event_source_mapping.panel_streams["notifications"].filter_criteria[0].filter : jsondecode(filter.pattern)] == [
+        { eventName = ["INSERT", "MODIFY"], dynamodb = { Keys = { sk = { S = ["EVENT"] } } } },
+      ]
     )
-    error_message = "Only the projection item, operation records and session records pass the filters; tickets, connections, journal entries and host records send nothing."
+    error_message = "Only the projection item, operation records, session records and notification events pass the filters; tickets, connections, journal entries, host records and inbox entries send nothing."
   }
 
   assert {
@@ -615,12 +636,13 @@ run "access_api_verifies_telegram_sessions_and_is_scoped" {
       one([for statement in data.aws_iam_policy_document.control_plane_subscriptions.statement : toset(statement.resources) if statement.sid == "ReadPanelStreams"]) == toset([
         "arn:aws:dynamodb:eu-central-1:123456789012:table/spawnpoint-lifecycle-v2/stream/2026-11-27T12:00:00.000",
         "arn:aws:dynamodb:eu-central-1:123456789012:table/spawnpoint-control-plane-view/stream/2026-11-27T12:00:00.000",
+        "arn:aws:dynamodb:eu-central-1:123456789012:table/spawnpoint-notifications/stream/2026-12-03T12:00:00.000",
       ]),
       aws_sqs_queue.panel_stream_failures.sqs_managed_sse_enabled,
       aws_cloudwatch_metric_alarm.panel_stream_failures.dimensions.QueueName == aws_sqs_queue.panel_stream_failures.name,
       aws_cloudwatch_metric_alarm.panel_stream_iterator_age.metric_name == "IteratorAge",
     ])
-    error_message = "The subscriptions Lambda reads only the two panel streams, and both the dead-letter queue and the iterator age alarm."
+    error_message = "The subscriptions Lambda reads only the three panel streams, and both the dead-letter queue and the iterator age alarm."
   }
 
   assert {
@@ -1064,4 +1086,32 @@ run "the_assistant_is_off_by_default_and_reaches_only_its_eu_models" {
     ])
     error_message = "The log and the assistant's conversations are routed; the retired log questions are not."
   }
+}
+
+run "a_plan_before_the_notifications_table_exists_leaves_the_inbox_unwired" {
+  command = plan
+
+  variables {
+    panel_url                        = "https://panel.example.dev/"
+    session_signing_secret_parameter = "/spawnpoint/auth/session-signing-secret"
+  }
+
+  override_data {
+    target = data.aws_dynamodb_tables.all
+    values = {
+      names = ["spawnpoint-access", "spawnpoint-lifecycle-v2", "spawnpoint-control-plane-view"]
+    }
+  }
+
+  assert {
+    condition = (
+      length(data.aws_dynamodb_table.notifications) == 0 &&
+      aws_lambda_function.access_api.environment[0].variables.NOTIFICATIONS_TABLE == "" &&
+      aws_lambda_function.control_plane_subscriptions.environment[0].variables.NOTIFICATIONS_TABLE == "" &&
+      !contains(keys(aws_lambda_event_source_mapping.panel_streams), "notifications")
+    )
+    error_message = "Until infra/terraform-notifications applies, the access API plans without its table: the inbox answers 503 and no stream is wired (ADR-0113)."
+  }
+
+  expect_failures = [check.panel_streams_are_enabled]
 }

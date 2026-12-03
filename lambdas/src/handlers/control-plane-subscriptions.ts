@@ -26,6 +26,8 @@ function required(name: string): string {
 const viewTable = required("CONTROL_PLANE_VIEW_TABLE");
 const lifecycleTable = required("LIFECYCLE_TABLE_NAME");
 const callbackUrl = required("CONTROL_PLANE_WEBSOCKET_CALLBACK_URL");
+// Empty until infra/terraform-notifications has applied; then no change matches it (ADR-0113).
+const notificationsTable = process.env.NOTIFICATIONS_TABLE ?? "";
 
 const document = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const table = dynamoTable(document);
@@ -97,7 +99,7 @@ async function publishInvalidation(observedAt: number): Promise<void> {
 
 // The message names nothing, so a batch that changed several records sends it once.
 async function reloadPanels(batch: Readonly<{ Records: readonly unknown[] }>): Promise<void> {
-  const reloads = panelReloads(streamChanges(batch), { lifecycle: lifecycleTable, view: viewTable });
+  const reloads = panelReloads(streamChanges(batch), { lifecycle: lifecycleTable, view: viewTable, notifications: notificationsTable });
   if (reloads.targets.length === 0) return;
   console.info("panel_reload", JSON.stringify({ targets: reloads.targets }));
   await publishInvalidation(reloads.observedAtEpochMilliseconds ?? Date.now());

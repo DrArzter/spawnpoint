@@ -12,7 +12,8 @@ from pathlib import Path
 REPOSITORY = Path(__file__).resolve().parents[2]
 ROOTS = (
     "terraform-bootstrap", "terraform-guardrails", "terraform-storage", "terraform-domain", "terraform",
-    "terraform-releases", "terraform-operations", "terraform-access", "terraform-access-api", "terraform-web",
+    "terraform-releases", "terraform-operations", "terraform-access", "terraform-notifications", "terraform-access-api",
+    "terraform-web",
 )
 
 # Every stub records one JSON line: its name, argv, and the Terraform inputs that
@@ -138,7 +139,8 @@ class InstallTest(unittest.TestCase):
         roots = [call["root"] for call in self.applies()]
         self.assertEqual(roots, [
             "terraform-bootstrap", "terraform-guardrails", "terraform-storage", "terraform", "terraform-releases",
-            "terraform-operations", "terraform-access", "terraform-web", "terraform-access-api", "terraform-web",
+            "terraform-operations", "terraform-access", "terraform-notifications", "terraform-web", "terraform-access-api",
+            "terraform-web",
         ])
         first_web, api, second_web = self.applies()[-3:]
         self.assertEqual(first_web["api_origin_host"], "")

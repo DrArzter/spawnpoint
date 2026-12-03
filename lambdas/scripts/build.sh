@@ -6,7 +6,7 @@ lambda_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 output_dir="${lambda_dir}/dist/lifecycle-coordinator"
 archive="${lambda_dir}/dist/lifecycle-coordinator.zip"
 
-mkdir -p "${output_dir}" "${lambda_dir}/dist/bot" "${lambda_dir}/dist/notifier" "${lambda_dir}/dist/world-lifecycle" "${lambda_dir}/dist/release-state" "${lambda_dir}/dist/control-plane-projector" "${lambda_dir}/dist/control-plane-subscriptions" "${lambda_dir}/dist/fleet-sweeper" "${lambda_dir}/dist/session-volume-sweeper" "${lambda_dir}/dist/spot-interruption" "${lambda_dir}/dist/backup-retention" "${lambda_dir}/dist/release-reconciler" "${lambda_dir}/dist/release-retirement" "${lambda_dir}/dist/release-writer" "${lambda_dir}/dist/assistant-worker"
+mkdir -p "${output_dir}" "${lambda_dir}/dist/bot" "${lambda_dir}/dist/notifier" "${lambda_dir}/dist/world-lifecycle" "${lambda_dir}/dist/release-state" "${lambda_dir}/dist/control-plane-projector" "${lambda_dir}/dist/control-plane-subscriptions" "${lambda_dir}/dist/fleet-sweeper" "${lambda_dir}/dist/session-volume-sweeper" "${lambda_dir}/dist/spot-interruption" "${lambda_dir}/dist/backup-retention" "${lambda_dir}/dist/release-reconciler" "${lambda_dir}/dist/release-retirement" "${lambda_dir}/dist/release-writer" "${lambda_dir}/dist/assistant-worker" "${lambda_dir}/dist/notification-router"
 "${lambda_dir}/node_modules/.bin/esbuild" \
   "${lambda_dir}/src/handlers/lifecycle-coordinator.ts" \
   --bundle \
@@ -135,6 +135,15 @@ mkdir -p "${lambda_dir}/dist/access-api"
   --target=node22 \
   --format=cjs \
   --outfile="${lambda_dir}/dist/control-plane-subscriptions/index.cjs"
+
+"${lambda_dir}/node_modules/.bin/esbuild" \
+  "${lambda_dir}/src/handlers/notification-router.ts" \
+  --bundle \
+  --platform=node \
+  --target=node22 \
+  --format=cjs \
+  --external:@aws-sdk/* \
+  --outfile="${lambda_dir}/dist/notification-router/index.cjs"
 
 "${lambda_dir}/node_modules/.bin/esbuild" \
   "${lambda_dir}/src/bot/handler.ts" \

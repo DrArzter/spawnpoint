@@ -122,8 +122,6 @@ html[data-skin="console"] .c-refreshed {
 
 html[data-skin="console"] .c-refreshed-text {
   display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
 html[data-skin="console"] .c-demo {

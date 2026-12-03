@@ -18,7 +18,7 @@ colors:
   ok: "#1D7A35"
   warn: "#8A5A00"
   err: "#B9321A"
-  busy: "#1C68C4"
+  busy: "#176DB6"
   off: "#5E5D58"
 colors-dark:
   bg: "#1C1D24"
@@ -163,7 +163,7 @@ Telegram chrome take the palette's `--c-band` and `--c-bg`.
 
 | Palette | Accent light / dark | Neutrals | Note |
 |---|---|---|---|
-| Iris | `#5747E0` / `#8F84FF` | warm paper, graphite (B's values, ADR-0115) | the default; 24° from busy in light, an allowance pending the design lead |
+| Iris | `#5747E0` / `#8F84FF` | warm paper, graphite (B's values, ADR-0115) | the default |
 | Autumn | `#A7191A` / `#E0484C` signal crimson | gunmetal, graphite, stone | from the Autumn vessel; the error turns burnt orange (`#B04A12` / `#F08A4B`) |
 | Winter | `#0A6F86` / `#5EC4E0` glacier azure | frost grey, slate | |
 | Spring | `#9A2F9E` / `#E08AE6` blossom orchid | blush, soft grey | not green, which reads as ok |

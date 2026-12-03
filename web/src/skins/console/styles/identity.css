@@ -201,8 +201,6 @@ html[data-skin="console"] .c-person-name {
 
 html[data-skin="console"] .c-person-detail {
   display: flex;
-  align-items: center;
-  gap: 4px;
   min-width: 0;
   overflow: hidden;
   color: var(--c-ink-2);
@@ -210,11 +208,6 @@ html[data-skin="console"] .c-person-detail {
   /* Its own weight, so a lead cell's bold does not reach the secondary line. */
   font-weight: var(--c-fw-strong);
   white-space: nowrap;
-}
-
-html[data-skin="console"] .c-person-detail > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 html[data-skin="console"] .c-copy::before {

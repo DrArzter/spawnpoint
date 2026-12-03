@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import type { StatusDescriptor } from "../../../core/status";
 import { Icon, type IconName } from "../../../icons";
+import { IconText } from "./IconText";
 import { cx } from "../../../lib/cx";
 import { Avatar } from "./Avatar";
 import { Skeleton } from "./Skeleton";
@@ -85,7 +86,7 @@ export function ListItemWorld({ href, current, name, players, hosting, status, l
     <Slot className={cx("c-listitem-slot", standalone && "c-listitem-standalone")}>
       <a aria-current={current || undefined} className="c-listitem c-listitem-world" href={href}>
         <span className="c-listitem-name" title={name}>{name}</span>
-        <span className="c-listitem-players">{players === null ? "" : <><Icon name="group" size={15} /><span>{players}</span></>}</span>
+        <span className="c-listitem-players">{players === null ? "" : <IconText icon="group">{players}</IconText>}</span>
         <span className="c-listitem-hosting">{hosting}</span>
         <span className="c-listitem-status"><Status status={status} /></span>
         <span className="c-listitem-line" title={line}>{line}</span>
@@ -132,7 +133,7 @@ export function ListItemPerson({ href, current, name, photoUrl, meta, account, a
           <span className="c-listitem-name" title={name}>{name}</span>
         </span>
         <span className="c-listitem-meta">{meta}</span>
-        {account && <span className="c-listitem-account" title={account}>{accountIcon && <Icon name={accountIcon} size={15} />}<span>{account}</span></span>}
+        {account && <span className="c-listitem-account" title={account}><IconText icon={accountIcon}>{account}</IconText></span>}
       </a>
     </li>
   );
@@ -148,7 +149,7 @@ export function ListItemIcon({ href, current, icon, name, meta, line }: Readonly
           <span className="c-listitem-name" title={name}>{name}</span>
         </span>
         <span className="c-listitem-meta">{meta}</span>
-        {line && <span className="c-listitem-account" title={line}><span>{line}</span></span>}
+        {line && <span className="c-listitem-account" title={line}><IconText>{line}</IconText></span>}
       </a>
     </li>
   );

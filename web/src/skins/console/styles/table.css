@@ -43,6 +43,12 @@ html[data-skin="console"] .c-table td {
   transition: background var(--c-d1);
 }
 
+/* A button in a header cell (a matrix's role) keeps the button's words, not the header's uppercase label. */
+html[data-skin="console"] .c-table th .c-btn {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 html[data-skin="console"] .c-table th:first-child,
 html[data-skin="console"] .c-table td:first-child {
   padding-left: var(--c-card-x);

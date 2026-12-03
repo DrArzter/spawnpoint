@@ -1,0 +1,21 @@
+/* IconText: a small icon beside a secondary fact, on the text's centreline (R5). */
+
+html[data-skin="console"] .c-icontext {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+html[data-skin="console"] .c-icontext > svg {
+  flex: none;
+  translate: 0 var(--c-icon-drop);
+}
+
+html[data-skin="console"] .c-icontext-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

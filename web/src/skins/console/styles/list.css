@@ -179,9 +179,8 @@ html[data-skin="console"] .c-listitem-name {
 
 html[data-skin="console"] .c-listitem-players {
   display: flex;
-  align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  min-width: 0;
   color: var(--c-ink-2);
   font-size: var(--c-fs-s);
   font-weight: var(--c-fw-strong);
@@ -241,19 +240,12 @@ html[data-skin="console"] .c-listitem-meta {
 html[data-skin="console"] .c-listitem-account {
   display: flex;
   grid-column: 1 / -1;
-  align-items: center;
-  gap: 4px;
   min-width: 0;
   padding-left: 40px;
   overflow: hidden;
   color: var(--c-ink-2);
   font-size: var(--c-fs-s);
   white-space: nowrap;
-}
-
-html[data-skin="console"] .c-listitem-account > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 @media (max-width: 1023px) {

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { IconText } from "./IconText";
 
 import type { NavigationItem, ShellModel } from "../../../core/models";
 import { Icon, type IconName } from "../../../icons";
@@ -91,7 +92,7 @@ function Refreshed({ model }: Readonly<{ model: ShellModel }>) {
   const ago = relativeTime(model.observedAtIso, now);
   return (
     <span className="c-refreshed">
-      <span className="c-refreshed-text"><Icon name="schedule" size={17} /><span>{t("shell.refreshedAgo", { ago })}</span></span>
+      <span className="c-refreshed-text"><IconText icon="schedule" size={17}>{t("shell.refreshedAgo", { ago })}</IconText></span>
       <ActionButton action={{ ...refresh, label: t("shell.refreshRefreshedAgo", { ago }) }} className="c-band-btn" iconOnly />
     </span>
   );

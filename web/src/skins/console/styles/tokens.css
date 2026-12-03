@@ -37,12 +37,12 @@ html[data-skin="console"] {
   --c-err: #B9321A;
   --c-err-bg: #FCEBE7;
   --c-err-ink: #FFFFFF;
-  --c-busy: #1C68C4;
+  --c-busy: #176DB6;
   --c-busy-bg: #E5EFFB;
   --c-off: #5E5D58;
   --c-off-bg: #E8E6E0;
   --c-run: color-mix(in srgb, var(--c-ok) 62%, var(--c-surface));
-  --c-flash-busy: #1C68C4;
+  --c-flash-busy: #176DB6;
   --c-flash-ok: #1D7A35;
   --c-flash-err: #C3361B;
   --c-flash-ink: #FFFFFF;
@@ -93,6 +93,8 @@ html[data-skin="console"] {
   --c-mark: 9px;
   --c-mark-line: 1.5px;
   --c-mark-bar: 2px;
+  /* How far an icon drops to sit on Plex's text centreline, which lies below its line box's centre. */
+  --c-icon-drop: 1px;
   --c-sel-edge: 3px;
   --c-bar: 52px;
   --c-rail: 76px;

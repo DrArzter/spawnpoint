@@ -58,6 +58,23 @@ A topic is declared once, by the module that owns it, in a typed catalogue:
   without its messages.
 - **A game declares its own topics** in `server/games/<id>/game.json` under `notifications`, such as a player joining
   or a crash its health check found. The platform lists them through the game modules and never names the game.
+- **Every part of the platform is a topic module, not only the games.** The first modules and examples of their
+  topics:
+
+  | Module | Example topics |
+  | --- | --- |
+  | `worlds` | started, stopped, start failed, stop failed (ADR-0111), idle stop |
+  | `backups` | done, failed, restored |
+  | `releases` | built, build failed, promoted, retired |
+  | `hosts` | launched, Spot interruption, host lost |
+  | `access` | access requested, approved, invitation, a new sign-in method linked |
+  | `costs` | budget threshold, cost anomaly, running-hours alarm |
+  | `platform` | update installed, update stopped on a deleting plan, a feature flag changed |
+  | `alarms` | any CloudWatch alarm of the deployment going into or out of alarm |
+  | `aws` | AWS Health events for the account's services and region |
+  | a game | its own topics from `game.json` |
+
+  A new module adds its topics the same way; nothing else changes.
 - **Sensitive detail** stays out of the topic: a notification names the world and the outcome, and links to the record
   that holds the rest. A secret, a token or an address never goes in a detail.
 
@@ -70,7 +87,9 @@ Every notification enters as an EventBridge event on the default bus with `sourc
 - a game host, which may publish only its own game's topics: its role allows `events:PutEvents` with a condition on
   `detail-type`;
 - AWS's own events, through small source adapters that translate them into topics: Step Functions executions,
-  Budgets and Cost Anomaly Detection through the alert topic, and CodeBuild for the updater.
+  Budgets and Cost Anomaly Detection through the alert topic, CodeBuild for the updater, and AWS Health.
+- **Every CloudWatch alarm**, through one generic adapter: an alarm's state change becomes the `alarms.state_changed`
+  topic with the alarm's name and new state. A new alarm in any root notifies with no change to the notification code.
 
 The router refuses an event whose topic is not in the catalogue, or whose detail does not match the topic's schema. It
 logs the refusal with the topic ID only.

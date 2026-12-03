@@ -199,6 +199,77 @@ html[data-skin="console"][data-density="compact"] {
   --c-tile: 44px;
 }
 
+/* The Autumn palette (a proof of concept, src/styles/palette.ts), taken from the "Autumn" vessel: its signal
+   crimson is the accent; the rest is the ship's neutral side, gunmetal, graphite, stone and sand. Crimson is the
+   accent, so an error turns burnt orange and keeps its icon and word. */
+html[data-skin="console"][data-palette="autumn"] {
+  --c-bg: #ECEBE7;
+  --c-surface: #FAFAF8;
+  --c-surface-2: #F2F1EE;
+  --c-surface-3: #E5E3DE;
+  --c-surface-pop: #FFFFFF;
+  --c-line: #DEDCD6;
+  --c-line-2: #C5C2BA;
+  --c-ink: #242628;
+  --c-ink-2: #55585A;
+  --c-ink-3: #5E6163;
+  --c-accent: #A7191A;
+  --c-accent-ink: #FFFFFF;
+  --c-accent-soft: #F5E2E0;
+  --c-accent-text: #8E1415;
+  --c-accent-line: #E2B3AE;
+  --c-band: #2E2D2F;
+  --c-band-2: #3E3C3F;
+  --c-band-3: #4D4B4E;
+  --c-band-ink: #FFFFFF;
+  --c-band-ink-2: #C9C6C2;
+  --c-band-focus: #F2B8B2;
+  --c-warn: #7A6000;
+  --c-warn-bg: #F7F0D6;
+  --c-err: #B04A12;
+  --c-err-bg: #FBEBDF;
+  --c-err-ink: #FFFFFF;
+  --c-off: #55585A;
+  --c-off-bg: #ECEBE7;
+  --c-flash-err: #B04A12;
+  --c-tip: #2E2D2F;
+  --c-mark-from: #D3453F;
+  --c-mark-to: #A7191A;
+  --c-avatar: #8E1415;
+}
+
+html[data-skin="console"][data-palette="autumn"][data-theme="dark"] {
+  --c-bg: #1F2023;
+  --c-surface: #2A2B2E;
+  --c-surface-2: #323336;
+  --c-surface-3: #3C3D41;
+  --c-surface-pop: #333438;
+  --c-line: #393A3E;
+  --c-line-2: #4C4D52;
+  --c-ink: #ECEAE6;
+  --c-ink-2: #C4C1BC;
+  --c-ink-3: #ADAAA5;
+  --c-accent: #E0484C;
+  --c-accent-ink: #1E0B0A;
+  --c-accent-soft: #4A2224;
+  --c-accent-text: #F08A86;
+  --c-accent-line: #7A3134;
+  --c-band: #18191B;
+  --c-band-2: #262729;
+  --c-band-3: #353639;
+  --c-band-ink-2: #B8B5B0;
+  --c-band-focus: #F2B8B2;
+  --c-warn: #E8C65A;
+  --c-warn-bg: #3A3014;
+  --c-err: #F08A4B;
+  --c-err-bg: #3E2414;
+  --c-err-ink: #2A1206;
+  --c-off: #C4C1BC;
+  --c-off-bg: #36373A;
+  --c-tip: #3C3D41;
+  --c-tint-ink: #1F2023;
+}
+
 /* A colour picked in Profile overrides the iris; styles/accent.ts derives each role with its contrast checked. */
 html[data-skin="console"][data-accent="chosen"] {
   --c-accent: var(--primary);

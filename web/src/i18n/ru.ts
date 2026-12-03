@@ -1489,4 +1489,7 @@ export const ru: Catalogue = {
   "notification.alarmsOther": "Оповещение: {subject}",
   "error.invalid_notification_read": "Не удалось отметить эти уведомления прочитанными.",
   "error.notifications_unavailable": "Уведомления недоступны в этой установке.",
+  "profile.palette": "Палитра",
+  "profile.paletteDefault": "Ирис",
+  "profile.paletteAutumn": "Осень",
 };

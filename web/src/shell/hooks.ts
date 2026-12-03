@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AppRoute, ensureRoute, pushRoute, readRoute, replaceRoute } from "../routing";
 import { applyAccent, DEFAULT_ACCENT } from "../styles/accent";
+import { applyPalette, getStoredPalette, persistPalette, type Palette } from "../styles/palette";
 import { applyTheme, getStoredAccent, getThemePreference, persistAccent, persistThemePreference, resolveTheme, subscribeToSystemTheme, Theme, ThemePreference } from "../telegram";
 import { t } from "../i18n";
 
@@ -104,6 +105,17 @@ export function useAppearance({ sync }: { sync?: AppearanceSync } = {}) {
 
   const label = themeLabel(preference, theme);
   return { preference, setPreference: choosePreference, theme, accent, setAccent: chooseAccent, adopt, cycle, label };
+}
+
+/** The console's palette (a proof of concept): painted at once, kept in this browser. */
+export function usePalette(): Readonly<{ palette: Palette; choose: (next: Palette) => void }> {
+  const [palette, setPalette] = useState<Palette>(getStoredPalette);
+  useEffect(() => applyPalette(document.documentElement, palette), [palette]);
+  const choose = useCallback((next: Palette) => {
+    persistPalette(next);
+    setPalette(next);
+  }, []);
+  return { palette, choose };
 }
 
 export function useMediaQuery(query: string): boolean {

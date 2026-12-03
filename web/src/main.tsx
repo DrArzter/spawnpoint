@@ -6,6 +6,7 @@ import { ApiProvider } from "./api/context";
 import { composition } from "./auth";
 import { currentLocale } from "./i18n";
 import { applyAccent, DEFAULT_ACCENT } from "./styles/accent";
+import { applyPalette, getStoredPalette } from "./styles/palette";
 import { getStoredAccent, getThemePreference, resolveTheme } from "./telegram";
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -20,6 +21,7 @@ import "./skins/console/styles/index.css";
 // every load. The identity's copy overrides it once the session answers.
 document.documentElement.lang = currentLocale();
 applyAccent(document.documentElement, getStoredAccent() ?? DEFAULT_ACCENT, resolveTheme(getThemePreference()));
+applyPalette(document.documentElement, getStoredPalette());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

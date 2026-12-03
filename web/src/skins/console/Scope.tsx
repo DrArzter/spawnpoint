@@ -39,7 +39,7 @@ export function ScopeSwitcher({ model }: Readonly<{ model: ScopeModel }>) {
               <span className="c-scope-name">{game.displayName}</span>
               {note && <Indicator icon="help" inControl label={note} />}
               <span className="c-scope-state">
-                <StatusIcon kind={status.kind} size={15} />
+                <StatusIcon kind={status.kind} size={17} />
                 <span className="c-scope-state-label">{status.label}</span>
               </span>
             </button>
@@ -78,17 +78,18 @@ export function ScopeDialog({ model }: Readonly<{ model: ScopeModel }>) {
   if (!model.open) return null;
   return (
     <Dialog cancel={model.close} title={t("common.game")}>
-      <div aria-label={t("common.game")} className="c-scope-list" onKeyDown={moveFocus} role="radiogroup" /* NOSONAR roving tabindex: the chosen row carries the tab stop */>
+      <div aria-label={t("common.game")} className="c-scope-list" data-layout="rows" onKeyDown={moveFocus} role="radiogroup" /* NOSONAR roving tabindex: the chosen row carries the tab stop */>
         {model.games.map((game) => {
           const checked = game.id === model.game?.id;
           const note = model.noteOf(game);
           return (
-            <button aria-checked={checked} className="c-scope-row" key={game.id} onClick={() => model.select(game.id)} role="radio" tabIndex={checked || !model.game ? 0 : -1} type="button">
+            <button aria-checked={checked} className="c-scope-row" data-row="" key={game.id} onClick={() => model.select(game.id)} role="radio" tabIndex={checked || !model.game ? 0 : -1} type="button">
               <Icon className="c-scope-ring" name={checked ? "check_circle" : "radio_button_unchecked"} size={20} />
               <GameGlyph game={game} size="sm" />
               <span className="c-scope-row-name">{game.displayName}</span>
-              {note && <Indicator icon="help" inControl label={note} />}
-              <Status status={model.statusOf(game)} />
+              {/* The note keeps its track in every row, so the state starts at one edge. */}
+              <span className="c-scope-note">{note && <Indicator icon="help" inControl label={note} />}</span>
+              <span className="c-scope-row-state" data-col="state"><Status status={model.statusOf(game)} /></span>
             </button>
           );
         })}

@@ -43,3 +43,20 @@ test("the game picker marks an untried game in both of its forms, and only that 
   }
   assert.match(renderToStaticMarkup(createElement(ScopeSwitcher, { model })), new RegExp(`aria-label="Project Zomboid, Stopped, ${note.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
 });
+
+test("every picker row has the same five cells, so an untried game's state stays on the row's line", () => {
+  const model: ScopeModel = {
+    game: proven, games: [proven, untried], statusOf: () => ({ kind: "off", label: "Stopped" }), noteOf: gameProofNote,
+    open: true, show: action("scope.show", "Minecraft", () => undefined), close: action("scope.close", "Cancel", () => undefined), select: () => undefined,
+  };
+  const html = renderToStaticMarkup(createElement(ScopeDialog, { model }));
+  assert.match(html, /class="c-scope-list" data-layout="rows"/);
+  const rows = html.split(/<button aria-checked=/).slice(1);
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    assert.match(row, /data-row=""/);
+    assert.match(row, /<span class="c-scope-note">/, "the note slot is there with or without a note");
+    assert.match(row, /<span class="c-scope-row-state" data-col="state">/);
+  }
+  assert.match(rows[0], /<span class="c-scope-note"><\/span>/, "a proven game's note slot is empty");
+});

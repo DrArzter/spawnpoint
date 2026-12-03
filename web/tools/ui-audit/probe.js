@@ -699,7 +699,7 @@ function checkRepeatedLabel(ctx, list, body) {
 
 function checkRows(ctx) {
   for (const list of marked(ctx, "rows")) {
-    const rows = Array.from(list.querySelectorAll("tr, [role=row]")).filter((row) => row.closest("[data-layout~=rows]") === list && visible(ctx, row));
+    const rows = Array.from(list.querySelectorAll("tr, [role=row], [data-row]")).filter((row) => row.closest("[data-layout~=rows]") === list && visible(ctx, row));
     const body = rows.filter((row) => !row.closest("thead") && !row.querySelector("th, [role=columnheader]"));
     checkColumnDrift(ctx, body.filter((row) => isLined(ctx, row)));
     checkActionColumn(ctx, list, body);

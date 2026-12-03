@@ -1,19 +1,56 @@
 /* DetailList: labels above values in equal columns. */
 
 html[data-skin="console"] .c-detail {
+  --c-detail-gap-x: 24px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px 24px;
+  gap: 18px var(--c-detail-gap-x);
   margin: 0;
   padding: 18px var(--c-card-x);
 }
 
-html[data-skin="console"] .c-detail-two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/*
+ * Facts that wrap: two to a row, as many as fit from 220px (`fit`, one to a
+ * row on a phone), or a band from 200px (two to a row on a phone, as the
+ * stacked cards always were). Each fact grows, so every row reaches the end
+ * edge at any width, the last one too: a lone fact, before a wide one or at
+ * the end, takes the row by the same rule, and no cell is left empty. A wide
+ * fact (a span) starts at the whole row.
+ */
+html[data-skin="console"] .c-detail-two,
+html[data-skin="console"] .c-detail-fit,
+html[data-skin="console"] .c-detail-band {
+  display: flex;
+  flex-wrap: wrap;
 }
 
-html[data-skin="console"] .c-detail-fit {
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+html[data-skin="console"] .c-detail-two > .c-detail-item {
+  flex: 1 1 calc((100% - var(--c-detail-gap-x)) / 2);
+}
+
+html[data-skin="console"] .c-detail-fit > .c-detail-item {
+  flex: 1 1 220px;
+}
+
+html[data-skin="console"] .c-detail-band > .c-detail-item {
+  flex: 1 1 200px;
+}
+
+html[data-skin="console"] :is(.c-detail-two, .c-detail-fit, .c-detail-band) > :is(.c-span-w2, .c-span-full) {
+  flex-basis: 100%;
+}
+
+@media (max-width: 759px) {
+  html[data-skin="console"] .c-detail-band > .c-detail-item:not(.c-span-w2, .c-span-full) {
+    flex-basis: calc((100% - var(--c-detail-gap-x)) / 2);
+  }
+}
+
+/* A narrow phone stacks a band's facts, one to a row, so a long Russian value never runs into its neighbour. */
+@media (max-width: 479px) {
+  html[data-skin="console"] .c-detail-band > .c-detail-item:not(.c-span-w2, .c-span-full) {
+    flex-basis: 100%;
+  }
 }
 
 html[data-skin="console"] .c-detail-item {
@@ -23,8 +60,7 @@ html[data-skin="console"] .c-detail-item {
   min-width: 0;
 }
 
-/* An item alone in its list takes the whole row, so its value is not cut while the other columns stay empty.
-   In two columns DetailList gives every lone item the row itself (pairedSpans). */
+/* In the four-column grid an item alone in its list takes the whole row, so its value is not cut while the other columns stay empty. */
 html[data-skin="console"] .c-detail > .c-detail-item:only-child {
   grid-column: 1 / -1;
 }
@@ -37,11 +73,15 @@ html[data-skin="console"] .c-detail dt {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   color: var(--c-ink-2);
   font-size: var(--c-fs-xs);
   font-weight: var(--c-fw-strong);
   letter-spacing: var(--c-track-label);
   text-transform: uppercase;
+  /* A long uppercase word (Russian runs a third longer) breaks inside its column, never over the next fact. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 html[data-skin="console"] .c-detail-explain {

@@ -1,17 +1,29 @@
 /* Grid: auto kinds add columns with width; fixed kinds keep their accepted counts. Every kind stretches one row to one height (R11). */
 
+/* Every kind is one ruled panel (ADR-0115): the line colour shows only through the 1px gaps and the frame, so a
+   row must reach both edges (the gate's gridEdge). It clips without becoming a scroll container. */
 html[data-skin="console"] .c-grid {
   --c-min: 360px;
+  --c-rule: 1px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--c-min)), 1fr));
   align-items: stretch;
-  gap: var(--c-gap);
+  gap: var(--c-rule);
   min-width: 0;
+  overflow: clip;
+  border: var(--c-rule) solid var(--c-line);
+  border-radius: var(--c-r);
+  background: var(--c-line);
+}
+
+html[data-skin="console"] .c-grid > *,
+html[data-skin="console"] .c-grid-cell > * {
+  background: var(--c-surface);
 }
 
 /* The world's details: at most two columns, so its four cards make two rows of two. */
 html[data-skin="console"] .c-grid-detail {
-  grid-template-columns: repeat(auto-fit, minmax(max(min(100%, var(--c-min)), calc((100% - var(--c-gap)) / 2)), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(min(100%, var(--c-min)), calc((100% - var(--c-rule)) / 2)), 1fr));
 }
 
 html[data-skin="console"] .c-grid-stat {
@@ -23,15 +35,29 @@ html[data-skin="console"] .c-grid-name {
 }
 
 html[data-skin="console"] .c-grid-home,
-html[data-skin="console"] .c-grid-metrics,
 html[data-skin="console"] .c-grid-profile,
 html[data-skin="console"] .c-grid-stack {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* A stack's bands are sections, so they part by the section step (S7). */
-html[data-skin="console"] .c-grid-stack {
-  gap: var(--c-sec);
+/* The stat, name and metric kinds wrap as rows whose cells grow, so a short last row still reaches both edges of
+   the ruled panel and no line colour shows as a block. */
+html[data-skin="console"] .c-grid-stat,
+html[data-skin="console"] .c-grid-name,
+html[data-skin="console"] .c-grid-metrics {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+html[data-skin="console"] .c-grid-stat > *,
+html[data-skin="console"] .c-grid-name > * {
+  flex: 1 1 min(100%, var(--c-min));
+  min-width: 0;
+}
+
+html[data-skin="console"] .c-grid-metrics > * {
+  flex: 1 1 100%;
+  min-width: 0;
 }
 
 html[data-skin="console"] .c-grid-cell {
@@ -49,8 +75,8 @@ html[data-skin="console"] .c-span-full {
 }
 
 @media (min-width: 900px) {
-  html[data-skin="console"] .c-grid-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  html[data-skin="console"] .c-grid-metrics > * {
+    flex-basis: calc((100% - var(--c-rule)) / 2);
   }
 }
 
@@ -99,8 +125,8 @@ html[data-skin="console"] .c-span-full {
 }
 
 @media (min-width: 1900px) {
-  html[data-skin="console"] .c-grid-metrics {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  html[data-skin="console"] .c-grid-metrics > * {
+    flex-basis: calc((100% - 3 * var(--c-rule)) / 4);
   }
 }
 

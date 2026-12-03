@@ -34,8 +34,8 @@ for (const builds of [true, false]) for (const requests of [true, false]) {
     assert.equal(spans.builds !== null, builds);
     assert.equal(spans.requests !== null, requests);
     for (const step of [1024, 1200, 2000] as const) {
-      // Online now (2), Start a world (1), Operations, Release builds, Access requests, Worlds by state (full).
-      const cells = [2, 1, width(spans.operations, step), ...(spans.builds ? [width(spans.builds, step)] : []), ...(spans.requests ? [width(spans.requests, step)] : []), "full" as const];
+      // Online now (2), Start a world (1), Operations, Release builds, Access requests; Worlds by state is a band under the grid.
+      const cells = [2, 1, width(spans.operations, step), ...(spans.builds ? [width(spans.builds, step)] : []), ...(spans.requests ? [width(spans.requests, step)] : [])];
       assert.deepEqual(rows(step, cells).filter((filled) => filled !== COLUMNS[step]), [], `a short row at ${COLUMNS[step]} columns`);
     }
   });

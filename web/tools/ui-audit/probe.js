@@ -31,6 +31,7 @@ function probe(options) {
   checkIconLines(ctx);
   checkCrumbs(ctx);
   checkGrids(ctx);
+  checkTallFacts(ctx);
   checkMenu(ctx);
   if (ctx.advise) {
     checkContrast(ctx);
@@ -58,7 +59,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -773,8 +774,8 @@ function checkCrumbs(ctx) {
   }
 }
 
-// Rule 8: the cards of one grid row share one height, and from 1440px a
-// row that is not the last of a wrapping grid reaches the grid's end edge.
+// Rule 8: the cards of one grid row share one height, and every row reaches
+// the grid's edges.
 function gridRowsOf(cells) {
   const rowsByTop = new Map();
   for (const cell of cells) {
@@ -786,15 +787,18 @@ function gridRowsOf(cells) {
   return [...rowsByTop.values()];
 }
 
-function checkGridRow(ctx, row, atEnd, start, end) {
+// A grid is one ruled panel (ADR-0115): a short row, the last one included,
+// would show the line colour as a block, so from 760px every row reaches both edges.
+function checkGridRow(ctx, row, start, end) {
   const heights = row.map((cell) => cell.getBoundingClientRect().height);
   const differ = Math.max(...heights) - Math.min(...heights);
-  if (differ > 1) finding(ctx, "cardHeights", row[0], { by: `${Math.round(differ)}px` });
+  if (row.length >= 2 && differ > 1) finding(ctx, "cardHeights", row[0], { by: `${Math.round(differ)}px` });
+  if (ctx.width < 760) return;
   const last = Math.max(...row.map((cell) => cell.getBoundingClientRect().right));
-  if (ctx.width >= 1440 && atEnd && end - last > 1) finding(ctx, "gridEdge", row.at(-1), { by: `${Math.round(end - last)}px short` });
+  if (end - last > 1) finding(ctx, "gridEdge", row.at(-1), { by: `${Math.round(end - last)}px short` });
   // A row placed against the end line leaves its hole at the start instead.
   const first = Math.min(...row.map((cell) => cell.getBoundingClientRect().left));
-  if (ctx.width >= 1440 && atEnd && first - start > 1) finding(ctx, "gridEdge", row[0], { by: `${Math.round(first - start)}px from the start` });
+  if (first - start > 1) finding(ctx, "gridEdge", row[0], { by: `${Math.round(first - start)}px from the start` });
 }
 
 function checkStretched(ctx, cells) {
@@ -802,6 +806,28 @@ function checkStretched(ctx, cells) {
     const r = cell.getBoundingClientRect();
     const ink = inkOfEl(ctx, cell);
     if (r.width > 480 && ink && (ink.right - ink.left) / r.width < 0.5) finding(ctx, "stretched", cell, { by: `${Math.round(((ink.right - ink.left) / r.width) * 100)}% covered` });
+  }
+}
+
+// Rule 14: a card of facts is as tall as its facts. The empty height under
+// its last fact; a row of cards shares one height (R11), so a row fails only
+// when no card in it is at its own height, which only a fill makes.
+function slackOf(card) {
+  const body = card.querySelector(":scope > .c-card-body");
+  if (!body || body.children.length === 0) return 0;
+  const bottom = body.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(body).paddingBottom);
+  return bottom - Math.max(...Array.from(body.children, (child) => child.getBoundingClientRect().bottom));
+}
+
+function checkTallFacts(ctx) {
+  if (ctx.width < 760) return;
+  for (const body of document.querySelectorAll(".c-card-body-kv")) {
+    const card = body.closest(".c-card");
+    if (!card || !inScope(ctx, card) || !visible(ctx, card)) continue;
+    const top = Math.round(card.getBoundingClientRect().top);
+    const row = Array.from(card.parentElement.children).filter((other) => other.matches(".c-card, .c-grid-cell") && Math.abs(Math.round(other.getBoundingClientRect().top) - top) <= 1);
+    const least = Math.min(...row.map((cell) => slackOf(cell.matches(".c-card") ? cell : cell.querySelector(".c-card") ?? cell)));
+    if (least > 4) finding(ctx, "tallFacts", card, { by: `${Math.round(slackOf(card))}px under its facts` });
   }
 }
 
@@ -814,9 +840,7 @@ function checkGrids(ctx) {
     const gcs = style(ctx, grid);
     const end = gr.right - Number.parseFloat(gcs.paddingRight) - Number.parseFloat(gcs.borderRightWidth);
     const start = gr.left + Number.parseFloat(gcs.paddingLeft) + Number.parseFloat(gcs.borderLeftWidth);
-    rowList.forEach((row, index) => {
-      if (row.length >= 2) checkGridRow(ctx, row, index < rowList.length - 1 || rowList.length === 1, start, end);
-    });
+    for (const row of rowList) checkGridRow(ctx, row, start, end);
     if (ctx.advise) checkStretched(ctx, cells);
   }
 }

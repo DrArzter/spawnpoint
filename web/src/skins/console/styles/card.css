@@ -4,10 +4,18 @@ html[data-skin="console"] .c-card {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  background: var(--c-surface);
+}
+
+/* A card on its own is a framed panel; a card in a grid is a cell of the grid's ruled panel, with no frame. */
+html[data-skin="console"] .c-card-panel {
   border: 1px solid var(--c-line);
   border-radius: var(--c-r);
-  background: var(--c-surface);
-  box-shadow: var(--c-shadow);
+}
+
+/* Focus inside a cell is drawn inset, so the panel's clip never cuts it. */
+html[data-skin="console"] .c-card-cell :focus-visible {
+  outline-offset: -2px;
 }
 
 html[data-skin="console"] .c-card-head {

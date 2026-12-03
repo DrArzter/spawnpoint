@@ -165,12 +165,11 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
           </GridCell>
         )}
         {model.requests && spans.requests && <Requests model={model} requests={model.requests} span={spans.requests} />}
-        <GridCell span="full">
-          <Card count={model.rows.length} title={t("app.worldsByState")}>
-            <ByState list={list} onState={onState} rows={model.rows} />
-          </Card>
-        </GridCell>
       </Grid>
+      {/* A band as tall as its bar: the lists above take the free height (R14). */}
+      <Card count={model.rows.length} title={t("app.worldsByState")}>
+        <ByState list={list} onState={onState} rows={model.rows} />
+      </Card>
     </div>
   );
 }

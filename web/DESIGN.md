@@ -117,7 +117,7 @@ machine can check.
 | R11 | Cards in one grid row have one height | Every card grid stretches its rows. Card content stays at the top. |
 | R12 | AWS flavour without its brand | See the overview. |
 | R13 | Light and dark | Every colour is a token in `styles/tokens.css`. |
-| R14 | No empty space | Every page fills its height. No blank band under short content. |
+| R14 | No empty space | Every page fills its height. Short key-value facts take width as full-width bands, each as tall as its content; only a block that can grow takes the free height. A phone stays stacked. |
 
 Decisions on top of the rules: one Refresh per page, in the top bar; the iris palette is the default, a season may be
 chosen in Profile (see Palettes), and a colour picked in Profile overrides the palette's accent.
@@ -228,11 +228,16 @@ row tokens and the tile height.
 
 ### Grid
 
-One `Grid` primitive: `repeat(auto-fit, minmax(min(100%, var(--c-min)), 1fr))`, `align-items: stretch` (R11). Kinds:
+One `Grid` primitive: `repeat(auto-fit, minmax(min(100%, var(--c-min)), 1fr))`, `align-items: stretch` (R11).
+Every kind is one ruled panel (ADR-0115): a 1px `--c-line` frame with the `--c-r` radius, its cells parted by 1px
+lines and no shadow. A `Card` in a `Grid` is a cell (`c-card-cell`: no frame, no radius); a `Card` on its own is a
+framed panel (`c-card-panel`). Focus inside a cell is drawn inset. Since a hole would show as a block of line colour,
+every row reaches both edges, the last one included; the gate's `gridEdge` checks it from 760px. Kinds:
 `detail` 360px, `stat` 200px, `name` 200px. Fixed grids keep the column counts the owner
 accepted: `home` 1, 2 from 1024px, 3 from 1200px, 4 from 2000px; `metrics` 1, 2 from 900px, 4 from 1900px; `profile`
 1, then `3fr 2fr` from 1600px; Releases stacked. A home cell takes a span per step (`GridCell span={{ 1024, 1200, 2000 }}`),
-so a row with fewer cards still reaches both edges.
+so a row with fewer cards still reaches both edges. A filling `stack` (a world's Details, Access, Releases) gives the
+free height only to its cards marked `fill` (R14).
 
 ### Breakpoints
 
@@ -263,7 +268,7 @@ Three primitives step by their own width, not the window's, because a split page
 
 ## Elevation and shape
 
-Level 0 is the page (`--c-bg`). Level 1 is a card, the rail and the list column (`--c-surface`, a 1px `--c-line` frame and no shadow: `--c-shadow` is `none`). Level 3
+Level 0 is the page (`--c-bg`). Level 1 is a ruled panel, a card on its own, the rail and the list column (`--c-surface`, a 1px `--c-line` frame and no shadow: `--c-shadow` is `none`). Level 3
 is a menu, dialog, palette, flashbar, toast and tooltip (`--c-surface-pop` or `--c-tip`, `--c-shadow-pop`); in dark it
 is one surface step lighter with a `--c-line-2` border. Menus, dialogs, tooltips and toasts open in the top layer
 (`components/ui/layer.ts`), so a moving page cannot carry them and no dialog can cover them.

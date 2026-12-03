@@ -34,9 +34,15 @@ test("markers: the page header is one spread line and its breadcrumb is marked",
   assert.match(markup, /<nav aria-label="Breadcrumb" class="c-crumbs" data-layout="crumbs">/);
 });
 
+test("R14: a card of facts never takes the free height; a card that can grow does", () => {
+  assert.doesNotMatch(html(createElement(Card, { title: "Release", body: "kv", fill: true }, "facts")), /data-fill/);
+  assert.match(html(createElement(Card, { title: "Activity", body: "flush", fill: true }, "rows")), /<section class="c-card c-card-panel" data-fill="true"/);
+  assert.match(html(createElement(DetailList, { columns: "band", details: [{ label: "Region", value: { type: "text", text: "eu-central-1" } }] })), /<dl class="c-detail c-detail-band">/);
+});
+
 test("markers: a card is a rail and a scope; its head spreads only with actions", () => {
   const plain = html(createElement(Card, { title: "Host" }, "body"));
-  assert.match(plain, /<section class="c-card" data-layout="rail" data-scope="">/);
+  assert.match(plain, /<section class="c-card c-card-panel" data-layout="rail" data-scope="">/);
   assert.match(plain, /<h2 data-rail="">/);
   assert.doesNotMatch(plain, /c-card-head" data-layout/);
   const acting = html(createElement(Card, { title: "Host", actions: createElement("button", null, "Edit") }, "body"));
@@ -121,4 +127,14 @@ test("rule 7: the top bar holds no theme control", () => {
   const markup = html(createElement(TopBar, { model, scope: null, onSearch: noop }));
   assert.match(markup, /class="c-topbar"/);
   assert.doesNotMatch(markup, /theme|dark mode|light mode|appearance|contrast/i);
+});
+
+test("markers: every Grid kind is a ruled panel that emits its grid marker, and a card in it is a cell (ADR-0115)", () => {
+  for (const kind of ["detail", "stat", "name", "home", "metrics", "profile", "stack"] as const) {
+    const grid = html(createElement(Grid, { kind }, createElement(Card, { title: "Session" }, "x")));
+    assert.match(grid, new RegExp(`<div class="c-grid c-grid-${kind}" data-layout="grid"><section class="c-card c-card-cell"`), kind);
+    assert.doesNotMatch(grid, /c-card-panel/, `${kind}: no framed card inside the ruled panel`);
+  }
+  const nested = html(createElement(Grid, { kind: "stack" }, createElement(Card, { title: "Outer" }, createElement(Card, { title: "Inner" }, "x"))));
+  assert.match(nested, /c-card c-card-cell.*c-card c-card-panel/, "a card inside a cell's body is a panel again");
 });

@@ -1,10 +1,10 @@
 import { PLAYER_READING_FRESH_SECONDS } from "../domain/watchdog-timing.ts";
 import type { LifecycleRecord } from "../domain/lifecycle.ts";
 import type { ReleaseStateReader } from "./release-usable.ts";
-import type { OperationProgress } from "./operation-progress.ts";
+import type { OperationProgress } from "../../../contract/operations.ts";
 import type { SessionHost } from "../domain/session-history.ts";
 import { catalogWithPresets, displayAddress, gameCatalog, gameSpot, type CatalogGame, worldAddress } from "./catalog.ts";
-import { locateWorldSession, outerOperations, sessionLifecycleKey } from "./world-session.ts";
+import { locateWorldSession, sessionLifecycleKey } from "./world-session.ts";
 import type { PresetObservation } from "./preset-catalog.ts";
 import type { WorldRecord } from "./world-registry.ts";
 import { gameSettingDefinitions } from "./game-settings.ts";
@@ -247,7 +247,7 @@ export async function readControlPlaneSnapshot(
         launchedAt: host.launchedAt,
       } : {}),
     })),
-    operations: outerOperations(operations).map((operation) => ({
+    operations: operations.map((operation) => ({
       id: operation.id,
       type: operation.type,
       status: operation.status,

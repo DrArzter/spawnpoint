@@ -11,7 +11,8 @@ export type StoredProjection = Readonly<{
 export type ProjectionWriterPorts = Readonly<{
   listHosts: () => Promise<readonly HostObservation[]>;
   listRunningOperations: () => Promise<readonly OperationObservation[]>;
-  describeRunningOperation: (executionArn: string) => Promise<OperationObservation | null>;
+  /** One run, read consistently: the operation when it still runs, or null. */
+  readRunningOperation: (executionArn: string) => Promise<OperationObservation | null>;
   /** Stores the projection unless a newer one is stored; false when refused. */
   putProjection: (projection: StoredProjection) => Promise<boolean>;
   now: () => number;
@@ -31,7 +32,7 @@ export async function writeProjection(ports: ProjectionWriterPorts, event: Contr
   for (let attempt = 0; attempt < attempts && result?.written !== true; attempt += 1) {
     const observedAtEpochMilliseconds = ports.now();
     const [hosts, listed] = await Promise.all([ports.listHosts(), ports.listRunningOperations()]);
-    const operations = await withExecutionChange(listed, change, ports.describeRunningOperation);
+    const operations = await withExecutionChange(listed, change, ports.readRunningOperation);
     const projection = { sourceEventId: event.id, observedAtEpochMilliseconds, hosts, operations };
     result = { ...projection, written: await ports.putProjection(projection) };
   }

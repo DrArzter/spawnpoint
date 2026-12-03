@@ -173,3 +173,22 @@ The state-to-step tables in `operation-steps.ts` stay: they become the guard's m
 - Records expire 30 days after they start. Point-in-time recovery covers them with the rest of the table.
 - An operation that started before change 2 never gets a record. Change 3 reads it the old way until it ends; change 4
   waits for one deploy with none.
+
+## Amendment — the fallback is removed (2026-12-03)
+
+Change 4 is done: an operation without a record is no longer read from its execution. The record is the only source
+of what runs now and of what one operation does.
+
+- **Removed:** the reading of an execution (`operation-progress.ts`: the history scan, `deepestChild`, `findHostRun`),
+  the execution-name parsing (`operationTypeOfId`), `outerOperations`, `NESTED_STATES` and `workflowOfMachine`,
+  `ListExecutions` of the running runs with its `DescribeExecution` cache, the `ListCommands` lookup of the host log,
+  and the `operation_record_fallback` log line.
+- **The projector** confirms a run that a status change names, and that the index does not list yet, with a consistent
+  read of its record by the execution name, not with `DescribeExecution`.
+- **Kept:** the usual duration still reads the finished runs of each operation machine and the world of each, so the
+  API and the projector keep `states:ListExecutions` and `states:DescribeExecution` on the operation machines. The
+  host log reads the command the record names from the session command log group with `logs:GetLogEvents`.
+- **Grants removed from the API role:** `states:GetExecutionHistory`, `states:DescribeExecution` on the nested host
+  start and stop machines, and `ssm:ListCommands`.
+- **The guard's second rule** now reads the host where the host start's record reads it: `instanceId` at the top of
+  the run's input.

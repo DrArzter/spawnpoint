@@ -180,8 +180,8 @@ export function executionChange(event: ControlPlaneEvent): ExecutionChange | nul
 }
 
 /**
- * The running list with the event's own word on its run. ListExecutions is
- * eventually consistent, so a run that has just ended can still be listed,
+ * The running list with the event's own word on its run. The index of open
+ * records is eventually consistent, so a run that has just ended can still be listed,
  * and one that has just started can be missing. An ended status is final;
  * a missing run is added only when a consistent read confirms it runs.
  */

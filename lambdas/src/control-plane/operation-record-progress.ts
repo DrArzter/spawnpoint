@@ -4,7 +4,7 @@
 
 import type { OperationProgress } from "../../../contract/operations.ts";
 import type { HostLogLine } from "./host-log.ts";
-import { scrub } from "./operation-progress.ts";
+import type { OperationExpectation } from "./operation-eta.ts";
 import type { OperationRecord } from "./operation-record.ts";
 import { ENDED, STEP_LABELS, type OperationStep } from "./operation-steps.ts";
 import type { OperationObservation } from "./read-model.ts";
@@ -44,22 +44,11 @@ export function observationOfRecord(record: OperationRecord): OperationObservati
   };
 }
 
-/**
- * The running operations: the open outer records, and each listed execution
- * that has no record at all (it started before the records did). A run whose
- * record exists is the record's to tell, also when the record says it ended.
- */
-export async function runningOperations(
-  open: readonly OperationRecord[],
-  executions: readonly OperationObservation[],
-  hasRecord: (operationId: string) => Promise<boolean>,
-): Promise<Readonly<{ recorded: OperationObservation[]; unrecorded: OperationObservation[] }>> {
-  const known = new Set(open.map((record) => record.operationId));
-  const unrecorded = (await Promise.all(executions.map(async (execution) =>
-    known.has(execution.id) || await hasRecord(execution.id) ? null : execution)))
-    .filter((execution) => execution !== null);
-  const recorded = open.flatMap((record) => { const observation = observationOfRecord(record); return observation === null ? [] : [observation]; });
-  return { recorded, unrecorded };
+// A workflow's cause can quote resource names. The panel shows what the
+// workflow says, without account numbers or ARNs, and not without end.
+export function scrub(text: string, limit: number): string {
+  const clean = text.replace(/arn:aws[a-z-]*:[^\s"',}]+/g, "[arn]").replace(/\b\d{12}\b/g, "[account]");
+  return clean.length > limit ? `${clean.slice(0, limit - 1)}…` : clean;
 }
 
 // The deepest nested run that runs now and shows a step, from the outer record down.
@@ -126,4 +115,26 @@ async function readHostLog(record: OperationRecord, read: (command: HostCommand)
     console.warn("could not read the host log of an operation", record.operationId, error);
     return null;
   }
+}
+
+export type OperationProgressReader = (request: Readonly<{ worldId: string; operationId: string }>) => Promise<OperationProgress | null>;
+
+/** Null for an id that names no record, a nested run, or an operation of another world. */
+export function createOperationProgressReader(deps: Readonly<{
+  records: OperationRecordStore;
+  hostLog?: (command: HostCommand) => Promise<readonly HostLogLine[]>;
+  machines: () => readonly Readonly<{ type: OperationProgress["type"]; arn: string }>[];
+  expectation: (machineArn: string, worldId: string) => Promise<OperationExpectation | null>;
+  now?: () => Date;
+}>): OperationProgressReader {
+  return async ({ worldId, operationId }) => {
+    const record = await deps.records.get(operationId);
+    if (record === null || record.worldId !== worldId || record.parentId !== null) return null;
+    const machine = deps.machines().find((candidate) => candidate.type === record.type);
+    return progressOfRecord(deps.records, record, {
+      now: (deps.now ?? (() => new Date()))(),
+      ...(machine === undefined ? {} : { expectation: () => deps.expectation(machine.arn, worldId) }),
+      ...(deps.hostLog === undefined ? {} : { hostLog: deps.hostLog }),
+    });
+  };
 }

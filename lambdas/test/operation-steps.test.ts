@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ENDED, mappedStates, STEP_LABELS, stepOfState, WORKFLOW_FILES, workflowOfMachine, type WorkflowName } from "../src/control-plane/operation-steps.ts";
+import { ENDED, mappedStates, STEP_LABELS, stepOfState, WORKFLOW_FILES, type WorkflowName } from "../src/control-plane/operation-steps.ts";
 
 // Every state of every workflow has a step or is listed as not shown:
 // operation-workflows.test.ts holds the workflow files to it (ADR-0105).
@@ -21,10 +21,4 @@ test("a step key is stable and names its workflow", () => {
   assert.equal(stepOfState("stop-host", "Get Stop Command")?.key, "stop.saving_world");
   assert.equal(stepOfState("promote", "Rolled Back")?.key, ENDED);
   assert.equal(stepOfState("promote", "No Such State"), null);
-});
-
-test("a machine is known by its name, whatever its account and region", () => {
-  assert.equal(workflowOfMachine("arn:aws:states:eu-central-1:123456789012:stateMachine:spawnpoint-promote-release"), "promote");
-  assert.equal(workflowOfMachine("arn:aws:states:eu-west-1:210987654321:stateMachine:spawnpoint-start-server"), "start-host");
-  assert.equal(workflowOfMachine("arn:aws:states:eu-central-1:123456789012:stateMachine:spawnpoint-build-release"), null);
 });

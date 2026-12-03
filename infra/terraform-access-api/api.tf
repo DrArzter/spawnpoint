@@ -185,8 +185,11 @@ data "aws_iam_policy_document" "access_api" {
     }
   }
 
+  # The running operations are their records (ADR-0105). The finished runs of
+  # each operation machine, and the world each input names, still give an
+  # operation's usual duration, a world's earlier sessions and the proven games.
   statement {
-    sid     = "ReadRunningOperations"
+    sid     = "ReadFinishedOperations"
     actions = ["states:ListExecutions"]
     resources = [
       for machine in local.operation_state_machines : machine.arn
@@ -194,10 +197,8 @@ data "aws_iam_policy_document" "access_api" {
     ]
   }
 
-  # A running operation's input names its world, so a start blocks only that
-  # world's operations, not every world's (ADR-0062).
   statement {
-    sid     = "ReadRunningOperationWorlds"
+    sid     = "ReadFinishedOperationWorlds"
     actions = ["states:DescribeExecution"]
     resources = [
       for machine in local.operation_state_machines : "${replace(machine.arn, ":stateMachine:", ":execution:")}:*"
@@ -205,35 +206,9 @@ data "aws_iam_policy_document" "access_api" {
     ]
   }
 
-  # The progress of one operation: its current step is the newest state in the
-  # execution history, and a nested start or stop is one more execution of the
-  # fixed Lifecycle V2 machines or of the host machines beneath them. Read-only,
-  # on executions of these machines only.
-  statement {
-    sid     = "ReadOperationHistory"
-    actions = ["states:GetExecutionHistory"]
-    resources = [
-      for arn in local.operation_progress_machines : "${replace(arn, ":stateMachine:", ":execution:")}:*"
-    ]
-  }
-
-  statement {
-    sid     = "DescribeNestedHostExecutions"
-    actions = ["states:DescribeExecution"]
-    resources = [
-      for arn in [local.start_host_state_machine_arn, local.stop_host_state_machine_arn] : "${replace(arn, ":stateMachine:", ":execution:")}:*"
-    ]
-  }
-
-  # The host's own lines of a start. ListCommands takes no resource, so the grant
-  # is the action alone: it finds the shell command a start sent to its host.
-  # The output is read from one log group only, never written, and the API
-  # filters it to an allow-list before it leaves (host-log.ts).
-  statement {
-    sid       = "FindHostStartCommand"
-    actions   = ["ssm:ListCommands"]
-    resources = ["*"]
-  }
+  # The host's own lines of a start: the record names the host and the command
+  # (ADR-0105). The output is read from one log group only, never written, and
+  # the API filters it to an allow-list before it leaves (host-log.ts).
 
   # Identity avatars (ADR-0084): written, read through presigned links, and
   # deleted with the identity. Listing is needed to delete an identity's prefix.

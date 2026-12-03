@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import test, { type TestContext } from "node:test";
+import test from "node:test";
 
-import { createCommandLogReader, createOperationProgressReader } from "../src/control-plane/aws-operation-progress.ts";
-import { observationOfRecord, progressOfRecord, runningOperations, type OperationRecordStore } from "../src/control-plane/operation-record-progress.ts";
+import { createCommandLogReader } from "../src/control-plane/aws-command-log.ts";
+import { createOperationProgressReader, observationOfRecord, progressOfRecord, scrub, type OperationRecordStore } from "../src/control-plane/operation-record-progress.ts";
 import { operationRecordKey, parseOperationRecord, type OperationRecord } from "../src/control-plane/operation-record.ts";
 
 const NOW = new Date("2026-11-27T12:10:00.000Z");
@@ -102,31 +102,13 @@ test("the snapshot lists only running outer records, with their world and execut
   assert.equal(observationOfRecord(promote({ status: "succeeded" })), null);
 });
 
-test("the running list takes the open outer records, and an execution only when it has no record at all", async () => {
-  const execution = (id: string) => ({ id, type: "promote" as const, status: "running" as const, startedAt: "2026-11-27T11:00:00.000Z", providerRef: `arn:x:${id}`, worldId: "prominence" });
-  const asked: string[] = [];
-  const { recorded, unrecorded } = await runningOperations(
-    [promote(), start(), host()],
-    [execution(PROMOTE), execution(START), execution("panel-promote-old"), execution("panel-promote-just-ended")],
-    async (id) => { asked.push(id); return id === "panel-promote-just-ended"; },
-  );
-  assert.deepEqual(recorded.map((operation) => operation.id), [PROMOTE]);
-  assert.deepEqual(unrecorded.map((operation) => operation.id), ["panel-promote-old"]);
-  assert.deepEqual(asked, ["panel-promote-old", "panel-promote-just-ended"], "an open record answers without a read");
-});
-
-// --- the reader: the record first, the execution only for a run without one ---------
+// --- the reader ---------------------------------------------------------------------
 
 const MACHINES = () => [{ type: "promote" as const, arn: "arn:aws:states:eu-central-1:123456789012:stateMachine:spawnpoint-promote-release" }];
 
-function sfnThatMustNotBeCalled(t: TestContext) {
-  return { send: t.mock.fn(async () => { throw new Error("Step Functions must not be read for an operation with a record"); }) };
-}
-
-test("an operation with a record is read from the record alone", async (t) => {
-  const sfn = sfnThatMustNotBeCalled(t);
+test("an operation is read from its record alone", async () => {
   const read = createOperationProgressReader({
-    sfn: sfn as never, records: store(promote(), start(), host()), machines: MACHINES,
+    records: store(promote(), start(), host()), machines: MACHINES,
     expectation: async () => ({ expectedSeconds: 300, expectedSamples: 5 }), now: () => NOW,
   });
   const progress = await read({ worldId: "prominence", operationId: PROMOTE });
@@ -134,19 +116,7 @@ test("an operation with a record is read from the record alone", async (t) => {
   assert.equal(progress?.expectedSeconds, 300);
   assert.equal(await read({ worldId: "another", operationId: PROMOTE }), null, "another world's operation");
   assert.equal(await read({ worldId: "prominence", operationId: START }), null, "a nested run is followed through its outer one");
-  assert.equal(sfn.send.mock.callCount(), 0);
-});
-
-test("an operation without a record is read from its execution, and the fallback is logged", async (t) => {
-  const info = t.mock.method(console, "info", () => undefined);
-  const id = "panel-promote-20261127T110000-bbbb2222";
-  const sfn = { send: async (command: { constructor: { name: string } }) => command.constructor.name === "DescribeExecutionCommand"
-    ? { status: "RUNNING", startDate: new Date("2026-11-27T11:00:00Z"), input: JSON.stringify({ worldId: "prominence" }) }
-    : { events: [{ type: "TaskStateEntered", stateEnteredEventDetails: { name: "Commit Active" } }] } };
-  const read = createOperationProgressReader({ sfn: sfn as never, records: store(), machines: MACHINES, expectation: async () => null, now: () => NOW });
-  const progress = await read({ worldId: "prominence", operationId: id });
-  assert.equal(progress?.step?.key, "promote.recording_release");
-  assert.deepEqual(info.mock.calls.map((call) => call.arguments), [["operation_record_fallback", JSON.stringify({ reader: "progress", operationId: id, status: "running" })]]);
+  assert.equal(await read({ worldId: "prominence", operationId: "panel-promote-without-record" }), null, "a run without a record");
 });
 
 test("the command log reads the start document's streams of the named command, and nothing for a malformed name", async () => {
@@ -157,4 +127,9 @@ test("the command log reads the start document's streams of the named command, a
   assert.deepEqual(streams.sort(), [`${COMMAND}/${INSTANCE}/startSession/stderr`, `${COMMAND}/${INSTANCE}/startSession/stdout`]);
   assert.deepEqual(await read({ instanceId: "i-../x", commandId: COMMAND }), []);
   assert.equal(streams.length, 2);
+});
+
+test("a cause loses account numbers and ARNs and is cut at its limit", () => {
+  assert.equal(scrub("role arn:aws:iam::123456789012:role/x denied in 123456789012", 200), "role [arn] denied in [account]");
+  assert.equal(scrub("a".repeat(30), 10), `${"a".repeat(9)}…`);
 });

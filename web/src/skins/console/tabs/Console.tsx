@@ -4,7 +4,7 @@ import type { ConsoleModel } from "../../../core/models";
 import { ActionButton } from "../ui/ActionButton";
 import { Card } from "../ui/Card";
 import { Empty, LoadError } from "../ui/Empty";
-import { TextInput } from "../ui/Fields";
+import { FieldAction, TextInput } from "../ui/Fields";
 import { Terminal } from "../ui/Terminal";
 import { t } from "../../../i18n";
 
@@ -22,7 +22,7 @@ export function ConsoleTab({ model, world }: Readonly<{ model: ConsoleModel; wor
       {log?.status === "loading" && <Terminal label={t("rcon.worldConsole", { world })} lines={[]} loading />}
       {log?.status === "error" && <LoadError error={log.error} kind={log.kind} retry={log.retry} title={t("rcon.consoleCouldNotLoaded")} verb={t("rcon.readConsole")} />}
       {log?.status === "ready" && (log.value.length === 0 ? <Empty icon="terminal" title={t("rcon.noCommands")} /> : <Terminal label={t("rcon.worldConsole", { world })} lines={log.value} />)}
-      <form className="c-console-line" onSubmit={run}>
+      <FieldAction className="c-console-line" onSubmit={run}>
         <TextInput
           aria-disabled={model.unavailable ? true : undefined}
           aria-label={t("rcon.command")}
@@ -35,7 +35,7 @@ export function ConsoleTab({ model, world }: Readonly<{ model: ConsoleModel; wor
           value={model.draft}
         />
         <ActionButton action={model.run} />
-      </form>
+      </FieldAction>
     </Card>
   );
 }

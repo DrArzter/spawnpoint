@@ -1,17 +1,5 @@
 /* Access (spec §6.5): the invitation form, permission lists and the roles matrix. The split page is SplitPage's. */
 
-html[data-skin="console"] .c-access-invite {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-}
-
-html[data-skin="console"] .c-access-invite .c-field {
-  flex: 1 1 280px;
-  min-width: 0;
-}
-
 html[data-skin="console"] .c-access-issued {
   display: flex;
   flex-direction: column;

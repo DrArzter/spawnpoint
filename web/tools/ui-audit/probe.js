@@ -35,6 +35,7 @@ function probe(options) {
   checkPageFill(ctx);
   checkTallCells(ctx);
   checkHeadLines(ctx);
+  checkFieldActions(ctx);
   checkMenu(ctx);
   if (ctx.advise) {
     checkContrast(ctx);
@@ -62,7 +63,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], tallCell: [], headLine: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], tallCell: [], headLine: [], fieldAction: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -886,6 +887,20 @@ function checkHeadLines(ctx) {
       const lines = row.map((card) => card.querySelector(".c-tracklist-head, thead tr")).filter(Boolean).map((line) => line.getBoundingClientRect().top);
       if (lines.length >= 2 && Math.max(...lines) - Math.min(...lines) > 0.5) finding(ctx, "headLine", row[0], { by: `header rows differ by ${(Math.max(...lines) - Math.min(...lines)).toFixed(1)}px` });
     }
+  }
+}
+
+// A button that acts on the field beside it has the input's height and sits
+// on the input box's line: its top and bottom within 0.5px of the input's.
+function checkFieldActions(ctx) {
+  for (const row of marked(ctx, "field-action")) {
+    const input = row.querySelector("input, textarea, .c-skeleton");
+    const button = row.querySelector(":scope > button, :scope > a");
+    if (!input || !button || !visible(ctx, button)) continue;
+    const a = input.getBoundingClientRect(), b = button.getBoundingClientRect();
+    if (b.top >= a.bottom || a.top >= b.bottom) continue;
+    const off = Math.max(Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom));
+    if (off > 0.5) finding(ctx, "fieldAction", button, { by: `${off.toFixed(1)}px off its input` });
   }
 }
 

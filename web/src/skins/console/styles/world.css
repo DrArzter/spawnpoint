@@ -85,18 +85,10 @@ html[data-skin="console"] .c-card-foot {
   font-size: var(--c-fs-s);
 }
 
+/* The add form's place in the card head; FieldAction owns its alignment. */
 html[data-skin="console"] .c-wl-form {
-  display: flex;
   flex: 1 1 auto;
-  justify-content: flex-end;
-  gap: 8px;
   max-width: 520px;
-}
-
-html[data-skin="console"] .c-wl-form .c-input {
-  flex: 1 1 160px;
-  min-width: 0;
-  height: var(--c-ctl-sm);
 }
 
 html[data-skin="console"] .c-wl-name {
@@ -124,15 +116,8 @@ html[data-skin="console"] .c-console-quick {
 }
 
 html[data-skin="console"] .c-console-line {
-  display: flex;
-  gap: 10px;
   padding: 14px var(--c-card-x);
   border-top: 1px solid var(--c-line);
-}
-
-html[data-skin="console"] .c-console-line .c-input {
-  flex: 1 1 200px;
-  min-width: 0;
 }
 
 html[data-skin="console"] .c-metrics-bar {

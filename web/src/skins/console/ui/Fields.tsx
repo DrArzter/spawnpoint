@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useMemo, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { createContext, useContext, useId, useMemo, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, type FormEventHandler } from "react";
 
 import type { Action } from "../../../core/actions";
 import { Icon, type IconName } from "../../../icons";
@@ -195,4 +195,15 @@ export function RadioCards<Value extends string>({ legend, name, options, value,
       </div>
     </fieldset>
   );
+}
+
+/**
+ * A field and the one button that acts on it (Create invitation, Copy, Add, Run). The button takes the input's
+ * height and sits on the input box's line, not the label's, at either size. A form when it submits.
+ */
+export function FieldAction({ size = "md", className, onSubmit, children }: Readonly<{ size?: "md" | "sm"; className?: string; onSubmit?: FormEventHandler<HTMLFormElement>; children: ReactNode }>) {
+  const classes = cx("c-field-action", size === "sm" && "c-field-action-sm", className);
+  return onSubmit
+    ? <form className={classes} data-layout="field-action" onSubmit={onSubmit}>{children}</form>
+    : <div className={classes} data-layout="field-action">{children}</div>;
 }

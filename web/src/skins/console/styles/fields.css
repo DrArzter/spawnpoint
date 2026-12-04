@@ -316,3 +316,25 @@ html[data-skin="console"] .c-radio-icon {
     font-size: 16px;
   }
 }
+
+/* FieldAction: the button that acts on a field has the input's height and its box's line (owner rule). */
+html[data-skin="console"] .c-field-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+html[data-skin="console"] .c-field-action > :is(.c-field, .c-input),
+html[data-skin="console"] .c-field-action > .c-skeleton-flow > .c-field {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+html[data-skin="console"] .c-field-action > .c-btn {
+  height: var(--c-field);
+}
+
+html[data-skin="console"] .c-field-action-sm :is(.c-input, .c-btn) {
+  height: var(--c-ctl-sm);
+}

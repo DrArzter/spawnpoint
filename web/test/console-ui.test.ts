@@ -18,7 +18,7 @@ import { DetailList } from "../src/skins/console/ui/DetailList.tsx";
 import { Decision } from "../src/skins/console/ui/Decision.tsx";
 import { Dialog, FIRST_FOCUS, firstFocus, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
 import { Empty, LoadError } from "../src/skins/console/ui/Empty.tsx";
-import { Checkbox, Field, RadioCards, Select, TextArea, TextInput, Toggle } from "../src/skins/console/ui/Fields.tsx";
+import { Checkbox, Field, FieldAction, RadioCards, Select, TextArea, TextInput, Toggle } from "../src/skins/console/ui/Fields.tsx";
 import { applyFilter, FilterBar } from "../src/skins/console/ui/FilterBar.tsx";
 import { elapsed } from "../src/skins/console/ui/Flashbar.tsx";
 import { frameItems } from "../src/skins/console/ui/Frame.tsx";
@@ -78,6 +78,14 @@ test("ActionButton and LinkButton: a worded button draws no icon unless it is bu
   assert.match(html(createElement(ActionButton, { action: action("refresh", "Refresh", noop, { icon: "refresh" }), iconOnly: true })), /<svg/);
   assert.doesNotMatch(html(createElement(LinkButton, { href: "#/worlds", label: "All worlds", icon: "public" })), /<svg/);
   assert.match(html(createElement(LinkButton, { href: "#/worlds", label: "All worlds", icon: "public", iconOnly: true })), /<svg/);
+});
+
+test("FieldAction: one row for a field and the button that acts on it, a form when it submits (owner rule)", () => {
+  const form = html(createElement(FieldAction, { onSubmit: noop }, createElement(TextInput, { "aria-label": "Email" }), createElement(ActionButton, { action: action("invite", "Create invitation", noop) })));
+  assert.match(form, /^<form class="c-field-action" data-layout="field-action"><input[^>]*class="c-input"[^>]*><button[^>]*class="c-btn c-btn-default"/);
+  assert.match(html(createElement(FieldAction, { size: "sm" }, "x")), /^<div class="c-field-action c-field-action-sm" data-layout="field-action">/);
+  const sheet = readFileSync(new URL("../src/skins/console/styles/fields.css", import.meta.url), "utf8");
+  assert.match(sheet, /\.c-field-action > \.c-btn \{\s*height: var\(--c-field\);/, "the button takes the input's height");
 });
 
 test("PageHeader: the actions row is tight only when its whole labels cannot fit, counting a cut label at its whole width", () => {

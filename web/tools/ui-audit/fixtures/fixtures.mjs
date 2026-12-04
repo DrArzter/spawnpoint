@@ -18,6 +18,7 @@ export const FIXTURES = [
   { miss: "G2", file: "g2-layout.html", widths: [840], expect: ["wrapped", "offCentre", "offRail"] },
   { miss: "R2-8", file: "rules.html", widths: [1440], expect: ["packed", "stateTwice", "columns", "repeatedLabel", "iconOffLine", "crumbRepeat", "cardHeights", "gridEdge", "tallFacts"] },
   { miss: "R8p", file: "grid-phone.html", widths: [360], expect: ["gridEdge"] },
+  { miss: "F1", file: "field-action.html", widths: [1440], expect: ["fieldAction"] },
   { miss: "R8h", file: "head-line.html", widths: [1440], expect: ["headLine"] },
   { miss: "R14c", file: "tall-cell.html", widths: [1440], expect: ["tallCell"] },
   { miss: "R14", file: "page-fill.html", widths: [1440], expect: ["pageFill"] },

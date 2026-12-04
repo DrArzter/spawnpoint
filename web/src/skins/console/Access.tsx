@@ -17,7 +17,7 @@ import { Copy } from "./ui/Copy";
 import { Decision } from "./ui/Decision";
 import { DetailList, shortDateTime } from "./ui/DetailList";
 import { Empty, LoadError } from "./ui/Empty";
-import { Checkbox, Field, Select, TextInput, Toggle } from "./ui/Fields";
+import { FieldAction, Checkbox, Field, Select, TextInput, Toggle } from "./ui/Fields";
 import { Grid } from "./ui/Grid";
 import { Indicator } from "./ui/Indicator";
 import { ListColumn, ListItemIcon, ListItemPerson, type ListGroup } from "./ui/ListColumn";
@@ -204,7 +204,7 @@ function UsersPane({ model }: Readonly<{ model: UsersModel }>) {
 function InviteCard({ model }: Readonly<{ model: InvitationsModel }>) {
   return (
     <Card title={t("access.inviteSpawnpoint")}>
-      <form className="c-access-invite" onSubmit={(event) => { event.preventDefault(); if (!model.create.disabled && !model.create.busy) model.create.run(); }}>
+      <FieldAction onSubmit={(event) => { event.preventDefault(); if (!model.create.disabled && !model.create.busy) model.create.run(); }}>
         {model.emailMode && (
           <Field label={t("common.email")}>
             <TextInput autoComplete="email" onChange={(event) => model.setEmail(event.target.value)} type="email" value={model.email} />
@@ -218,16 +218,16 @@ function InviteCard({ model }: Readonly<{ model: InvitationsModel }>) {
             </Field>
           </SkeletonGroup>
         )}
-        <ActionButton action={model.create} size="sm" />
-      </form>
+        <ActionButton action={model.create} />
+      </FieldAction>
       {model.issued && (
         <div className="c-access-issued">
-          <div className="c-access-invite">
+          <FieldAction>
             <Field label={t("access.invitationLink")}>
               <TextInput mono onFocus={(event) => event.currentTarget.select()} readOnly value={model.issued.url} />
             </Field>
             <ActionButton action={model.issued.copy} />
-          </div>
+          </FieldAction>
           <p className="c-line">{t("access.copyLinkNowShown")}</p>
         </div>
       )}

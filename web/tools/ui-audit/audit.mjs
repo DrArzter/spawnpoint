@@ -159,6 +159,7 @@ const KINDS = {
   pageFill: "page short of its height",
   tallCell: "card taller than its content",
   headLine: "heads or header rows off one line",
+  fieldAction: "button off its input",
   stateTwice: "state said twice",
   covered: "floating layer under a dialog",
   error: "probe or state failed",

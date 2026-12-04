@@ -6,7 +6,7 @@ import { ActionButton } from "../ui/ActionButton";
 import { Card } from "../ui/Card";
 import { shortDateTime } from "../ui/DetailList";
 import { Empty, LoadError } from "../ui/Empty";
-import { TextInput } from "../ui/Fields";
+import { FieldAction, TextInput } from "../ui/Fields";
 import { Grid } from "../ui/Grid";
 import { Skeleton, SkeletonGroup } from "../ui/Skeleton";
 import { useSkeletonRows } from "../ui/rows";
@@ -24,7 +24,7 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
     if (!model.add.disabled && !model.add.busy) model.add.run();
   };
   const form = (
-    <form className="c-wl-form" onSubmit={submit}>
+    <FieldAction className="c-wl-form" onSubmit={submit} size="sm">
       <TextInput
         aria-invalid={model.draftError ? true : undefined}
         aria-label={t("whitelist.playerName")}
@@ -36,7 +36,7 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
         value={model.draft}
       />
       <ActionButton action={model.add} size="sm" />
-    </form>
+    </FieldAction>
   );
   return (
     <Card actions={form} body="flush" fill count={ready?.rows.length} title={t("common.whitelist")} titleTip={changed}>

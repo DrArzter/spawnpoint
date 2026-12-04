@@ -24,8 +24,8 @@ import { t } from "../../i18n";
 
 /**
  * The root Home (step 6): every game at once, in one ruled panel of bands, each as tall as its content. The host
- * charts come last and take the free height; with nothing to chart, Worlds by game takes it, or else Needs attention
- * and Notifications. A card shows only with its permission.
+ * charts come last and take the free height; with nothing to chart, Needs attention and Notifications take it. Hosts
+ * show only while a host runs: Running now already says when nothing does. A card shows only with its permission.
  */
 export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
   const loading = model.status === "loading";
@@ -87,9 +87,9 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
       <PageHeader title={t("shell.home")} />
       <Grid fill kind="stack">
         {running && <Grid kind="band">{running}</Grid>}
-        <Grid fill={!charts && !model.games} kind="band">{attention}{notifications}</Grid>
+        <Grid fill={!charts} kind="band">{attention}{notifications}</Grid>
         {model.games && (
-          <Grid fill={!charts} kind="band">
+          <Grid kind="band">
             <Card body="flush" count={model.games.length} title={t("home.worldsByGame")}>
               <TrackList
                 label={t("home.worldsByGame")}
@@ -106,7 +106,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
           </Grid>
         )}
         {/* Hosts take a band of their own: beside Running now a host's name and its meters do not fit at 1200px. */}
-        {hosts && <Grid kind="band">{hosts}</Grid>}
+        {hosts && model.hostCount > 0 && <Grid kind="band">{hosts}</Grid>}
         {/* The host charts can grow, so they come last and take what height is left; without them Worlds by game does. */}
         {charts}
       </Grid>

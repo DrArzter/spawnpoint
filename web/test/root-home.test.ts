@@ -31,7 +31,7 @@ test("root Home: a person with access.manage alone still sees Needs attention", 
   assert.doesNotMatch(markup, /Worlds by game/);
 });
 
-test("root Home: with hosts that report nothing to chart, the last band of lists takes the free height (no empty page end)", () => {
+test("root Home: with hosts that report nothing to chart, Needs attention and Notifications take the free height (no empty page end)", () => {
   const model: RootHomeModel = {
     status: "ready", running: [], games: [], hostCount: 1,
     hosts: { status: "ready", value: [{ id: "shared", name: "Shared game host", worlds: 1, shape: null, cpu: { value: null, peak: null }, memory: { value: null, peak: null }, metrics: null, world: { world: { id: "w" }, game: { id: "g" } } as never }] },
@@ -41,7 +41,20 @@ test("root Home: with hosts that report nothing to chart, the last band of lists
   };
   const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
   assert.doesNotMatch(markup, /Host load, 6 hours/, "no chart band");
-  assert.match(markup, /<div class="c-grid c-grid-band" data-fill="true" data-layout="grid">(?:(?!c-grid-band).)*Worlds by game/s, "Worlds by game fills");
+  assert.match(markup, /<div class="c-grid c-grid-band" data-fill="true" data-layout="grid">(?:(?!c-grid-band).)*Notifications/s, "the lists band fills (Cosmo 3)");
+  assert.doesNotMatch(markup, /<div class="c-grid c-grid-band" data-fill="true" data-layout="grid">(?:(?!c-grid-band).)*Worlds by game/s);
+});
+
+test("root Home: no running host, no Hosts band, so Nothing online is said once (Cosmo 2)", () => {
+  const model: RootHomeModel = {
+    status: "ready", running: [], games: [], hostCount: 0, hosts: { status: "ready", value: [] },
+    requests: null, requestActions: () => null,
+    notifications: { status: "ready", value: [] },
+    refresh: { id: "refresh", label: "Refresh", run: () => undefined },
+  };
+  const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
+  assert.doesNotMatch(markup, />Hosts</);
+  assert.equal(markup.match(/Nothing online/g)?.length, 1);
 });
 
 test("Meter: role meter with its values and a spoken label; the value in mono at one width; warn from 85%", () => {

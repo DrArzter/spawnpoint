@@ -9,6 +9,7 @@ import { DEMO_CONFIG_RELEASE, DemoState, demoSession, initialState, Mutable, PER
 import { demoFixture, demoOperation } from "./flag";
 import { stressState } from "./stress";
 import { fleetOnlyState } from "./fleet-only";
+import { idleState } from "./idle";
 
 // One in-memory control plane for the whole demo. Transitions are scheduled in
 // time rather than run by timers, so any read settles whatever has come due —
@@ -17,6 +18,7 @@ function fixtureState(): DemoState {
   const fixture = demoFixture();
   if (fixture === "stress") return stressState();
   if (fixture === "fleet") return fleetOnlyState();
+  if (fixture === "idle") return idleState();
   return initialState();
 }
 

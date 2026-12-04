@@ -66,6 +66,8 @@ const ROUTES = [
   ["landing", "/#/"],
   ["landing-signed-in", "/?demo&latency=0#/"],
   ["root-home", "/?demo&latency=0#/home"],
+  // Nothing runs and nobody asks for access: every list card shows its empty state, and the page still fills.
+  ["root-home-idle", "/?demo&latency=0&fixture=idle#/home"],
   ["home", "/?demo&latency=0#/home/minecraft"],
   // A game with no release builds: the home grid's second row has one card fewer.
   ["home-no-builds", "/?demo&latency=0#/home/zomboid"],
@@ -162,6 +164,7 @@ const KINDS = {
   headLine: "heads or header rows off one line",
   fieldAction: "button off its input",
   sectionStep: "sections not one step apart",
+  emptyCentre: "empty state off its cell's centre",
   stateTwice: "state said twice",
   covered: "floating layer under a dialog",
   error: "probe or state failed",

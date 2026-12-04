@@ -37,6 +37,7 @@ function probe(options) {
   checkHeadLines(ctx);
   checkFieldActions(ctx);
   checkSectionSteps(ctx);
+  checkEmptyCentre(ctx);
   checkMenu(ctx);
   if (ctx.advise) {
     checkContrast(ctx);
@@ -64,7 +65,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -925,6 +926,29 @@ function checkSectionSteps(ctx) {
       const by = leadTop(ctx, parts[i]) - parts[i - 1].getBoundingClientRect().bottom;
       if (Math.abs(by - step) > 1) finding(ctx, "sectionStep", parts[i], { by: `${Math.round(by)}px apart, step ${step}px` });
     }
+  }
+}
+
+// The box an empty state answers for: a table's empty row under its header, its card's body, or the card, panel or main area it stands in alone.
+function emptyCell(el) {
+  return el.parentElement?.closest("tr.c-table-empty > td, .c-card-body, .c-card, .c-panel-body, [role=tabpanel], .c-split-pane, main") ?? null;
+}
+
+// An empty state sits in the centre of its cell, across and down (owner rule):
+// never pinned to the top of a tall cell.
+function checkEmptyCentre(ctx) {
+  for (const empty of document.querySelectorAll(".c-empty")) {
+    if (!visible(ctx, empty) || !inScope(ctx, empty)) continue;
+    const cell = emptyCell(empty);
+    if (!cell) continue;
+    const e = empty.getBoundingClientRect();
+    const c = cell.getBoundingClientRect();
+    const cs = style(ctx, cell);
+    const top = c.top + Number.parseFloat(cs.borderTopWidth) + Number.parseFloat(cs.paddingTop);
+    const bottom = c.bottom - Number.parseFloat(cs.borderBottomWidth) - Number.parseFloat(cs.paddingBottom);
+    const across = Math.round((e.left + e.right) / 2 - contentMiddle(ctx, cell));
+    const down = Math.round((e.top + e.bottom) / 2 - (top + bottom) / 2);
+    if (Math.abs(across) > 2 || Math.abs(down) > 2) finding(ctx, "emptyCentre", empty, { by: `${across}px across, ${down}px down` });
   }
 }
 

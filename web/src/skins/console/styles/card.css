@@ -86,6 +86,12 @@ html[data-skin="console"] .c-card-body {
   min-width: 0;
 }
 
+/* An empty state takes the body's full height, so it sits in the centre of its cell, across and down (owner rule). */
+html[data-skin="console"] .c-card-body:has(> .c-empty) {
+  display: flex;
+  flex-direction: column;
+}
+
 html[data-skin="console"] .c-card-body-pad {
   padding: var(--c-card-y) var(--c-card-x);
 }

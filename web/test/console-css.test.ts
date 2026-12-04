@@ -87,3 +87,10 @@ test("one radius family and no pill: no 999px, no 50% and no raw length in a rad
   const tokens = sheets.find((sheet) => sheet.name === "tokens.css")!.text;
   assert.doesNotMatch(tokens, /999px|--c-r-pill/);
 });
+
+test("an empty state fills its card body and centres its content, across and down (owner rule)", () => {
+  const card = readFileSync(join(styles, "card.css"), "utf8");
+  assert.match(card, /\.c-card-body:has\(> \.c-empty\) \{\s*display: flex;\s*flex-direction: column;\s*\}/);
+  const empty = readFileSync(join(styles, "empty.css"), "utf8");
+  assert.match(empty, /\.c-empty \{\s*display: flex;\s*flex: 1 1 auto;\s*flex-direction: column;\s*align-items: center;\s*justify-content: center;/);
+});

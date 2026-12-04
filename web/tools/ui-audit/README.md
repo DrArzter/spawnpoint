@@ -50,6 +50,7 @@ The runner waits for fonts and finished animations before it probes. It runs up 
 | `crumbRepeat` | rule 6: more than one h1 beside a `data-layout="crumbs"` trail, or a heading or tab that repeats the title |
 | `gridEdge`, `cardHeights` | rule 8: at every width a grid row, the last one included, starting away from the grid's start edge or short of its end edge (a grid is one ruled panel, ADR-0115); cards of one grid row of different heights |
 | `sectionStep` | S7: two sections of a `.c-page` or a `.c-tabpanel` whose edges part by more than 1px off the container's gap (`--c-sec`); a wrapper that paints nothing at its top passes its padding into the gap |
+| `emptyCentre` | owner rule: a `.c-empty` whose centre is more than 2px off its cell's centre, across or down; the cell is a table's empty row, its card's body, or the card, panel body, tab panel, split pane or main area it stands in |
 | `fieldAction` | a button in a `field-action` row whose top or bottom is more than 0.5px from its input's |
 | `headLine` | rule 8: in one row of a ruled panel, card heads whose heights, or table header rows whose tops, differ by more than 0.5px |
 | `tallCell` | rule 14: from 760px a grid row whose every card stands more than 24px under its content, unless the row holds a card marked `data-fill` whose rows overflow it, or is the last row of a filling grid |

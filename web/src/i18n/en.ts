@@ -1450,6 +1450,8 @@ export const en = {
   "access.dismiss": "Dismiss",
   "home.host": "Host",
   "home.hosts": "Hosts",
+  "home.hostSeries": "{series} · {host}",
+  "home.hostLoad": "Host load, 6 hours",
   "home.peak6h": "6-hour peak: {peak}%",
   "home.percent": "{value}%",
   "home.needsAttention": "Needs attention",

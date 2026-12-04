@@ -1185,6 +1185,9 @@ export function useLoginAccounts(displayName: string, notify: Notify): LoginAcco
 /** A meter's reading: the newest value and the 6-hour peak, in percent. */
 export type MeterReading = Readonly<{ value: number | null; peak: number | null }>;
 
+/** A host's load over 6 hours: the meters' readings and the series its charts draw. */
+export type HostLoad = Readonly<{ cpu: MeterReading; memory: MeterReading; metrics: HostMetrics | null }>;
+
 function reading(metrics: HostMetrics | null, id: string): MeterReading {
   const points = metrics?.series.find((series) => series.id === id)?.points.filter((point) => point.value !== null && !point.interpolated) ?? [];
   const values = points.map((point) => point.value!);
@@ -1195,12 +1198,12 @@ function reading(metrics: HostMetrics | null, id: string): MeterReading {
  * The hosts' load for the root Home: each running world's host, read through that world's own metrics over 6
  * hours (no host-level route exists), so the live client and the demo answer alike. `keys` are game and world ids.
  */
-export function useHostMeters(keys: readonly Readonly<{ gameId: string; worldId: string }>[] | null): Loading<ReadonlyMap<string, Readonly<{ cpu: MeterReading; memory: MeterReading }>>> {
+export function useHostMeters(keys: readonly Readonly<{ gameId: string; worldId: string }>[] | null): Loading<ReadonlyMap<string, HostLoad>> {
   const api = useApi();
   const id = keys === null ? null : keys.map((key) => `${key.gameId}/${key.worldId}`).join(",");
   const [state, retry] = useLoad(keys === null ? null : () => Promise.all(keys.map(async (key) => {
     const metrics = await api.loadWorldMetrics(key.gameId, key.worldId, "6h");
-    return [key.worldId, { cpu: reading(metrics, "cpu"), memory: reading(metrics, "memory") }] as const;
+    return [key.worldId, { cpu: reading(metrics, "cpu"), memory: reading(metrics, "memory"), metrics }] as const;
   })).then((entries) => new Map(entries)), [id], "root-home-hosts");
   return asLoading(state, retry, "home.hosts.retry");
 }

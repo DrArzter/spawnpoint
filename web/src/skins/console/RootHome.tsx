@@ -1,4 +1,4 @@
-import type { RequestSummary, RootHomeModel } from "../../core/models";
+import type { HostRow, RequestSummary, RootHomeModel } from "../../core/models";
 import { routeHash } from "../../routing";
 import { providerIcon } from "./providers";
 import { Ago } from "./ui/Ago";
@@ -12,6 +12,9 @@ import { Card } from "./ui/Card";
 import { Empty, LoadError } from "./ui/Empty";
 import { GameName } from "./ui/GameGlyph";
 import { Meter } from "./ui/Meter";
+import { MetricChart, metricTime, metricTimeTick } from "./tabs/Metrics";
+import { ChartSkeleton } from "./ui/TimeSeriesChart";
+import { metricScale, seriesLabel } from "../../lib/metrics";
 import { Grid } from "./ui/Grid";
 import { PageHeader } from "./ui/PageHeader";
 import { Status } from "./ui/Status";
@@ -67,6 +70,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
         )}
     </Card>
   );
+  const charts = model.hosts && model.hosts.status !== "error" && <HostCharts hosts={model.hosts.status === "ready" ? model.hosts.value : null} />;
   const attention = model.requests && <NeedsAttention model={model} requests={model.requests} />;
   const notifications = (
     <Card body="flush" count={model.notifications.status === "ready" ? model.notifications.value.length : undefined} title={t("inbox.title")}>
@@ -80,12 +84,9 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
       <PageHeader title={t("shell.home")} />
       <Grid fill kind="stack">
         {running && <Grid kind="band">{running}</Grid>}
-        {/* Hosts take a band of their own: beside Running now a host's name and its meters do not fit at 1200px. */}
-        {hosts && <Grid kind="band">{hosts}</Grid>}
-        <Grid fill={!model.games} kind="band">{attention}{notifications}</Grid>
-        {/* The last band takes what height is left, only when the page does not already scroll; no list grows. */}
+        <Grid fill={!charts && !model.games} kind="band">{attention}{notifications}</Grid>
         {model.games && (
-          <Grid fill kind="band">
+          <Grid fill={!charts} kind="band">
             <Card body="flush" count={model.games.length} title={t("home.worldsByGame")}>
               <TrackList
                 label={t("home.worldsByGame")}
@@ -101,6 +102,10 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
             </Card>
           </Grid>
         )}
+        {/* Hosts take a band of their own: beside Running now a host's name and its meters do not fit at 1200px. */}
+        {hosts && <Grid kind="band">{hosts}</Grid>}
+        {/* The host charts can grow, so they come last and take what height is left; without them Worlds by game does. */}
+        {charts}
       </Grid>
     </div>
   );
@@ -131,5 +136,25 @@ export function NeedsAttention({ model, requests }: Readonly<{ model: RootHomeMo
           />
         )}
       </Card>
+  );
+}
+
+// The series each host charts: what it runs on, the two a Meter reads.
+const HOST_SERIES = ["cpu", "memory"] as const;
+
+/** Each running host's CPU and memory over the last 6 hours, one chart a series; the skeleton holds the same boxes. */
+export function HostCharts({ hosts }: Readonly<{ hosts: readonly HostRow[] | null }>) {
+  // The Hosts list above announces the load these charts wait for; the placeholders only hold the boxes.
+  if (hosts === null) return <Grid fill kind="metrics" label={t("home.hostLoad")}>{HOST_SERIES.map((id) => <Card key={id} loading><ChartSkeleton /></Card>)}</Grid>;
+  const charts = hosts.flatMap((host) => (host.metrics?.series ?? []).filter((series) => (HOST_SERIES as readonly string[]).includes(series.id)).map((series) => ({ host, series })));
+  if (charts.length === 0) return null;
+  const range = t("metrics.n6Hours");
+  return (
+    <Grid fill kind="metrics" label={t("home.hostLoad")}>
+      {charts.map(({ host, series }) => {
+        const label = seriesLabel(series);
+        return <MetricChart key={`${host.id}/${series.id}`} label={label} range={range} reveal={false} scale={metricScale(series)} series={series} time={metricTime("6h")} timeTick={metricTimeTick("6h")} title={hosts.length > 1 ? t("home.hostSeries", { series: label, host: host.name }) : label} />;
+      })}
+    </Grid>
   );
 }

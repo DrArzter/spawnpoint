@@ -1451,6 +1451,8 @@ export const ru: Catalogue = {
   "access.dismiss": "Отказать",
   "home.host": "Хост",
   "home.hosts": "Хосты",
+  "home.hostSeries": "{series} · {host}",
+  "home.hostLoad": "Нагрузка хостов за 6 часов",
   "home.peak6h": "Пик за 6 часов: {peak}%",
   "home.percent": "{value}%",
   "home.needsAttention": "Требует внимания",

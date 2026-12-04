@@ -16,7 +16,7 @@ import { heldStatus, presetBuildStates, sessionStatus, worldStatus, type StatusD
 import { AVATAR_ACCEPT } from "./avatar-image";
 import { chooseFile } from "./choose-file";
 import { useConsole, type ConsoleController } from "./useConsole";
-import { type MeterReading, useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics } from "./data";
+import { type HostLoad, useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics } from "./data";
 import { newestRunning, progressModel, useOperationProgress } from "./operation-progress";
 import { backupOverview } from "./world-overview";
 import { persistentHostNotice } from "./hosts";
@@ -125,7 +125,7 @@ function stateNotice(kind: ApiFailureKind, error: string, retry: () => void): No
  * One row per host, not per world: a fleet world has a host of its own, and every configured world runs on the
  * one shared host. A host's load is read once, through the first running world on it.
  */
-export function hostRows(running: readonly (WorldRow & Readonly<{ game: Game }>)[], meters: ReadonlyMap<string, Readonly<{ cpu: MeterReading; memory: MeterReading }>>, shared: Host | undefined, showShape: boolean): readonly HostRow[] {
+export function hostRows(running: readonly (WorldRow & Readonly<{ game: Game }>)[], meters: ReadonlyMap<string, HostLoad>, shared: Host | undefined, showShape: boolean): readonly HostRow[] {
   const groups = new Map<string, (WorldRow & Readonly<{ game: Game }>)[]>();
   for (const row of running) {
     const key = row.world.placement === "fleet" ? `fleet:${row.world.id}` : "shared";
@@ -142,6 +142,7 @@ export function hostRows(running: readonly (WorldRow & Readonly<{ game: Game }>)
       shape: showShape && key === "shared" ? shared?.instanceType ?? null : null,
       cpu: reading?.cpu ?? { value: null, peak: null },
       memory: reading?.memory ?? { value: null, peak: null },
+      metrics: reading?.metrics ?? null,
     };
   });
 }

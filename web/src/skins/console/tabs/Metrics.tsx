@@ -120,7 +120,7 @@ function Readings({ metrics, range, reveal }: Readonly<{ metrics: HostMetrics; r
         {series.map((item) => <Stat key={item.series.id} label={item.label} scale={item.scale} series={item.series} time={time} />)}
       </Grid>
       <Grid fill kind="metrics">
-        {series.map((item) => <Chart key={item.series.id} label={item.label} range={range} reveal={reveal} scale={item.scale} series={item.series} time={time} timeTick={timeTick} />)}
+        {series.map((item) => <MetricChart key={item.series.id} label={item.label} range={range} reveal={reveal} scale={item.scale} series={item.series} time={time} timeTick={timeTick} />)}
       </Grid>
     </>
   );
@@ -146,10 +146,11 @@ function Stat({ series, label, scale, time }: SeriesView) {
   );
 }
 
-function Chart({ series, label, scale, range, reveal, time, timeTick }: SeriesView & Readonly<{ range: string; reveal: boolean; timeTick: (at: string) => string }>) {
+/** One series over the window, in a card: the world's Metrics tab and the root Home's host charts. `title` names the card when the series' label is not enough. */
+export function MetricChart({ series, label, scale, range, reveal, time, timeTick, title }: SeriesView & Readonly<{ range: string; reveal: boolean; timeTick: (at: string) => string; title?: string }>) {
   const known = scale.points.some((point) => point.value !== null);
   return (
-    <Card title={label}>
+    <Card title={title ?? label}>
       {known
         ? <TimeSeriesChart aside={scale.share} ceiling={scale.ceiling} format={scale.text} label={label} pendingFrom={series.pendingFrom} points={scale.points} range={range} reveal={reveal} tick={scale.tick} time={time} timeTick={timeTick} />
         : <Empty icon="monitoring" size="sm" title={t("metrics.hostReportedNothingWindow")} />}

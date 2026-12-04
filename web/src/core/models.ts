@@ -857,4 +857,6 @@ export type HostRow = Readonly<{
   shape: string | null;
   cpu: Readonly<{ value: number | null; peak: number | null }>;
   memory: Readonly<{ value: number | null; peak: number | null }>;
+  /** Its CPU and memory over the last 6 hours, for the charts; null when it reported nothing. */
+  metrics: HostMetrics | null;
 }>;

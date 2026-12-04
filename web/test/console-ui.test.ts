@@ -298,13 +298,14 @@ test("a preview TrackList is always limited: whole rows only, and a more-row tha
   assert.equal(previewSlots(null, 0, 60, 3, 6), 6, "an unlimited box, a phone included, holds the cap");
   assert.equal(previewSlots(600, 0, 60, 3, 6), 6, "a tall cell holds no more than the cap");
   assert.equal(previewSlots(250, 34, 60, 3, 6), 3, "a cell holds the whole rows that fit");
-  assert.equal(previewSlots(100, 0, 60, 3, 6), 3, "a short cell still holds three");
+  assert.equal(previewSlots(100, 0, 60, 1, 6), 1, "a short cell holds one slot, never more than it can show whole");
+  assert.deepEqual(previewCount(1, 20), { shown: 0, more: 20 }, "one slot names every row it cannot show");
   assert.deepEqual(previewCount(6, 20), { shown: 5, more: 15 }, "five rows and the more-row");
   assert.deepEqual(previewCount(6, 6), { shown: 6, more: 0 }, "exactly full: every row, no more-row");
   assert.deepEqual(previewCount(3, 2), { shown: 2, more: 0 });
   for (const total of [0, 1, 3, 4, 6, 7, 20, 200]) {
     for (const box of [null, 0, 100, 180, 181, 600, 2000]) {
-      const slots = previewSlots(box, 34, 52, 3, 6);
+      const slots = previewSlots(box, 34, 52, 1, 6);
       const { shown, more } = previewCount(slots, total);
       assert.equal(shown + more, total, `every one of ${total} rows is shown or named (box ${box})`);
       assert.ok(shown + (more > 0 ? 1 : 0) <= 6, "never over the cap");

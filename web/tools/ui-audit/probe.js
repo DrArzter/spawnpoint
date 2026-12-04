@@ -880,7 +880,12 @@ function checkPageLayout(ctx) {
     // A still Grow keeps its cards at their content: no body more than one row (--c-gl-row) taller than what it holds.
     if (grow.hasAttribute("data-still")) {
       const row = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--c-gl-row")) || 52;
-      for (const card of grow.querySelectorAll(".c-card")) if (visible(ctx, card) && slackOf(card) > row) finding(ctx, "pageLayout", card, { by: `${Math.round(slackOf(card))}px empty in a still card` });
+      // Cards side by side share one height (R11): a row fails only when every card in it stands that far under its content.
+      const cards = Array.from(grow.querySelectorAll(".c-card")).filter((card) => visible(ctx, card));
+      for (const line of gridRowsOf(cards)) {
+        const least = Math.min(...line.map(slackOf));
+        if (least > row) finding(ctx, "pageLayout", line[0], { by: `${Math.round(least)}px empty in a still card` });
+      }
       continue;
     }
     if (ctx.width < 760) continue;

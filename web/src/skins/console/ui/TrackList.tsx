@@ -48,8 +48,8 @@ export type PreviewMore = Readonly<{ href: string }> | Readonly<{ action: Action
 
 /** The most slots a preview ever holds (owner rule: a preview is always limited, on a phone too). */
 export const PREVIEW_CAP = 6;
-/** The least slots a preview holds, so a short cell still shows a few whole rows. */
-export const PREVIEW_LEAST = 3;
+/** The least slots a preview holds: one, so even a short cell names what it holds and never overflows its body. */
+export const PREVIEW_LEAST = 1;
 
 /**
  * How many slots a preview holds: as many whole rows (of the tallest row's height) as its box holds under its
@@ -95,10 +95,13 @@ function usePreview(preview: PreviewMore | undefined, total: number) {
       const limited = getComputedStyle(element).contain.includes("size");
       const head = element.querySelector<HTMLElement>(".c-tracklist-head")?.offsetHeight ?? 0;
       const heights = Array.from(element.querySelectorAll<HTMLElement>(".c-tracklist-row"), (row) => row.offsetHeight - given.current);
-      const natural = Math.max(0, ...heights);
-      const slots = previewSlots(limited ? element.clientHeight : null, head, natural, PREVIEW_LEAST, PREVIEW_CAP);
+      // Whole pixels: a slot rounded up and a share rounded down, so sub-pixel rows never add up past the box.
+      const natural = Math.ceil(Math.max(0, ...heights));
+      // The box's own fractional height: clientHeight rounds, and a rounded-up box would let the last row overflow it.
+      const height = element.getBoundingClientRect().height;
+      const slots = previewSlots(limited ? height : null, head, natural, PREVIEW_LEAST, PREVIEW_CAP);
       const cut = limited && total > slots;
-      const extra = limited ? previewStretch(element.clientHeight, head, natural, Math.min(slots, total), cut) : 0;
+      const extra = limited ? Math.floor(previewStretch(height, head, natural, Math.min(slots, total), cut)) : 0;
       given.current = extra;
       const next = { slots, least: limited ? head + PREVIEW_LEAST * natural : 0, row: natural + extra };
       setFitted((now) => (now?.slots === next.slots && now.least === next.least && Math.abs(now.row - next.row) < 0.5 ? now : next));
@@ -147,7 +150,8 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
     "--c-tracks-compact": tracks.filter((track) => track.kind !== "optional").map((track) => track.compactWidth ?? track.width).join(" "),
   } as CSSProperties;
   const placeholders = useSkeletonRows(label, rows.length, loading);
-  if (!loading && rows.length === 0 && empty !== undefined) return <>{empty}</>;
+  // Empty means the list has no rows, not that a preview's one slot holds only its more-row.
+  if (!loading && every.length === 0 && empty !== undefined) return <>{empty}</>;
   // The box measures the list's own width, so a narrow card drops optional tracks as a narrow window does.
   return (
     <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-cap={preview === undefined ? undefined : PREVIEW_CAP} data-total={preview === undefined || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>

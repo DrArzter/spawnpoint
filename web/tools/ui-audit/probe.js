@@ -38,6 +38,7 @@ function probe(options) {
   checkFieldActions(ctx);
   checkSectionSteps(ctx);
   checkEmptyCentre(ctx);
+  checkRowLinks(ctx);
   checkMenu(ctx);
   if (ctx.advise) {
     checkContrast(ctx);
@@ -65,7 +66,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -961,6 +962,22 @@ function checkEmptyCentre(ctx) {
     const across = Math.round((e.left + e.right) / 2 - contentMiddle(ctx, cell));
     const down = Math.round((e.top + e.bottom) / 2 - (top + bottom) / 2);
     if (Math.abs(across) > 2 || Math.abs(down) > 2) finding(ctx, "emptyCentre", empty, { by: `${across}px across, ${down}px down` });
+  }
+}
+
+// A row that leads somewhere opens from anywhere in it (owner rule): a press in its empty top-left corner lands on
+// its link, which stays a real anchor (the stretched-link pattern).
+function checkRowLinks(ctx) {
+  if (ctx.root) return;
+  for (const row of document.querySelectorAll(".c-tracklist-row, .c-table tbody tr")) {
+    const link = row.querySelector("a.c-track-title, button.c-track-title, .c-col-lead a, a.c-game-name");
+    if (!link || !visible(ctx, row)) continue;
+    const r = row.getBoundingClientRect();
+    const x = r.left + 3, y = r.top + 3;
+    if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) continue;
+    const hit = document.elementFromPoint(x, y);
+    if (!hit || !row.contains(hit)) continue;
+    if (!(hit === link || link.contains(hit))) finding(ctx, "rowLink", row, { by: "a press in the row does not reach its link" });
   }
 }
 

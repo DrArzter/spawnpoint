@@ -129,3 +129,17 @@ test("Worlds by game: the state names said once, as the bar column's key in its 
   const body = markup.slice(markup.indexOf("Worlds by game"));
   assert.equal(body.match(/>Online</g)?.length, 1, "each name once, in the key");
 });
+
+test("root Home: a row that leads somewhere is its link across the row; its buttons keep their own action (owner rule)", () => {
+  const model: RootHomeModel = {
+    status: "ready", running: [], hostCount: 0, hosts: null,
+    games: [{ game: aGame({ id: "minecraft", displayName: "Minecraft" }), href: "#/home/minecraft", list: "#/worlds/minecraft", rows: [] }],
+    requests: { status: "ready", value: [{ id: "telegram:42", displayName: "Jordan", platform: "telegram", account: "@jordan_example", since: "2026-11-21T09:00:00.000Z", photoUrl: null }] },
+    requestActions: () => null,
+    notifications: { status: "ready", value: [] },
+    refresh: { id: "refresh", label: "Refresh", run: () => undefined },
+  };
+  const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
+  assert.match(markup, /<a class="c-track-title" href="#\/home\/minecraft"><span class="c-game-name">/, "the game's row opens its home, the name a real link");
+  assert.match(markup, /<a class="c-track-title" href="#\/access\/users\/requests\/telegram%3A42"><span class="c-person/, "a request's row opens it on Access");
+});

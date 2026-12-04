@@ -44,7 +44,8 @@ type Selection = Readonly<{ group: Group; id: string | null }> | null;
 
 const USERS = "#/access/users";
 const groupHref = (group: Group) => `${USERS}/${group}`;
-const itemHref = (group: Group, id: string) => `${USERS}/${group}/${encodeURIComponent(id)}`;
+/** Where one person, request or invitation opens: the root Home links its access requests here too. */
+export const itemHref = (group: Group, id: string) => `${USERS}/${group}/${encodeURIComponent(id)}`;
 
 function readSelection(): Selection {
   if (typeof window === "undefined") return null;

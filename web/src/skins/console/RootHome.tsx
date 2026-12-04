@@ -5,6 +5,7 @@ import { Ago } from "./ui/Ago";
 import { Decision } from "./ui/Decision";
 import { Person } from "./ui/Person";
 import { ByState, ByStateKey } from "./Home";
+import { itemHref } from "./Access";
 import { inboxTracks } from "./InboxPanel";
 import { HostingChip, Players, Uptime } from "./WorldFacts";
 import { Address } from "./ui/Address";
@@ -97,7 +98,8 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
                 rowKey={(row) => row.game.id}
                 rows={model.games}
                 tracks={[
-                  { id: "game", header: t("common.game"), width: "minmax(160px, 1fr)", render: (row) => <GameName game={row.game} href={row.href} /> },
+                  // The whole row opens the game's home (owner rule: a row that leads somewhere is clickable across it).
+                  { id: "game", header: t("common.game"), width: "minmax(160px, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle href={row.href} title={<GameName game={row.game} />} /> },
                   // The state names are said once, as the column's key; each row shows marks and counts.
                   { id: "states", header: t("common.state"), headerCell: <ByStateKey rows={model.games.flatMap((row) => row.rows)} />, width: "minmax(0, 2fr)", kind: "optional", render: (row) => <ByState compact rows={row.rows} /> },
                   { id: "count", header: t("common.worlds"), width: "80px", compactWidth: "auto", kind: "num", render: (row) => <Tick value={row.rows.length} /> },
@@ -130,7 +132,8 @@ export function NeedsAttention({ model, requests }: Readonly<{ model: RootHomeMo
             rowKey={(row) => row.id}
             rows={requests.status === "ready" ? requests.value : []}
             tracks={[
-              { id: "person", header: t("common.person"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <Person detail={row.account} detailIcon={providerIcon(row.platform)} name={row.displayName} photoUrl={row.photoUrl} tone="request" /> },
+              // The whole row opens the request on Access; Approve and Dismiss keep their own action.
+              { id: "person", header: t("common.person"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={itemHref("requests", row.id)} title={<Person detail={row.account} detailIcon={providerIcon(row.platform)} name={row.displayName} photoUrl={row.photoUrl} tone="request" />} /> },
               { id: "since", header: t("common.requested"), width: "auto", kind: "optional", render: (row) => <Ago at={row.since} /> },
               { id: "decide", header: t("app.decision"), width: "auto", kind: "end", quietHeader: true, render: (row) => {
                 const pair = verbs(row);

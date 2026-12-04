@@ -167,6 +167,7 @@ const KINDS = {
   fieldAction: "button off its input",
   sectionStep: "sections not one step apart",
   emptyCentre: "empty state off its cell's centre",
+  rowLink: "row link not across the row",
   dimOpen: "dim press left the surface open",
   dimShut: "dim press closed a confirmation",
   stateTwice: "state said twice",

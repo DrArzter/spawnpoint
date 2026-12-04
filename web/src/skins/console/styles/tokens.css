@@ -1,11 +1,12 @@
 /*
- * The console skin's tokens (C+A, drawn as direction B, ADR-0115). Every colour, size and motion value the
+ * The console's tokens (C+A, drawn as direction B, ADR-0115), worn by the console skin and by the front door
+ * (data-door), so a palette, theme or accent picked in Profile reaches both. Every colour, size and motion value the
  * skin's CSS reads is defined here and nowhere else; component sheets read
  * only these. The theme block is written once: the app always stamps the
  * resolved theme on data-theme, System included.
  */
 
-html[data-skin="console"] {
+html:is([data-skin="console"], [data-door]) {
   color-scheme: light;
   --c-bg: #EFEDE8;
   --c-surface: #FBFAF7;
@@ -148,7 +149,7 @@ html[data-skin="console"] {
   --c-instant: .001ms;
 }
 
-html[data-skin="console"][data-theme="dark"] {
+html:is([data-skin="console"], [data-door])[data-theme="dark"] {
   color-scheme: dark;
   --c-bg: #1C1D24;
   --c-surface: #24252E;
@@ -194,7 +195,7 @@ html[data-skin="console"][data-theme="dark"] {
 }
 
 @media (max-width: 759px) {
-  html[data-skin="console"] {
+  html:is([data-skin="console"], [data-door]) {
     --c-sec: 16px;
     --c-card-x: 14px;
     --c-fs-h1: 22px;
@@ -208,7 +209,7 @@ html[data-skin="console"][data-theme="dark"] {
 }
 
 @media (pointer: coarse) {
-  html[data-skin="console"] {
+  html:is([data-skin="console"], [data-door]) {
     --c-ctl: 44px;
     --c-ctl-sm: 44px;
     --c-field: 44px;
@@ -216,7 +217,7 @@ html[data-skin="console"][data-theme="dark"] {
   }
 }
 
-html[data-skin="console"][data-density="compact"] {
+html:is([data-skin="console"], [data-door])[data-density="compact"] {
   --c-row: 38px;
   --c-row-h: 32px;
   --c-gl-row: 44px;
@@ -234,7 +235,7 @@ html[data-skin="console"][data-density="compact"] {
 /* Autumn, taken from the "Autumn" vessel: its signal crimson is the accent; the rest is the ship's neutral side,
    gunmetal, graphite, stone and sand. Crimson is the accent, so an error turns burnt orange and keeps its icon
    and word. */
-html[data-skin="console"][data-palette="autumn"] {
+html:is([data-skin="console"], [data-door])[data-palette="autumn"] {
   --c-bg: #ECEBE7;
   --c-surface: #FAFAF8;
   --c-surface-2: #F2F1EE;
@@ -267,7 +268,7 @@ html[data-skin="console"][data-palette="autumn"] {
   --c-tip: #2E2D2F;
 }
 
-html[data-skin="console"][data-palette="autumn"]:where([data-theme="dark"]) {
+html:is([data-skin="console"], [data-door])[data-palette="autumn"]:where([data-theme="dark"]) {
   --c-bg: #1F2023;
   --c-surface: #2A2B2E;
   --c-surface-2: #323336;
@@ -300,7 +301,7 @@ html[data-skin="console"][data-palette="autumn"]:where([data-theme="dark"]) {
 }
 
 /* Winter: frost-grey neutrals and a glacier azure. */
-html[data-skin="console"][data-palette="winter"] {
+html:is([data-skin="console"], [data-door])[data-palette="winter"] {
   --c-bg: #EDF0F3;
   --c-surface: #FAFBFC;
   --c-surface-2: #F2F4F7;
@@ -327,7 +328,7 @@ html[data-skin="console"][data-palette="winter"] {
   --c-tip: #1E2833;
 }
 
-html[data-skin="console"][data-palette="winter"]:where([data-theme="dark"]) {
+html:is([data-skin="console"], [data-door])[data-palette="winter"]:where([data-theme="dark"]) {
   --c-bg: #1A212A;
   --c-surface: #222B35;
   --c-surface-2: #29333E;
@@ -355,7 +356,7 @@ html[data-skin="console"][data-palette="winter"]:where([data-theme="dark"]) {
 }
 
 /* Spring: blush neutrals and a blossom orchid (a green would read as ok). */
-html[data-skin="console"][data-palette="spring"] {
+html:is([data-skin="console"], [data-door])[data-palette="spring"] {
   --c-bg: #F2EEF0;
   --c-surface: #FCFAFB;
   --c-surface-2: #F5F1F3;
@@ -382,7 +383,7 @@ html[data-skin="console"][data-palette="spring"] {
   --c-tip: #2B2129;
 }
 
-html[data-skin="console"][data-palette="spring"]:where([data-theme="dark"]) {
+html:is([data-skin="console"], [data-door])[data-palette="spring"]:where([data-theme="dark"]) {
   --c-bg: #221C21;
   --c-surface: #2C252B;
   --c-surface-2: #332B32;
@@ -410,7 +411,7 @@ html[data-skin="console"][data-palette="spring"]:where([data-theme="dark"]) {
 }
 
 /* Summer: sun-bleached sand neutrals and a sunlit chartreuse (an amber would read as warn). */
-html[data-skin="console"][data-palette="summer"] {
+html:is([data-skin="console"], [data-door])[data-palette="summer"] {
   --c-bg: #F1F0E8;
   --c-surface: #FCFBF6;
   --c-surface-2: #F4F3EB;
@@ -437,7 +438,7 @@ html[data-skin="console"][data-palette="summer"] {
   --c-tip: #24261C;
 }
 
-html[data-skin="console"][data-palette="summer"]:where([data-theme="dark"]) {
+html:is([data-skin="console"], [data-door])[data-palette="summer"]:where([data-theme="dark"]) {
   --c-bg: #1E2019;
   --c-surface: #272A21;
   --c-surface-2: #2E3127;
@@ -465,7 +466,7 @@ html[data-skin="console"][data-palette="summer"]:where([data-theme="dark"]) {
 }
 
 /* A colour picked in Profile overrides the iris; styles/accent.ts derives each role with its contrast checked. */
-html[data-skin="console"][data-accent="chosen"] {
+html:is([data-skin="console"], [data-door])[data-accent="chosen"] {
   --c-accent: var(--primary);
   --c-accent-ink: var(--on-primary);
   --c-accent-soft: var(--primary-container);

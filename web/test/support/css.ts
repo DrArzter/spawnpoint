@@ -361,6 +361,8 @@ export type CssRuleOptions = Readonly<{
   shared?: ReadonlySet<string>;
   /** Every selector starts with this. Omit for sheets that are not scoped. */
   scope?: string;
+  /** One sheet whose selectors start with a wider scope instead (the console's tokens, worn by the front door too). */
+  widened?: Readonly<{ sheet: string; scope: string }>;
   /** Rules that may hold a time, easing or colour literal (the token blocks). Omit to skip the check. */
   mayHoldLiterals?: (rule: Rule) => boolean;
   /** Why every check skips, for a sheet whose skin is switched off (ADR-0106). */
@@ -369,7 +371,7 @@ export type CssRuleOptions = Readonly<{
 
 /** Registers the rules AGENTS.md sets for a sheet, under a name for the sheet. */
 export function cssRuleTests(name: string, options: CssRuleOptions): void {
-  const { rules, code, prefix, shared = new Set<string>(), scope, mayHoldLiterals, skip = false } = options;
+  const { rules, code, prefix, shared = new Set<string>(), scope, widened, mayHoldLiterals, skip = false } = options;
   const check = (title: string, fn: () => void) => { test(title, { skip }, fn); };
 
   check(`${name}: every styled class is used by the source`, () => {
@@ -401,7 +403,8 @@ export function cssRuleTests(name: string, options: CssRuleOptions): void {
 
   if (scope !== undefined) {
     check(`${name}: every rule is scoped to the skin`, () => {
-      assert.deepEqual(unscoped(rules, scope), []);
+      const wide = (rule: Rule) => widened !== undefined && rule.sheet === widened.sheet;
+      assert.deepEqual([...unscoped(rules.filter((rule) => !wide(rule)), scope), ...(widened ? unscoped(rules.filter(wide), widened.scope) : [])], []);
     });
   }
 

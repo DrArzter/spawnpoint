@@ -1,3 +1,8 @@
+/*
+ * The front door's names for the console's tokens (ADR-0115): every colour, radius and curve reads the
+ * console's --c-* value, so the front door follows the palette, theme and accent picked in Profile. Only the
+ * terminal's own colours stay literal. accent.ts writes --primary and its roles inline for a chosen accent.
+ */
 :root {
   color-scheme: light;
 
@@ -5,52 +10,52 @@
   --font-title: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --canvas: #f1f1f1;
-  --surface: #ffffff;
-  --surface-variant: #e8e8e8;
-  --surface-hover: rgba(0, 0, 0, 0.05);
-  --surface-pressed: rgba(0, 0, 0, 0.10);
-  --outline: #dcdcdc;
-  --outline-strong: #8a8a8a;
-  --ink: #1f1f1f;
-  --ink-secondary: #5f5f5f;
-  --ink-disabled: rgba(0, 0, 0, 0.38);
+  --canvas: var(--c-bg);
+  --surface: var(--c-surface);
+  --surface-variant: var(--c-surface-3);
+  --surface-hover: var(--c-surface-2);
+  --surface-pressed: var(--c-surface-3);
+  --outline: var(--c-line);
+  --outline-strong: var(--c-line-2);
+  --ink: var(--c-ink);
+  --ink-secondary: var(--c-ink-2);
+  --ink-disabled: var(--c-ink-3);
 
-  --primary: #1a73e8;
-  --primary-ink: #1967d2;
-  --primary-hover: #1967d2;
-  --primary-pressed: #185abc;
-  --on-primary: #ffffff;
-  --primary-container: #e8f0fe;
-  --on-primary-container: #1967d2;
-  --primary-state: rgba(26, 115, 232, 0.08);
-  --primary-state-strong: rgba(26, 115, 232, 0.16);
+  --primary: var(--c-accent);
+  --primary-ink: var(--c-accent-text);
+  --primary-hover: var(--c-accent);
+  --primary-pressed: var(--c-accent);
+  --on-primary: var(--c-accent-ink);
+  --primary-container: var(--c-accent-soft);
+  --on-primary-container: var(--c-accent-text);
+  --primary-state: var(--c-accent-soft);
+  --primary-state-strong: var(--c-accent-line);
 
-  --success: #1e8e3e;
-  --success-ink: #137333;
-  --success-container: #e6f4ea;
-  --warning: #e8710a;
-  --warning-ink: #9e5200;
-  --warning-container: #fef7e0;
-  --error: #d93025;
-  --error-ink: #c5221f;
-  --error-hover: #b3261e;
-  --on-error: #ffffff;
-  --error-container: #fce8e6;
-  --error-state: rgba(217, 48, 37, 0.08);
-  --info: #1a73e8;
-  --info-container: #e8f0fe;
+  --success: var(--c-ok);
+  --success-ink: var(--c-ok);
+  --success-container: var(--c-ok-bg);
+  --warning: var(--c-warn);
+  --warning-ink: var(--c-warn);
+  --warning-container: var(--c-warn-bg);
+  --error: var(--c-err);
+  --error-ink: var(--c-err);
+  --error-hover: var(--c-err);
+  --on-error: var(--c-err-ink);
+  --error-container: var(--c-err-bg);
+  --error-state: var(--c-err-bg);
+  --info: var(--c-busy);
+  --info-container: var(--c-busy-bg);
 
-  --scrim: rgba(0, 0, 0, 0.6);
-  --shadow-1: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
-  --shadow-3: 0 1px 3px 0 rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15);
+  --scrim: var(--c-scrim);
+  --shadow-1: var(--c-shadow);
+  --shadow-3: var(--c-shadow-pop);
 
-  --snack-bg: #222222;
-  --snack-ink: #f5f5f5;
-  --snack-action: #8ab4f8;
-  --snack-hover: rgba(245, 245, 245, 0.12);
-  --snack-error: #f28b82;
-  --snack-success: #81c995;
+  --snack-bg: var(--c-tip);
+  --snack-ink: var(--c-tip-ink);
+  --snack-action: var(--c-band-focus);
+  --snack-hover: var(--c-flash-hover);
+  --snack-error: var(--c-err);
+  --snack-success: var(--c-ok);
 
   --term-bg: #222222;
   --term-header: #333333;
@@ -72,70 +77,22 @@
      last cells of a flush table, so every line in one card starts on one edge. */
   --card-inset: 20px;
 
-  --radius-indicator: 2px;
-  --radius-tab-indicator: 3px;
-  --radius-control: 4px;
-  --radius-card: 8px;
-  --radius-switch: 10px;
-  --radius-dialog: 12px;
-  --radius-nav: 20px;
-  --radius-pill: 999px;
+  --radius-indicator: var(--c-r-mark);
+  --radius-tab-indicator: 0;
+  --radius-control: var(--c-r-ctl);
+  --radius-card: var(--c-r);
+  --radius-switch: var(--c-r-sm);
+  --radius-dialog: var(--c-r-dlg);
+  --radius-nav: var(--c-r-ctl);
+  --radius-pill: var(--c-r-ctl);
 
-  --ease: cubic-bezier(0.2, 0, 0, 1);
-  --dur: 180ms;
-  --dur-fast: 120ms;
+  --ease: var(--c-ease);
+  --dur: var(--c-d1);
+  --dur-fast: var(--c-d1);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-
-  --canvas: #222222;
-  --surface: #333333;
-  --surface-variant: #3d3d3d;
-  --surface-hover: rgba(255, 255, 255, 0.08);
-  --surface-pressed: rgba(255, 255, 255, 0.14);
-  --outline: #414141;
-  --outline-strong: #6e6e6e;
-  --ink: #f5f5f5;
-  --ink-secondary: #aaaaaa;
-  --ink-disabled: rgba(255, 255, 255, 0.38);
-
-  --primary: #8ab4f8;
-  --primary-ink: #8ab4f8;
-  --primary-hover: #aecbfa;
-  --primary-pressed: #d2e3fc;
-  --on-primary: #222222;
-  --primary-container: rgba(138, 180, 248, 0.18);
-  --on-primary-container: #aecbfa;
-  --primary-state: rgba(138, 180, 248, 0.12);
-  --primary-state-strong: rgba(138, 180, 248, 0.22);
-
-  --success: #28a745;
-  --success-ink: #81c995;
-  --success-container: rgba(129, 201, 149, 0.14);
-  --warning: #fd7e14;
-  --warning-ink: #fdd663;
-  --warning-container: rgba(253, 214, 99, 0.14);
-  --error: #dc3545;
-  --error-ink: #f28b82;
-  --error-hover: #b92d3b;
-  --on-error: #ffffff;
-  --error-container: rgba(242, 139, 130, 0.14);
-  --error-state: rgba(242, 139, 130, 0.12);
-  --info: #8ab4f8;
-  --info-container: rgba(138, 180, 248, 0.16);
-
-  --scrim: rgba(0, 0, 0, 0.6);
-  --shadow-1: 0 1px 2px 0 rgba(0, 0, 0, 0.5), 0 1px 3px 1px rgba(0, 0, 0, 0.3);
-  --shadow-3: 0 1px 3px 0 rgba(0, 0, 0, 0.5), 0 4px 8px 3px rgba(0, 0, 0, 0.3);
-
-  --snack-bg: #f5f5f5;
-  --snack-ink: #222222;
-  --snack-action: #1967d2;
-  --snack-hover: rgba(34, 34, 34, 0.12);
-  --snack-error: #c5221f;
-  --snack-success: #137333;
-
   --term-bg: #1b1b1b;
   --term-header: #2a2a2a;
   --term-outline: #414141;

@@ -69,8 +69,14 @@ export function currentSkinId(allowed: readonly SkinId[] = ENABLED_SKIN_IDS): Sk
  */
 export function wearOnDocument(id: SkinId, worn: boolean): void {
   const root = document.documentElement;
-  if (worn) root.dataset.skin = id;
-  else delete root.dataset.skin;
+  // The front door wears the console's tokens (data-door); the console wears its skin.
+  if (worn) {
+    root.dataset.skin = id;
+    delete root.dataset.door;
+  } else {
+    delete root.dataset.skin;
+    root.dataset.door = "";
+  }
   // The face changes the band and ground the browser and Telegram chrome continue.
   applyTheme(root.dataset.theme === "dark" ? "dark" : "light");
 }

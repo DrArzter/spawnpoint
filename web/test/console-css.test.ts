@@ -20,6 +20,7 @@ cssRuleTests("console sheets", {
   code: sourceTexts(join(root, "skins/console"), /\.tsx?$/).join("\n"),
   prefix: "c-",
   scope: 'html[data-skin="console"]',
+  widened: { sheet: "tokens.css", scope: 'html:is([data-skin="console"], [data-door])' },
   mayHoldLiterals: (rule) => rule.sheet === "tokens.css",
 });
 

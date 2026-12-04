@@ -23,7 +23,7 @@ function block(selector: string): Record<string, string> {
   return Object.fromEntries([...body.matchAll(/(--c-[\w-]+):\s*([^;]+);/g)].map((match) => [match[1]!.slice(4), match[2]!.trim()]));
 }
 
-const BASE = 'html[data-skin="console"]';
+const BASE = 'html:is([data-skin="console"], [data-door])';
 type Theme = "light" | "dark";
 
 // Base light, then base dark, then the palette's own light block, then its dark block: the cascade's order.

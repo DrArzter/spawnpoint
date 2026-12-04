@@ -42,7 +42,7 @@ export function DetailsTab({ model }: Readonly<{ model: WorldModel }>) {
       </Card>
       {model.backupOverview && <BackupCard model={model} overview={model.backupOverview} />}
       <Card body="flush" count={model.operations.length > 0 ? model.operations.length : undefined} fill title={t("world.activity")}>
-        {model.operations.length === 0 ? <Empty icon="history" size="sm" title={t("world.nothingRunning")} /> : (
+        {model.operations.length === 0 ? <Empty icon="history" size="sm" title={t("app.noOperationsRunning")} /> : (
           <TrackList
             label={t("common.operations")}
             rowKey={(row) => row.operation.id}

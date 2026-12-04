@@ -1395,7 +1395,6 @@ export const en = {
   "world.activity": "Activity",
   "world.allBackups": "All backups",
   "world.latestBackup": "Latest backup",
-  "world.nothingRunning": "Nothing is running",
   "world.stored": "Stored",
   "world.switchesReleaseBeforeFirst": "Switches the release before the first start. Nothing is started or backed up.",
   "world.switchesReleaseBeforeFirstStart": "Switches the release before the first start",

@@ -1396,7 +1396,6 @@ export const ru: Catalogue = {
   "world.activity": "Активность",
   "world.allBackups": "Все бэкапы",
   "world.latestBackup": "Последний бэкап",
-  "world.nothingRunning": "Сейчас ничего не выполняется",
   "world.stored": "Сохранён",
   "world.switchesReleaseBeforeFirst": "Переключает релиз до первого запуска. Ничего не запускается и не копируется в бэкап.",
   "world.switchesReleaseBeforeFirstStart": "Переключает релиз до первого запуска",

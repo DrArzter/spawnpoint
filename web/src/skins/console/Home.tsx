@@ -93,12 +93,12 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
       {/* Bands (R14): each as tall as its content; only the band with the list that can grow takes the free height. */}
       <Grid fill kind="band">
           <Card
-            actions={<LinkButton href={list} label={t("common.worlds")} size="sm" variant="ghost" />}
             body="flush"
             count={online.length}
             fill
             meta={known.length > 0 && <><Tick value={players} /> {t("common.playersWord", { count: players })}</>}
             title={t("app.onlineNow")}
+            titleHref={list}
           >
             <TrackList
                 arrivals
@@ -153,7 +153,7 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
           />
         </Card>
           </Fragment> : card === "builds" ? <Fragment key={card}>
-            <Card actions={<LinkButton href={releases} label={t("common.releases")} size="sm" variant="ghost" />} body="flush" title={t("app.releaseBuilds")}>
+            <Card body="flush" title={t("app.releaseBuilds")} titleHref={releases}>
               <TrackList
                 label={t("app.releaseBuilds")}
                 rowKey={(row) => row.preset.id}
@@ -193,7 +193,7 @@ function Requests({ model, requests }: Readonly<{ model: WorldsModel; requests: 
   const access = routeHash({ page: "access", accessTab: "users", gameId: null, worldId: null });
   const verbs = (row: RequestSummary) => model.requestActions?.(row.id) ?? null;
   return (
-      <Card actions={<LinkButton href={access} label={t("common.access")} size="sm" variant="ghost" />} body="flush" count={requests.status === "ready" ? requests.value.length : undefined} title={t("common.accessRequests")}>
+      <Card body="flush" titleHref={access} count={requests.status === "ready" ? requests.value.length : undefined} title={t("common.accessRequests")}>
         {requests.status === "error" && <LoadError error={requests.error} kind={requests.kind} retry={requests.retry} size="sm" title={t("common.requestsCouldNotLoaded")} verb={t("common.readRequests")} />}
         {requests.status !== "error" && (
           <TrackList

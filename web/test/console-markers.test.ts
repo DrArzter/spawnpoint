@@ -159,3 +159,20 @@ test("markers: every card head has the one head height, set from the small contr
   assert.match(css("tokens.css"), /--c-card-head: calc\(var\(--c-ctl-sm\) \+ 9px\);/);
   assert.match(css("card.css"), /\.c-card-head \{[^}]*min-height: var\(--c-card-head\);/);
 });
+
+test("markers: a refused button is unmistakable: no fill, a dashed line, faint ink, and never a lowered opacity (owner rule)", () => {
+  const sheet = readFileSync(new URL("../src/skins/console/styles/button.css", import.meta.url), "utf8");
+  const rule = sheet.match(/\.c-btn\[aria-disabled="true"\] \{([^}]*)\}/)?.[1] ?? "";
+  assert.match(rule, /border: 1px dashed var\(--c-line-2\);/);
+  assert.match(rule, /background: none;/);
+  assert.match(rule, /color: var\(--c-ink-3\);/);
+  const sheets = ["button.css", "fields.css", "tiles.css"].map((name) => readFileSync(new URL(`../src/skins/console/styles/${name}`, import.meta.url), "utf8")).join("\n");
+  assert.doesNotMatch(sheets, /aria-disabled="true"\][^{]*\{[^}]*opacity: \.\d/, "no disabled control is dimmed by opacity");
+});
+
+test("markers: a head that leads to its list has one link, and that link is its title (owner rule)", () => {
+  const head = html(createElement(Card, { title: "Online now", titleHref: "#/worlds/minecraft", count: 1 }, "rows"));
+  assert.equal(head.match(/<a /g)?.length, 1);
+  assert.match(head, /<h2 data-rail=""><a class="c-card-title-link" href="#\/worlds\/minecraft">Online now<svg[^>]*width="16"/);
+  assert.doesNotMatch(head, /c-card-actions/);
+});

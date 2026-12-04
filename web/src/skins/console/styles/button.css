@@ -82,23 +82,19 @@ html[data-skin="console"] .c-btn-sm.c-btn-icon {
   width: var(--c-ctl-sm);
 }
 
+/* A refused button is unmistakable in every variant (owner rule): no fill, a dashed line, faint ink, no opacity. */
 html[data-skin="console"] .c-btn[aria-disabled="true"] {
-  opacity: .5;
+  border: 1px dashed var(--c-line-2);
+  background: none;
+  color: var(--c-ink-3);
   cursor: not-allowed;
   filter: none;
 }
 
 @media (hover: hover) {
-  html[data-skin="console"] .c-btn-default[aria-disabled="true"]:hover {
-    background: var(--c-surface);
+  html[data-skin="console"] .c-btn[aria-disabled="true"]:hover {
+    background: none;
   }
-}
-
-html[data-skin="console"] .c-btn-danger[aria-disabled="true"] {
-  border-color: var(--c-line-2);
-  background: var(--c-surface-3);
-  color: var(--c-ink-3);
-  opacity: 1;
 }
 
 html[data-skin="console"] .c-btn[aria-busy="true"] {

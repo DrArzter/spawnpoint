@@ -47,6 +47,21 @@ html[data-skin="console"] .c-card-head h2 {
   white-space: nowrap;
 }
 
+/* A title that leads to its full list: one link, the title and a chevron, on the head's line. */
+html[data-skin="console"] .c-card-title-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: inherit;
+}
+
+@media (hover: hover) {
+  html[data-skin="console"] .c-card-title-link:hover {
+    color: var(--c-accent-text);
+    text-decoration: none;
+  }
+}
+
 html[data-skin="console"] .c-card-head h2 .c-count {
   margin-left: 8px;
   color: var(--c-ink);

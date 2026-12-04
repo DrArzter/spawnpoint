@@ -1,6 +1,7 @@
 import { useContext, type ReactNode } from "react";
 
 import { cx } from "../../../lib/cx";
+import { Icon } from "../../../icons";
 import { InGrid } from "./Grid";
 import { Skeleton } from "./Skeleton";
 import { Tick } from "./Tick";
@@ -16,8 +17,10 @@ export type CardBody = "pad" | "flush" | "kv" | "bare";
  * height of its tab, and its body grows with it. A card of facts (`kv`) never
  * fills: it is as tall as its facts (R14); only content that can grow does.
  */
-export function Card({ title, meta, count, titleTip, actions, body = "pad", loading = false, fill = false, className, label, children }: Readonly<{
+export function Card({ title, titleHref, meta, count, titleTip, actions, body = "pad", loading = false, fill = false, className, label, children }: Readonly<{
   title?: string;
+  /** Where the title leads (the full list): the title itself is the one link, with a chevron, never a link alone at the end. */
+  titleHref?: string;
   /** A fact after the title on the same line: "· 3 players". */
   meta?: ReactNode;
   count?: number;
@@ -40,7 +43,7 @@ export function Card({ title, meta, count, titleTip, actions, body = "pad", load
       {(title || loading) && (
         <header className="c-card-head" data-layout={actions ? "spread" : undefined}>
           <h2 data-rail="" data-tip={titleTip} tabIndex={titleTip ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>
-            {title || <Skeleton text width="7em" />}
+            {title && titleHref ? <a className="c-card-title-link" href={titleHref}>{title}<Icon name="chevron_right" size={16} /></a> : title || <Skeleton text width="7em" />}
             {count !== undefined && <span className="c-count"><Tick value={count} /></span>}
           </h2>
           {meta && <span className="c-card-meta">{meta}</span>}

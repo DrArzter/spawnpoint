@@ -219,7 +219,7 @@ terminal draw the same set; game glyphs come from the manifests. Icon sizes: 18 
 | `--c-page-y` | 18px | The page's top and bottom inset; a phone adds the bottom bar's clearance |
 | `--c-sec` | 40px, 24px under 760px | Section step: it separates panels (the page header, the hero, the tab row, the tab panel, one ruled panel from the next). The cells of one ruled panel part by a 1px rule (`--c-rule`) |
 | `--c-gap` | 12px | Group step: the gap inside a group |
-| `--c-grow-min` | 280px | The least height a page's `Grow` keeps when the blocks above it take the screen |
+| `--c-grow-min` | 320px | The least height a page's `Grow` keeps when the blocks above it take the screen: enough for a stacked band's empty card and a preview's two slots |
 | `--c-card-x` / `--c-card-y` | 16px / 14px (14px x under 760px) | Card body inset |
 | `--c-card-head` | 36px | A card head over a 1px `--c-line` rule |
 | `--c-bar` / `--c-rail` / `--c-bottom` | 52px / 76px / 60px | Top bar, rail, phone bottom bar |

@@ -166,6 +166,25 @@ html[data-skin="console"] .c-grow .c-terminal {
   }
 }
 
+/* A band in a Grow stacks under 1200px: a card that holds only empty states keeps its own height, and the cards that
+   hold lists share the rest, so an empty card never takes rows from a preview beside it. */
+@media (max-width: 1199px) {
+  html[data-skin="console"] .c-grow > .c-grid-band {
+    display: flex;
+    flex-direction: column;
+  }
+
+  html[data-skin="console"] .c-grow > .c-grid-band > * {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  html[data-skin="console"] .c-grow > .c-grid-band > .c-card:not(:has(.c-card-body > :not(.c-empty))),
+  html[data-skin="console"] .c-grow > .c-grid-band > .c-card:not(:has(.c-card-body > :not(.c-empty))) > .c-card-body {
+    flex: none;
+  }
+}
+
 /* A phone stays stacked: the grow block still reaches the bottom, but grows with its content and the page scrolls. */
 @media (max-width: 759px) {
   html[data-skin="console"] .c-grow .c-tracklist-box[data-preview] {
@@ -174,7 +193,8 @@ html[data-skin="console"] .c-grow .c-terminal {
   }
 
   html[data-skin="console"] .c-grow,
-  html[data-skin="console"] .c-grow > * {
+  html[data-skin="console"] .c-grow > *,
+  html[data-skin="console"] .c-grow > .c-grid-band > * {
     flex: 1 0 auto;
     min-height: 0;
   }

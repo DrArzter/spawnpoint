@@ -298,18 +298,18 @@ test("a preview TrackList is always limited: whole rows only, and a more-row tha
   assert.equal(previewSlots(null, 0, 60, 3, 6), 6, "an unlimited box, a phone included, holds the cap");
   assert.equal(previewSlots(600, 0, 60, 3, 6), 6, "a tall cell holds no more than the cap");
   assert.equal(previewSlots(250, 34, 60, 3, 6), 3, "a cell holds the whole rows that fit");
-  assert.equal(previewSlots(100, 0, 60, 1, 6), 1, "a short cell holds one slot, never more than it can show whole");
-  assert.deepEqual(previewCount(1, 20), { shown: 0, more: 20 }, "one slot names every row it cannot show");
+  assert.equal(previewSlots(100, 0, 60, 2, 6), 2, "a short cell still holds two slots: one whole row and the more-row");
   assert.deepEqual(previewCount(6, 20), { shown: 5, more: 15 }, "five rows and the more-row");
   assert.deepEqual(previewCount(6, 6), { shown: 6, more: 0 }, "exactly full: every row, no more-row");
   assert.deepEqual(previewCount(3, 2), { shown: 2, more: 0 });
   for (const total of [0, 1, 3, 4, 6, 7, 20, 200]) {
     for (const box of [null, 0, 100, 180, 181, 600, 2000]) {
-      const slots = previewSlots(box, 34, 52, 1, 6);
+      const slots = previewSlots(box, 34, 52, 2, 6);
       const { shown, more } = previewCount(slots, total);
       assert.equal(shown + more, total, `every one of ${total} rows is shown or named (box ${box})`);
       assert.ok(shown + (more > 0 ? 1 : 0) <= 6, "never over the cap");
       assert.ok(more === 0 || more >= 2, "a more-row never stands for one row that would fit in its place");
+      if (total >= 1) assert.ok(shown >= 1, `a preview with entries shows at least one of them (${total} rows, box ${box})`);
     }
   }
   assert.equal(previewStretch(214, 0, 60, 3, true), 34 / 3, "a cut preview shares its leftover among its slots");
@@ -319,9 +319,12 @@ test("a preview TrackList is always limited: whole rows only, and a more-row tha
   const markup = html(createElement(TrackList<Row>, { label: "Notifications", rows, rowKey: (row) => row.id, preview: { href: "#/inbox" }, header: false, tracks: [{ id: "t", header: "Title", width: "1fr", render: (row) => row.id }] }));
   assert.match(markup, /<div class="c-tracklist-box" data-preview="" data-cap="6" data-total="8">/, "the box says its cap and total, for the gate");
   assert.equal(markup.match(/class="c-tracklist-row"/g)?.length, 5, "five whole rows");
-  assert.match(markup, /<div class="c-tracklist-row c-tracklist-more"[^>]*data-more="3" role="row"><span[^>]*role="cell"><span class="c-track-stack-body"><a class="c-track-title" href="#\/inbox">3 more<\/a>/, "the sixth slot names the other three and opens the full list");
+  assert.match(markup, /<div class="c-tracklist-row c-tracklist-more"[^>]*data-more="3" role="row"><span class="c-track c-track-span" data-rail="" role="cell"><span class="c-track-stack-body"><a class="c-track-title" href="#\/inbox">3 more<\/a>/, "the sixth slot names the other three and opens the full list");
   const short = html(createElement(TrackList<Row>, { label: "Notifications", rows: rows.slice(0, 4), rowKey: (row) => row.id, preview: { href: "#/inbox" }, header: false, tracks: [{ id: "t", header: "Title", width: "1fr", render: (row) => row.id }] }));
   assert.doesNotMatch(short, /c-tracklist-more/, "a list that fits has no more-row");
+  const tracksOf = (text: string) => text.match(/style="(--c-tracks:[^"]*)"/)?.[1];
+  assert.equal(tracksOf(markup), tracksOf(short), "the more-row leaves the list's tracks as they are");
+  assert.equal(markup.match(/c-tracklist-more[^]*?<\/div>/)?.[0].match(/role="cell"/g)?.length, 1, "the more-row is one cell across the row, never a cell in a track");
 });
 
 test("Choice: the set's size picks the control, a segmented row, a list or a list with a filter (owner note)", () => {

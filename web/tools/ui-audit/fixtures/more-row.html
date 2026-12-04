@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><title>More-row in a track, and a preview that shows nothing</title></head>
+<body style="margin:0;font:14px sans-serif">
+<!-- The old placement: the more-row's words in the first auto track, which widens it and moves every row's title. -->
+<div class="c-tracklist-box" data-preview="" data-cap="6" data-total="8" style="width:400px">
+<div style="display:grid;grid-template-columns:auto 1fr;column-gap:16px">
+<div class="c-tracklist-row" style="display:grid;grid-column:1/-1;grid-template-columns:subgrid"><span>•</span><span>A notification</span></div>
+<div class="c-tracklist-row c-tracklist-more" data-more="7" style="display:grid;grid-column:1/-1;grid-template-columns:subgrid"><span>7 more</span><span></span></div>
+</div></div>
+<!-- A preview of 20 that shows only its more-row. -->
+<div class="c-tracklist-box" data-preview="" data-cap="6" data-total="20" style="width:400px;margin-top:40px">
+<div class="c-tracklist-row c-tracklist-more" data-more="20"><span>20 more</span></div>
+</div></body></html>

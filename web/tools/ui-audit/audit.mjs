@@ -165,6 +165,7 @@ const KINDS = {
   pageLayout: "page not one column with one Grow",
   cutRow: "row cut by its cell",
   previewMore: "preview hides rows silently",
+  moreTracks: "more-row moves the list's tracks",
   tallCell: "card taller than its content",
   headLine: "heads or header rows off one line",
   fieldAction: "button off its input",

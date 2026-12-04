@@ -48,8 +48,8 @@ export type PreviewMore = Readonly<{ href: string }> | Readonly<{ action: Action
 
 /** The most slots a preview ever holds (owner rule: a preview is always limited, on a phone too). */
 export const PREVIEW_CAP = 6;
-/** The least slots a preview holds: one, so even a short cell names what it holds and never overflows its body. */
-export const PREVIEW_LEAST = 1;
+/** The least slots a preview holds: two, so a preview with entries always shows at least one whole row before its more-row. */
+export const PREVIEW_LEAST = 2;
 
 /**
  * How many slots a preview holds: as many whole rows (of the tallest row's height) as its box holds under its
@@ -179,14 +179,13 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
             ))}
           </div>
         ))}
-        {/* The rows left out of a preview: one more-row on the same tracks, its words in the first, open from across the row. */}
+        {/* The rows left out of a preview: one more-row in the list's grid, its words in one cell across every track, so it
+            never sizes a track; open from across the row. */}
         {!loading && preview && fitting.more > 0 && (
           <div className="c-tracklist-row c-tracklist-more" data-from="1024" data-layout="one-line" data-more={fitting.more} role="row">
-            {tracks.map((track, index) => (
-              <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="cell">
-                {index === 0 && <TrackTitle href={"href" in preview ? preview.href : undefined} action={"action" in preview ? preview.action : undefined} title={t("ui.moreCount", { count: fitting.more })} />}
-              </span>
-            ))}
+            <span className="c-track c-track-span" data-rail="" role="cell">
+              <TrackTitle href={"href" in preview ? preview.href : undefined} action={"action" in preview ? preview.action : undefined} title={t("ui.moreCount", { count: fitting.more })} />
+            </span>
           </div>
         )}
       </div>

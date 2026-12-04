@@ -7,6 +7,11 @@ html[data-skin="console"] .c-tracklist-box {
 
 /* Each slot of a cut preview takes an equal share of what is left, so the last one, the more-row, ends on the cell's
    bottom edge. Where a Grow limits it, page.css takes the box's height from the cell. */
+/* The more-row's words take one cell across every track, so they never set a track's width (owner rule: rows share tracks). */
+html[data-skin="console"] .c-track-span {
+  grid-column: 1 / -1;
+}
+
 html[data-skin="console"] .c-tracklist-box[data-preview] .c-tracklist-row {
   min-height: var(--c-preview-row, var(--c-gl-row));
 }

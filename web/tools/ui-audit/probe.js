@@ -68,7 +68,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], cutRow: [], previewMore: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], cutRow: [], previewMore: [], moreTracks: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -936,6 +936,19 @@ function checkCutRows(ctx) {
     const cap = Number(box.getAttribute("data-cap") ?? Infinity);
     if (shown + more !== total) finding(ctx, "previewMore", box, { by: `${shown} shown and ${more} named of ${total}` });
     else if (shown + (more > 0 ? 1 : 0) > cap) finding(ctx, "previewMore", box, { by: `${shown} rows over its cap of ${cap}` });
+    else if (total > 0 && shown === 0) finding(ctx, "previewMore", box, { by: `no entry shown of ${total}` });
+    // The more-row never sets a track: the first row's cells stand where they stand without it.
+    const moreRow = box.querySelector(".c-tracklist-more");
+    const first = box.querySelector(".c-tracklist-row:not(.c-tracklist-more)");
+    if (moreRow && first) {
+      const edges = () => Array.from(first.children, (cell) => Math.round(cell.getBoundingClientRect().left));
+      const withMore = edges();
+      const was = moreRow.style.display;
+      moreRow.style.display = "none";
+      const without = edges();
+      moreRow.style.display = was;
+      if (withMore.some((left, index) => Math.abs(left - without[index]) > 1)) finding(ctx, "moreTracks", moreRow, { by: `tracks at ${withMore.join(",")} with it, ${without.join(",")} without` });
+    }
   }
 }
 

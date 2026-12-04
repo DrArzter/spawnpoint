@@ -88,7 +88,8 @@ html:is([data-skin="console"], [data-door]) {
   --c-sec: 40px;
   --c-gap: 12px;
   /* The least height a page's grow block keeps when the blocks above it take the screen; it then scrolls inside. */
-  --c-grow-min: 280px;
+  /* It holds a stacked band's empty card and a preview's two slots (a row and its more-row) under their heads. */
+  --c-grow-min: 320px;
   /* The least a chart's plot, its readings, a whole host log and the console's log keep inside a Grow. */
   --c-plot-area-min: 200px;
   --c-plot-min: calc(206px + 1.2 * var(--c-fs-xs));

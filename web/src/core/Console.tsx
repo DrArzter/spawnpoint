@@ -5,7 +5,7 @@ import type { ActiveSession } from "../api/contract";
 import { useSnackbar } from "../components/ui/Snackbar";
 import type { Game, Preset, ServerState, SessionStopFailure, World, WorldTab } from "../model";
 import { routeHash, type WorldsView } from "../routing";
-import { failedStop, operationsBlockingWorld, runningWorlds, worldSessionId, worldState, type SharedHostSession } from "../session";
+import { configuredHosts, failedStop, operationsBlockingWorld, runningWorlds, worldSessionId, worldState, type SharedHostSession } from "../session";
 import { pendingFor, pendingOf } from "../shell/actions";
 import type { Skin } from "../skins/skin";
 import { action, type Action } from "./actions";
@@ -16,7 +16,7 @@ import { heldStatus, presetBuildStates, sessionStatus, worldStatus, type StatusD
 import { AVATAR_ACCEPT } from "./avatar-image";
 import { chooseFile } from "./choose-file";
 import { useConsole, type ConsoleController } from "./useConsole";
-import { accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics } from "./data";
+import { useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics } from "./data";
 import { newestRunning, progressModel, useOperationProgress } from "./operation-progress";
 import { backupOverview } from "./world-overview";
 import { persistentHostNotice } from "./hosts";
@@ -121,21 +121,38 @@ function stateNotice(kind: ApiFailureKind, error: string, retry: () => void): No
   return { id: "load", tone: view.kind === "forbidden" ? "warning" : "error", title: view.title, ...(view.message === null ? {} : { description: view.message }), ...(view.retry ? { action: action("refresh", t("common.tryAgain"), retry) } : {}) };
 }
 
+/** Which root Home cards a person sees: each by its own permission, never by another card's (step 6). */
+export function rootHomeShows(granted: ReadonlySet<string>): Readonly<{ running: boolean; games: boolean; requests: boolean; hosts: boolean; notifications: boolean }> {
+  return { running: granted.has("status.read"), games: granted.has("status.read"), requests: granted.has("access.manage"), hosts: granted.has("metrics.read"), notifications: true };
+}
+
 // The root Home (step 6): every game at once. Each card shows only with its permission.
 function RootHomePage({ console, skin }: Controlled) {
   const { snapshot, listStatus, granted, pending, sharedSession, fleetOverview, worldCallbacks } = console;
   const games = snapshot?.games ?? [];
   const rowsOf = (game: Game) => game.worlds.map((world) => buildWorldRow(game, world, { fleet: fleetOverview, sharedSession, granted, pending, callbacks: worldCallbacks, snapshot }));
-  const canRead = granted.has("status.read");
+  const shows = rootHomeShows(granted);
+  const canRead = shows.running;
   const requests = accessRequests(console.directory);
   const { refresh: refreshAccess } = console.directory;
-  const showRequests = granted.has("access.manage");
+  const showRequests = shows.requests;
   useEffect(() => { if (showRequests) refreshAccess(); }, [showRequests, refreshAccess]);
   const inbox = console.shell.inbox?.rows ?? { status: "loading" as const };
+  const running = games.flatMap((game) => rowsOf(game).filter((row) => row.status.kind === "ok").map((row) => ({ ...row, game })));
+  const meters = useHostMeters(shows.hosts ? running.map((row) => ({ gameId: row.game.id, worldId: row.world.id })) : null);
+  const shared = configuredHosts(snapshot)[0];
   const model: RootHomeModel = {
     status: listStatus,
-    running: canRead ? games.flatMap((game) => rowsOf(game).filter((row) => row.status.kind === "ok").map((row) => ({ ...row, game }))) : null,
-    games: canRead ? games.map((game) => ({
+    running: canRead ? running : null,
+    hosts: !shows.hosts ? null : meters.status !== "ready" ? meters : { status: "ready", value: running.map((row) => ({
+      id: row.world.id,
+      name: row.world.placement === "fleet" ? row.world.displayName : shared?.name ?? row.world.displayName,
+      world: row,
+      shape: granted.has("access.manage") ? (row.world.placement === "fleet" ? null : shared?.instanceType ?? null) : null,
+      cpu: meters.value.get(row.world.id)?.cpu ?? { value: null, peak: null },
+      memory: meters.value.get(row.world.id)?.memory ?? { value: null, peak: null },
+    })) },
+    games: shows.games ? games.map((game) => ({
       game,
       href: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null, worldsView: "overview" }),
       list: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null }),

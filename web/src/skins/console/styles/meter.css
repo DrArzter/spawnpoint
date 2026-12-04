@@ -1,0 +1,42 @@
+/* Meter: a share of a whole as a bar and its mono value; the warn tone from 85%. */
+
+html[data-skin="console"] .c-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: middle;
+}
+
+html[data-skin="console"] .c-meter-track {
+  flex: none;
+  width: var(--c-meter-w);
+  height: var(--c-meter-h);
+  overflow: hidden;
+  background: var(--c-surface-3);
+}
+
+html[data-skin="console"] .c-meter-fill {
+  display: block;
+  height: 100%;
+  background: var(--c-accent);
+  animation: c-reveal var(--c-d4) var(--c-ease);
+}
+
+html[data-skin="console"] .c-meter-warn .c-meter-fill {
+  background: var(--c-warn);
+}
+
+html[data-skin="console"] .c-meter-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 6ch;
+  font-family: var(--c-font-mono);
+  font-size: var(--c-fs-s);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-skin="console"] .c-meter-warn .c-meter-value {
+  color: var(--c-warn);
+}

@@ -230,3 +230,20 @@ html[data-skin="console"] .c-copy::before {
     height: var(--c-target);
   }
 }
+
+/* GameName: the mark and the name on one line, as in the top bar. */
+html[data-skin="console"] .c-game-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  color: inherit;
+}
+
+html[data-skin="console"] .c-game-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

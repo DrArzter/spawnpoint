@@ -56,3 +56,11 @@ test("icons: Icon takes only the sizes of the scale", () => {
   const off = [...code.matchAll(/<Icon [^>]*size=\{(\d+)\}/g)].map((match) => Number(match[1])).filter((size) => !(ICON_SIZES as readonly number[]).includes(size));
   assert.deepEqual(off, []);
 });
+
+test("icons: settings is a cog (a closed toothed outline with a hole), never the sun of light_mode", () => {
+  const settings = sheet.match(/^  settings: \{ d: "([^"]+)"/m)?.[1] ?? "";
+  const light = sheet.match(/^  light_mode: \{ d: "([^"]+)"/m)?.[1] ?? "";
+  assert.notEqual(settings, light);
+  assert.match(settings.split("M")[1] ?? "", /z$/, "its outer outline is closed");
+  assert.equal((settings.match(/M/g) ?? []).length, 2, "an outline and a hole");
+});

@@ -89,7 +89,7 @@ export function PageHeader({ trail = [], title, count, lead, after, actions }: R
           {trail.map((crumb) => (
             <span className={crumb.game ? "c-crumb c-crumb-game" : "c-crumb"} key={`${crumb.href} ${crumb.label}`}>
               <a href={crumb.href}>{crumb.label}</a>
-              <span aria-hidden="true" className="c-crumb-sep">›</span>
+              <span aria-hidden="true" className="c-crumb-sep">/</span>
             </span>
           ))}
           <h1 aria-current="page" tabIndex={-1} title={title}>

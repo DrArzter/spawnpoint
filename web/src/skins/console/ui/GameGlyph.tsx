@@ -29,3 +29,9 @@ export function GameGlyph({ game, size = "md", className }: Readonly<{ game: Gly
     </span>
   );
 }
+
+/** A game's mark and its name on one text line, as in the top bar; a link to the game's home when `href` is given. */
+export function GameName({ game, href }: Readonly<{ game: GlyphGame & Readonly<{ displayName: string }>; href?: string }>) {
+  const content = <><GameGlyph game={game} size="sm" /><span className="c-game-name-text">{game.displayName}</span></>;
+  return href ? <a className="c-game-name" href={href}>{content}</a> : <span className="c-game-name">{content}</span>;
+}

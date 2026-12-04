@@ -54,9 +54,10 @@ html[data-skin="console"] .c-bystate-error {
   background: var(--c-err);
 }
 
-/* Held reads as ready that cannot start: the off tone, hatched across. */
+/* Held is drawn like its mark: a hollow segment with one bar across its middle. */
 html[data-skin="console"] .c-bystate-held {
-  background: repeating-linear-gradient(0deg, var(--c-off) 0 2px, transparent 2px 4px);
+  background: linear-gradient(var(--c-off), var(--c-off)) center / 100% var(--c-mark-line) no-repeat;
+  box-shadow: inset 0 0 0 var(--c-mark-line) var(--c-off);
 }
 
 /* Off is the base segment's ink-3, named so every kind has its own rule. */
@@ -71,6 +72,27 @@ html[data-skin="console"] .c-bystate-archived {
 /* Absent worlds read as a hatch, not as a colour alone. */
 html[data-skin="console"] .c-bystate-absent {
   background: repeating-linear-gradient(45deg, var(--c-line-2) 0 3px, transparent 3px 6px);
+}
+
+/* The table-row form: one fixed bar width, so a column of bars starts and ends on one edge, and its legend on the line. */
+html[data-skin="console"] .c-bystate-compact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+html[data-skin="console"] .c-bystate-compact .c-bystate-bar {
+  flex: none;
+  width: var(--c-bystate-w);
+}
+
+html[data-skin="console"] .c-bystate-compact .c-bystate-legend {
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 html[data-skin="console"] .c-bystate-legend {

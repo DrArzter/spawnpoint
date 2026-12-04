@@ -839,7 +839,19 @@ export type RootHomeModel = Readonly<{
   /** Access requests waiting, in Needs attention; null without access.manage. */
   requests: Loading<readonly RequestSummary[]> | null;
   requestActions: (id: string) => Readonly<{ approve: Action; dismiss: Action }> | null;
+  /** Each running world's host with its load; null without metrics.read. `shape` is the instance type, with access.manage. */
+  hosts: Loading<readonly HostRow[]> | null;
   /** The newest notifications from the shared inbox store, so nothing reloads on a page switch. */
   notifications: Loading<readonly InboxRow[]>;
   refresh: Action;
+}>;
+
+/** A host on the root Home: what runs on it and its load (a percent, its 6-hour peak in the tooltip). */
+export type HostRow = Readonly<{
+  id: string;
+  name: string;
+  world: WorldRow & Readonly<{ game: Game }>;
+  shape: string | null;
+  cpu: Readonly<{ value: number | null; peak: number | null }>;
+  memory: Readonly<{ value: number | null; peak: number | null }>;
 }>;

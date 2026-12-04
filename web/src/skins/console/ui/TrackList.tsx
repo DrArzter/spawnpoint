@@ -52,20 +52,34 @@ export function fitCount(box: number, head: number, row: number, least: number, 
 }
 
 /**
+ * What each shown row gains so the last one ends on the cell's bottom edge: the leftover shared equally, but only
+ * while the cell cuts the list. A list that runs out of rows ends with its data.
+ */
+export function fitStretch(box: number, head: number, row: number, shown: number, total: number): number {
+  if (shown === 0 || shown >= total) return 0;
+  return Math.max(0, (box - head - shown * row) / shown);
+}
+
+/**
  * A fitting list (`fit`) takes its height from its cell, not from its rows, and
  * shows the rows that fill it; its box holds at least `fit` rows.
  */
 function useFit(fit: number | undefined, total: number) {
   const box = useRef<HTMLDivElement>(null);
-  const [fitted, setFitted] = useState<Readonly<{ shown: number; least: number }> | null>(null);
+  // The share each row was given last time, so a row's own height is measured without it.
+  const given = useRef(0);
+  const [fitted, setFitted] = useState<Readonly<{ shown: number; least: number; row: number }> | null>(null);
   useLayoutEffect(() => {
     const element = box.current;
     if (fit === undefined || !element) return;
     const measure = () => {
       const head = element.querySelector<HTMLElement>(".c-tracklist-head")?.offsetHeight ?? 0;
-      const row = element.querySelector<HTMLElement>(".c-tracklist-row")?.offsetHeight ?? 0;
-      const next = { shown: fitCount(element.clientHeight, head, row, fit, total), least: head + fit * row };
-      setFitted((now) => (now?.shown === next.shown && now.least === next.least ? now : next));
+      const natural = Math.max(0, (element.querySelector<HTMLElement>(".c-tracklist-row")?.offsetHeight ?? 0) - given.current);
+      const shown = fitCount(element.clientHeight, head, natural, fit, total);
+      const extra = fitStretch(element.clientHeight, head, natural, shown, total);
+      given.current = extra;
+      const next = { shown, least: head + fit * natural, row: natural + extra };
+      setFitted((now) => (now?.shown === next.shown && now.least === next.least && Math.abs(now.row - next.row) < 0.5 ? now : next));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -73,7 +87,7 @@ function useFit(fit: number | undefined, total: number) {
     return () => observer.disconnect();
   }, [fit, total]);
   const shown = fit === undefined ? total : Math.min(total, fitted?.shown ?? fit);
-  const style = fit !== undefined && fitted ? ({ minHeight: `${fitted.least}px` } as CSSProperties) : undefined;
+  const style = fit !== undefined && fitted ? ({ minHeight: `${fitted.least}px`, "--c-fit-row": `${fitted.row}px` } as CSSProperties) : undefined;
   return { box, shown, style };
 }
 

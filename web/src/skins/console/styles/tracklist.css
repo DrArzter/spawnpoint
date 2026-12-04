@@ -12,6 +12,11 @@ html[data-skin="console"] .c-tracklist-box[data-fit] {
   contain: size;
 }
 
+/* Each row of a cut list takes an equal share of what is left, so the last row ends on the cell's bottom edge. */
+html[data-skin="console"] .c-tracklist-box[data-fit] .c-tracklist-row {
+  min-height: var(--c-fit-row, var(--c-gl-row));
+}
+
 html[data-skin="console"] .c-tracklist {
   display: grid;
   grid-template-columns: var(--c-tracks);

@@ -50,7 +50,7 @@ import { TabPanel, Tabs } from "../src/skins/console/ui/Tabs.tsx";
 import { Tick } from "../src/skins/console/ui/Tick.tsx";
 import { Tile, Tiles } from "../src/skins/console/ui/Tile.tsx";
 import { ChartSkeleton } from "../src/skins/console/ui/TimeSeriesChart.tsx";
-import { fitCount, TrackList, TrackTitle } from "../src/skins/console/ui/TrackList.tsx";
+import { fitCount, fitStretch, TrackList, TrackTitle } from "../src/skins/console/ui/TrackList.tsx";
 import { Choice, choiceKind, choiceMatches } from "../src/skins/console/ui/Choice.tsx";
 import { aGame, aShell, noop } from "./support/fixtures.ts";
 
@@ -299,6 +299,8 @@ test("a fitting TrackList fills its cell: the rows that fit, at least its least,
   assert.equal(fitCount(100, 0, 60, 3, 20), 3, "a short cell still shows three");
   assert.equal(fitCount(2000, 40, 60, 3, 6), 6, "never more than the inbox has");
   assert.equal(fitCount(0, 0, 0, 3, 20), 3, "before the first measure, the least");
+  assert.equal(fitStretch(214, 0, 60, 3, 20), 34 / 3, "a cut list shares its leftover: three rows of 60px in 214px each gain 34/3px");
+  assert.equal(fitStretch(600, 0, 60, 6, 6), 0, "a list that runs out of rows ends with its data");
   type Row = Readonly<{ id: string }>;
   const rows: Row[] = Array.from({ length: 8 }, (_, index) => ({ id: `n${index}` }));
   const markup = html(createElement(TrackList<Row>, { label: "Notifications", rows, rowKey: (row) => row.id, fit: 3, header: false, tracks: [{ id: "t", header: "Title", width: "1fr", render: (row) => row.id }] }));

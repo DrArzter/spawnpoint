@@ -28,7 +28,7 @@ export function ScopeSwitcher({ model }: Readonly<{ model: ScopeModel }>) {
           const note = model.noteOf(game);
           return (
             <button
-              aria-current={game.id === current.id || undefined}
+              aria-current={(!model.atRoot && game.id === current.id) || undefined}
               aria-label={[game.displayName, status.label, note].filter(Boolean).join(", ")}
               className={`c-scope-game c-scope-tint-${gameTint(game.presentation.tint)}`}
               key={game.id}

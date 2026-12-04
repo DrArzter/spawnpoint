@@ -2,7 +2,7 @@ import { Fragment } from "react";
 
 import type { Action } from "../../core/actions";
 import type { RequestSummary, WorldRow, WorldsModel } from "../../core/models";
-import { routeHash } from "../../routing";
+import { CONSOLE_HOME_HASH, routeHash } from "../../routing";
 import { BuildState } from "./BuildState";
 import { HostingChip, Players, Uptime, statesOf } from "./WorldFacts";
 import { Decision } from "./ui/Decision";
@@ -45,6 +45,7 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
       </>}
       lead={game && <GameGlyph game={game} size="lg" />}
       title={game?.displayName ?? t("shell.home")}
+      trail={game ? [{ label: t("shell.home"), href: CONSOLE_HOME_HASH }] : undefined}
     />
   );
   if (model.unavailable) {
@@ -223,7 +224,7 @@ function Requests({ model, requests }: Readonly<{ model: WorldsModel; requests: 
 }
 
 /** The game's worlds by state: one stacked bar and a legend spread across the row, each entry opening the list filtered by it. */
-function ByState({ rows, list, onState }: Readonly<{ rows: readonly WorldRow[]; list: string; onState: (label: string) => void }>) {
+export function ByState({ rows, list, onState }: Readonly<{ rows: readonly WorldRow[]; list: string; onState: (label: string) => void }>) {
   const states = statesOf(rows);
   return (
     <div className="c-bystate">

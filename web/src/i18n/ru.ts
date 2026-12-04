@@ -1450,6 +1450,8 @@ export const ru: Catalogue = {
   "world.filterLive": "Вкл.",
   "world.filterStopped": "Выкл.",
   "access.dismiss": "Отказать",
+  "home.runningNow": "Сейчас работают",
+  "home.worldsByGame": "Миры по играм",
   "inbox.title": "Уведомления",
   "inbox.openUnread": { one: "Уведомления, {count} новое", few: "Уведомления, {count} новых", many: "Уведомления, {count} новых", other: "Уведомления, {count} новых" },
   "inbox.couldNotLoad": "Не удалось загрузить уведомления.",

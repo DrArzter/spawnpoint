@@ -93,9 +93,11 @@ const SECTION_ORDER = ["home", "worlds", "releases", "access", "profile"] as con
  * address of no known section sits with the worlds.
  */
 export function placeOf(hash: string): Readonly<{ depth: number; section: number }> {
-  const [path = "", , world = ""] = hash.replace(/^#\/?/, "").split("?")[0]!.split("/");
-  const section = SECTION_ORDER.indexOf(path === "home" ? "home" : (pageByPath[path] ?? "worlds"));
-  return { depth: path === "worlds" && world !== "" ? 1 : 0, section };
+  const [path = "", game = "", world = ""] = hash.replace(/^#\/?/, "").split("?")[0]!.split("/");
+  const section = SECTION_ORDER.indexOf(path === "" || path === "home" ? "home" : (pageByPath[path] ?? "worlds"));
+  // The root Home is depth 0, a game's home depth 1, a world depth 2 (A1).
+  const depth = path === "worlds" && world !== "" ? 2 : path === "home" && game !== "" ? 1 : 0;
+  return { depth, section };
 }
 
 export type Traverse = "forward" | "back" | "none";

@@ -19,11 +19,15 @@ const CASES: Readonly<Record<string, readonly string[]>> = {
     "#/worlds/mc/rostik/backups > #/access/users = back",
     "#/worlds/mc/rostik > #/profile = back",
   ],
+  "a game's home is one level below the root Home (step 6)": [
+    "#/home > #/home/mc = forward",
+    "#/home/mc > #/home = back",
+  ],
   "two pages of one depth follow the rail's order": [
-    "#/home/mc > #/worlds/mc = forward",
+    "#/home > #/worlds/mc = forward",
     "#/worlds/mc > #/releases/mc = forward",
     "#/releases/mc > #/profile = forward",
-    "#/profile > #/home/mc = back",
+    "#/profile > #/home = back",
     "#/access/roles > #/worlds/mc = back",
   ],
   "the same place, another game, has no direction": [
@@ -46,7 +50,9 @@ for (const [name, cases] of Object.entries(CASES)) {
 test("old aliases sit with the worlds, and a query does not change the place", () => {
   assert.deepEqual(placeOf("#/overview/mc"), placeOf("#/worlds/mc"));
   assert.deepEqual(placeOf("#/metrics/mc"), placeOf("#/worlds/mc"));
-  assert.equal(placeOf("#/worlds/mc/rostik?x=1").depth, 1);
+  assert.equal(placeOf("#/worlds/mc/rostik?x=1").depth, 2);
+  assert.equal(placeOf("#/home/mc").depth, 1, "a game's home is one level below the root Home");
+  assert.equal(placeOf("#/home").depth, 0);
   assert.equal(placeOf("#/worlds").depth, 0);
   assert.equal(placeOf("#/home").section, 0);
 });

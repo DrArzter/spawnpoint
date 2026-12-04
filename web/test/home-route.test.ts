@@ -63,3 +63,12 @@ test("no way into the console names the Worlds list instead of Home", () => {
     assert.doesNotMatch(source, /\?demo#\/worlds/, file);
   }
 });
+
+test("a bare #/home is the root Home: the worlds overview with no game, and every way in lands there", () => {
+  const route = at("#/home");
+  assert.equal(route.page, "worlds");
+  assert.equal(route.worldsView, "overview");
+  assert.equal(route.gameId, null, "the root Home keeps no game");
+  assert.equal(routeHash(route), CONSOLE_HOME_HASH);
+  assert.equal(at("#/").gameId, null, "the bare root is the root Home too");
+});

@@ -30,6 +30,8 @@ export type ScopeModel = Readonly<{
   /** The scoped game, or nothing when the control plane lists none. */
   game: Game | undefined;
   games: readonly Game[];
+  /** On the root Home no game is current; pressing one opens that game's home. */
+  atRoot: boolean;
   statusOf: (game: Game) => StatusDescriptor;
   /** A short note on a game an Owner may try before it has run here (ADR-0109); null for any other. */
   noteOf: (game: Game) => string | null;
@@ -829,3 +831,13 @@ export type ConsoleShellModel = Readonly<{
 export type BootModel = Readonly<{ title: string; description?: string }>;
 
 export type Rendered = ReactNode;
+
+/** The root Home (step 6): every game at once, each card by permission. */
+export type RootHomeModel = Readonly<{
+  status: "loading" | "ready" | "error";
+  /** Worlds that run now, across every game; null without status.read. */
+  running: readonly (WorldRow & Readonly<{ game: Game }>)[] | null;
+  /** One row per game with its worlds by state, linking to the game's home; null without status.read. */
+  games: readonly Readonly<{ game: Game; href: string; list: string; rows: readonly WorldRow[] }>[] | null;
+  refresh: Action;
+}>;

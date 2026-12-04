@@ -21,7 +21,7 @@ import { newestRunning, progressModel, useOperationProgress } from "./operation-
 import { backupOverview } from "./world-overview";
 import { persistentHostNotice } from "./hosts";
 import { useConfirmationForm, useCreateWorldForm, useGameSettingsForm, useWorldSettingsForm } from "./forms";
-import type { AccessModel, ConsoleLine, ConsoleModel, HostLogRow, LookModel, Notice, OperationRow, ReleasesModel, ShellModel, WorldModel, WorldRow, WorldsModel } from "./models";
+import type { AccessModel, ConsoleLine, ConsoleModel, HostLogRow, LookModel, Notice, OperationRow, ReleasesModel, ShellModel, WorldModel, WorldRow, RootHomeModel, WorldsModel } from "./models";
 import { addressFacts, buildSessionOverview, buildWorldRow, heldReason, operationLabel, releaseRows, releaseSummary, sessionDetails, siblingRow, withReleasePacks, worldDetails, worldLaunchedAt, worldMoreActions, worldNotices, worldPlayers, worldSessionControl, worldTabs } from "./worlds";
 import { currentLocale, LOCALE_NAMES, LOCALES, speak, t } from "../i18n";
 
@@ -55,6 +55,7 @@ type Controlled = Readonly<{ console: ConsoleController; skin: Skin }>;
 function CurrentPage({ console, skin, looks }: Controlled & Readonly<{ looks: LookChoices }>) {
   const { page, game, world } = console;
   if (page === "worlds" && game && world) return <WorldPage console={console} game={game} skin={skin} world={world} />;
+  if (page === "worlds" && console.route.worldsView === "overview" && console.route.gameId === null) return <RootHomePage console={console} skin={skin} />;
   if (page === "worlds") return <WorldsPage console={console} skin={skin} />;
   if (page === "releases") return <skin.Releases model={releasesModel(console)} />;
   if (page === "access") return <AccessPage console={console} skin={skin} />;
@@ -118,6 +119,26 @@ function gamesFailure(listStatus: "loading" | "ready" | "error", kind: ApiFailur
 function stateNotice(kind: ApiFailureKind, error: string, retry: () => void): Notice {
   const view = failureView(kind, t("app.currentStateCouldNot"), t("app.viewServerStatus"), error);
   return { id: "load", tone: view.kind === "forbidden" ? "warning" : "error", title: view.title, ...(view.message === null ? {} : { description: view.message }), ...(view.retry ? { action: action("refresh", t("common.tryAgain"), retry) } : {}) };
+}
+
+// The root Home (step 6): every game at once. Each card shows only with its permission.
+function RootHomePage({ console, skin }: Controlled) {
+  const { snapshot, listStatus, granted, pending, sharedSession, fleetOverview, worldCallbacks } = console;
+  const games = snapshot?.games ?? [];
+  const rowsOf = (game: Game) => game.worlds.map((world) => buildWorldRow(game, world, { fleet: fleetOverview, sharedSession, granted, pending, callbacks: worldCallbacks, snapshot }));
+  const canRead = granted.has("status.read");
+  const model: RootHomeModel = {
+    status: listStatus,
+    running: canRead ? games.flatMap((game) => rowsOf(game).filter((row) => row.status.kind === "ok").map((row) => ({ ...row, game }))) : null,
+    games: canRead ? games.map((game) => ({
+      game,
+      href: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null, worldsView: "overview" }),
+      list: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null }),
+      rows: rowsOf(game),
+    })) : null,
+    refresh: refreshAction(console),
+  };
+  return <skin.RootHome model={model} />;
 }
 
 function WorldsPage({ console, skin }: Controlled) {

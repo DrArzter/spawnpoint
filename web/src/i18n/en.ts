@@ -1449,6 +1449,8 @@ export const en = {
   "world.filterLive": "Live",
   "world.filterStopped": "Stopped",
   "access.dismiss": "Dismiss",
+  "home.runningNow": "Running now",
+  "home.worldsByGame": "Worlds by game",
   "inbox.title": "Notifications",
   "inbox.openUnread": { one: "Notifications, {count} new", other: "Notifications, {count} new" },
   "inbox.couldNotLoad": "Notifications could not be loaded.",

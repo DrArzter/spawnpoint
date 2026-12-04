@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 
 import type { SnackbarQueue } from "../components/ui/Snackbar";
-import type { AccessModel, BootModel, ConfirmationModel, CreateWorldModel, GameSettingsModel, InvitationModel, ProfileModel, ReleasesModel, ScopeModel, ShellModel, WorldModel, WorldsModel, WorldSettingsModel } from "../core/models";
+import type { AccessModel, BootModel, ConfirmationModel, CreateWorldModel, GameSettingsModel, InvitationModel, ProfileModel, ReleasesModel, ScopeModel, ShellModel, WorldModel, RootHomeModel, WorldsModel, WorldSettingsModel } from "../core/models";
 
 /**
  * A skin is every face the console can wear, as one set of views. The bones
@@ -17,6 +17,7 @@ export type Skin = Readonly<{
   Shell: ComponentType<{ model: ShellModel; children: ReactNode }>;
   Boot: ComponentType<{ model: BootModel }>;
   Worlds: ComponentType<{ model: WorldsModel }>;
+  RootHome: ComponentType<{ model: RootHomeModel }>;
   /** A world, with its own console and its host's metrics as tabs (ADR-0062). */
   World: ComponentType<{ model: WorldModel }>;
   Releases: ComponentType<{ model: ReleasesModel }>;

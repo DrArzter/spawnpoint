@@ -65,6 +65,7 @@ const FAILURE_BOX = { console: ".c-empty", terminal: ".t-notice" };
 const ROUTES = [
   ["landing", "/#/"],
   ["landing-signed-in", "/?demo&latency=0#/"],
+  ["root-home", "/?demo&latency=0#/home"],
   ["home", "/?demo&latency=0#/home/minecraft"],
   // A game with no release builds: the home grid's second row has one card fewer.
   ["home-no-builds", "/?demo&latency=0#/home/zomboid"],

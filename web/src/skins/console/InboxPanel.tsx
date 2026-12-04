@@ -7,7 +7,7 @@ import { SidePanel } from "./ui/SidePanel";
 import { TrackList, TrackTitle, type Track } from "./ui/TrackList";
 import { t } from "../../i18n";
 
-const tracks: readonly Track<InboxRow>[] = [
+export const inboxTracks: readonly Track<InboxRow>[] = [
   // The severity is a mark; its label is the tooltip.
   { id: "severity", header: t("common.state"), width: "auto", kind: "plain", quietHeader: true, render: (row) => <Indicator status={row.status} /> },
   { id: "notification", header: t("inbox.notification"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle action={row.open ?? undefined} line={<Ago at={row.at} />} title={row.text} /> },
@@ -16,7 +16,7 @@ const tracks: readonly Track<InboxRow>[] = [
 function Section({ title, rows, loading = false }: Readonly<{ title: string; rows: readonly InboxRow[]; loading?: boolean }>) {
   return (
     <Card body="flush" count={loading ? undefined : rows.length} loading={loading} title={loading ? undefined : title}>
-      <TrackList header={false} label={title} loading={loading} rowKey={(row) => row.id} rows={rows} tracks={tracks} />
+      <TrackList header={false} label={title} loading={loading} rowKey={(row) => row.id} rows={rows} tracks={inboxTracks} />
     </Card>
   );
 }

@@ -86,7 +86,7 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
   const known = online.filter((row) => row.players !== null && row.players !== undefined);
   const players = known.reduce((sum, row) => sum + (row.players ?? 0), 0);
   const releases = routeHash({ page: "releases", accessTab: "users", gameId: game?.id ?? null, worldId: null });
-  const bands = homeBands({ builds: builds.length > 0, requests: Boolean(model.requests) });
+  const bands = homeBands({ builds: builds.length > 0 });
   return (
     <div className="c-page">
       {header}
@@ -174,7 +174,7 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
                   ]}
                 />
               </Card>
-            </Fragment> : model.requests && <Requests key={card} model={model} requests={model.requests} />)}
+            </Fragment> : null)}
           </Grid>
         ))}
       </Grid>
@@ -182,45 +182,17 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
   );
 }
 
-export type HomeBandCard = "operations" | "builds" | "requests";
+export type HomeBandCard = "operations" | "builds";
 
 /**
  * The game home's bands under the lists, for the cards this role and game have: two cards to a band, and a card
  * left alone takes its band's whole row (Grid kind="band"), so no row leaves a hole.
  */
-export function homeBands(shown: Readonly<{ builds: boolean; requests: boolean }>): readonly (readonly HomeBandCard[])[] {
-  const cards: HomeBandCard[] = ["operations", ...(shown.builds ? ["builds" as const] : []), ...(shown.requests ? ["requests" as const] : [])];
+export function homeBands(shown: Readonly<{ builds: boolean }>): readonly (readonly HomeBandCard[])[] {
+  const cards: HomeBandCard[] = ["operations", ...(shown.builds ? ["builds" as const] : [])];
   const bands: HomeBandCard[][] = [];
   for (let at = 0; at < cards.length; at += 2) bands.push(cards.slice(at, at + 2));
   return bands;
-}
-
-function Requests({ model, requests }: Readonly<{ model: WorldsModel; requests: NonNullable<WorldsModel["requests"]> }>) {
-  const access = routeHash({ page: "access", accessTab: "users", gameId: null, worldId: null });
-  const verbs = (row: RequestSummary) => model.requestActions?.(row.id) ?? null;
-  return (
-      <Card body="flush" titleHref={access} count={requests.status === "ready" ? requests.value.length : undefined} title={t("common.accessRequests")}>
-        {requests.status === "error" && <LoadError error={requests.error} kind={requests.kind} retry={requests.retry} size="sm" title={t("common.requestsCouldNotLoaded")} verb={t("common.readRequests")} />}
-        {requests.status !== "error" && (
-          <TrackList
-            arrivals
-            empty={<Empty icon="how_to_reg" size="sm" title={t("app.noRequests")} />}
-            label={t("common.accessRequests")}
-            loading={requests.status === "loading"}
-            rowKey={(row) => row.id}
-            rows={requests.status === "ready" ? requests.value : []}
-            tracks={[
-              { id: "person", header: t("common.person"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <Person detail={row.account} detailIcon={providerIcon(row.platform)} name={row.displayName} photoUrl={row.photoUrl} tone="request" /> },
-              { id: "since", header: t("common.requested"), width: "auto", kind: "optional", render: (row) => <Ago at={row.since} /> },
-              { id: "decide", header: t("app.decision"), width: "auto", kind: "end", quietHeader: true, render: (row) => {
-                const pair = verbs(row);
-                return pair && <Decision approve={pair.approve} dismiss={pair.dismiss} />;
-              } },
-            ]}
-          />
-        )}
-      </Card>
-  );
 }
 
 /** The game's worlds by state: one stacked bar and a legend spread across the row, each entry opening the list filtered by it. */

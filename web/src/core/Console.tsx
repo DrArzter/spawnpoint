@@ -127,6 +127,11 @@ function RootHomePage({ console, skin }: Controlled) {
   const games = snapshot?.games ?? [];
   const rowsOf = (game: Game) => game.worlds.map((world) => buildWorldRow(game, world, { fleet: fleetOverview, sharedSession, granted, pending, callbacks: worldCallbacks, snapshot }));
   const canRead = granted.has("status.read");
+  const requests = accessRequests(console.directory);
+  const { refresh: refreshAccess } = console.directory;
+  const showRequests = granted.has("access.manage");
+  useEffect(() => { if (showRequests) refreshAccess(); }, [showRequests, refreshAccess]);
+  const inbox = console.shell.inbox?.rows ?? { status: "loading" as const };
   const model: RootHomeModel = {
     status: listStatus,
     running: canRead ? games.flatMap((game) => rowsOf(game).filter((row) => row.status.kind === "ok").map((row) => ({ ...row, game }))) : null,
@@ -136,21 +141,20 @@ function RootHomePage({ console, skin }: Controlled) {
       list: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null }),
       rows: rowsOf(game),
     })) : null,
+    requests: showRequests ? requests.requests : null,
+    requestActions: requests.actions,
+    notifications: inbox.status === "ready" ? { status: "ready", value: [...inbox.value.fresh, ...inbox.value.earlier].slice(0, 5) } : inbox,
     refresh: refreshAction(console),
   };
   return <skin.RootHome model={model} />;
 }
 
 function WorldsPage({ console, skin }: Controlled) {
-  const { game, snapshot, listStatus, error, errorKind, granted, sharedSession, serverState, fleetOverview, route, directory } = console;
+  const { game, snapshot, listStatus, error, errorKind, granted, sharedSession, serverState, fleetOverview, route } = console;
   const loading = listStatus === "loading";
   const canManage = granted.has("world.manage");
   const readyPreset = game?.presets.some((preset) => startableReleases(preset).length > 0) ?? false;
   const view = route.worldsView;
-  const requests = accessRequests(directory);
-  const { refresh: refreshAccess } = directory;
-  const showRequests = view === "overview" && granted.has("access.manage");
-  useEffect(() => { if (showRequests) refreshAccess(); }, [showRequests, refreshAccess]);
   const viewHref = (worldsView: WorldsView) => routeHash({ page: "worlds", accessTab: "users", gameId: game?.id ?? null, worldId: null, worldsView });
   const model: WorldsModel = {
     status: listStatus,
@@ -170,8 +174,6 @@ function WorldsPage({ console, skin }: Controlled) {
     views: { overview: viewHref("overview"), list: viewHref("list") },
     operations: gameOperationRows(game, snapshot),
     builds: (game?.presets ?? []).map((preset) => ({ preset, ...presetBuildStates(preset) })),
-    requests: showRequests ? requests.requests : null,
-    requestActions: requests.actions,
   };
   return <skin.Worlds model={model} />;
 }

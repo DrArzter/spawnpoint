@@ -1,9 +1,15 @@
-import type { RootHomeModel } from "../../core/models";
+import type { RequestSummary, RootHomeModel } from "../../core/models";
+import { routeHash } from "../../routing";
+import { providerIcon } from "./providers";
+import { Ago } from "./ui/Ago";
+import { Decision } from "./ui/Decision";
+import { Person } from "./ui/Person";
 import { ByState } from "./Home";
+import { inboxTracks } from "./InboxPanel";
 import { HostingChip, Players, Uptime } from "./WorldFacts";
 import { Address } from "./ui/Address";
 import { Card } from "./ui/Card";
-import { Empty } from "./ui/Empty";
+import { Empty, LoadError } from "./ui/Empty";
 import { GameGlyph } from "./ui/GameGlyph";
 import { Grid } from "./ui/Grid";
 import { PageHeader } from "./ui/PageHeader";
@@ -42,6 +48,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
                 ]}
               />
             </Card>
+            {model.requests && <NeedsAttention model={model} requests={model.requests} />}
           </Grid>
         )}
         {model.games && (
@@ -59,9 +66,42 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
                 ]}
               />
             </Card>
+            <Card body="flush" count={model.notifications.status === "ready" ? model.notifications.value.length : undefined} title={t("inbox.title")}>
+              {model.notifications.status === "error"
+                ? <LoadError error={model.notifications.error} kind={model.notifications.kind} retry={model.notifications.retry} size="sm" title={t("inbox.couldNotLoad")} verb={t("inbox.title")} />
+                : <TrackList empty={<Empty icon="notifications" size="sm" title={t("inbox.empty")} />} header={false} label={t("inbox.title")} loading={model.notifications.status === "loading"} rowKey={(row) => row.id} rows={model.notifications.status === "ready" ? model.notifications.value : []} tracks={inboxTracks} />}
+            </Card>
           </Grid>
         )}
       </Grid>
     </div>
+  );
+}
+
+export function NeedsAttention({ model, requests }: Readonly<{ model: RootHomeModel; requests: NonNullable<RootHomeModel["requests"]> }>) {
+  const access = routeHash({ page: "access", accessTab: "users", gameId: null, worldId: null });
+  const verbs = (row: RequestSummary) => model.requestActions?.(row.id) ?? null;
+  return (
+      <Card body="flush" titleHref={access} count={requests.status === "ready" ? requests.value.length : undefined} title={t("home.needsAttention")}>
+        {requests.status === "error" && <LoadError error={requests.error} kind={requests.kind} retry={requests.retry} size="sm" title={t("common.requestsCouldNotLoaded")} verb={t("common.readRequests")} />}
+        {requests.status !== "error" && (
+          <TrackList
+            arrivals
+            empty={<Empty icon="done_all" size="sm" title={t("home.nothingNeedsAttention")} />}
+            label={t("home.needsAttention")}
+            loading={requests.status === "loading"}
+            rowKey={(row) => row.id}
+            rows={requests.status === "ready" ? requests.value : []}
+            tracks={[
+              { id: "person", header: t("common.person"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <Person detail={row.account} detailIcon={providerIcon(row.platform)} name={row.displayName} photoUrl={row.photoUrl} tone="request" /> },
+              { id: "since", header: t("common.requested"), width: "auto", kind: "optional", render: (row) => <Ago at={row.since} /> },
+              { id: "decide", header: t("app.decision"), width: "auto", kind: "end", quietHeader: true, render: (row) => {
+                const pair = verbs(row);
+                return pair && <Decision approve={pair.approve} dismiss={pair.dismiss} />;
+              } },
+            ]}
+          />
+        )}
+      </Card>
   );
 }

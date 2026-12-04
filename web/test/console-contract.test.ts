@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { Action } from "../src/core/actions.ts";
-import type { AccessModel } from "../src/core/models.ts";
+import type { RootHomeModel, AccessModel } from "../src/core/models.ts";
 import { roleChoice } from "../src/core/roles.ts";
 import { consoleSkin } from "../src/skins/console/index.ts";
 import { Palette } from "../src/skins/console/ui/Palette.tsx";
@@ -53,9 +53,17 @@ const worlds = aWorlds(game, {
   views: { overview: "#/home/minecraft", list: "#/worlds/minecraft" },
   operations: [],
   builds: [],
+});
+
+const rootHome: RootHomeModel = {
+  status: "ready",
+  running: [],
+  games: [],
   requests: { status: "ready", value: [{ id: "telegram:42", displayName: "Nikita", platform: "telegram", account: "@nikita", since: "2026-11-21T09:00:00.000Z", photoUrl: null }] },
   requestActions: (id) => id === "telegram:42" ? { approve, dismiss } : null,
-});
+  notifications: { status: "ready", value: [] },
+  refresh,
+};
 
 test("console: the top bar draws the refresh the shell asks for, and the request count", () => {
   const markup = renderToStaticMarkup(createElement(consoleSkin.Shell, { model: shell }, "page"));
@@ -64,10 +72,11 @@ test("console: the top bar draws the refresh the shell asks for, and the request
   assert.doesNotMatch(markup, /theme/i, "no theme control in the frame (R7)");
 });
 
-test("console: the game home draws each world's start and each request's approve and dismiss", () => {
+test("console: the game home draws each world's start, and the root Home each request's approve and dismiss", () => {
   const markup = renderToStaticMarkup(createElement(consoleSkin.Worlds, { model: worlds }));
-  const verbs = worlds.requestActions!("telegram:42")!;
-  drawn("Home", markup, [worlds.rows[0]!.sessionAction!(), verbs.approve, verbs.dismiss]);
+  drawn("Home", markup, [worlds.rows[0]!.sessionAction!()]);
+  const verbs = rootHome.requestActions("telegram:42")!;
+  drawn("Root Home", renderToStaticMarkup(createElement(consoleSkin.RootHome, { model: rootHome })), [verbs.approve, verbs.dismiss]);
   drawn("Worlds list", renderToStaticMarkup(createElement(consoleSkin.Worlds, { model: { ...worlds, view: "list" } })), [worlds.rows[0]!.sessionAction!()]);
 });
 

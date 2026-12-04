@@ -198,7 +198,7 @@ export type WorldRow = Readonly<{
 /** One running operation of the game, named by the world it holds. */
 export type OperationRow = Readonly<{ operation: Operation; label: string; worldName: string; href: string }>;
 
-/** One person asking for access, as data (`since` is an ISO time); approve and dismiss come from `WorldsModel.requestActions`. */
+/** One person asking for access, as data (`since` is an ISO time); approve and dismiss come from `RootHomeModel.requestActions`. */
 export type RequestSummary = Readonly<{ id: string; displayName: string; platform: AccessCandidate["platform"]; account: string; since: string; photoUrl: string | null }>;
 
 export type WorldsModel = Readonly<{
@@ -220,9 +220,6 @@ export type WorldsModel = Readonly<{
   views?: Readonly<{ overview: string; list: string }>;
   operations?: readonly OperationRow[];
   builds?: readonly Readonly<{ preset: Preset; status: StatusDescriptor; revision: StatusDescriptor | null }>[];
-  /** People waiting for access, as the Access page lists them; null without the role to manage access. */
-  requests?: Loading<readonly RequestSummary[]> | null;
-  requestActions?: (id: string) => Readonly<{ approve: Action; dismiss: Action }> | null;
 }>;
 
 // --- one world ---------------------------------------------------------------
@@ -839,5 +836,10 @@ export type RootHomeModel = Readonly<{
   running: readonly (WorldRow & Readonly<{ game: Game }>)[] | null;
   /** One row per game with its worlds by state, linking to the game's home; null without status.read. */
   games: readonly Readonly<{ game: Game; href: string; list: string; rows: readonly WorldRow[] }>[] | null;
+  /** Access requests waiting, in Needs attention; null without access.manage. */
+  requests: Loading<readonly RequestSummary[]> | null;
+  requestActions: (id: string) => Readonly<{ approve: Action; dismiss: Action }> | null;
+  /** The newest notifications from the shared inbox store, so nothing reloads on a page switch. */
+  notifications: Loading<readonly InboxRow[]>;
   refresh: Action;
 }>;

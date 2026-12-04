@@ -11,11 +11,11 @@ import { Grid } from "../src/skins/console/ui/Grid.tsx";
 
 // R14 and D10: the game home's cards under the lists sit in bands of at most two, each card once, for every role
 // and game; a band with one card gives it the whole row.
-for (const builds of [true, false]) for (const requests of [true, false]) {
-  test(`the home bands hold each card once, two at most (builds: ${builds}, requests: ${requests})`, () => {
-    const bands = homeBands({ builds, requests });
+for (const builds of [true, false]) {
+  test(`the home bands hold each card once, two at most (builds: ${builds}); access requests live on the root Home`, () => {
+    const bands = homeBands({ builds });
     const cards = bands.flat();
-    assert.deepEqual(cards, ["operations", ...(builds ? ["builds"] : []), ...(requests ? ["requests"] : [])]);
+    assert.deepEqual(cards, ["operations", ...(builds ? ["builds"] : [])]);
     for (const band of bands) assert.ok(band.length >= 1 && band.length <= 2);
   });
 }

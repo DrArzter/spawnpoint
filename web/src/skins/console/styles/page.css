@@ -100,6 +100,7 @@ html[data-skin="console"] :is(.c-grow:not([data-still]) > .c-card, .c-grow:not([
 
 /* In a Grow an empty state is centred by the space it has, not by its padding, so a short cell never cuts it. */
 html[data-skin="console"] .c-grow .c-empty {
+  min-height: 0;
   padding-block: var(--c-gap);
 }
 

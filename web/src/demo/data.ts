@@ -264,16 +264,16 @@ export function initialState(): DemoState {
     defaultRoleId: "viewer",
     identities: [
       { id: "identity-owner", displayName: "Demo owner", roleId: "owner", directGrants: [], photoUrl: null, links: [{ platform: "telegram", value: "100000001", handle: "demo_owner", verified: true }, { platform: "zerotier", value: "b9bc15e2cf", handle: null, verified: true }] },
-      { id: "identity-alex", displayName: "Alex", roleId: "player", directGrants: [], photoUrl: null, links: [{ platform: "telegram", value: "128381920", handle: null, verified: true }] },
-      { id: "identity-mira", displayName: "Mira", roleId: "viewer", directGrants: [], photoUrl: null, links: [{ platform: "telegram", value: "998120144", handle: null, verified: true }] },
-      { id: "identity-kira", displayName: "Kira", roleId: "player", directGrants: [], photoUrl: null, links: [{ platform: "password", value: "5b1c6e0a-2d4f-4a8e-9c3b-7e6f5d4c3b2a", handle: "kira@example.com", verified: false }] },
+      { id: "identity-alex", displayName: "Alex", roleId: "player", directGrants: [], photoUrl: null, links: [{ platform: "telegram", value: "100000004", handle: null, verified: true }] },
+      { id: "identity-taylor", displayName: "Taylor", roleId: "viewer", directGrants: [], photoUrl: null, links: [{ platform: "telegram", value: "998120144", handle: null, verified: true }] },
+      { id: "identity-casey", displayName: "Casey", roleId: "player", directGrants: [], photoUrl: null, links: [{ platform: "password", value: "5b1c6e0a-2d4f-4a8e-9c3b-7e6f5d4c3b2a", handle: "casey@example.com", verified: false }] },
     ],
     candidates: [
-      { platform: "telegram", platformUserId: "771246120", displayName: "Jordan", username: "jordan", email: null, photoUrl: null, status: "REQUESTED", firstSeenAt: "2026-09-14T17:20:00.000Z", lastSeenAt: "2026-09-14T18:10:00.000Z", requestedAt: "2026-09-14T18:10:00.000Z" },
-      { platform: "password", platformUserId: "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b", displayName: "Lena", username: null, email: "lena@example.com", photoUrl: null, status: "REQUESTED", firstSeenAt: "2026-09-15T20:05:00.000Z", lastSeenAt: "2026-09-15T20:06:00.000Z", requestedAt: "2026-09-15T20:06:00.000Z" },
-      { platform: "telegram", platformUserId: "664120993", displayName: "Sasha", username: null, email: null, photoUrl: null, status: "OBSERVED", firstSeenAt: "2026-09-13T09:02:00.000Z", lastSeenAt: "2026-09-14T11:41:00.000Z", requestedAt: null },
+      { platform: "telegram", platformUserId: "100000002", displayName: "Jordan", username: "jordan", email: null, photoUrl: null, status: "REQUESTED", firstSeenAt: "2026-09-14T17:20:00.000Z", lastSeenAt: "2026-09-14T18:10:00.000Z", requestedAt: "2026-09-14T18:10:00.000Z" },
+      { platform: "password", platformUserId: "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b", displayName: "Riley", username: null, email: "riley@example.com", photoUrl: null, status: "REQUESTED", firstSeenAt: "2026-09-15T20:05:00.000Z", lastSeenAt: "2026-09-15T20:06:00.000Z", requestedAt: "2026-09-15T20:06:00.000Z" },
+      { platform: "telegram", platformUserId: "100000003", displayName: "Morgan", username: null, email: null, photoUrl: null, status: "OBSERVED", firstSeenAt: "2026-09-13T09:02:00.000Z", lastSeenAt: "2026-09-14T11:41:00.000Z", requestedAt: null },
     ],
-    delivery: { "identity-alex": "ready", "identity-mira": "notifications_off", "identity-kira": "bot_unavailable" },
+    delivery: { "identity-alex": "ready", "identity-taylor": "notifications_off", "identity-casey": "bot_unavailable" },
     subscriptions: {
       "minecraft.started": true, "minecraft.stopped": true, "factorio.started": true, "factorio.stopped": false,
       "invitation.broadcast": true, "invitation.direct": true,
@@ -297,14 +297,14 @@ export function initialState(): DemoState {
     console: {
       "minecraft/minecraft-survival-12345678": [
         { id: "console-2", at: "2026-09-14T18:41:12.000Z", identityId: "identity-alex", displayName: "Alex", agent: null, worldId: "minecraft-survival-12345678", command: "time set day", status: "succeeded", output: "Set the time to 1000" },
-        { id: "console-1", at: "2026-09-14T18:40:03.000Z", identityId: "identity-owner", displayName: "Demo owner", agent: null, worldId: "minecraft-survival-12345678", command: "list", status: "succeeded", output: "There are 3 of a max of 20 players online: Alex, Mira, Kira" },
+        { id: "console-1", at: "2026-09-14T18:40:03.000Z", identityId: "identity-owner", displayName: "Demo owner", agent: null, worldId: "minecraft-survival-12345678", command: "list", status: "succeeded", output: "There are 3 of a max of 20 players online: Alex, Taylor, Casey" },
       ],
     },
     whitelists: {
-      "minecraft/minecraft-survival-12345678": { names: ["DemoOwner", "Alex", "Mira", "Kira"], updatedAt: "2026-09-14T18:20:00.000Z", updatedBy: "Demo owner" },
+      "minecraft/minecraft-survival-12345678": { names: ["DemoOwner", "Alex", "Taylor", "Casey"], updatedAt: "2026-09-14T18:20:00.000Z", updatedBy: "Demo owner" },
     },
     serverWhitelists: {
-      "minecraft/minecraft-creative-5e1c9a07": ["DemoOwner", "Mira"],
+      "minecraft/minecraft-creative-5e1c9a07": ["DemoOwner", "Taylor"],
     },
     worldLogs: {},
     conversations: {},

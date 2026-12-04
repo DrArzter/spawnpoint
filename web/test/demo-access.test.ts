@@ -68,11 +68,11 @@ test("the demo creates, edits and deletes a role with the API's refusals", () =>
   const saved = store.updateRole("night", { name: "Night shift", description: "", permissions: ["status.read", "connection.read"] }, 1);
   assert.equal(saved.version, 2);
   assert.throws(() => store.updateRole("night", { name: "Late", description: "", permissions: [] }, 1), refusal("role_changed"));
-  store.setIdentityRole("identity-mira", "night");
+  store.setIdentityRole("identity-taylor", "night");
   assert.equal(store.roles().roles.find((role) => role.id === "night")?.holders, 1);
   assert.equal(store.roles().roles.find((role) => role.id === "night")?.deletable, false);
   assert.throws(() => store.deleteRole("night", 2), refusal("role_in_use"));
-  store.setIdentityRole("identity-mira", "viewer");
+  store.setIdentityRole("identity-taylor", "viewer");
   store.deleteRole("night", 2);
   assert.equal(store.roles().roles.some((role) => role.id === "night"), false);
 });

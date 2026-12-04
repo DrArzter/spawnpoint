@@ -133,7 +133,7 @@ test("the metrics tab draws the strip, a stat card and a chart per series, and t
 test("the console reads newest last in a log region, and an offline world draws its verbs disabled with the reason", () => {
   const lines = [
     { id: "a", at: at(1), who: "Alex", command: "list", status: { kind: "ok" as const, label: "Answered" }, output: "3 online", pending: false },
-    { id: "b", at: at(2), who: "Mira", command: "say hi", status: { kind: "progress" as const, label: "Waiting for the game" }, output: null, pending: true },
+    { id: "b", at: at(2), who: "Taylor", command: "say hi", status: { kind: "progress" as const, label: "Waiting for the game" }, output: null, pending: true },
   ];
   const log = renderToStaticMarkup(createElement(Terminal, { label: "Survival console", lines }));
   assert.match(log, /aria-label="Survival console"[^>]*role="log"/);

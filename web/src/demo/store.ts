@@ -1227,7 +1227,7 @@ const CONSOLE_REPLY_MS = 900;
 function demoReply(command: string): string {
   const [verb = "", ...rest] = command.replace(/^\/+/, "").split(/\s+/);
   switch (verb.toLowerCase()) {
-    case "list": return "There are 3 of a max of 20 players online: Alex, Mira, Kira";
+    case "list": return "There are 3 of a max of 20 players online: Alex, Taylor, Casey";
     case "say": return `[Server] ${rest.join(" ")}`;
     case "save-all": return "Saving the game (this may take a moment!)\nSaved the game";
     case "time": return rest[0] === "set" ? "Set the time to 1000" : "The time is 6000";

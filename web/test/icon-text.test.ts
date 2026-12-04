@@ -10,7 +10,7 @@ import { IconText } from "../src/skins/console/ui/IconText.tsx";
 test("IconText: the icon and its words in one group, the words cut by their own ellipsis", () => {
   const drawn = renderToStaticMarkup(createElement(IconText, { icon: "group" }, "3"));
   assert.match(drawn, /^<span class="c-icontext"><svg[^>]*>.*<\/svg><span class="c-icontext-text">3<\/span><\/span>$/);
-  assert.equal(renderToStaticMarkup(createElement(IconText, null, "Mira")), '<span class="c-icontext"><span class="c-icontext-text">Mira</span></span>');
+  assert.equal(renderToStaticMarkup(createElement(IconText, null, "Taylor")), '<span class="c-icontext"><span class="c-icontext-text">Taylor</span></span>');
 });
 
 test("IconText: the drop onto the text's centreline is written once, as a token", () => {

@@ -173,8 +173,8 @@ test("invitation: direct lists players with a checkbox, marks the unreachable, a
   const model: InvitationModel = {
     game, world, audience: "direct", setAudience: noop, query: "", setQuery: noop,
     recipients: { status: "ready", value: [
-      { id: "r1", displayName: "Lena", ready: true, delivery: "Telegram", selected: true, toggle: noop },
-      { id: "r2", displayName: "Mira", ready: false, delivery: "No Telegram chat", selected: false, toggle: noop },
+      { id: "r1", displayName: "Riley", ready: true, delivery: "Telegram", selected: true, toggle: noop },
+      { id: "r2", displayName: "Taylor", ready: false, delivery: "No Telegram chat", selected: false, toggle: noop },
     ] },
     reachable: 1, selectedCount: 1,
     clearSelection: spy("invitation.clear", "Clear selection"),

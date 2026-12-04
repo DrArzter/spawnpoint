@@ -126,7 +126,7 @@ const rcon: ConsoleModel = {
   session: { kind: "ok", label: "Online" },
   online: true,
   log: { status: "ready", value: [
-    { id: "c1", at: "2026-10-09T18:40:03.000Z", who: "Alex", command: "list", status: { kind: "ok", label: "Answered" }, output: "There are 3 of a max of 20 players online: Alex, Mira, Kira", pending: false },
+    { id: "c1", at: "2026-10-09T18:40:03.000Z", who: "Alex", command: "list", status: { kind: "ok", label: "Answered" }, output: "There are 3 of a max of 20 players online: Alex, Taylor, Casey", pending: false },
     { id: "c2", at: "2026-10-09T18:41:12.000Z", who: "Demo owner", command: "say hello", status: { kind: "progress", label: "Waiting for the game" }, output: null, pending: true },
   ] },
   draft: "time set day",
@@ -151,13 +151,13 @@ const access: AccessModel = {
     candidates: { status: "ready", value: [{ id: "telegram:42", candidate: { platform: "telegram", platformUserId: "42", displayName: "Jordan", username: "jordan", email: null, photoUrl: null, status: "REQUESTED", requestedAt: "2026-09-14T18:10:00Z", lastSeenAt: "2026-09-14T18:10:00Z" }, account: "@jordan", since: "Requested access Sep 14", role: roleChoice(accessRoles, "role-b", false), setRoleId: noop, approve: spy("access.approve", "Approve"), dismiss: spy("access.dismiss", "Dismiss") }] },
     members: [
       { member: aMember({ id: "m1", name: "Demo owner", roleId: "role-a", canDelete: false }), role: roleChoice(accessRoles, "role-a", false), setRoleId: noop, changing: false, linkedAccounts: spy("access.linked", "Linked accounts"), remove: null },
-      { member: aMember({ id: "m2", name: "Mira", roleId: "role-b" }), role: roleChoice(accessRoles, "role-b", false), setRoleId: noop, changing: false, linkedAccounts: spy("access.linked", "Linked accounts"), remove: spy("access.delete", "Delete user", { danger: true, icon: "delete_forever" }) },
+      { member: aMember({ id: "m2", name: "Taylor", roleId: "role-b" }), role: roleChoice(accessRoles, "role-b", false), setRoleId: noop, changing: false, linkedAccounts: spy("access.linked", "Linked accounts"), remove: spy("access.delete", "Delete user", { danger: true, icon: "delete_forever" }) },
     ],
     roles: accessRoles,
     invitations: { emailMode: true, email: "", setEmail: noop, create: spy("invitation.create", "Create invitation"), issued: { url: "https://x/join?token=t", email: "", copy: spy("invitation.copy", "Copy link") }, list: { status: "ready", value: [{ invitation: { id: "i1", status: "PENDING", deliveryEmail: null, delivery: "none", createdAt: "2026-09-14T18:10:00Z", expiresAt: "2026-09-21T18:10:00Z" } as never, revoke: spy("invitation.revoke", "Revoke") }] } },
     managed: aMember({ id: "m1", name: "Demo owner", roleId: "role-a", canDelete: false }),
     closeManaged: spy("sheet.close", "Close panel"),
-    deletion: { title: "Delete Mira?", description: "Removes their sign-in methods, sessions and agent connections. This cannot be undone.", destructive: true, confirm: spy("access.delete.confirm", "Delete user", { danger: true, disabled: true }), cancel: spy("access.delete.cancel", "Cancel"), releaseChoice: null, typedConfirmation: { label: "User name", expected: "Mira", value: "", set: noop } },
+    deletion: { title: "Delete Taylor?", description: "Removes their sign-in methods, sessions and agent connections. This cannot be undone.", destructive: true, confirm: spy("access.delete.confirm", "Delete user", { danger: true, disabled: true }), cancel: spy("access.delete.cancel", "Cancel"), releaseChoice: null, typedConfirmation: { label: "User name", expected: "Taylor", value: "", set: noop } },
   },
   roles: aRolesModel(accessRoles, { reading: accessRoles[0]! }),
   notifications: { state: "error", error: "boom", retry: spy("notifications.retry", "Try again"), saveStatus: "", games: [game], subscriptions: {}, toggle: (id, label) => spy(`notifications.${id}`, label) },
@@ -192,7 +192,7 @@ const whitelist: WhitelistModel = {
   world,
   list: { status: "ready", value: { managed: true, updatedAt: "2026-10-09T11:00:00Z", updatedBy: "Demo owner", rows: [
     { name: "Demo owner", remove: spy("whitelist.remove.Demo owner", "Remove", { danger: true }) },
-    { name: "Mira", remove: spy("whitelist.remove.Mira", "Remove", { danger: true }) },
+    { name: "Taylor", remove: spy("whitelist.remove.Taylor", "Remove", { danger: true }) },
   ] } },
   draft: "a",
   setDraft: noop,
@@ -242,7 +242,7 @@ const gameSettings: GameSettingsModel = {
 };
 const invitation: InvitationModel = {
   game, world, audience: "direct", setAudience: noop, query: "", setQuery: noop,
-  recipients: { status: "ready", value: [{ id: "r1", displayName: "Lena", ready: true, delivery: "Accepts direct invitations", selected: true, toggle: noop }] },
+  recipients: { status: "ready", value: [{ id: "r1", displayName: "Riley", ready: true, delivery: "Accepts direct invitations", selected: true, toggle: noop }] },
   reachable: 1, selectedCount: 1,
   clearSelection: spy("invitation.clear", "Clear selection"),
   history: { status: "error", error: "boom", kind: "failed", retry: spy("invitation.history.retry", "Try again") },
@@ -412,8 +412,8 @@ for (const skin of SKINS) {
     assert.doesNotMatch(unkept, /does not keep this world|replaces the server/);
     assert.match(unkept, /No names/, "a stopped world with no list shows the empty state");
     const read = tab({ ...whitelist, list: { status: "ready", value: { managed: false, updatedAt: null, updatedBy: null, rows: whitelist.list.status === "ready" ? whitelist.list.value.rows : [] } } });
-    assert.match(read, /Mira/, "the running server's names show as rows");
-    assert.match(read, /data-action="whitelist\.remove\.Mira"/);
+    assert.match(read, /Taylor/, "the running server's names show as rows");
+    assert.match(read, /data-action="whitelist\.remove\.Taylor"/);
     assert.doesNotMatch(read, /does not keep this world|replaces the server/);
     const empty = tab({ ...whitelist, list: { status: "ready", value: { managed: true, updatedAt: null, updatedBy: null, rows: [] } } });
     assert.match(empty, /Nobody can join/);
@@ -504,7 +504,7 @@ for (const skin of SKINS) {
     checkSurface("Access", users + roles + notifications, { ...access, toggles, read: access.roles.read(role) });
     // Every identity row has the same menu, also the caller's own row without delete.
     assert.match(users, /aria-label="Actions for Demo owner"/);
-    assert.match(users, /aria-label="Actions for Mira"/);
+    assert.match(users, /aria-label="Actions for Taylor"/);
     assert.doesNotMatch(users, /aria-label="Linked accounts"/, "linked accounts is a menu item on every row, never a lone button");
   });
 

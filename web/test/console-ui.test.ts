@@ -685,7 +685,7 @@ test("MenuButton and ActionButton: a trigger says it opens a menu in the static 
   const markup = html(createElement(MenuButton, { id: "worlds.bulk", label: "Actions", groups: [{ actions: [action("session.start", "Start", noop)] }] }));
   assert.match(markup, /aria-controls="[^"]+" aria-expanded="false" aria-haspopup="menu"[^>]*data-action="worlds.bulk"/);
   assert.match(markup, /data-action="session.start"/, "the menu's Actions are in the markup while it is closed");
-  assert.match(html(createElement(ActionButton, { action: action("whitelist.remove.Mira", "Remove", noop, { icon: "close" }), iconOnly: true, name: "Remove Mira" })), /aria-label="Remove Mira"/);
+  assert.match(html(createElement(ActionButton, { action: action("whitelist.remove.Taylor", "Remove", noop, { icon: "close" }), iconOnly: true, name: "Remove Taylor" })), /aria-label="Remove Taylor"/);
   assert.match(html(createElement(LinkButton, { href: "#/worlds/mc", label: "Table view", icon: "table_rows", iconOnly: true })), /aria-label="Table view" class="c-btn c-btn-default c-btn-icon" data-tip="Table view"/);
 });
 

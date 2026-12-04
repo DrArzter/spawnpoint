@@ -37,7 +37,7 @@ export type MenuTrigger = Readonly<{ id: string; expanded: boolean }>;
  * Draws one Action. It stays focusable while refused, says why in its tooltip
  * and its accessible name, and a press on it shows the reason instead of
  * running anything. `name` replaces the accessible name where the label alone
- * is ambiguous ("Remove Mira" for a row's Remove); `menu` marks a button that
+ * is ambiguous ("Remove Taylor" for a row's Remove); `menu` marks a button that
  * opens a menu.
  */
 export const ActionButton = forwardRef<HTMLButtonElement, Readonly<{ action: Action; iconOnly?: boolean; name?: string; menu?: MenuTrigger; /** The id of the state that says why it is refused, so the reason is not repeated. */ reasonOf?: string } & Look>>(

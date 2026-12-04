@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  background: var(--canvas);
+  background: var(--c-bg);
 }
 
 .landing-bar {
@@ -15,7 +15,7 @@
 }
 
 .landing-avatar-pending {
-  background: var(--surface-variant);
+  background: var(--c-surface-3);
   animation: shimmer 1.4s linear infinite;
 }
 
@@ -49,7 +49,7 @@
 
 .landing-lead {
   max-width: 52ch;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 16px;
   line-height: 24px;
 }
@@ -68,13 +68,13 @@
   gap: 2px;
   height: 40px;
   padding: 0 8px 0 12px;
-  border-radius: var(--radius-control);
-  color: var(--primary-ink);
+  border-radius: var(--c-r-ctl);
+  color: var(--c-accent-text);
   font-weight: 500;
 }
 
 .landing-link:hover {
-  background: var(--primary-state);
+  background: var(--c-accent-soft);
   text-decoration: none;
 }
 
@@ -87,7 +87,7 @@ button.landing-link {
 }
 
 button.landing-link:hover {
-  background: var(--primary-state);
+  background: var(--c-accent-soft);
 }
 
 /* Product shot */
@@ -99,10 +99,10 @@ button.landing-link:hover {
 
 .shot-frame {
   overflow: hidden;
-  border: 1px solid var(--outline);
-  border-radius: var(--radius-card);
-  background: var(--canvas);
-  animation: shot-frame var(--dur) var(--ease) both;
+  border: 1px solid var(--c-line);
+  border-radius: var(--c-r);
+  background: var(--c-bg);
+  animation: shot-frame var(--c-d1) var(--c-ease) both;
 }
 
 .shot-bar {
@@ -111,8 +111,8 @@ button.landing-link:hover {
   gap: 10px;
   height: 44px;
   padding: 0 12px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--outline);
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-line);
 }
 
 .shot-mark {
@@ -125,15 +125,15 @@ button.landing-link:hover {
   gap: 6px;
   height: 28px;
   padding: 0 8px;
-  border: 1px solid var(--outline);
-  border-radius: var(--radius-control);
+  border: 1px solid var(--c-line);
+  border-radius: var(--c-r-ctl);
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
 }
 
 .shot-scope .icon {
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 .shot-avatar {
@@ -147,7 +147,7 @@ button.landing-link:hover {
 }
 
 .shot-title {
-  font-family: var(--font-title);
+  font-family: var(--c-font);
   font-size: 18px;
   line-height: 24px;
 }
@@ -157,7 +157,7 @@ button.landing-link:hover {
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: 12px 20px;
   padding: 14px 16px;
-  animation: shot-register 400ms var(--ease) 80ms both;
+  animation: shot-register 400ms var(--c-ease) 80ms both;
 }
 
 .shot-session-state {
@@ -180,18 +180,18 @@ button.landing-link:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 12px;
   line-height: 16px;
 }
 
 .shot-pair strong {
-  color: var(--ink);
+  color: var(--c-ink);
   font-weight: 500;
 }
 
 .shot-pair .icon {
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 .shot-facts {
@@ -203,7 +203,7 @@ button.landing-link:hover {
 }
 
 .shot-facts dt {
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 .shot-facts dd {
@@ -228,7 +228,7 @@ button.landing-link:hover {
   overflow: hidden;
   font-size: 12px;
   line-height: 16px;
-  animation: shot-register 400ms var(--ease) 160ms both;
+  animation: shot-register 400ms var(--c-ease) 160ms both;
 }
 
 .shot-row {
@@ -239,7 +239,7 @@ button.landing-link:hover {
   gap: 12px;
   min-height: 44px;
   padding: 6px 14px;
-  border-bottom: 1px solid var(--outline);
+  border-bottom: 1px solid var(--c-line);
 }
 
 .shot-row:last-child {
@@ -248,7 +248,7 @@ button.landing-link:hover {
 
 .shot-head {
   min-height: 36px;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-weight: 500;
 }
 
@@ -264,15 +264,15 @@ button.landing-link:hover {
 
 .shot-row strong {
   display: block;
-  color: var(--primary-ink);
+  color: var(--c-accent-text);
   font-weight: 500;
 }
 
 .shot-row small {
   display: block;
   overflow: hidden;
-  color: var(--ink-secondary);
-  font-family: var(--font-mono);
+  color: var(--c-ink-2);
+  font-family: var(--c-font-mono);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -291,7 +291,7 @@ button.landing-link:hover {
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  color: var(--error-ink);
+  color: var(--c-err);
   font-weight: 500;
 }
 
@@ -301,7 +301,7 @@ button.landing-link:hover {
   align-items: center;
   gap: 10px;
   padding: 0 4px;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 13px;
 }
 
@@ -323,7 +323,7 @@ button.landing-link:hover {
   display: grid;
   gap: 24px;
   padding-top: 40px;
-  border-top: 1px solid var(--outline);
+  border-top: 1px solid var(--c-line);
 }
 
 .landing-section h2 {
@@ -334,9 +334,9 @@ button.landing-link:hover {
 .landing-facts {
   display: grid;
   gap: 0;
-  border: 1px solid var(--outline);
-  border-radius: var(--radius-card);
-  background: var(--surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--c-r);
+  background: var(--c-surface);
 }
 
 .landing-facts > div {
@@ -344,7 +344,7 @@ button.landing-link:hover {
   grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
   gap: 8px 32px;
   padding: 20px 24px;
-  border-bottom: 1px solid var(--outline);
+  border-bottom: 1px solid var(--c-line);
 }
 
 .landing-facts > div:last-child {
@@ -363,13 +363,13 @@ button.landing-link:hover {
 /* Plex sits its text a pixel low: the icon drops with it, as the console's IconText does. */
 .landing-facts dt .icon {
   flex: none;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   translate: 0 var(--c-icon-drop);
 }
 
 .landing-facts dd {
   max-width: 64ch;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 14px;
   line-height: 22px;
 }
@@ -382,8 +382,8 @@ button.landing-link:hover {
   width: min(1120px, 100% - 2 * var(--gutter));
   margin: auto auto 0;
   padding: 20px 0 32px;
-  border-top: 1px solid var(--outline);
-  color: var(--ink-secondary);
+  border-top: 1px solid var(--c-line);
+  color: var(--c-ink-2);
   font-size: 13px;
   line-height: 18px;
 }
@@ -392,8 +392,8 @@ button.landing-link:hover {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--ink);
-  font-family: var(--font-title);
+  color: var(--c-ink);
+  font-family: var(--c-font);
   font-size: 16px;
   font-weight: 500;
   line-height: 24px;
@@ -471,7 +471,7 @@ button.landing-link:hover {
   align-items: center;
   justify-content: center;
   gap: 16px;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 .connect-client-mark {
@@ -479,15 +479,15 @@ button.landing-link:hover {
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: var(--radius-card);
-  background: var(--ink);
-  color: var(--surface);
-  font: 500 22px/1 var(--font-display);
+  border-radius: var(--c-r);
+  background: var(--c-ink);
+  color: var(--c-surface);
+  font: 500 22px/1 var(--c-font);
 }
 
 .connect-origin {
-  color: var(--ink-secondary);
-  font-family: var(--font-mono);
+  color: var(--c-ink-2);
+  font-family: var(--c-font-mono);
   font-size: 12px;
   line-height: 16px;
 }
@@ -497,7 +497,7 @@ button.landing-link:hover {
   gap: 12px;
   margin: 0;
   padding: 16px 0;
-  border-block: 1px solid var(--outline);
+  border-block: 1px solid var(--c-line);
   list-style: none;
 }
 
@@ -506,13 +506,13 @@ button.landing-link:hover {
   grid-template-columns: 20px minmax(0, 1fr);
   gap: 12px;
   align-items: start;
-  color: var(--ink);
+  color: var(--c-ink);
   font-size: 14px;
   line-height: 20px;
 }
 
 .connect-scopes .icon {
-  color: var(--success);
+  color: var(--c-ok);
 }
 
 /* The demo badge in the front door bar */
@@ -522,9 +522,9 @@ button.landing-link:hover {
   gap: 6px;
   height: 28px;
   padding: 0 8px;
-  border-radius: var(--radius-control);
-  background: var(--warning-container);
-  color: var(--warning-ink);
+  border-radius: var(--c-r-ctl);
+  background: var(--c-warn-bg);
+  color: var(--c-warn);
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
@@ -546,7 +546,7 @@ button.landing-link:hover {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   min-height: 100svh;
-  background: var(--canvas);
+  background: var(--c-bg);
 }
 
 .door-band {

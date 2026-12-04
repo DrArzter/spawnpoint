@@ -528,9 +528,9 @@ html:is([data-skin="console"], [data-door])[data-theme="dark"] .c-choice-swatch[
 
 /* A colour picked in Profile overrides the iris; styles/accent.ts derives each role with its contrast checked. */
 html:is([data-skin="console"], [data-door])[data-accent="chosen"] {
-  --c-accent: var(--primary);
-  --c-accent-ink: var(--on-primary);
-  --c-accent-soft: var(--primary-container);
-  --c-accent-text: var(--primary-ink);
-  --c-accent-line: var(--primary-state-strong);
+  --c-accent: var(--c-pick);
+  --c-accent-ink: var(--c-pick-ink);
+  --c-accent-soft: var(--c-pick-soft);
+  --c-accent-text: var(--c-pick-text);
+  --c-accent-line: var(--c-pick-line);
 }

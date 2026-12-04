@@ -1,61 +1,10 @@
 /*
- * The front door's names for the console's tokens (ADR-0115): every colour, radius and curve reads the
- * console's --c-* value, so the front door follows the palette, theme and accent picked in Profile. Only the
- * terminal's own colours stay literal. accent.ts writes --primary and its roles inline for a chosen accent.
+ * The front door's own layout sizes and the terminal's literal colours. Every colour, face, radius and curve the
+ * front door draws reads the console's --c-* tokens directly (ADR-0115), so it follows the palette, theme and
+ * accent picked in Profile.
  */
 :root {
   color-scheme: light;
-
-  --font-ui: "IBM Plex Sans", system-ui, sans-serif;
-  --font-title: "IBM Plex Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-
-  --canvas: var(--c-bg);
-  --surface: var(--c-surface);
-  --surface-variant: var(--c-surface-3);
-  --surface-hover: var(--c-surface-2);
-  --surface-pressed: var(--c-surface-3);
-  --outline: var(--c-line);
-  --outline-strong: var(--c-line-2);
-  --ink: var(--c-ink);
-  --ink-secondary: var(--c-ink-2);
-  --ink-disabled: var(--c-ink-3);
-
-  --primary: var(--c-accent);
-  --primary-ink: var(--c-accent-text);
-  --primary-hover: var(--c-accent);
-  --primary-pressed: var(--c-accent);
-  --on-primary: var(--c-accent-ink);
-  --primary-container: var(--c-accent-soft);
-  --on-primary-container: var(--c-accent-text);
-  --primary-state: var(--c-accent-soft);
-  --primary-state-strong: var(--c-accent-line);
-
-  --success: var(--c-ok);
-  --success-ink: var(--c-ok);
-  --success-container: var(--c-ok-bg);
-  --warning: var(--c-warn);
-  --warning-ink: var(--c-warn);
-  --warning-container: var(--c-warn-bg);
-  --error: var(--c-err);
-  --error-ink: var(--c-err);
-  --error-hover: var(--c-err);
-  --on-error: var(--c-err-ink);
-  --error-container: var(--c-err-bg);
-  --error-state: var(--c-err-bg);
-  --info: var(--c-busy);
-  --info-container: var(--c-busy-bg);
-
-  --scrim: var(--c-scrim);
-  --shadow-1: var(--c-shadow);
-  --shadow-3: var(--c-shadow-pop);
-
-  --snack-bg: var(--c-tip);
-  --snack-ink: var(--c-tip-ink);
-  --snack-action: var(--c-band-focus);
-  --snack-hover: var(--c-flash-hover);
-  --snack-error: var(--c-err);
-  --snack-success: var(--c-ok);
 
   --term-bg: #222222;
   --term-header: #333333;
@@ -77,18 +26,7 @@
      last cells of a flush table, so every line in one card starts on one edge. */
   --card-inset: 20px;
 
-  --radius-indicator: var(--c-r-mark);
   --radius-tab-indicator: 0;
-  --radius-control: var(--c-r-ctl);
-  --radius-card: var(--c-r);
-  --radius-switch: var(--c-r-sm);
-  --radius-dialog: var(--c-r-dlg);
-  --radius-nav: var(--c-r-ctl);
-  --radius-pill: var(--c-r-ctl);
-
-  --ease: var(--c-ease);
-  --dur: var(--c-d1);
-  --dur-fast: var(--c-d1);
 }
 
 [data-theme="dark"] {

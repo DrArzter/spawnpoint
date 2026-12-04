@@ -17,8 +17,12 @@ test("the console's tokens apply to the front door, and the front door's names r
   const consoleTokens = readFileSync(new URL("../src/skins/console/styles/tokens.css", import.meta.url), "utf8");
   assert.match(consoleTokens, /^html:is\(\[data-skin="console"\], \[data-door\]\) \{/m);
   const door = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8");
-  for (const name of ["--canvas", "--surface", "--ink", "--primary", "--error", "--radius-card"]) assert.match(door, new RegExp(`${name}: var\\(--c-`), name);
   assert.doesNotMatch(door, /#1a73e8|Roboto|Google Sans/i, "no Material colour or face is left");
+  assert.doesNotMatch(door, /--(?:canvas|surface|ink|primary|outline|error|radius-card|font-ui):/, "no Material alias is defined: the front door reads --c-* itself");
+  for (const sheet of ["base.css", "components.css", "landing.css", "shell.css"]) {
+    const css = readFileSync(new URL(`../src/styles/${sheet}`, import.meta.url), "utf8");
+    assert.doesNotMatch(css, /var\(--(?:canvas|surface|ink|primary|on-primary|outline|error|warning|success|info|radius|font-ui|font-title|font-mono)[\w-]*[,)]/, `${sheet} reads no Material alias`);
+  }
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.doesNotMatch(page, /1a73e8/i, "the favicon is the iris tile");
   assert.match(page, /theme-color" content="#EFEDE8"/);

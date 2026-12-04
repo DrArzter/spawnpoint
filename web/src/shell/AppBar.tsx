@@ -11,7 +11,7 @@ export function SpawnpointMark({ size = 32 }: Readonly<{ size?: number }>) {
         <path d="M12 3l8.5 4.9L12 12.8 3.5 7.9 12 3Z" />
         <path d="M3.5 7.9 12 12.8V21l-8.5-4.9V7.9Z" opacity="0.78" />
         <path d="M20.5 7.9 12 12.8V21l8.5-4.9V7.9Z" opacity="0.5" />
-        <circle cx="12" cy="7.9" fill="var(--primary)" r="2.2" />
+        <circle cx="12" cy="7.9" fill="var(--c-accent)" r="2.2" />
       </svg>
     </span>
   );

@@ -17,7 +17,7 @@ test("the shipped blue derives back to the palette it was taken from", () => {
   // #1967d2, which is the check that the walk agrees with the design system.
   const light = deriveAccent("#1a73e8", "light");
   assert.ok(light);
-  assert.equal(light.tokens["--primary"], "#1a73e8");
+  assert.equal(light.tokens["--c-pick"], "#1a73e8");
   assert.ok(contrast(rgb(light.ink), rgb("#1967d2")) < 1.1, `ink ${light.ink} should sit beside #1967d2`);
 
   const dark = deriveAccent("#1a73e8", "dark");
@@ -57,7 +57,7 @@ test("a label on the filled accent is readable too", () => {
     for (const pick of ["#ffe94d", "#1a73e8", "#000000", "#ffffff", "#ff6666"]) {
       const derived = deriveAccent(pick, theme);
       assert.ok(derived);
-      const ratio = contrast(rgb(derived.tokens["--on-primary"]), rgb(derived.tokens["--primary"]));
+      const ratio = contrast(rgb(derived.tokens["--c-pick-ink"]), rgb(derived.tokens["--c-pick"]));
       assert.ok(ratio >= TEXT_CONTRAST, `${pick} on ${theme}: label contrast ${ratio.toFixed(2)}`);
     }
   }
@@ -75,9 +75,9 @@ test("the ink clears the bar on the canvas and inside a tonal chip, not just on 
         const ratio = contrast(rgb(derived.ink), rgb(ground));
         assert.ok(ratio >= TEXT_CONTRAST, `${pick} on ${theme} ${ground}: ${ratio.toFixed(2)}`);
       }
-      const container = derived.tokens["--primary-container"];
+      const container = derived.tokens["--c-pick-soft"];
       if (container.startsWith("#")) {
-        const ratio = contrast(rgb(derived.tokens["--on-primary-container"]), rgb(container));
+        const ratio = contrast(rgb(derived.ink), rgb(container));
         assert.ok(ratio >= TEXT_CONTRAST, `${pick} on ${theme} container: ${ratio.toFixed(2)}`);
       }
     }
@@ -101,8 +101,10 @@ test("a picked accent marks the root, so the console's iris gives way; the defau
   const root = { dataset: {} as Record<string, string>, style: { setProperty: (name: string, value: string) => props.set(name, value), removeProperty: (name: string) => props.delete(name) } } as unknown as HTMLElement;
   applyAccent(root, "#e8710a", "light");
   assert.equal(root.dataset.accent, "chosen");
+  assert.ok(props.has("--c-pick"), "a pick paints its roles");
   applyAccent(root, DEFAULT_ACCENT.toUpperCase(), "light");
   assert.equal(root.dataset.accent, undefined);
+  assert.equal(props.size, 0, "no pick paints nothing, so the palette's own accent shows (no old blue)");
   applyAccent(root, "#e8710a", "dark");
   clearAccent(root);
   assert.equal(root.dataset.accent, undefined);

@@ -233,7 +233,8 @@ button.landing-link:hover {
 
 .shot-row {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) 64px;
+  /* The action column fits its word in every language, so the address never runs under it. */
+  grid-template-columns: 84px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) max-content;
   align-items: center;
   gap: 12px;
   min-height: 44px;
@@ -359,9 +360,11 @@ button.landing-link:hover {
   line-height: 24px;
 }
 
+/* Plex sits its text a pixel low: the icon drops with it, as the console's IconText does. */
 .landing-facts dt .icon {
   flex: none;
   color: var(--ink-secondary);
+  translate: 0 var(--c-icon-drop);
 }
 
 .landing-facts dd {
@@ -429,7 +432,7 @@ button.landing-link:hover {
   }
 
   .shot-row {
-    grid-template-columns: 72px minmax(0, 1.2fr) minmax(0, 1fr) 56px;
+    grid-template-columns: 72px minmax(0, 1.2fr) minmax(0, 1fr) max-content;
   }
 
   .shot-row > code,
@@ -535,5 +538,65 @@ button.landing-link:hover {
 
   .demo-badge {
     padding: 0 6px;
+  }
+}
+
+/* Sign-in, registration and the reset (step 7): one split page that fills the height, on the console's tokens. */
+.door-split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  min-height: 100svh;
+  background: var(--canvas);
+}
+
+.door-band {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px clamp(24px, 4vw, 56px);
+  background: var(--c-band);
+  color: var(--c-band-ink);
+}
+
+.door-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  font-weight: 600;
+}
+
+.door-title {
+  margin: 0;
+  font-size: var(--c-fs-h1);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* The security note sits at the band's bottom edge. */
+.door-note {
+  margin: auto 0 0;
+  color: var(--c-band-ink-2);
+  font-size: var(--c-fs-s);
+}
+
+.door-form {
+  display: grid;
+  place-items: center;
+  padding: 32px 24px;
+}
+
+.door-form-inner {
+  width: 100%;
+  max-width: 420px;
+}
+
+@media (max-width: 759px) {
+  .door-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .door-band {
+    display: none;
   }
 }

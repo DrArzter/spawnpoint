@@ -7,7 +7,6 @@ import { Avatar } from "../components/Avatar";
 import { SignInMode, SignInPanel } from "../components/SignIn";
 import { Button, IconButton } from "../components/ui/Button";
 import { Chip } from "../components/ui/Chip";
-import { Dialog } from "../components/ui/Dialog";
 import { Menu } from "../components/ui/Menu";
 import { Status } from "../components/ui/Status";
 import { Banner } from "../components/ui/Surfaces";
@@ -23,6 +22,14 @@ const CONSOLE_HASH = CONSOLE_HOME_HASH;
 // The front door: the console's own chrome, the console itself as the proof.
 // Signing in lives in the app bar; a signed-in person sees their avatar there.
 // One place names the three modes; the dialog titles itself from it.
+// Sign-in, registration and the password reset are full pages of their own, each at its own address (step 7).
+const SIGN_IN_HASH: Record<SignInMode, string> = { "sign-in": "#/signin", register: "#/register", forgot: "#/reset" };
+
+function modeOfHash(): SignInMode | null {
+  const found = (Object.entries(SIGN_IN_HASH) as [SignInMode, string][]).find(([, hash]) => window.location.hash === hash);
+  return found ? found[0] : null;
+}
+
 const SIGN_IN_TITLE: Record<SignInMode, string> = {
   "sign-in": t("common.sign"),
   register: t("landing.createAccount"),
@@ -36,7 +43,13 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
   const configured = signInConfig.configured;
   const session = auth.status === "authenticated" && auth.session.state === "active" ? auth.session : null;
   const visitor = auth.status === "authenticated" && auth.session.state === "visitor" ? auth.session : null;
-  const [signIn, setSignIn] = useState<SignInMode | null>(null);
+  const [signIn, setSignInState] = useState<SignInMode | null>(modeOfHash);
+  useEffect(() => {
+    const follow = () => setSignInState(modeOfHash());
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
+  const setSignIn = (mode: SignInMode | null) => { window.location.hash = mode === null ? "#/" : SIGN_IN_HASH[mode]; };
   const [passwordRegistrationOffered, setPasswordRegistrationOffered] = useState(false);
   const signedOut = !session && !visitor && auth.status !== "loading";
 
@@ -48,6 +61,8 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
     });
     return () => { active = false; };
   }, [configured, signedOut]);
+
+  if (signIn !== null && signedOut) return <SignInPage mode={signIn} onChange={onChange} onModeChange={setSignIn} />;
 
   return (
     <div className="landing-shell">
@@ -90,15 +105,6 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
         </div>
       </header>
 
-      <Dialog
-        brand={<><SpawnpointMark size={32} /><strong>Spawnpoint</strong></>}
-        className="signin-dialog"
-        onClose={() => setSignIn(null)}
-        open={signIn !== null}
-        title={SIGN_IN_TITLE[signIn ?? "sign-in"]}
-      >
-        {signIn !== null && <SignInPanel initialMode={signIn} onChange={(state) => { setSignIn(null); onChange(state); }} onModeChange={setSignIn} />}
-      </Dialog>
 
       <main className="landing" id="main">
         <section className="landing-hero">
@@ -205,5 +211,27 @@ function ConsoleShot() {
       </div>
       <figcaption><Chip tone="tonal">{t("landing.exampleData")}</Chip><span>{t("landing.worldsPageAsPlayer")}</span></figcaption>
     </figure>
+  );
+}
+
+/**
+ * Sign-in, registration and the reset as one split page that fills the height (step 7): a band panel with the
+ * brand, the title and the security note at its bottom edge, and a form panel no wider than 420px. A phone shows
+ * the form panel only.
+ */
+function SignInPage({ mode, onChange, onModeChange }: Readonly<{ mode: SignInMode; onChange: (state: AuthState) => void; onModeChange: (mode: SignInMode | null) => void }>) {
+  return (
+    <main className="door-split" id="main">
+      <section className="door-band">
+        <a className="door-brand" href="#/"><SpawnpointMark size={32} /><strong>Spawnpoint</strong></a>
+        <h1 className="door-title">{SIGN_IN_TITLE[mode]}</h1>
+        <p className="door-note">{t("signin.spawnpointHoldsNoAWS")}</p>
+      </section>
+      <section aria-label={SIGN_IN_TITLE[mode]} className="door-form">
+        <div className="door-form-inner">
+          <SignInPanel initialMode={mode} onChange={(state) => { onChange(state); }} onModeChange={onModeChange} />
+        </div>
+      </section>
+    </main>
   );
 }

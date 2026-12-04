@@ -40,7 +40,7 @@ export function readMcpConnectRoute(hash: string = window.location.hash): string
 // The front door lives at the bare root; every other hash is the console.
 export function isLandingHash(hash: string = window.location.hash): boolean {
   const path = hash.replace(/^#\/?/, "").split("/")[0] ?? "";
-  return path === "" || path === "welcome";
+  return path === "" || path === "welcome" || path === "signin" || path === "register" || path === "reset";
 }
 
 // The bare root is the one address a signed-in arrival is redirected away from.

@@ -65,6 +65,8 @@ const FAILURE_BOX = { console: ".c-empty", terminal: ".t-notice" };
 const ROUTES = [
   ["landing", "/#/"],
   ["landing-signed-in", "/?demo&latency=0#/"],
+  ["landing-signin", "/#/signin"],
+  ["landing-register", "/#/register"],
   ["root-home", "/?demo&latency=0#/home"],
   // Nothing runs and nobody asks for access: every list card shows its empty state, and the page still fills.
   ["root-home-idle", "/?demo&latency=0&fixture=idle#/home"],

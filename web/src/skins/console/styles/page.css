@@ -65,14 +65,28 @@ html[data-skin="console"] .c-grow {
   min-height: var(--c-grow-min);
 }
 
-/* A Grow that holds only empty states keeps only their height, so an empty list never makes the page scroll. */
-html[data-skin="console"] .c-grow:not(:has(.c-card-body > :not(.c-empty))) {
-  min-height: var(--c-grow-empty);
+/* A Grow that holds only empty states takes what is left but never less than the marks themselves, and never
+   more: an empty list never cuts its mark and never makes the page scroll. */
+html[data-skin="console"] .c-grow:not(:has(.c-card-body > :not(.c-empty))),
+html[data-skin="console"] .c-grow:not(:has(.c-card-body > :not(.c-empty))) > * {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
+html[data-skin="console"] :is(.c-grow:not(:has(.c-card-body > :not(.c-empty))) > .c-card, .c-grow:not(:has(.c-card-body > :not(.c-empty))) > * > .c-card) > .c-card-body {
+  flex: 1 0 auto;
+  overflow: visible;
 }
 
 html[data-skin="console"] .c-grow > * {
   flex: 1 1 0;
   min-height: 0;
+}
+
+/* A grid in a Grow shares the height among its rows evenly, so a stacked band (one column under 1200px) gives each
+   card its half, whatever its content; each card then scrolls in its share. */
+html[data-skin="console"] .c-grow:not([data-still]) > .c-grid {
+  grid-auto-rows: minmax(0, 1fr);
 }
 
 /* Its card, or each card of its grid or layout, takes the height; the body holds it and scrolls inside. */

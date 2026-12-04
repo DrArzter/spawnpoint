@@ -219,7 +219,7 @@ terminal draw the same set; game glyphs come from the manifests. Icon sizes: 18 
 | `--c-page-y` | 18px | The page's top and bottom inset; a phone adds the bottom bar's clearance |
 | `--c-sec` | 40px, 24px under 760px | Section step: it separates panels (the page header, the hero, the tab row, the tab panel, one ruled panel from the next). The cells of one ruled panel part by a 1px rule (`--c-rule`) |
 | `--c-gap` | 12px | Group step: the gap inside a group |
-| `--c-grow-min` / `--c-grow-empty` | 280px / 140px | The least height a page's `Grow` keeps when the blocks above it take the screen; a `Grow` of empty states only keeps only theirs |
+| `--c-grow-min` | 280px | The least height a page's `Grow` keeps when the blocks above it take the screen |
 | `--c-card-x` / `--c-card-y` | 16px / 14px (14px x under 760px) | Card body inset |
 | `--c-card-head` | 36px | A card head over a 1px `--c-line` rule |
 | `--c-bar` / `--c-rail` / `--c-bottom` | 52px / 76px / 60px | Top bar, rail, phone bottom bar |
@@ -253,8 +253,8 @@ at least the screen high; the main area, a split page and its pane hand that hei
 `PageHeader` as the first child, then a column of blocks parted by `--c-sec`; layers (dialogs, side panels) go outside
 it. Exactly one block is wrapped in `Grow`: it takes the height that is left, keeps at least `--c-grow-min`, and its
 card bodies scroll inside it; two lists that both grow (Releases) share one `Grow`. A world's tab panel carries the
-column on, and each tab holds its own `Grow`. A `Grow` that holds only empty states keeps only `--c-grow-empty`, so
-an empty list never makes the page scroll. A page where nothing can grow says so with `Grow still` on its last block,
+column on, and each tab holds its own `Grow`. A `Grow` that holds only empty states is as tall as its marks at least,
+so an empty list never cuts its mark and never makes the page scroll. A page where nothing can grow says so with `Grow still` on its last block,
 which ends the page by the same rule, content at the top. Every other block is as tall as its content; short facts
 are full-width bands. A phone stays stacked: the `Grow` still reaches the bottom, but grows with its content and the
 page scrolls. The gate's `pageLayout` checks one page with one `Grow` on every route and state, `pageFill` that the

@@ -5,6 +5,13 @@ html[data-skin="console"] .c-tracklist-box {
   container: c-tracklist / inline-size;
 }
 
+/* A fitting list takes its height from its cell (contain: size), never from its rows; it shows the rows that fit. */
+html[data-skin="console"] .c-tracklist-box[data-fit] {
+  flex: 1 1 0;
+  overflow: hidden;
+  contain: size;
+}
+
 html[data-skin="console"] .c-tracklist {
   display: grid;
   grid-template-columns: var(--c-tracks);

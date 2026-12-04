@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import type { Action } from "../../../core/actions";
 import { Icon, type IconName } from "../../../icons";
@@ -40,7 +40,42 @@ export type Track<Row> = Readonly<{
  * Optional tracks drop under 1024px of window and under 400px of the list's
  * own width (a card in a row of three).
  */
-export function TrackList<Row>({ label, tracks: all, rows, rowKey, empty, header = true, loading = false, arrivals = false, className }: Readonly<{
+/**
+ * How many rows a fitting list shows: as many whole rows as its box holds
+ * under its header, at least `least`, and never more than it has.
+ */
+export function fitCount(box: number, head: number, row: number, least: number, total: number): number {
+  const room = row > 0 ? Math.floor((box - head) / row) : least;
+  return Math.min(total, Math.max(least, room));
+}
+
+/**
+ * A fitting list (`fit`) takes its height from its cell, not from its rows, and
+ * shows the rows that fill it; its box holds at least `fit` rows.
+ */
+function useFit(fit: number | undefined, total: number) {
+  const box = useRef<HTMLDivElement>(null);
+  const [fitted, setFitted] = useState<Readonly<{ shown: number; least: number }> | null>(null);
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (fit === undefined || !element) return;
+    const measure = () => {
+      const head = element.querySelector<HTMLElement>(".c-tracklist-head")?.offsetHeight ?? 0;
+      const row = element.querySelector<HTMLElement>(".c-tracklist-row")?.offsetHeight ?? 0;
+      const next = { shown: fitCount(element.clientHeight, head, row, fit, total), least: head + fit * row };
+      setFitted((now) => (now?.shown === next.shown && now.least === next.least ? now : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [fit, total]);
+  const shown = fit === undefined ? total : Math.min(total, fitted?.shown ?? fit);
+  const style = fit !== undefined && fitted ? ({ minHeight: `${fitted.least}px` } as CSSProperties) : undefined;
+  return { box, shown, style };
+}
+
+export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty, header = true, loading = false, arrivals = false, fit, className }: Readonly<{
   label: string;
   tracks: readonly Track<Row>[];
   rows: readonly Row[];
@@ -57,8 +92,12 @@ export function TrackList<Row>({ label, tracks: all, rows, rowKey, empty, header
    * turn or a cleared filter marks nothing.
    */
   arrivals?: boolean | ReadonlySet<string>;
+  /** The list fills its cell: it shows the rows that fit, at least this many (the inbox on the root Home). */
+  fit?: number;
   className?: string;
 }>) {
+  const fitting = useFit(fit, every.length);
+  const rows = every.slice(0, fitting.shown);
   const tracked = useArrivals(arrivals === true ? rows.map(rowKey) : []);
   const fresh = typeof arrivals === "object" ? arrivals : tracked;
   const tracks = filledColumns(all, rows, loading);
@@ -70,7 +109,7 @@ export function TrackList<Row>({ label, tracks: all, rows, rowKey, empty, header
   if (!loading && rows.length === 0 && empty !== undefined) return <>{empty}</>;
   // The box measures the list's own width, so a narrow card drops optional tracks as a narrow window does.
   return (
-    <div className="c-tracklist-box">
+    <div className="c-tracklist-box" data-fit={fit === undefined ? undefined : ""} ref={fitting.box} style={fitting.style}>
       <div aria-busy={loading || undefined} aria-label={label} className={cx("c-tracklist", className)} data-layout="rows" role="table" style={style}>
         {header && tracks.some((track) => !track.quietHeader) && (
           <div className={cx("c-tracklist-head", !tracks.some((track) => !track.quietHeader && track.kind !== "optional") && "c-tracklist-head-wide")} role="row">

@@ -180,7 +180,7 @@ function RootHomePage({ console, skin }: Controlled) {
     })) : null,
     requests: showRequests ? requests.requests : null,
     requestActions: requests.actions,
-    notifications: inbox.status === "ready" ? { status: "ready", value: [...inbox.value.fresh, ...inbox.value.earlier].slice(0, 5) } : inbox,
+    notifications: inbox.status === "ready" ? { status: "ready", value: [...inbox.value.fresh, ...inbox.value.earlier] } : inbox,
     refresh: refreshAction(console),
   };
   return <skin.RootHome model={model} />;

@@ -90,7 +90,9 @@ test("one radius family and no pill: no 999px, no 50% and no raw length in a rad
 
 test("an empty state fills its card body and centres its content, across and down (owner rule)", () => {
   const card = readFileSync(join(styles, "card.css"), "utf8");
-  assert.match(card, /\.c-card-body:has\(> \.c-empty, > \* > \.c-empty, > \* > \.c-table-empty\) \{\s*display: flex;\s*flex-direction: column;\s*\}/);
+  assert.match(card, /\.c-card-body:has\(> \.c-empty, > \* > \.c-empty, > \* > \.c-table-empty, > \.c-tracklist-box\[data-fit\]\) \{\s*display: flex;\s*flex-direction: column;\s*\}/);
+  const tracklist = readFileSync(join(styles, "tracklist.css"), "utf8");
+  assert.match(tracklist, /\.c-tracklist-box\[data-fit\] \{\s*flex: 1 1 0;\s*overflow: hidden;\s*contain: size;/, "a fitting list's height comes from its cell");
   const empty = readFileSync(join(styles, "empty.css"), "utf8");
   assert.match(empty, /\.c-empty \{\s*display: flex;\s*flex: 1 1 auto;\s*flex-direction: column;\s*align-items: center;\s*justify-content: center;/);
 });

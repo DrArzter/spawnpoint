@@ -86,8 +86,8 @@ html[data-skin="console"] .c-card-body {
   min-width: 0;
 }
 
-/* An empty state, or an empty table, takes the body's full height, so the state sits in the centre of its cell, across and down (owner rule). */
-html[data-skin="console"] .c-card-body:has(> .c-empty, > * > .c-empty, > * > .c-table-empty) {
+/* An empty state, an empty table or a fitting list takes the body's full height: the state sits in the centre of its cell, across and down (owner rule), and the list fills it. */
+html[data-skin="console"] .c-card-body:has(> .c-empty, > * > .c-empty, > * > .c-table-empty, > .c-tracklist-box[data-fit]) {
   display: flex;
   flex-direction: column;
 }

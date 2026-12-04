@@ -79,7 +79,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
     <Card body="flush" count={model.notifications.status === "ready" ? model.notifications.value.length : undefined} title={t("inbox.title")}>
       {model.notifications.status === "error"
         ? <LoadError error={model.notifications.error} kind={model.notifications.kind} retry={model.notifications.retry} size="sm" title={t("inbox.couldNotLoad")} verb={t("inbox.title")} />
-        : <TrackList empty={<Empty icon="notifications" size="sm" title={t("inbox.empty")} />} header={false} label={t("inbox.title")} loading={model.notifications.status === "loading"} rowKey={(row) => row.id} rows={model.notifications.status === "ready" ? model.notifications.value : []} tracks={inboxTracks} />}
+        : <TrackList empty={<Empty icon="notifications" size="sm" title={t("inbox.empty")} />} fit={3} header={false} label={t("inbox.title")} loading={model.notifications.status === "loading"} rowKey={(row) => row.id} rows={model.notifications.status === "ready" ? model.notifications.value : []} tracks={inboxTracks} />}
     </Card>
   );
   return (
@@ -107,7 +107,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
         )}
         {/* Hosts take a band of their own: beside Running now a host's name and its meters do not fit at 1200px. */}
         {hosts && model.hostCount > 0 && <Grid kind="band">{hosts}</Grid>}
-        {/* The host charts can grow, so they come last and take what height is left; without them Worlds by game does. */}
+        {/* The host charts can grow, so they come last and take what height is left; without them Needs attention and Notifications do. */}
         {charts}
       </Grid>
     </div>

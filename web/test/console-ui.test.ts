@@ -50,7 +50,7 @@ import { TabPanel, Tabs } from "../src/skins/console/ui/Tabs.tsx";
 import { Tick } from "../src/skins/console/ui/Tick.tsx";
 import { Tile, Tiles } from "../src/skins/console/ui/Tile.tsx";
 import { ChartSkeleton } from "../src/skins/console/ui/TimeSeriesChart.tsx";
-import { TrackList, TrackTitle } from "../src/skins/console/ui/TrackList.tsx";
+import { fitCount, TrackList, TrackTitle } from "../src/skins/console/ui/TrackList.tsx";
 import { aGame, aShell, noop } from "./support/fixtures.ts";
 
 // The console primitives' contracts: semantic markup, accessible names, stable
@@ -291,6 +291,18 @@ test("dirty comes from the model's draft, so a change made only with buttons cou
   const panel = (dirty: boolean) => html(createElement(SidePanel, { title: "Invite players", cancel: action("invite.close", "Cancel", noop), dirty, actions: createElement(ActionButton, { action: action("invite.send", "Send", noop) }) }));
   assert.match(panel(true), /data-dim="close"/, "a dirty panel still answers the dim, by asking");
   assert.doesNotMatch(panel(true), /c-dialog-ask/, "the question shows only after a press or Escape");
+});
+
+test("a fitting TrackList fills its cell: the rows that fit, at least its least, never more than it has (Cosmo 3)", () => {
+  assert.equal(fitCount(600, 0, 60, 3, 20), 10, "a tall cell shows ten rows");
+  assert.equal(fitCount(100, 0, 60, 3, 20), 3, "a short cell still shows three");
+  assert.equal(fitCount(2000, 40, 60, 3, 6), 6, "never more than the inbox has");
+  assert.equal(fitCount(0, 0, 0, 3, 20), 3, "before the first measure, the least");
+  type Row = Readonly<{ id: string }>;
+  const rows: Row[] = Array.from({ length: 8 }, (_, index) => ({ id: `n${index}` }));
+  const markup = html(createElement(TrackList<Row>, { label: "Notifications", rows, rowKey: (row) => row.id, fit: 3, header: false, tracks: [{ id: "t", header: "Title", width: "1fr", render: (row) => row.id }] }));
+  assert.match(markup, /<div class="c-tracklist-box" data-fit="">/);
+  assert.equal(markup.match(/class="c-tracklist-row/g)?.length, 3, "the first render holds the least, then the cell is measured");
 });
 
 test("a dragged panel width stays between the narrowest panel and the screen less its strip", () => {

@@ -35,6 +35,20 @@ html[data-skin="console"] .c-grid-stack {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* A stack is a column of sections: each band or card is its own ruled panel, parted from the next by the section
+   step, so groups read apart by space as well as by rules (owner note). */
+html[data-skin="console"] .c-grid-stack {
+  gap: var(--c-sec);
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+
+html[data-skin="console"] .c-grid-stack > :is(.c-grid, .c-card) {
+  border: var(--c-rule) solid var(--c-line);
+  border-radius: var(--c-r);
+}
+
 /* A band (ADR-0115): one column under 1200px, 2fr 1fr from 1200px, 3fr 1fr from 2000px; a lone card takes the row.
    Each band is as tall as its content; only a band marked fill takes the free height (R14). */
 html[data-skin="console"] .c-grid-band > :only-child {

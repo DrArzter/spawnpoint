@@ -84,7 +84,8 @@ html:is([data-skin="console"], [data-door]) {
   /* The page's top and bottom inset, one value, so no blank band sits under the last panel (the phone adds the bottom bar's clearance). */
   --c-page-y: 18px;
   /* The section step (between header, hero, tabs and bands) is bigger than the group step inside them (S7). */
-  --c-sec: 24px;
+  /* The section step: clearly larger than any spacing inside a section, so groups read apart at a glance. */
+  --c-sec: 40px;
   --c-gap: 12px;
   --c-card-x: 16px;
   --c-card-y: 14px;
@@ -195,7 +196,7 @@ html:is([data-skin="console"], [data-door])[data-theme="dark"] {
 
 @media (max-width: 759px) {
   html:is([data-skin="console"], [data-door]) {
-    --c-sec: 16px;
+    --c-sec: 24px;
     --c-card-x: 14px;
     --c-fs-h1: 22px;
     --c-fs-stat: 24px;

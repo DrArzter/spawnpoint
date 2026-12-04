@@ -15,7 +15,7 @@ html[data-skin="console"] .c-card-panel {
 
 /* A grid that fills a flush card body, or that is itself a cell of a grid, is ruled inside that frame, so no line
    is drawn twice. */
-html[data-skin="console"] :is(.c-card-body-flush, .c-grid) > .c-grid {
+html[data-skin="console"] :is(.c-card-body-flush, .c-grid:not(.c-grid-stack)) > .c-grid {
   border: 0;
   border-radius: 0;
   background: var(--c-line);

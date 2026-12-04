@@ -4,7 +4,6 @@
   "display_name": "Minecraft",
   "presentation": {
     "tint": "teal",
-    "glyph": "cube",
     "scene": "creeper",
     "mark": {
       "icon": "delapouite/cube",

@@ -686,11 +686,11 @@ test("a track title that opens its row in place is a button, marked when its row
 });
 
 test("GameGlyph: the tint it names and the mark its game draws, hidden from assistive technology, the code's letter otherwise", () => {
-  const drawn = renderToStaticMarkup(createElement(GameGlyph, { game: { code: "GA", presentation: { tint: "teal", glyph: "gear", scene: null, mark: { viewBox: "0 0 512 512", d: "M12 8.5h1" } } } }));
+  const drawn = renderToStaticMarkup(createElement(GameGlyph, { game: { code: "GA", presentation: { tint: "teal", scene: null, mark: { viewBox: "0 0 512 512", d: "M12 8.5h1" } } } }));
   assert.match(drawn, /aria-hidden="true"/);
   assert.match(drawn, /class="c-glyph c-glyph-md c-glyph-tint-teal"/);
   assert.match(drawn, /<svg[^>]*><path d="M12 8\.5/);
-  const unknown = renderToStaticMarkup(createElement(GameGlyph, { game: { code: "GB", presentation: { tint: "plum", glyph: "star", scene: null } } }));
+  const unknown = renderToStaticMarkup(createElement(GameGlyph, { game: { code: "GB", presentation: { tint: "plum", scene: null } } }));
   assert.match(unknown, /class="c-glyph c-glyph-md"/, "a tint this skin does not know stays neutral");
   assert.match(unknown, /<span class="c-glyph-letter">G<\/span>/);
   assert.doesNotMatch(unknown, /<svg/);

@@ -89,7 +89,7 @@ test("a game goes on Spot only once its interruption and move are measured", asy
 
 test("a module names its look, and one with no presentation names none", () => {
   for (const module of gameModules) {
-    for (const name of [module.presentation.tint, module.presentation.glyph, module.presentation.scene]) {
+    for (const name of [module.presentation.tint, module.presentation.scene]) {
       assert.ok(name === null || /^[a-z][a-z-]{0,31}$/.test(name), `${module.id}: ${name}`);
     }
   }
@@ -110,4 +110,15 @@ test("every manifest lists its required secrets, and a start timeout is a bounde
   assert.throws(() => gameModule({ ...minecraft, start_timeout_seconds: 3601 }), /start_timeout_seconds/);
   assert.throws(() => gameModule({ ...minecraft, start_timeout_seconds: 900.5 }), /start_timeout_seconds/);
   assert.equal(gameModule({ ...minecraft, start_timeout_seconds: 1500 }).startTimeoutSeconds, 1500);
+});
+
+test("a module's mark is path data only: a bad path or view box fails to load, and no mark is null", async () => {
+  const minecraft = JSON.parse(await readFile(new URL("minecraft/game.json", games), "utf8"));
+  const withMark = (mark: unknown) => ({ ...minecraft, presentation: { ...minecraft.presentation, mark } });
+  const good = { icon: "x", view_box: "0 0 512 512", d: "M0 0h10v10z" };
+  assert.deepEqual(gameModule(withMark(good)).presentation.mark, { viewBox: "0 0 512 512", d: "M0 0h10v10z" });
+  for (const d of ['M0 0"/><script>', "M0 0 <path>", "M0 0 url(x)"]) assert.throws(() => gameModule(withMark({ ...good, d })), Error, d);
+  for (const viewBox of ["0 0 512", "a b c d", "0 0 -5 5"]) assert.throws(() => gameModule(withMark({ ...good, view_box: viewBox })), Error, viewBox);
+  const { mark: _mark, ...bare } = minecraft.presentation;
+  assert.equal(gameModule({ ...minecraft, presentation: bare }).presentation.mark, null);
 });

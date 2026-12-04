@@ -13,7 +13,7 @@ const test = skinTest("terminal");
 // so only through their phase, and the ones that do not stay put.
 
 const sizes: readonly SceneSize[] = ["40x18", "24x11"];
-const scene = (name: string | null) => ({ presentation: { tint: null, glyph: null, scene: name } });
+const scene = (name: string | null) => ({ presentation: { tint: null, scene: name } });
 const games = {
   spawnpoint: undefined,
   minecraft: scene("creeper"),

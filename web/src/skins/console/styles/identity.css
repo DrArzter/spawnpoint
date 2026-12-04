@@ -40,6 +40,8 @@ html[data-skin="console"] .c-avatar-quiet {
 
 html[data-skin="console"] .c-glyph {
   --c-glyph: 24px;
+  /* The mark inside the tile is on the icon scale (16, 20, 28), never a share of the tile. */
+  --c-glyph-mark: 20px;
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -53,17 +55,19 @@ html[data-skin="console"] .c-glyph {
 
 html[data-skin="console"] .c-glyph svg {
   display: block;
-  width: 68%;
-  height: 68%;
+  width: var(--c-glyph-mark);
+  height: var(--c-glyph-mark);
 }
 
 html[data-skin="console"] .c-glyph-sm {
   --c-glyph: 20px;
+  --c-glyph-mark: 16px;
   border-radius: var(--c-r-sm);
 }
 
 html[data-skin="console"] .c-glyph-lg {
   --c-glyph: 44px;
+  --c-glyph-mark: 28px;
   border-radius: var(--c-r);
 }
 

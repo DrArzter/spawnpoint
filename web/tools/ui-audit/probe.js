@@ -841,6 +841,7 @@ function checkPageFill(ctx) {
   const main = document.querySelector("main.c-main");
   if (!main || !visible(ctx, main)) return;
   const m = main.getBoundingClientRect();
+  // The main area's bottom padding is --c-page-y (18px), or the bottom bar's clearance on a phone.
   const end = m.bottom - Number.parseFloat(style(ctx, main).paddingBottom);
   let last = m.top;
   for (const el of main.querySelectorAll("*")) {

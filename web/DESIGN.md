@@ -215,6 +215,7 @@ terminal draw the same set; game glyphs come from the manifests. Icon sizes: 18 
 | Token | Value | Use |
 |---|---|---|
 | `--c-pad` | `clamp(16px, 2vw, 32px)` | Page gutter |
+| `--c-page-y` | 18px | The page's top and bottom inset; a phone adds the bottom bar's clearance |
 | `--c-sec` | 24px, 16px under 760px | Section step: it separates panels (the page header, the hero, the tab row, the tab panel, one ruled panel from the next). The cells of one ruled panel part by a 1px rule (`--c-rule`) |
 | `--c-gap` | 12px | Group step: the gap inside a group |
 | `--c-card-x` / `--c-card-y` | 16px / 14px (14px x under 760px) | Card body inset |

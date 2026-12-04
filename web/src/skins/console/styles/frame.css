@@ -163,7 +163,7 @@ html[data-skin="console"] .c-main {
   flex-direction: column;
   min-width: 0;
   min-height: calc(100svh - var(--c-bar));
-  padding: 20px var(--c-pad) 48px;
+  padding: var(--c-page-y) var(--c-pad);
   background: var(--c-bg);
   view-transition-name: c-page;
 }

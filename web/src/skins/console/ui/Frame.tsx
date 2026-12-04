@@ -56,7 +56,7 @@ function NavLink({ item, place }: Readonly<{ item: FrameItem; place: "rail" | "b
       <span className="c-nav-icon">
         <span aria-hidden="true" className="c-nav-pill" data-layer="glyph" />
         {/* Its own transition layer, so the moving pill passes under it (A1n). */}
-        <span className="c-nav-glyph" style={{ viewTransitionName: `c-${place}-${item.key}` }}><Icon name={icons[item.key] ?? "chevron_right"} size={22} /></span>
+        <span className="c-nav-glyph" style={{ viewTransitionName: `c-${place}-${item.key}` }}><Icon name={icons[item.key] ?? "chevron_right"} size={20} /></span>
       </span>
       <span className="c-nav-label">{item.label}</span>
       {item.badge !== undefined && <span aria-label={t("shell.badgeRequests", { badge: item.badge })} className="c-badge" data-layer="glyph">{item.badge}</span>}
@@ -92,7 +92,7 @@ function Refreshed({ model }: Readonly<{ model: ShellModel }>) {
   const ago = relativeTime(model.observedAtIso, now);
   return (
     <span className="c-refreshed">
-      <span className="c-refreshed-text"><IconText icon="schedule" size={17}>{t("shell.refreshedAgo", { ago })}</IconText></span>
+      <span className="c-refreshed-text"><IconText icon="schedule" size={16}>{t("shell.refreshedAgo", { ago })}</IconText></span>
       <ActionButton action={{ ...refresh, label: t("shell.refreshRefreshedAgo", { ago }) }} className="c-band-btn" iconOnly />
     </span>
   );

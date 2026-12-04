@@ -23,7 +23,7 @@ export function DemoBadge() {
   return (
     <Tooltip text={t("shell.demoDataLivesTab")}>
       <span className="demo-badge">
-        <Icon name="warning" size={14} />
+        <Icon name="warning" size={16} />
         <span>{t("shell.demoData")}</span>
       </span>
     </Tooltip>

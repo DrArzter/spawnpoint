@@ -25,7 +25,7 @@ export function Notice({ notice, detail = "line" }: Readonly<{ notice: NoticeMod
       <span className="c-notice-text">
         <strong>{notice.title}</strong>
         {notice.description && detail === "line" && <span className="c-notice-detail">{notice.description}</span>}
-        {notice.description && detail === "tooltip" && <span aria-label={notice.description} className="c-notice-more" data-tip={notice.description} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}><Icon name="info" size={17} /></span>}
+        {notice.description && detail === "tooltip" && <span aria-label={notice.description} className="c-notice-more" data-tip={notice.description} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}><Icon name="info" size={16} /></span>}
       </span>
       {notice.action && <ActionButton action={notice.action} size="sm" />}
     </Live>

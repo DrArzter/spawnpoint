@@ -15,7 +15,7 @@ export function Indicator(props: Readonly<({ status: StatusDescriptor } | { icon
   const tone = "status" in props ? `c-tone-${statusTone(props.status.kind)}` : "c-indicator-quiet";
   return (
     <span aria-label={label} className={cx("c-indicator", tone, props.className)} data-status={"status" in props ? props.status.kind : undefined} data-tip={label} role="img" tabIndex={props.inControl ? undefined : 0 /* NOSONAR focusable tooltip trigger */}>
-      {"status" in props ? <StatusMark kind={props.status.kind} /> : <Icon name={props.icon} size={17} />}
+      {"status" in props ? <StatusMark kind={props.status.kind} /> : <Icon name={props.icon} size={16} />}
     </span>
   );
 }

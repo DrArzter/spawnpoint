@@ -43,7 +43,7 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
       {list.status === "error" && <LoadError error={list.error} kind={list.kind} retry={list.retry} title={t("whitelist.whitelistCouldNotLoaded")} verb={t("whitelist.readWhitelist")} />}
       {list.status === "loading" && (
         <SkeletonGroup>
-          <Grid className="c-wl-names" kind="name">
+          <Grid kind="name">
             {Array.from({ length: placeholders }, (_, cell) => (
               <div className="c-wl-name" key={cell}><Skeleton text width="45%" /><Skeleton height="var(--c-ctl-sm)" width="var(--c-ctl-sm)" /></div>
             ))}
@@ -52,7 +52,7 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
       )}
       {ready?.rows.length === 0 && <Empty icon="verified_user" title={ready.managed ? t("whitelist.nobodyCanJoin") : t("whitelist.noNames")} />}
       {ready && ready.rows.length > 0 && (
-        <Grid className="c-wl-names" kind="name" label={t("common.players")}>
+        <Grid kind="name" label={t("common.players")}>
           {ready.rows.map((row) => (
             <div className={cx("c-wl-name", fresh.has(row.name) && ARRIVED)} key={row.name}>
               <span className="c-mono" title={row.name}>{row.name}</span>

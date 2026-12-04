@@ -18,13 +18,13 @@ const paths = {
   arrow_back: { d: "M19 12H5m6-6-6 6 6 6" },
   more_vert: { d: "", solid: "M10.5 5.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M10.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M10.5 18.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0" },
   check: { d: "m5 12.5 4.5 4.5L19 7.5" },
-  check_circle: { d: "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0m8.5 12.2 2.5 2.5 4.5-5" },
+  check_circle: { d: "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M8.5 12.2l2.5 2.5 4.5-5" },
   error: { d: "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M12 7.5v5.5", solid: "M11 16.2a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" },
   warning: { d: "M12 4 21 19.5H3zM12 10v4.5", solid: "M11 17a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" },
   info: { d: "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M12 11v5.5", solid: "M11 8a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" },
   help: { d: "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M9.6 9.6a2.4 2.4 0 1 1 3.4 2.2c-.7.3-1 .9-1 1.6v.6", solid: "M11 16.8a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" },
   pending: { d: "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0", solid: "M7.5 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M14.5 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" },
-  cancel: { d: "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0m9 9 6 6m0-6-6 6" },
+  cancel: { d: "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M9 9l6 6m0-6-6 6" },
   play_arrow: { d: "M8 5.5v13l10-6.5z" },
   stop: { d: "M6.5 6.5h11v11h-11z" },
   refresh: { d: "M19 12a7 7 0 1 1-2.05-4.95M19 4.5V9h-4.5" },
@@ -62,7 +62,7 @@ const paths = {
   sports_esports: { d: "M7 8h10a4 4 0 0 1 4 4v1.5a3.5 3.5 0 0 1-6.3 2.1L14 14.5h-4l-.7 1.1A3.5 3.5 0 0 1 3 13.5V12a4 4 0 0 1 4-4zM8 10.5v3M6.5 12h3", solid: "M14.6 11a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0M16.6 13a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0" },
   admin_panel_settings: { d: "M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6zM9.8 11.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0" },
   radio_button_unchecked: { d: "M4.5 12a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0" },
-  keyboard_return: { d: "M19 5v7H6m4-4-4 4 4 4" },
+  keyboard_return: { d: "M18.5 6.5v7h-13m4-4-4 4 4 4" },
   home: { d: "M4.5 10.2 12 4l7.5 6.2v9.3h-5v-5h-5v5h-5z" },
   cloud_off: { d: "M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 10.5a4 4 0 0 1-.5 8zM4 4l16 16" },
   view_sidebar: { d: "M4 5h16v14H4zM14 5v14" },
@@ -74,12 +74,12 @@ const paths = {
   how_to_reg: { d: "M7 9a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M4.5 19c.6-3 2.8-4.6 5.5-4.6M14.5 16l2 2 4-4" },
   layers: { d: "m12 4 8.5 4.5L12 13 3.5 8.5zM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5" },
   deployed_code: { d: "M12 3.5 19.5 7.5v9L12 20.5 4.5 16.5v-9zM4.5 7.5l7.5 4 7.5-4M12 11.5v9" },
-  verified_user: { d: "M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6zm9 12 2 2 4-4" },
+  verified_user: { d: "M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6zM9 12l2 2 4-4" },
   monitoring: { d: "M4 4.5v15h16M7.5 15l3.5-4 3 2.5 5-6" },
   power_settings_new: { d: "M12 4v7M7.2 6.8a7 7 0 1 0 9.6 0" },
   contrast: { d: "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0", solid: "M12 4a8 8 0 0 1 0 16z" },
   language: { d: "M4 6h9M8.5 4v2M6 6c.5 3 2.5 5.5 5 7M11 6c-.5 3-2.5 5.5-5 7M12 20l4-9 4 9M13.3 17h5.4" },
-  hub: { d: "M9.8 12a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0M3.4 6a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M17.4 6a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M3.4 18a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M17.4 18a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0m6.3 7 4 3.6M17.7 7l-4 3.6M6.3 17l4-3.6M17.7 17l-4-3.6" },
+  hub: { d: "M9.8 12a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0M3.4 6a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M17.4 6a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M3.4 18a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M17.4 18a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M6.3 7l4 3.6M17.7 7l-4 3.6M6.3 17l4-3.6M17.7 17l-4-3.6" },
   settings: { d: "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M12 3.5V6M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2 18 18M6 18l1.8-1.8M16.2 7.8 18 6" },
   arrow_upward: { d: "M12 19V5m-6 6 6-6 6 6" },
   arrow_downward: { d: "M12 5v14m-6-6 6 6 6-6" },
@@ -88,7 +88,11 @@ const paths = {
 
 export type IconName = keyof typeof paths;
 
-export function Icon({ name, size = 18, className, ...rest }: Readonly<{ name: IconName; size?: number; className?: string } & Omit<SVGProps<SVGSVGElement>, "name">>) {
+/** The icon scale (ADR-0115): 16 in dense rows and the address, 18 by default, 20 on the rail and the bottom bar, 28 in an empty state. */
+export const ICON_SIZES = [16, 18, 20, 28] as const;
+export type IconSize = (typeof ICON_SIZES)[number];
+
+export function Icon({ name, size = 18, className, ...rest }: Readonly<{ name: IconName; size?: IconSize; className?: string } & Omit<SVGProps<SVGSVGElement>, "name">>) {
   const glyph: Glyph = paths[name];
   return (
     <svg aria-hidden="true" className={cx("icon", className)} fill="none" focusable="false" height={size} stroke="currentColor" strokeLinecap="square" strokeLinejoin="miter" strokeWidth={1.5} viewBox="0 0 24 24" width={size} {...rest}>

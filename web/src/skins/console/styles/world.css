@@ -99,10 +99,6 @@ html[data-skin="console"] .c-wl-form .c-input {
   height: var(--c-ctl-sm);
 }
 
-html[data-skin="console"] .c-wl-names {
-  padding: var(--c-card-y) var(--c-card-x);
-}
-
 html[data-skin="console"] .c-wl-name {
   display: flex;
   align-items: center;
@@ -110,9 +106,7 @@ html[data-skin="console"] .c-wl-name {
   gap: 8px;
   min-width: 0;
   min-height: 44px;
-  padding: 2px 2px 2px 14px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--c-r-ctl);
+  padding: 2px 6px 2px var(--c-card-x);
   font-weight: var(--c-fw-strong);
 }
 

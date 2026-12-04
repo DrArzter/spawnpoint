@@ -30,7 +30,7 @@ export function Overflow({ actions, groups, label, size = "md", avatar }: Readon
         ? (
           <button aria-controls={id} aria-expanded={open} aria-haspopup="menu" aria-label={label} className="c-avatar-trigger" onClick={() => setOpen((value) => !value)} ref={anchor} type="button">
             <Avatar name={avatar.name} photoUrl={avatar.photoUrl} size={avatar.size} />
-            <span aria-hidden="true" className="c-avatar-badge" data-layer="glyph"><Icon name="edit" size={14} /></span>
+            <span aria-hidden="true" className="c-avatar-badge" data-layer="glyph"><Icon name="edit" size={16} /></span>
           </button>
         )
         : (

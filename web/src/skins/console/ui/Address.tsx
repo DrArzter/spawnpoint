@@ -11,7 +11,7 @@ export function Address({ address, copy = false, className }: Readonly<{ address
   return (
     <span className={cx("c-address", className)}>
       <span aria-label={address.network} className="c-address-glyph" data-tip={address.network} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}>
-        <Icon name={glyphs[address.connectivity]} size={17} />
+        <Icon name={glyphs[address.connectivity]} size={16} />
       </span>
       <span className="c-mono c-address-value" title={address.value}>{address.value}</span>
       {copy && <Copy value={address.value} what={t("ui.copyAddress")} />}

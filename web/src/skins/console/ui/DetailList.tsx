@@ -79,7 +79,7 @@ export function DetailList({ details, columns = "four", omit = [], spans = {}, l
           <div className={cx("c-detail-item", span && `c-span-${span}`)} data-layout="pair" key={detail.key ?? detail.label}>
             <dt>
               <span>{detail.label}</span>
-              {detail.explain && <span aria-label={detail.explain} className="c-detail-explain" data-tip={detail.explain} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}><Icon name="info" size={15} /></span>}
+              {detail.explain && <span aria-label={detail.explain} className="c-detail-explain" data-tip={detail.explain} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}><Icon name="info" size={16} /></span>}
             </dt>
             <dd>
               <span className="c-detail-value">
@@ -88,7 +88,7 @@ export function DetailList({ details, columns = "four", omit = [], spans = {}, l
               </span>
               {(detail.hint || (detail.hintTime !== undefined && detail.hintTime !== null)) && (
                 <span className={cx("c-detail-hint", detail.hintAttention && "c-tone-warn")} data-tip={detail.hint} tabIndex={detail.hint ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>
-                  {detail.hintAttention && <Icon name="warning" size={15} />}
+                  {detail.hintAttention && <Icon name="warning" size={16} />}
                   <span className="c-detail-hint-text">
                     {detail.hint}
                     {detail.hint && detail.hintTime !== undefined && detail.hintTime !== null && " "}

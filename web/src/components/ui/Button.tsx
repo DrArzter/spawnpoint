@@ -41,7 +41,7 @@ type IconButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 export function IconButton({ label, icon, size = "medium", className, ref, type = "button", ...props }: Readonly<IconButtonProps>) {
   return (
     <button aria-label={label} className={cx("icon-btn", size === "small" && "icon-btn-small", className)} ref={ref} title={label} type={type} {...props}>
-      <Icon name={icon} size={size === "small" ? 18 : 22} />
+      <Icon name={icon} size={size === "small" ? 18 : 20} />
     </button>
   );
 }

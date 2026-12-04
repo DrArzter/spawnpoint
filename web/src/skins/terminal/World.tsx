@@ -96,7 +96,7 @@ function detailValue(value: DetailValue): ReactNode {
     }
     case "preset": return <span className="t-inline">
       <span>{value.name}</span>
-      {value.source && <a className="t-source" href={value.source.href} rel="noreferrer" target="_blank" title={value.source.commit}><code>{value.source.short}</code><Icon name="open_in_new" size={14} /></a>}
+      {value.source && <a className="t-source" href={value.source.href} rel="noreferrer" target="_blank" title={value.source.commit}><code>{value.source.short}</code><Icon name="open_in_new" size={16} /></a>}
     </span>;
     default: return <Address connectivity={value.address.connectivity} network={value.address.network} value={value.address.value} />;
   }
@@ -194,7 +194,7 @@ function Digest({ value }: Readonly<{ value: string }>) {
 function ReleasesTab({ releases, worldName }: Readonly<{ releases: WorldModel["releases"]; worldName: string }>) {
   const columns: readonly Col<ReleaseRow>[] = [
     { id: "release", label: t("common.release"), render: (row) => <span className="t-release-line">
-      {row.sourceRepository ? <a className="t-source" href={row.sourceRepository} rel="noreferrer" target="_blank" title={t("world.openPresetRepository")}><code>{row.name}</code><Icon name="open_in_new" size={14} /></a> : <code>{row.name}</code>}
+      {row.sourceRepository ? <a className="t-source" href={row.sourceRepository} rel="noreferrer" target="_blank" title={t("world.openPresetRepository")}><code>{row.name}</code><Icon name="open_in_new" size={16} /></a> : <code>{row.name}</code>}
       <Indicator kind={row.downloadable ? "ok" : "pending"} label={row.downloadable ? row.status : t("world.desiredNotYetActive")} />
       {row.downloads.length > 0 && <Verbs align="end">{row.downloads.map((pack) => <Verb action={pack} key={pack.id} size="small" />)}</Verbs>}
     </span> },

@@ -182,7 +182,7 @@ function ConsoleShot() {
       <div aria-hidden="true" className="shot-frame">
         <div className="shot-bar">
           <span className="shot-mark"><SpawnpointMark size={22} /></span>
-          <span className="shot-scope"><Icon name="sports_esports" size={16} />Minecraft<Icon name="unfold_more" size={14} /></span>
+          <span className="shot-scope"><Icon name="sports_esports" size={16} />Minecraft<Icon name="unfold_more" size={16} /></span>
           <Avatar className="shot-avatar" name={SHOT.owner} size="small" />
         </div>
         <div className="shot-body">
@@ -190,7 +190,7 @@ function ConsoleShot() {
           <div className="card shot-session">
             <div className="shot-session-state">
               <Status kind="ok" label={t("landing.minecraftOnline")} size="large" />
-              <span className="shot-pair">{rich("landing.shotDesired", { state: <strong>{t("landing.shotRunning")}</strong> })}<Icon name="chevron_right" size={14} />{rich("world.observedAt", { time: <strong>{t("landing.shotReady")}</strong> })}</span>
+              <span className="shot-pair">{rich("landing.shotDesired", { state: <strong>{t("landing.shotRunning")}</strong> })}<Icon name="chevron_right" size={16} />{rich("world.observedAt", { time: <strong>{t("landing.shotReady")}</strong> })}</span>
             </div>
             <dl className="shot-facts">
               <div><dt>{t("common.computeHost")}</dt><dd><Status kind="ok" label={t("landing.sharedGameHost")} /></dd></div>

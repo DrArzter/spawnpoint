@@ -50,7 +50,7 @@ export function ConnectScreen({ auth, request, onAuth }: ConnectScreenProps) {
       <section aria-busy={active && summary === null && error === ""} className="boot-card connect-card">
         <div className="connect-brands" aria-hidden="true">
           <SpawnpointMark size={48} />
-          <Icon name="chevron_right" size={24} />
+          <Icon name="chevron_right" size={20} />
           <span className="connect-client-mark">{summary?.client.name.slice(0, 1).toUpperCase() ?? "C"}</span>
         </div>
         <div className="boot-copy">

@@ -4,9 +4,9 @@ import type { StatusDescriptor } from "../../../core/status";
 import { Status } from "./Status";
 import { Tick } from "./Tick";
 
-/** Status count tiles above a list; they scroll sideways with snap on a phone. */
+/** Status count tiles above a list: the cells of one ruled strip that wraps, on a phone as on a desktop. */
 export function Tiles({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
-  return <div aria-label={label} className="c-tiles" data-scroll="expected" role="group" /* NOSONAR a labelled set of filter buttons; <fieldset> adds a frame and a legend */>{children}</div>;
+  return <div aria-label={label} className="c-tiles" data-layout="grid" role="group" /* NOSONAR a labelled set of filter buttons; <fieldset> adds a frame and a legend */>{children}</div>;
 }
 
 /** One state and how many rows hold it; pressing it filters the list. Disabled at zero. */

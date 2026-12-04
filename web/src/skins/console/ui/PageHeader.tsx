@@ -81,7 +81,7 @@ export function PageHeader({ trail = [], title, count, lead, after, actions }: R
       <div className="c-page-title">
         {back && (
           <a aria-label={t("ui.backBackLabel", { backLabel: back.label })} className="c-page-back" href={back.href}>
-            <Icon name="arrow_back" size={22} />
+            <Icon name="arrow_back" size={20} />
           </a>
         )}
         {lead}

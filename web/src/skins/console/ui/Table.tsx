@@ -146,7 +146,7 @@ function HeaderLabel<Row>({ column }: Readonly<{ column: Column<Row> }>) {
   return (
     <button className="c-sort" onClick={column.onSort} type="button">
       <span>{column.header}</span>
-      <Icon name={sortIcon(column.sort)} size={15} />
+      <Icon name={sortIcon(column.sort)} size={16} />
     </button>
   );
 }

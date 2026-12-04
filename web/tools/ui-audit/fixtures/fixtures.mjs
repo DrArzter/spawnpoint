@@ -17,6 +17,7 @@ export const FIXTURES = [
   { miss: "G1", file: "g1-menu.html", widths: [360], menus: true, expect: ["menuCut", "menuClipped", "menuRagged"] },
   { miss: "G2", file: "g2-layout.html", widths: [840], expect: ["wrapped", "offCentre", "offRail"] },
   { miss: "R2-8", file: "rules.html", widths: [1440], expect: ["packed", "stateTwice", "columns", "repeatedLabel", "iconOffLine", "crumbRepeat", "cardHeights", "gridEdge", "tallFacts"] },
+  { miss: "R8p", file: "grid-phone.html", widths: [360], expect: ["gridEdge"] },
   { miss: "R14", file: "page-fill.html", widths: [1440], expect: ["pageFill"] },
   { miss: "none", file: "clean.html", widths: [360, 1440], expect: [], clean: ["wider", "overflowing", "sideways", "overlaps", "textOverText", "wrapped", "offCentre", "misaligned", "packed", "columns", "repeatedLabel", "iconOffLine", "crumbRepeat", "gridEdge", "cardHeights", "stateTwice"] },
 ];

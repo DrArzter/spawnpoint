@@ -38,7 +38,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
       render: ({ preset }) => (
         <a className="t-source" href={commitUrl(preset.repository, preset.commit)} rel="noreferrer" target="_blank" title={`${repositoryName(preset.repository)} @ ${preset.commit}`}>
           <code>{shortCommit(preset.commit)}</code>
-          <Icon name="open_in_new" size={14} />
+          <Icon name="open_in_new" size={16} />
         </a>
       ),
     },

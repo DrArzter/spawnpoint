@@ -789,12 +789,11 @@ function gridRowsOf(cells) {
 }
 
 // A grid is one ruled panel (ADR-0115): a short row, the last one included,
-// would show the line colour as a block, so from 760px every row reaches both edges.
+// would show the line colour as a block, so at every width every row reaches both edges.
 function checkGridRow(ctx, row, start, end) {
   const heights = row.map((cell) => cell.getBoundingClientRect().height);
   const differ = Math.max(...heights) - Math.min(...heights);
   if (row.length >= 2 && differ > 1) finding(ctx, "cardHeights", row[0], { by: `${Math.round(differ)}px` });
-  if (ctx.width < 760) return;
   const last = Math.max(...row.map((cell) => cell.getBoundingClientRect().right));
   if (end - last > 1) finding(ctx, "gridEdge", row.at(-1), { by: `${Math.round(end - last)}px short` });
   // A row placed against the end line leaves its hole at the start instead.
@@ -858,8 +857,9 @@ function checkGrids(ctx) {
     const rowList = gridRowsOf(cells);
     const gr = grid.getBoundingClientRect();
     const gcs = style(ctx, grid);
-    const end = gr.right - Number.parseFloat(gcs.paddingRight) - Number.parseFloat(gcs.borderRightWidth);
-    const start = gr.left + Number.parseFloat(gcs.paddingLeft) + Number.parseFloat(gcs.borderLeftWidth);
+    // A ruled panel's padding would show the line colour too, so the edges are inside the frame, not the padding.
+    const end = gr.right - Number.parseFloat(gcs.borderRightWidth);
+    const start = gr.left + Number.parseFloat(gcs.borderLeftWidth);
     for (const row of rowList) checkGridRow(ctx, row, start, end);
     if (ctx.advise) checkStretched(ctx, cells);
   }

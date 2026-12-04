@@ -385,6 +385,13 @@ html[data-skin="console"] .c-worlds-peek-acts {
     display: block;
   }
 
+  /* No world matches: the list's empty state takes the rest of the card, as an empty table does. */
+  html[data-skin="console"] .c-worlds-list:has(> .c-empty) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
   html[data-skin="console"] .c-home-world-address {
     display: inline-flex;
   }

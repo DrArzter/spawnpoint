@@ -387,7 +387,8 @@ test("Table: labels once in the header, one end-edge action column, records labe
   assert.match(markup, /<tr class="c-row-selected">/);
   assert.equal((markup.match(/data-action="world.invite"/g) ?? []).length, 2);
   const empty = html(createElement(Table<Row>, { label: "Worlds", rows: [], rowKey: (row) => row.id, columns: [{ id: "n", header: "Name", render: (row) => row.name }], empty: createElement(Empty, { icon: "public", title: "No worlds", size: "sm" }) }));
-  assert.match(empty, /<tr class="c-table-empty"><td colSpan="1">/i);
+  assert.match(empty, /<\/table><div class="c-table-empty"><div class="c-empty c-empty-sm" data-layout="centred">/, "the empty state stands under the header, in the box that fills the card (owner rule)");
+  assert.doesNotMatch(empty, /<tr class="c-table-empty"/);
   assert.match(html(createElement(Table<Row>, { label: "Worlds", rows: [], loading: true, rowKey: (row) => row.id, columns: [{ id: "n", header: "Name", render: (row) => row.name }] })), /<tbody aria-busy="true"/);
   assert.equal(nextSort("ascending"), "descending");
   assert.equal(nextSort(null), "ascending");

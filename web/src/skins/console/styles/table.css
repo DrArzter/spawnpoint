@@ -86,18 +86,19 @@ html[data-skin="console"] .c-table tr.c-row-selected td:first-child {
   box-shadow: inset var(--c-sel-edge) 0 0 var(--c-accent);
 }
 
-html[data-skin="console"] .c-table .c-table-empty td {
-  height: auto;
-  padding: 0;
-  background: none;
-  white-space: normal;
+/* An empty table: its header, then its state filling what is left of the card (owner rule: an empty state sits in the centre). */
+/* :where keeps this at a class's weight, so a view that hides its table on a phone still hides it. */
+html[data-skin="console"] :where(.c-table-wrap:has(> .c-table-empty)) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
 }
 
-/* The empty row is not a target: hovering it shades nothing. */
-@media (hover: hover) {
-  html[data-skin="console"] .c-table tbody .c-table-empty:hover td {
-    background: none;
-  }
+html[data-skin="console"] .c-table-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  white-space: normal;
 }
 
 /* A sort button is the header's label: it keeps the header's uppercase and tracking, which a button resets. */
@@ -301,11 +302,6 @@ html[data-skin="console"] .c-table-fixed td {
 
   html[data-skin="console"] .c-table:not(.c-table-matrix) .c-col-num {
     text-align: start;
-  }
-
-  /* The empty row keeps the whole record's width, as its colspan does in a table. */
-  html[data-skin="console"] .c-table:not(.c-table-matrix) .c-table-empty td {
-    grid-column: 1 / -1;
   }
 
   /* A record's actions wrap rather than leave the card. */

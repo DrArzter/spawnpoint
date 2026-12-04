@@ -929,9 +929,21 @@ function checkSectionSteps(ctx) {
   }
 }
 
-// The box an empty state answers for: a table's empty row under its header, its card's body, or the card, panel or main area it stands in alone.
+// The box an empty state answers for: its card's body, or the card, panel or main area it stands in alone.
 function emptyCell(el) {
-  return el.parentElement?.closest("tr.c-table-empty > td, .c-card-body, .c-card, .c-panel-body, [role=tabpanel], .c-split-pane, main") ?? null;
+  return el.parentElement?.closest(".c-card-body, .c-card, .c-panel-body, [role=tabpanel], .c-split-pane, main") ?? null;
+}
+
+// The free area's top: under whatever stands before the empty state in its cell (a filter bar, a table's header).
+function freeTop(cell, el, top) {
+  let edge = top;
+  for (let node = el; node && node !== cell; node = node.parentElement) {
+    for (let sib = node.previousElementSibling; sib; sib = sib.previousElementSibling) {
+      const r = sib.getBoundingClientRect();
+      if (r.height > 0 && getComputedStyle(sib).position !== "absolute" && getComputedStyle(sib).position !== "fixed") edge = Math.max(edge, r.bottom);
+    }
+  }
+  return edge;
 }
 
 // An empty state sits in the centre of its cell, across and down (owner rule):
@@ -944,7 +956,7 @@ function checkEmptyCentre(ctx) {
     const e = empty.getBoundingClientRect();
     const c = cell.getBoundingClientRect();
     const cs = style(ctx, cell);
-    const top = c.top + Number.parseFloat(cs.borderTopWidth) + Number.parseFloat(cs.paddingTop);
+    const top = freeTop(cell, empty, c.top + Number.parseFloat(cs.borderTopWidth) + Number.parseFloat(cs.paddingTop));
     const bottom = c.bottom - Number.parseFloat(cs.borderBottomWidth) - Number.parseFloat(cs.paddingBottom);
     const across = Math.round((e.left + e.right) / 2 - contentMiddle(ctx, cell));
     const down = Math.round((e.top + e.bottom) / 2 - (top + bottom) / 2);

@@ -101,7 +101,6 @@ html[data-skin="console"] .c-tabpanel {
   flex: 1 0 auto;
   flex-direction: column;
   gap: var(--c-sec);
-  padding-top: var(--c-sec);
 }
 
 /* A tab switch is a view transition of the panel (A3); its snapshots carry all

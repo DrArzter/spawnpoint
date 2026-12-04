@@ -36,6 +36,7 @@ function probe(options) {
   checkTallCells(ctx);
   checkHeadLines(ctx);
   checkFieldActions(ctx);
+  checkSectionSteps(ctx);
   checkMenu(ctx);
   if (ctx.advise) {
     checkContrast(ctx);
@@ -63,7 +64,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], tallCell: [], headLine: [], fieldAction: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -896,6 +897,32 @@ function checkHeadLines(ctx) {
       }
       const lines = row.map((card) => card.querySelector(".c-tracklist-head, thead tr")).filter(Boolean).map((line) => line.getBoundingClientRect().top);
       if (lines.length >= 2 && Math.max(...lines) - Math.min(...lines) > 0.5) finding(ctx, "headLine", row[0], { by: `header rows differ by ${(Math.max(...lines) - Math.min(...lines)).toFixed(1)}px` });
+    }
+  }
+}
+
+// Where a section's first edge shows: a wrapper that paints nothing at its
+// top, holds no text and is no control hands its top to its first child, so
+// its padding counts as part of the gap above it.
+function leadTop(ctx, el) {
+  const cs = style(ctx, el);
+  const clear = /^(transparent|rgba\(0, 0, 0, 0\))$|\/ 0\)$/.test(cs.backgroundColor) && cs.boxShadow === "none" && Number.parseFloat(cs.borderTopWidth) === 0;
+  const first = visibleChildren(ctx, el).find((kid) => kid.getBoundingClientRect().height > 0);
+  if (!clear || !first || ownText(el).length > 0 || el.matches("button, a, input, select, textarea, [role=tab]")) return el.getBoundingClientRect().top;
+  return leadTop(ctx, first);
+}
+
+// Sections of a page, and of a tab's panel, part by the page's own gap
+// (--c-sec): a wrapper's padding must not add a second step on top of it.
+function checkSectionSteps(ctx) {
+  for (const page of document.querySelectorAll(".c-page, .c-tabpanel")) {
+    if (!visible(ctx, page)) continue;
+    const step = Number.parseFloat(style(ctx, page).rowGap);
+    if (!(step > 0)) continue;
+    const parts = visibleChildren(ctx, page).filter((kid) => kid.getBoundingClientRect().height > 0);
+    for (let i = 1; i < parts.length; i += 1) {
+      const by = leadTop(ctx, parts[i]) - parts[i - 1].getBoundingClientRect().bottom;
+      if (Math.abs(by - step) > 1) finding(ctx, "sectionStep", parts[i], { by: `${Math.round(by)}px apart, step ${step}px` });
     }
   }
 }

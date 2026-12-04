@@ -25,6 +25,7 @@ export const FIXTURES = [
   { miss: "R8h", file: "head-line.html", widths: [1440], expect: ["headLine"] },
   { miss: "R14f", file: "fill-short.html", widths: [1440], expect: ["tallCell"] },
   { miss: "R14c", file: "tall-cell.html", widths: [1440], expect: ["tallCell"] },
+  { miss: "S7", file: "section-step.html", widths: [1440], expect: ["sectionStep"] },
   { miss: "R14", file: "page-fill.html", widths: [1440], expect: ["pageFill"] },
-  { miss: "none", file: "clean.html", widths: [360, 1440], expect: [], clean: ["wider", "overflowing", "sideways", "overlaps", "textOverText", "wrapped", "offCentre", "misaligned", "packed", "columns", "repeatedLabel", "iconOffLine", "crumbRepeat", "gridEdge", "cardHeights", "stateTwice"] },
+  { miss: "none", file: "clean.html", widths: [360, 1440], expect: [], clean: ["wider", "overflowing", "sideways", "overlaps", "textOverText", "wrapped", "offCentre", "misaligned", "packed", "columns", "repeatedLabel", "iconOffLine", "crumbRepeat", "gridEdge", "cardHeights", "stateTwice", "sectionStep"] },
 ];

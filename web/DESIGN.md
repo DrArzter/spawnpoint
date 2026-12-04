@@ -206,7 +206,9 @@ tab count, a `Table` `num` cell; a relative time in words stays in Plex Sans.
 | `--c-fs-h1` | 26px / 600 | Page title; 22px under 760px |
 | `--c-fs-stat` | 30px / 400 mono | Hero and stat card value; 24px under 760px |
 
-Icon sizes: 18 by default; 16 in dense rows and the address; 20 on the rail and the bottom bar; 28 in an empty state.
+One drawn icon family (`src/icons.tsx`, ADR-0115): strokes on a 24px grid, 1.5 wide, square caps and mitre joins,
+set once in `Icon`; a small filled part (the overflow's dots) is named `solid` in the data. The front door and the
+terminal draw the same set; game glyphs come from the manifests. Icon sizes: 18 by default; 16 in dense rows and the address; 20 on the rail and the bottom bar; 28 in an empty state.
 
 ## Layout
 

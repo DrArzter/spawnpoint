@@ -225,7 +225,6 @@ function SignInPage({ mode, onChange, onModeChange }: Readonly<{ mode: SignInMod
       <section className="door-band">
         <a className="door-brand" href="#/"><SpawnpointMark size={32} /><strong>Spawnpoint</strong></a>
         <h1 className="door-title">{SIGN_IN_TITLE[mode]}</h1>
-        <p className="door-note">{t("signin.spawnpointHoldsNoAWS")}</p>
       </section>
       <section aria-label={SIGN_IN_TITLE[mode]} className="door-form">
         <div className="door-form-inner">

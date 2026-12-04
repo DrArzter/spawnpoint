@@ -573,13 +573,6 @@ button.landing-link:hover {
   letter-spacing: -0.01em;
 }
 
-/* The security note sits at the band's bottom edge. */
-.door-note {
-  margin: auto 0 0;
-  color: var(--c-band-ink-2);
-  font-size: var(--c-fs-s);
-}
-
 .door-form {
   display: grid;
   place-items: center;

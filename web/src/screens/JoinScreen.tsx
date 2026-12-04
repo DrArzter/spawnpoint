@@ -79,7 +79,7 @@ export function JoinScreen({ auth, onAuth, token, proof }: Readonly<{ auth: Auth
         {validity === "checking" && <p>{t("join.checkingInvitation")}</p>}
         {validity === "invalid" && <p className="boot-error" role="alert">{t("join.invitationHasExpiredHas")}</p>}
         {validity === "error" && <p className="boot-error" role="alert">{t("join.invitationCouldNotChecked")}</p>}
-        {validity === "valid" && !member && <p>{invitedEmail ? t("join.invitationInvitedEmailChooseHow", { invitedEmail }) : t("join.chooseHowSignUse")} {t("join.startsWithViewer")}</p>}
+        {validity === "valid" && !member && <p>{invitedEmail ? <>{t("join.invitationInvitedEmailChooseHow", { invitedEmail })} </> : null}{t("join.startsWithViewer")}</p>}
         {validity === "valid" && member && <p>{t("join.accountAlreadyHasAccess")}</p>}
         {emailMismatch && <p className="boot-error" role="alert">{t("join.emailMismatch", { email: invitedEmail ?? "" })}</p>}
         {proofSent && <p>{t("join.confirmationSent", { email: invitedEmail ?? "" })}</p>}

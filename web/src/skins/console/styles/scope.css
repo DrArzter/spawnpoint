@@ -177,3 +177,10 @@ html[data-skin="console"] .c-scope-row-state {
     display: flex;
   }
 }
+
+/* On a phone the picker shows the game's mark alone: a name cut to "M…" says nothing, and the label names the game (Cosmo 7). */
+@media (max-width: 599px) {
+  html[data-skin="console"] .c-scope-pick .c-scope-name {
+    display: none;
+  }
+}

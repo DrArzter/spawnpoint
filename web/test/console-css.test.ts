@@ -108,3 +108,8 @@ test("a card head keeps its title and actions on one row on a phone, and wraps o
   assert.doesNotMatch(card, /\.c-card-actions \{\s*flex-basis: 100%;/);
   assert.match(card, /@media \(max-width: 1023px\) \{\s*html\[data-skin="console"\] \.c-card-head \{\s*flex-wrap: wrap;/);
 });
+
+test("the phone game picker shows the mark alone, never a name cut short (Cosmo 7)", () => {
+  const scope = readFileSync(join(styles, "scope.css"), "utf8");
+  assert.match(scope, /@media \(max-width: 599px\) \{\s*html\[data-skin="console"\] \.c-scope-pick \.c-scope-name \{\s*display: none;/);
+});

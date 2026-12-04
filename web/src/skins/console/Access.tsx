@@ -451,7 +451,7 @@ function RolesPane({ model, users, catalogue }: Readonly<{ model: RolesModel; us
 function RoleEditorPanel({ model }: Readonly<{ model: RoleEditorModel }>) {
   const fields = roleFormFields(model);
   return (
-    <SidePanel actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} title={model.title}>
+    <SidePanel actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} dirty={model.dirty} title={model.title}>
       <Field label={t("common.name")}>
         <TextInput {...fields.name} />
       </Field>

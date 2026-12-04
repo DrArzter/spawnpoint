@@ -601,6 +601,8 @@ export type RoleEditorModel = Readonly<{
   permissions: readonly Readonly<{ permission: PermissionInfo; checked: boolean; toggle: Action }>[];
   /** Why the last attempt was refused; the form stays open and shows it. */
   error: string | null;
+  /** A drafted name, description or permission that a close would lose. */
+  dirty: boolean;
   submit: Action;
   cancel: Action;
 }>;
@@ -663,6 +665,8 @@ export type LoginAccountsModel = Readonly<{
     setConfirmation: (value: string) => void;
     error: string;
     busy: boolean;
+    /** Typed text that a close would lose. */
+    dirty: boolean;
     submit: Action;
     cancel: Action;
   }> | null;
@@ -743,6 +747,8 @@ export type CreateWorldModel = Readonly<{
   setRelease: (value: string) => void;
   connection: ConnectionFieldsModel;
   valid: boolean;
+  /** Something was typed or picked that a close would lose. */
+  dirty: boolean;
   submit: Action;
   cancel: Action;
 }>;
@@ -761,6 +767,8 @@ export type WorldSettingsModel = Readonly<{
   /** Null when the world has no choice: off the fleet, a game without Spot, or Spot off for the deployment. */
   market: MarketFieldModel | null;
   valid: boolean;
+  /** The drafted hosting differs from the world's. */
+  dirty: boolean;
   save: Action;
   cancel: Action;
 }>;
@@ -779,6 +787,8 @@ export type GameSettingsModel = Readonly<{
   /** The world runs, so what is saved reaches it at its next start. */
   running: boolean;
   fields: readonly GameSettingField[];
+  /** A field differs from what the world has. */
+  dirty: boolean;
   save: Action;
   restoreDefaults: Action;
   cancel: Action;
@@ -797,6 +807,8 @@ export type InvitationModel = Readonly<{
   clearSelection: Action;
   history: Loading<readonly Readonly<{ id: string; status: StatusDescriptor; audience: string; detail: string; createdAt: string }>[]>;
   refreshHistory: Action;
+  /** An audience, a search or a pick that a close would lose. */
+  dirty: boolean;
   send: Action;
   close: Action;
 }>;

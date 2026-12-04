@@ -228,7 +228,7 @@ function SignInMethods({ model }: Readonly<{ model: LoginAccountsModel }>) {
 function PasswordPanel({ form }: Readonly<{ form: NonNullable<LoginAccountsModel["form"]> }>) {
   const length = t("profile.pASSWORDMINIMUMLENGTHPASSWORD", { PASSWORD_MINIMUM_LENGTH, PASSWORD_MAXIMUM_LENGTH });
   return (
-    <SidePanel actions={<ActionButton action={form.submit} variant="primary" />} cancel={form.cancel} title={form.kind === "add" ? t("profile.addEmailPassword") : t("common.changePassword")}>
+    <SidePanel actions={<ActionButton action={form.submit} variant="primary" />} cancel={form.cancel} dirty={form.dirty} title={form.kind === "add" ? t("profile.addEmailPassword") : t("common.changePassword")}>
       {form.kind === "add" && (
         <Field label={t("common.email")}>
           <TextInput autoComplete="email" disabled={form.busy} inputMode="email" onChange={(event) => form.setEmail(event.target.value)} required type="email" value={form.email} />

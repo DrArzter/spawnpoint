@@ -16,7 +16,8 @@ import { Copy } from "../src/skins/console/ui/Copy.tsx";
 import { GameGlyph } from "../src/skins/console/ui/GameGlyph.tsx";
 import { DetailList } from "../src/skins/console/ui/DetailList.tsx";
 import { Decision } from "../src/skins/console/ui/Decision.tsx";
-import { Dialog, dimCloses, dimPress, FIRST_FOCUS, firstFocus, onDim, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
+import { Dialog, dimCloses, dimPress, escapeOutcome, FIRST_FOCUS, firstFocus, onDim, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
+import { invitationDirty } from "../src/core/data.ts";
 import { Empty, LoadError } from "../src/skins/console/ui/Empty.tsx";
 import { Checkbox, Field, FieldAction, RadioCards, Select, TextArea, TextInput, Toggle } from "../src/skins/console/ui/Fields.tsx";
 import { applyFilter, FilterBar } from "../src/skins/console/ui/FilterBar.tsx";
@@ -275,6 +276,21 @@ test("the dim area: only a press that goes down and comes up on it counts, and t
   assert.equal(dimPress(true, true, false, false), "none", "a press that ends inside");
   assert.equal(dimPress(true, true, true, true), "ask", "unsaved input is not lost without a question");
   assert.equal(dimPress(false, true, true, false), "none", "a confirmation ignores the dim");
+});
+
+test("a dirty surface asks on Escape as on the dim; a clean one closes (owner rule)", () => {
+  assert.equal(escapeOutcome(true), "ask");
+  assert.equal(escapeOutcome(false), "close");
+});
+
+test("dirty comes from the model's draft, so a change made only with buttons counts (review item 2)", () => {
+  assert.equal(invitationDirty("broadcast", "", 0), false, "nothing changed");
+  assert.equal(invitationDirty("direct", "", 0), true, "a Segmented pick alone fires no input event and still counts");
+  assert.equal(invitationDirty("broadcast", "", 2), true, "a recipient picked by a checkbox");
+  assert.equal(dimPress(true, true, true, invitationDirty("direct", "", 0)), "ask");
+  const panel = (dirty: boolean) => html(createElement(SidePanel, { title: "Invite players", cancel: action("invite.close", "Cancel", noop), dirty, actions: createElement(ActionButton, { action: action("invite.send", "Send", noop) }) }));
+  assert.match(panel(true), /data-dim="close"/, "a dirty panel still answers the dim, by asking");
+  assert.doesNotMatch(panel(true), /c-dialog-ask/, "the question shows only after a press or Escape");
 });
 
 test("a dragged panel width stays between the narrowest panel and the screen less its strip", () => {

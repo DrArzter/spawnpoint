@@ -903,6 +903,7 @@ export function useRoles(opts: Readonly<{ directory: AccessDirectory; granted: R
       };
     }),
     error: refusal,
+    dirty: form.mode === "edit" ? changed : draft.name.trim() !== "" || draft.description.trim() !== "" || draft.permissions.size > 0,
     submit: action("access.role.save", form.mode === "create" ? t("access.createRole") : t("access.saveRole"), () => void submit(form), { disabled: busy || !valid || idError !== null || !changed, busy }),
     cancel: action("access.role.cancel", t("common.cancel"), () => setForm(null), { disabled: busy }),
   };
@@ -1082,6 +1083,7 @@ export function useInvitation(game: Game, world: World, opts: Readonly<{ onClose
     history: historyState.status !== "ready"
       ? asLoading(historyState, refreshHistory, "invitation.history.retry")
       : { status: "ready", value: historyState.value.slice(0, 5).map((item) => ({ id: item.id, status: { kind: invitationStatusKind(item.status), label: invitationStatusLabel(item.status) }, audience: item.audience === "broadcast" ? t("common.everyone") : t("invitations.valueSelected", { value: item.recipientCount ?? 0 }), detail: deliveryDetail(item), createdAt: item.createdAt })) },
+    dirty: invitationDirty(audience, query, selected.size),
     refreshHistory: action("invitation.history.refresh", t("common.refresh"), refreshHistory, { icon: "refresh", disabled: historyState.status === "loading" }),
     send: action("invitation.send", t("invitations.sendInvitation"), () => void submit(), { icon: "send", busy: sending, disabled: sending || (audience === "direct" && selected.size === 0), hint: sendHint(audience, selected.size) }),
     close: action("sheet.close", t("common.cancel"), opts.onClose),
@@ -1166,6 +1168,7 @@ export function useLoginAccounts(displayName: string, notify: Notify): LoginAcco
       email, setEmail, currentPassword, setCurrentPassword, password, setPassword, confirmation, setConfirmation,
       error,
       busy,
+      dirty: currentPassword !== "" || password !== "" || confirmation !== "" || (form === "add" && email.trim() !== ""),
       submit: action("accounts.password.submit", form === "add" ? t("profile.sendVerification") : t("common.changePassword"), () => void submit(), { busy }),
       cancel: action("accounts.password.cancel", t("common.cancel"), () => setForm(null), { disabled: busy }),
     },
@@ -1180,6 +1183,11 @@ export function useLoginAccounts(displayName: string, notify: Notify): LoginAcco
         : [action("accounts.password.verify", t("profile.resendVerification"), () => void recover("verify", address), { disabled: busy })];
     },
   };
+}
+
+/** An invitation a close would lose: a changed audience (a Segmented pick fires no input event), a search or a pick. */
+export function invitationDirty(audience: "broadcast" | "direct", query: string, selected: number): boolean {
+  return audience !== "broadcast" || query !== "" || selected > 0;
 }
 
 /** A meter's reading: the newest value and the 6-hour peak, in percent. */

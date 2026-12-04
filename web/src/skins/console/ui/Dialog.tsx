@@ -41,12 +41,12 @@ export function restoreFocus(opener: Readonly<{ isConnected: boolean; focus: (op
 
 /**
  * A native modal dialog for as long as it is mounted: it opens on the first
- * of FIRST_FOCUS, Escape runs the model's cancel Action, and focus goes back
- * to whatever opened it.
+ * of FIRST_FOCUS, Escape runs `leave` (the model's cancel, or the question a
+ * dirty surface asks first), and focus goes back to whatever opened it.
  */
-export function useModal(ref: RefObject<HTMLDialogElement | null>, cancel: Action) {
-  const cancelRef = useRef(cancel);
-  cancelRef.current = cancel;
+export function useModal(ref: RefObject<HTMLDialogElement | null>, leave: () => void) {
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -55,7 +55,7 @@ export function useModal(ref: RefObject<HTMLDialogElement | null>, cancel: Actio
     firstFocus<HTMLElement>(dialog)?.focus();
     const onCancel = (event: Event) => {
       event.preventDefault();
-      if (!cancelRef.current.disabled) cancelRef.current.run();
+      leaveRef.current();
     };
     dialog.addEventListener("cancel", onCancel);
     return () => {
@@ -86,10 +86,15 @@ export function onDim(point: Point, box: Box): boolean {
 /**
  * What a press on the dim area does: nothing unless it went down and came up
  * there (a drag or a selection that starts inside never closes), and a
- * surface with typed input asks before it lets the input go.
+ * dirty surface asks before it lets its draft go.
  */
 export function dimPress(closes: boolean, down: boolean, up: boolean, dirty: boolean): "none" | "close" | "ask" {
   if (!closes || !down || !up) return "none";
+  return dirty ? "ask" : "close";
+}
+
+/** What Escape does: a dirty surface asks before its draft goes; any other closes. */
+export function escapeOutcome(dirty: boolean): "ask" | "close" {
   return dirty ? "ask" : "close";
 }
 
@@ -105,6 +110,11 @@ type Surface = Readonly<{
   actions?: ReactNode;
   /** The footer's start: a secondary control such as Restore defaults. */
   start?: ReactNode;
+  /**
+   * The model's draft differs from what is saved: a press on the dim area or
+   * Escape asks before the draft goes. The close button and Cancel close.
+   */
+  dirty?: boolean;
   children?: ReactNode;
 }>;
 
@@ -113,7 +123,7 @@ const parts = {
   panel: { root: "c-panel", head: "c-panel-head", foot: "c-panel-foot" },
 } as const;
 
-export function DialogFrame({ kind, title, cancel, actions, start, children, className, resize }: Surface & Readonly<{
+export function DialogFrame({ kind, title, cancel, actions, start, dirty = false, children, className, resize }: Surface & Readonly<{
   kind: keyof typeof parts;
   className?: string;
   /** The name a panel's dragged width is kept under; a panel always has one, a dialog never. */
@@ -121,28 +131,27 @@ export function DialogFrame({ kind, title, cancel, actions, start, children, cla
 }>) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  useModal(ref, cancel);
+  const [asking, setAsking] = useState(false);
+  const close = () => { if (!cancel.disabled) cancel.run(); };
+  const leave = () => { if (escapeOutcome(dirty) === "ask") setAsking(true); else close(); };
+  useModal(ref, leave);
   const part = parts[kind];
   const width = usePanelWidth(kind === "panel" ? resize : undefined);
   const resizable = kind === "panel" && resize !== undefined;
   const style = width.width === null ? undefined : ({ "--c-panel-width": `${width.width}px` } as CSSProperties);
-  const close = () => { if (!cancel.disabled) cancel.run(); };
   const footer = Boolean(actions ?? start);
   const closes = dimCloses(kind, footer);
-  // Typed input makes the surface dirty; a press on the dim then asks before it closes.
-  const dirty = useRef(false);
   const downOnDim = useRef(false);
-  const [asking, setAsking] = useState(false);
   const pressed = (event: PointerEvent<HTMLDialogElement>) => event.target === ref.current && onDim({ x: event.clientX, y: event.clientY }, ref.current!.getBoundingClientRect());
   const onPointerDown = (event: PointerEvent<HTMLDialogElement>) => { downOnDim.current = pressed(event); };
   const onPointerUp = (event: PointerEvent<HTMLDialogElement>) => {
-    const outcome = dimPress(closes, downOnDim.current, pressed(event), dirty.current);
+    const outcome = dimPress(closes, downOnDim.current, pressed(event), dirty);
     downOnDim.current = false;
     if (outcome === "close") close();
     if (outcome === "ask") setAsking(true);
   };
   return (
-    <dialog aria-labelledby={titleId} className={cx(part.root, className)} data-dim={closes ? "close" : undefined} data-resizing={width.dragging || undefined} onInput={() => { dirty.current = true; }} onPointerDown={onPointerDown} onPointerUp={onPointerUp} ref={ref} style={style}>
+    <dialog aria-labelledby={titleId} className={cx(part.root, className)} data-dim={closes ? "close" : undefined} data-resizing={width.dragging || undefined} onPointerDown={onPointerDown} onPointerUp={onPointerUp} ref={ref} style={style}>
       {resizable && (
         <div
           aria-label={t("ui.panelWidth")}

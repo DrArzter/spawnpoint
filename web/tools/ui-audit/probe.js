@@ -848,6 +848,8 @@ function checkPageFill(ctx) {
 }
 
 function checkAreaFill(ctx, main) {
+  // A page that says nothing on it can grow (a still Grow) ends under its content.
+  if (Array.from(main.querySelectorAll('[data-layout="grow"][data-still]')).some((grow) => visible(ctx, grow))) return;
   const m = main.getBoundingClientRect();
   // The main area's bottom padding is --c-page-y (18px), or the bottom bar's clearance on a phone.
   const end = m.bottom - Number.parseFloat(style(ctx, main).paddingBottom);
@@ -875,6 +877,12 @@ function checkPageLayout(ctx) {
     const grows = Array.from(pages[0].querySelectorAll('[data-layout="grow"]')).filter((grow) => visible(ctx, grow) && !grow.closest("[popover], dialog"));
     if (grows.length !== 1) { finding(ctx, "pageLayout", pages[0], { by: `${grows.length} grow blocks` }); continue; }
     const grow = grows[0];
+    // A still Grow keeps its cards at their content: no body more than one row (--c-gl-row) taller than what it holds.
+    if (grow.hasAttribute("data-still")) {
+      const row = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--c-gl-row")) || 52;
+      for (const card of grow.querySelectorAll(".c-card")) if (visible(ctx, card) && slackOf(card) > row) finding(ctx, "pageLayout", card, { by: `${Math.round(slackOf(card))}px empty in a still card` });
+      continue;
+    }
     if (ctx.width < 760) continue;
     // The page scrolls only because of an empty Grow when the scroll is no longer than the Grow's height past its
     // content (each empty mark at its own height under its card head).
@@ -920,7 +928,9 @@ function checkCutRows(ctx) {
     const shown = box.querySelectorAll(".c-tracklist-row:not(.c-tracklist-more)").length;
     const more = Number(box.querySelector(".c-tracklist-more")?.getAttribute("data-more") ?? 0);
     const total = Number(box.getAttribute("data-total"));
+    const cap = Number(box.getAttribute("data-cap") ?? Infinity);
     if (shown + more !== total) finding(ctx, "previewMore", box, { by: `${shown} shown and ${more} named of ${total}` });
+    else if (shown + (more > 0 ? 1 : 0) > cap) finding(ctx, "previewMore", box, { by: `${shown} rows over its cap of ${cap}` });
   }
 }
 

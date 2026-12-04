@@ -46,13 +46,25 @@ export type Track<Row> = Readonly<{
 /** Where a preview's more-row leads: the full list's page, or the panel that holds it. */
 export type PreviewMore = Readonly<{ href: string }> | Readonly<{ action: Action }>;
 
+/** The most slots a preview ever holds (owner rule: a preview is always limited, on a phone too). */
+export const PREVIEW_CAP = 6;
+/** The least slots a preview holds, so a short cell still shows a few whole rows. */
+export const PREVIEW_LEAST = 3;
+
 /**
- * What a preview list shows in a cell of limited height: whole rows only, as many slots as the box holds under its
- * header (at least `least`). When the list has more rows than slots, the last slot is a more-row that names how
- * many are left out, so no row is hidden silently and none is cut.
+ * How many slots a preview holds: as many whole rows (of the tallest row's height) as its box holds under its
+ * header where a Grow limits the box, at least `least`; never more than `cap`. An unlimited box holds `cap`.
  */
-export function previewCount(box: number, head: number, row: number, least: number, total: number): Readonly<{ shown: number; more: number }> {
-  const slots = Math.max(least, row > 0 ? Math.floor((box - head) / row) : least);
+export function previewSlots(box: number | null, head: number, row: number, least: number, cap: number): number {
+  if (box === null || row <= 0) return cap;
+  return Math.min(cap, Math.max(least, Math.floor((box - head) / row)));
+}
+
+/**
+ * What a preview shows in its slots: every row when they fit; else the first rows and, in the last slot, a more-row
+ * that names how many are left out, so no row is hidden silently and none is cut.
+ */
+export function previewCount(slots: number, total: number): Readonly<{ shown: number; more: number }> {
   if (total <= slots) return { shown: total, more: 0 };
   return { shown: slots - 1, more: total - (slots - 1) };
 }
@@ -66,43 +78,38 @@ export function previewStretch(box: number, head: number, row: number, slots: nu
   return Math.max(0, (box - head - slots * row) / slots);
 }
 
-/** The least slots a preview holds, so a short cell still shows a few whole rows. */
-const PREVIEW_LEAST = 3;
-
 /**
- * A preview list measures its box only where a Grow limits it (page.css makes the box size-contained there);
- * anywhere else it shows every row.
+ * A preview is always limited: to PREVIEW_CAP slots, and where a Grow limits its box (page.css makes the box
+ * size-contained there) to the whole rows the box holds. The tallest row sets the slot, so a row that wraps is
+ * never cut.
  */
 function usePreview(preview: PreviewMore | undefined, total: number) {
   const box = useRef<HTMLDivElement>(null);
   // The share each slot was given last time, so a row's own height is measured without it.
   const given = useRef(0);
-  const [fitted, setFitted] = useState<Readonly<{ shown: number; more: number; least: number; row: number }> | null>(null);
+  const [fitted, setFitted] = useState<Readonly<{ slots: number; least: number; row: number }> | null>(null);
   useLayoutEffect(() => {
     const element = box.current;
     if (preview === undefined || !element) return;
     const measure = () => {
-      if (!getComputedStyle(element).contain.includes("size")) {
-        given.current = 0;
-        setFitted(null);
-        return;
-      }
+      const limited = getComputedStyle(element).contain.includes("size");
       const head = element.querySelector<HTMLElement>(".c-tracklist-head")?.offsetHeight ?? 0;
-      const natural = Math.max(0, (element.querySelector<HTMLElement>(".c-tracklist-row")?.offsetHeight ?? 0) - given.current);
-      const { shown, more } = previewCount(element.clientHeight, head, natural, PREVIEW_LEAST, total);
-      const extra = previewStretch(element.clientHeight, head, natural, shown + (more > 0 ? 1 : 0), more > 0);
+      const heights = Array.from(element.querySelectorAll<HTMLElement>(".c-tracklist-row"), (row) => row.offsetHeight - given.current);
+      const natural = Math.max(0, ...heights);
+      const slots = previewSlots(limited ? element.clientHeight : null, head, natural, PREVIEW_LEAST, PREVIEW_CAP);
+      const cut = limited && total > slots;
+      const extra = limited ? previewStretch(element.clientHeight, head, natural, Math.min(slots, total), cut) : 0;
       given.current = extra;
-      const next = { shown, more, least: head + PREVIEW_LEAST * natural, row: natural + extra };
-      setFitted((now) => (now?.shown === next.shown && now.more === next.more && now.least === next.least && Math.abs(now.row - next.row) < 0.5 ? now : next));
+      const next = { slots, least: limited ? head + PREVIEW_LEAST * natural : 0, row: natural + extra };
+      setFitted((now) => (now?.slots === next.slots && now.least === next.least && Math.abs(now.row - next.row) < 0.5 ? now : next));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
   }, [preview, total]);
-  const shown = fitted ? Math.min(total, fitted.shown) : total;
-  const more = fitted ? fitted.more : 0;
-  const style = fitted ? ({ minHeight: `${fitted.least}px`, "--c-preview-row": `${fitted.row}px` } as CSSProperties) : undefined;
+  const { shown, more } = preview === undefined ? { shown: total, more: 0 } : previewCount(fitted?.slots ?? PREVIEW_CAP, total);
+  const style = fitted ? ({ minHeight: fitted.least ? `${fitted.least}px` : undefined, "--c-preview-row": `${fitted.row}px` } as CSSProperties) : undefined;
   return { box, shown, more, style };
 }
 
@@ -143,7 +150,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
   if (!loading && rows.length === 0 && empty !== undefined) return <>{empty}</>;
   // The box measures the list's own width, so a narrow card drops optional tracks as a narrow window does.
   return (
-    <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-total={preview === undefined || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>
+    <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-cap={preview === undefined ? undefined : PREVIEW_CAP} data-total={preview === undefined || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>
       <div aria-busy={loading || undefined} aria-label={label} className={cx("c-tracklist", className)} data-layout="rows" role="table" style={style}>
         {header && tracks.some((track) => !track.quietHeader) && (
           <div className={cx("c-tracklist-head", !tracks.some((track) => !track.quietHeader && track.kind !== "optional") && "c-tracklist-head-wide")} role="row">

@@ -58,9 +58,9 @@ The runner waits for fonts and finished animations before it probes. It runs up 
 | `headLine` | rule 8: in one row of a ruled panel, card heads whose heights, or table header rows whose tops, differ by more than 0.5px |
 | `tallCell` | rule 14: from 760px a grid row whose every card stands more than 24px under its content, unless the row is in the page's `Grow` (its last row, or a row whose list overflows), or is the last row of a still `Grow` |
 | `cutRow` | owner rule: a list or table row that its nearest clipping ancestor (overflow hidden or clip, not a scroll container) cuts across its bottom edge |
-| `previewMore` | owner rule: a `TrackList` preview whose shown rows and more-row count do not add up to its `data-total` |
-| `pageLayout` | rule 14: a main area or split pane that does not hold exactly one `data-layout="page"` with exactly one `data-layout="grow"` (counted through its tab panel), on every route and state; from 760px, a `Grow` that holds only empty states while the page scrolls |
-| `pageFill` | rule 14: from 760px the page's last block ends more than 2px above the main area's bottom padding, so a blank band shows under short content |
+| `previewMore` | owner rule: a `TrackList` preview whose shown rows and more-row count do not add up to its `data-total`, or that holds more slots than its `data-cap` |
+| `pageLayout` | rule 14: a main area or split pane that does not hold exactly one `data-layout="page"` with exactly one `data-layout="grow"` (counted through its tab panel), on every route and state; from 760px, a `Grow` that holds only empty states while the page scrolls; a card in a still `Grow` with more than one row (`--c-gl-row`) empty under its content |
+| `pageFill` | rule 14: from 760px the page's last block ends more than 2px above the main area's bottom padding, so a blank band shows under short content; a page that ends with a still `Grow` ends under it |
 | `tallFacts` | rule 14: from 760px a card of facts (`.c-card-body-kv`) more than 4px taller than its facts, when no card in its row is at its own height (only a fill does that; R11's one height per row does not count) |
 | `covered` | a state with `onTop`: a tip or toast that an open modal paints over (the paint order of a DOM snapshot, since a modal makes the rest of the page inert and `elementFromPoint` skips inert boxes) |
 | `error` | a page that did not render or wore another skin, a state that opened no surface, a state whose control is absent at every width or at 1440, or a probe that failed |

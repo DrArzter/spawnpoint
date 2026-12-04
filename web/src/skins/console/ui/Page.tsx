@@ -18,8 +18,8 @@ export function Page({ label, children }: Readonly<{ /** Names a page that has n
 /**
  * The one block of a page or tab that takes the free height; its card bodies
  * scroll inside, and a phone lets it grow with its content. `still` declares
- * that nothing on the page can grow: the block, its last, ends the page by
- * the same rule, its content at the top and the page scrolling past it.
+ * that nothing on the page can grow: the block, its last, is as tall as its
+ * content and the page ends under it; no card stretches past its facts.
  */
 export function Grow({ still = false, children }: Readonly<{ still?: boolean; children: ReactNode }>) {
   return <div className="c-grow" data-layout="grow" data-still={still || undefined}>{children}</div>;

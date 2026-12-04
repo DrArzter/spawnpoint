@@ -104,19 +104,12 @@ html[data-skin="console"] .c-grow .c-empty {
   padding-block: var(--c-gap);
 }
 
-/* A still Grow ends a page where nothing can grow: its frame takes the height left and grows with its content, which
-   stays at the top. */
+/* A still Grow ends a page where nothing can grow: it is as tall as its content, and the page ends under it; no card
+   is stretched past its facts. */
 html[data-skin="console"] .c-grow[data-still],
 html[data-skin="console"] .c-grow[data-still] > * {
-  flex: 1 0 auto;
+  flex: none;
   min-height: 0;
-}
-
-/* In a still grid the first row keeps its content's height and the last takes the rest, so two stacked rows never
-   both stretch; one row (side by side) takes it all. */
-html[data-skin="console"] .c-grow[data-still] > .c-grid {
-  grid-template-rows: auto;
-  grid-auto-rows: 1fr;
 }
 
 /* A preview list in a Grow takes its height from the cell (contain: size), never from its rows: it shows the whole

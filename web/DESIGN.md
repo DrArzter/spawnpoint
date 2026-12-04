@@ -254,8 +254,9 @@ at least the screen high; the main area, a split page and its pane hand that hei
 it. Exactly one block is wrapped in `Grow`: it takes the height that is left, keeps at least `--c-grow-min`, and its
 card bodies scroll inside it; two lists that both grow (Releases) share one `Grow`. A world's tab panel carries the
 column on, and each tab holds its own `Grow`. A `Grow` that holds only empty states is as tall as its marks at least,
-so an empty list never cuts its mark and never makes the page scroll. A page where nothing can grow says so with `Grow still` on its last block,
-which ends the page by the same rule, content at the top. Every other block is as tall as its content; short facts
+so an empty list never cuts its mark and never makes the page scroll. A page where nothing can grow says so with `Grow still` on its last block:
+that block is as tall as its content and the page ends under it; no card stretches past its facts (the gate fails a
+still card with more than one empty row). Every other block is as tall as its content; short facts
 are full-width bands. A phone stays stacked: the `Grow` still reaches the bottom, but grows with its content and the
 page scrolls. The gate's `pageLayout` checks one page with one `Grow` on every route and state, `pageFill` that the
 page reaches its bottom from 760px, and `tallCell` that no other card stands taller than its content.
@@ -360,13 +361,14 @@ stays focusable and shows the hint) and `aria-busy` while busy. Contract tests: 
 | `Page`, `Grow` | The page column and its one block that takes the free height (see Page) |
 | `Card`, `Grid`, `SplitPage`, `ListColumn` | Surfaces and layout |
 | `PageHeader`, `Tabs` | Page structure. A tab strip that fits only without its icons drops them (`data-compact`); one that overflows anyway keeps them and scrolls |
-| `Table`, `TrackList`, `DetailList` | Rows on shared tracks; key-value sections in equal columns |
+| `Table`, `TrackList`, `DetailList` | Rows on shared tracks; key-value sections in equal columns. `TrackList preview` is a list in a cell that shows part of a longer list (Notifications, Needs attention, Running now, Online now, Hosts): always limited, to 6 slots and, in a `Grow`, to the whole rows its cell holds (the tallest row sets the slot); when rows are left out, the last slot is an "N more" row on the row's tracks that opens the full list (the inbox panel, Access, Worlds) from across the row. No row is cut and none scrolls; the gate's `cutRow` and `previewMore` check it. A full list on its own page scrolls inside its `Grow` |
 | `Status`, `Indicator`, `Chip`, `Tile`, `Tick` | State: icon and label; icon with the label in the tooltip (`inControl` inside a button: no tab stop of its own); facts; status count tiles; ticking counts |
 | `Decision` | A request row's Approve and Dismiss: two named icon buttons of one style in the row's action column. A page header keeps its worded buttons |
 | `Notice`, `Empty`, `Skeleton`, `ProgressBar` | One-line notices; empty and error states; loading at the final geometry (`Skeleton fill` takes a side panel column's free height; `SkeletonGroup flow` lays its placeholders in the parent's own layout); indeterminate work |
 | `Settle` | Wraps the tab panel so its height glides when the content changes size (A3h) |
 | `Dialog`, `SidePanel`, `Palette`, `Flashbar`, `Toast`, `Tooltip` | Layers |
-| `Field`, `TextInput`, `NumberInput`, `ColourInput`, `Select`, `Toggle`, `RadioCards`, `Checkbox`, `Segmented`, `FilterBar`, `Pager`, `Preferences` | Input |
+| `Field`, `TextInput`, `NumberInput`, `ColourInput`, `Select`, `Toggle`, `RadioCards`, `Checkbox`, `Segmented`, `FilterBar`, `SearchField`, `Pager`, `Preferences` | Input. `SearchField` is the search glyph and a text input in the filter field's box (the list column's filter) |
+| `FieldAction`, `FieldActionEnd` | A field and the buttons beside it in one row (owner rule): every button takes the field's height and sits on the field box's line, never under it from 760px. Every input, select or colour well with a button beside it is a `FieldAction` row (invite, invitation link, console line, whitelist, every `FilterBar`, the list column's filter, the Access role select with its verbs, the Profile accent); the gate's `fieldAction` checks any button beside a field on the DOM, on every route, state and open surface |
 | `Address`, `Copy`, `Person`, `Avatar`, `GameGlyph`, `Ago`, `SourceRef` | Facts with a fixed form. `Copy` is one text line tall; its touch target is drawn around it. `SourceRef` is a preset's repository and commit |
 | `StatCard`, `TimeSeriesChart`, `Terminal` | Metrics and the world console |
 

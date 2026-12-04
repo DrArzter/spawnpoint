@@ -50,7 +50,7 @@ import { TabPanel, Tabs } from "../src/skins/console/ui/Tabs.tsx";
 import { Tick } from "../src/skins/console/ui/Tick.tsx";
 import { Tile, Tiles } from "../src/skins/console/ui/Tile.tsx";
 import { ChartSkeleton } from "../src/skins/console/ui/TimeSeriesChart.tsx";
-import { previewCount, previewStretch, TrackList, TrackTitle } from "../src/skins/console/ui/TrackList.tsx";
+import { previewCount, previewSlots, previewStretch, TrackList, TrackTitle } from "../src/skins/console/ui/TrackList.tsx";
 import { Choice, choiceKind, choiceMatches } from "../src/skins/console/ui/Choice.tsx";
 import { aGame, aShell, noop } from "./support/fixtures.ts";
 
@@ -294,15 +294,20 @@ test("dirty comes from the model's draft, so a change made only with buttons cou
   assert.doesNotMatch(panel(true), /c-dialog-ask/, "the question shows only after a press or Escape");
 });
 
-test("a preview TrackList shows whole rows only and names every row it leaves out in a more-row (owner rule)", () => {
-  assert.deepEqual(previewCount(600, 0, 60, 3, 20), { shown: 9, more: 11 }, "ten slots: nine rows and the more-row");
-  assert.deepEqual(previewCount(100, 0, 60, 3, 20), { shown: 2, more: 18 }, "a short cell still holds three slots");
-  assert.deepEqual(previewCount(2000, 40, 60, 3, 6), { shown: 6, more: 0 }, "a list that fits has no more-row");
-  assert.deepEqual(previewCount(180, 0, 60, 3, 3), { shown: 3, more: 0 }, "exactly full: every row, no more-row");
-  for (const total of [0, 1, 3, 4, 7, 20, 200]) {
-    for (const box of [0, 100, 180, 181, 600, 2000]) {
-      const { shown, more } = previewCount(box, 34, 52, 3, total);
+test("a preview TrackList is always limited: whole rows only, and a more-row that names every row it leaves out (owner rule)", () => {
+  assert.equal(previewSlots(null, 0, 60, 3, 6), 6, "an unlimited box, a phone included, holds the cap");
+  assert.equal(previewSlots(600, 0, 60, 3, 6), 6, "a tall cell holds no more than the cap");
+  assert.equal(previewSlots(250, 34, 60, 3, 6), 3, "a cell holds the whole rows that fit");
+  assert.equal(previewSlots(100, 0, 60, 3, 6), 3, "a short cell still holds three");
+  assert.deepEqual(previewCount(6, 20), { shown: 5, more: 15 }, "five rows and the more-row");
+  assert.deepEqual(previewCount(6, 6), { shown: 6, more: 0 }, "exactly full: every row, no more-row");
+  assert.deepEqual(previewCount(3, 2), { shown: 2, more: 0 });
+  for (const total of [0, 1, 3, 4, 6, 7, 20, 200]) {
+    for (const box of [null, 0, 100, 180, 181, 600, 2000]) {
+      const slots = previewSlots(box, 34, 52, 3, 6);
+      const { shown, more } = previewCount(slots, total);
       assert.equal(shown + more, total, `every one of ${total} rows is shown or named (box ${box})`);
+      assert.ok(shown + (more > 0 ? 1 : 0) <= 6, "never over the cap");
       assert.ok(more === 0 || more >= 2, "a more-row never stands for one row that would fit in its place");
     }
   }
@@ -311,8 +316,11 @@ test("a preview TrackList shows whole rows only and names every row it leaves ou
   type Row = Readonly<{ id: string }>;
   const rows: Row[] = Array.from({ length: 8 }, (_, index) => ({ id: `n${index}` }));
   const markup = html(createElement(TrackList<Row>, { label: "Notifications", rows, rowKey: (row) => row.id, preview: { href: "#/inbox" }, header: false, tracks: [{ id: "t", header: "Title", width: "1fr", render: (row) => row.id }] }));
-  assert.match(markup, /<div class="c-tracklist-box" data-preview="" data-total="8">/, "the box says its total, for the gate");
-  assert.equal(markup.match(/class="c-tracklist-row/g)?.length, 8, "until a Grow limits it, a preview shows every row");
+  assert.match(markup, /<div class="c-tracklist-box" data-preview="" data-cap="6" data-total="8">/, "the box says its cap and total, for the gate");
+  assert.equal(markup.match(/class="c-tracklist-row"/g)?.length, 5, "five whole rows");
+  assert.match(markup, /<div class="c-tracklist-row c-tracklist-more"[^>]*data-more="3" role="row"><span[^>]*role="cell"><span class="c-track-stack-body"><a class="c-track-title" href="#\/inbox">3 more<\/a>/, "the sixth slot names the other three and opens the full list");
+  const short = html(createElement(TrackList<Row>, { label: "Notifications", rows: rows.slice(0, 4), rowKey: (row) => row.id, preview: { href: "#/inbox" }, header: false, tracks: [{ id: "t", header: "Title", width: "1fr", render: (row) => row.id }] }));
+  assert.doesNotMatch(short, /c-tracklist-more/, "a list that fits has no more-row");
 });
 
 test("Choice: the set's size picks the control, a segmented row, a list or a list with a filter (owner note)", () => {

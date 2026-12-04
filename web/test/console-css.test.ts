@@ -102,3 +102,9 @@ test("a table header reads in one case and face: a sort button keeps the upperca
   assert.match(base, /\.c-table td\.c-col-num\) \{\s*font-family: var\(--c-font-mono\);/);
   assert.doesNotMatch(base, /\.c-table \.c-col-num\)/, "a header cell of a number column stays in the text face");
 });
+
+test("a card head keeps its title and actions on one row on a phone, and wraps only when they do not fit (Cosmo 2)", () => {
+  const card = readFileSync(join(styles, "card.css"), "utf8");
+  assert.doesNotMatch(card, /\.c-card-actions \{\s*flex-basis: 100%;/);
+  assert.match(card, /@media \(max-width: 1023px\) \{\s*html\[data-skin="console"\] \.c-card-head \{\s*flex-wrap: wrap;/);
+});

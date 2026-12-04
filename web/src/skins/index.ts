@@ -1,3 +1,4 @@
+import { applyTheme } from "../telegram";
 import { consoleSkin } from "./console";
 import { CHOOSABLE_SKIN_IDS, DEFAULT_SKIN, ENABLED_SKIN_IDS, type Skin, type SkinId } from "./skin";
 import { terminalSkin } from "./terminal";
@@ -70,6 +71,8 @@ export function wearOnDocument(id: SkinId, worn: boolean): void {
   const root = document.documentElement;
   if (worn) root.dataset.skin = id;
   else delete root.dataset.skin;
+  // The face changes the band and ground the browser and Telegram chrome continue.
+  applyTheme(root.dataset.theme === "dark" ? "dark" : "light");
 }
 
 /**

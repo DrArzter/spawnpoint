@@ -17,12 +17,13 @@ draws a button that leads nowhere. Who sees what depends on the address and the 
 
 | Arriving at | With no session | With a session |
 | --- | --- | --- |
-| `#/` | The front door | Redirected to `#/worlds`, because a person holding a session asked for the console. This is how the Telegram Mini App opens every time, and how a browser that still holds its refresh cookie opens |
+| `#/` | The front door | Redirected to `#/home`, the last game's home, because a person holding a session asked for the console. This is how the Telegram Mini App opens every time, and how a browser that still holds its refresh cookie opens |
 | `#/welcome` after signing out | The front door, reached by a full reload so the tab keeps nothing from the session | The same, if the session outlived the request meant to end it |
 | `#/welcome` | The front door | The front door, on purpose. This is the address to send someone, and the one a signed-in person uses to read it again |
 | Any console hash | The front door, with the hash left alone | The console |
 
-A sign-in started on the front door ends in `#/worlds`. A signed-in person sees their avatar in the app bar instead of
+A sign-in started on the front door ends in `#/home`, as does every other way into the console (`CONSOLE_HOME_HASH` in
+`src/routing.ts`). A signed-in person sees their avatar in the app bar instead of
 the sign-in button, with Open the console, Profile and Sign out.
 
 What a person sees is decided by their role, not by the client:
@@ -36,7 +37,7 @@ What a person sees is decided by their role, not by the client:
 
 The game is the console's scope: the picker in the app bar re-scopes Worlds and Releases, and the hash carries it
 (`#/worlds/<game>`, `#/worlds/<game>/<world>`, `#/worlds/<game>/<world>/<tab>`, `#/releases/<game>`), so a reload and a
-shared link land on the same screen. The rail has Worlds, Releases and Access. `#/overview` and `#/home` open Worlds;
+shared link land on the same screen. The rail has Home, Worlds, Releases and Access. `#/home` (and an empty hash) opens the game's Home; `#/overview` opens Worlds;
 `#/metrics` and `#/console` are old links that land on Worlds. The other hash routes are `#/access/<tab>` and
 `#/profile` (`src/routing.ts`).
 

@@ -19,7 +19,7 @@ const profile: ProfileModel = {
   role: aRole({ id: "role-a", name: "Role A" }),
   viewer: { displayName: "Kai Ashby", inTelegram: false },
   avatar: { change: spy("profile.avatar.change", "Change picture"), remove: null },
-  appearance: { preference: "dark", theme: "dark", accent: "#5b47d6", setPreference: async () => undefined, setAccent: async () => undefined },
+  appearance: { preference: "dark", theme: "dark", accent: "#5b47d6", setPreference: async () => undefined, setAccent: async () => undefined, palette: "iris", setPalette: async () => undefined },
   look: { current: "console", options: [{ id: "terminal", name: "Terminal", choose: spy("look.terminal", "Terminal") }] },
   language: { current: "en", options: [{ id: "en", name: "English", choose: spy("language.en", "English", { disabled: true }) }, { id: "ru", name: "Русский", choose: spy("language.ru", "Русский") }] },
   signOut: spy("profile.signout", "Sign out"),
@@ -68,6 +68,18 @@ test("profile: the accent well shows the picked colour, and Reset is refused whi
   const plain = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, accent: "#1a73e8" } } }));
   assert.match(plain.match(/<button[^>]*data-action="appearance\.accent\.reset"[^>]*>/)?.[0] ?? "", /aria-disabled="true"/);
   assert.match(plain, /type="color"[^>]*value="#5b47d6"|value="#5b47d6"[^>]*type="color"/, "without a pick the well shows the iris");
+  const winter = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, accent: "#1a73e8", palette: "winter" } } }));
+  assert.match(winter, /type="color"[^>]*value="#0a6f86"|value="#0a6f86"[^>]*type="color"/, "without a pick the well shows the palette's own accent");
+});
+
+test("profile: the palette is a small segmented switch of Iris and the four seasons, the current one pressed", () => {
+  const markup = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, palette: "autumn" } } }));
+  const group = markup.match(/<div[^>]*aria-label="Palette"[^>]*>.*?<\/div>/s)?.[0] ?? markup;
+  const labels = [...group.matchAll(/<button[^>]*>(?:<[^>]+>)*([^<]+)/g)].map((match) => match[1]);
+  assert.deepEqual(labels, ["Iris", "Autumn", "Winter", "Spring", "Summer"]);
+  assert.match(group, /aria-checked="true"[^>]*>(?:<[^>]+>)*Autumn</, "the current palette is the checked radio");
+  assert.equal(group.match(/aria-checked="true"/g)?.length, 1);
+  assert.doesNotMatch(markup, /name="palette"/, "not radio cards: the owner asked for a small switch");
 });
 
 test("profile: sign-in methods share one track list with one action column", () => {

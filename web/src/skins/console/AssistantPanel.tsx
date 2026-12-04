@@ -37,7 +37,7 @@ export function AssistantPanel({ model }: Readonly<{ model: AssistantChatModel }
   };
   const list = model.conversations;
   return (
-    <SidePanel cancel={model.close} footer={false} title={t("common.assistant")} wide>
+    <SidePanel cancel={model.close} title={t("common.assistant")} wide>
       <div className="c-assistant">
         <div className="c-assistant-layout">
           <section aria-label={t("assistant.conversations")} className="c-assistant-list">

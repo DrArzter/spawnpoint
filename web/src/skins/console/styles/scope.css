@@ -78,17 +78,19 @@ html[data-skin="console"] .c-scope-name {
   white-space: nowrap;
 }
 
+/* The rows share the list's tracks: ring, glyph, name, note, state. The note track is in every row, so the state starts at one edge. */
 html[data-skin="console"] .c-scope-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  column-gap: 12px;
   margin: 0 -8px;
 }
 
 html[data-skin="console"] .c-scope-row {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 12px;
   min-height: 52px;
   padding: 0 8px;
   border: 0;
@@ -101,8 +103,9 @@ html[data-skin="console"] .c-scope-row {
   transition: background var(--c-d1);
 }
 
+/* The last row hides its rule but keeps its width, so its content centres on the same line as every other row's. */
 html[data-skin="console"] .c-scope-row:last-child {
-  border-bottom: 0;
+  border-bottom-color: transparent;
 }
 
 @media (hover: hover) {
@@ -128,6 +131,20 @@ html[data-skin="console"] .c-scope-row-name {
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+html[data-skin="console"] .c-scope-note,
+html[data-skin="console"] .c-scope-row-state {
+  display: flex;
+  align-items: center;
+}
+
+/* Without subgrid each row keeps the five tracks of its own: it never wraps, though the state may start at another edge. */
+@supports not (grid-template-columns: subgrid) {
+  html[data-skin="console"] .c-scope-row {
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    column-gap: 12px;
+  }
 }
 
 @media (max-width: 1319px) {

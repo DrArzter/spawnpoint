@@ -4,10 +4,14 @@ import type { AccessTab, Page, WorldTab } from "./model";
 // #/console[/<game>], #/releases[/<game>], #/access/<tab>, #/profile. "overview" stays
 // an alias of "worlds" so links from the bot and older bookmarks keep working.
 // #/home is the worlds page as a game's overview, for a skin that draws one.
+// An empty path is Home too: every way into the console opens there.
 export type WorldsView = "overview" | "list";
 export type AppRoute = Readonly<{ page: Page; accessTab: AccessTab; gameId: string | null; worldId: string | null; worldTab: WorldTab; worldsView: WorldsView }>;
 
 export const LANDING_HASH = "#/";
+
+/** Where every way into the console lands: a restored session, a sign-in, the front door, the demo. */
+export const CONSOLE_HOME_HASH = "#/home";
 
 export type EmailActionRoute = Readonly<{ kind: "verify-email" | "reset-password"; token: string; invitationToken: string | null }>;
 
@@ -125,7 +129,8 @@ export function tabTraverse(from: string, to: string): Traverse {
 }
 
 export function readRoute(): AppRoute {
-  const [pagePath = "worlds", second, third, fourth] = window.location.hash.replace(/^#\/?/, "").split("/");
+  const [path = "", second, third, fourth] = window.location.hash.replace(/^#\/?/, "").split("/");
+  const pagePath = path === "" ? "home" : path;
   const page = pageByPath[pagePath] ?? "worlds";
   if (page === "access") {
     return { page, accessTab: accessTabs.has(second as AccessTab) ? (second as AccessTab) : "users", gameId: null, worldId: null, worldTab: "details", worldsView: "list" };

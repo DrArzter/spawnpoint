@@ -699,7 +699,7 @@ function checkRepeatedLabel(ctx, list, body) {
 
 function checkRows(ctx) {
   for (const list of marked(ctx, "rows")) {
-    const rows = Array.from(list.querySelectorAll("tr, [role=row]")).filter((row) => row.closest("[data-layout~=rows]") === list && visible(ctx, row));
+    const rows = Array.from(list.querySelectorAll("tr, [role=row], [data-row]")).filter((row) => row.closest("[data-layout~=rows]") === list && visible(ctx, row));
     const body = rows.filter((row) => !row.closest("thead") && !row.querySelector("th, [role=columnheader]"));
     checkColumnDrift(ctx, body.filter((row) => isLined(ctx, row)));
     checkActionColumn(ctx, list, body);
@@ -786,12 +786,15 @@ function gridRowsOf(cells) {
   return [...rowsByTop.values()];
 }
 
-function checkGridRow(ctx, row, atEnd, end) {
+function checkGridRow(ctx, row, atEnd, start, end) {
   const heights = row.map((cell) => cell.getBoundingClientRect().height);
   const differ = Math.max(...heights) - Math.min(...heights);
   if (differ > 1) finding(ctx, "cardHeights", row[0], { by: `${Math.round(differ)}px` });
   const last = Math.max(...row.map((cell) => cell.getBoundingClientRect().right));
   if (ctx.width >= 1440 && atEnd && end - last > 1) finding(ctx, "gridEdge", row.at(-1), { by: `${Math.round(end - last)}px short` });
+  // A row placed against the end line leaves its hole at the start instead.
+  const first = Math.min(...row.map((cell) => cell.getBoundingClientRect().left));
+  if (ctx.width >= 1440 && atEnd && first - start > 1) finding(ctx, "gridEdge", row[0], { by: `${Math.round(first - start)}px from the start` });
 }
 
 function checkStretched(ctx, cells) {
@@ -810,8 +813,9 @@ function checkGrids(ctx) {
     const gr = grid.getBoundingClientRect();
     const gcs = style(ctx, grid);
     const end = gr.right - Number.parseFloat(gcs.paddingRight) - Number.parseFloat(gcs.borderRightWidth);
+    const start = gr.left + Number.parseFloat(gcs.paddingLeft) + Number.parseFloat(gcs.borderLeftWidth);
     rowList.forEach((row, index) => {
-      if (row.length >= 2) checkGridRow(ctx, row, index < rowList.length - 1 || rowList.length === 1, end);
+      if (row.length >= 2) checkGridRow(ctx, row, index < rowList.length - 1 || rowList.length === 1, start, end);
     });
     if (ctx.advise) checkStretched(ctx, cells);
   }

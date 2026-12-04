@@ -68,6 +68,22 @@ html[data-skin="console"] .c-card-body-kv {
   }
 }
 
+/* On a phone every head is alike, as the page header is: the title row is one touch target high, and a card's actions take a row of their own under it, at the end edge. Switching tabs then never moves a title or an action. */
+@media (max-width: 759px) {
+  html[data-skin="console"] .c-card-head {
+    row-gap: 8px;
+    padding-block: 8px;
+  }
+
+  html[data-skin="console"] .c-card-head h2 {
+    line-height: var(--c-target);
+  }
+
+  html[data-skin="console"] .c-card-actions {
+    flex-basis: 100%;
+  }
+}
+
 html[data-skin="console"] .c-card-meta {
   flex: none;
   color: var(--c-ink-2);

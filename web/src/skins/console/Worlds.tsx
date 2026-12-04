@@ -392,7 +392,7 @@ function QuickLook({ model, row, onClose }: Readonly<{ model: WorldsModel; row: 
     { key: "hosting", label: t("world.hosting"), value: { type: "text", text: hostingLabel(row) } },
     { key: "release", label: t("common.release"), value: { type: "release", active: row.world.release.activeRelease, desired: row.world.release.desiredRelease } },
     { key: "wipe", label: t("world.currentWipe"), value: row.wipe ? { type: "text", text: `#${row.wipe.number}` } : { type: "absent", text: row.wipeAbsent } },
-    ...(operation ? [{ label: t("common.operation"), value: { type: "text", text: [operation.operation.id, elapsed(operation.operation.startedAt, now) ?? "", eta(operation.operation.startedAt, operation.operation, now)?.text].filter(Boolean).join(" · "), mono: true } } satisfies Detail] : []),
+    ...(operation ? [{ key: "operation", label: t("common.operation"), value: { type: "text", text: [operation.operation.id, elapsed(operation.operation.startedAt, now) ?? "", eta(operation.operation.startedAt, operation.operation, now)?.text].filter(Boolean).join(" · "), mono: true } } satisfies Detail] : []),
     { key: "address", label: t("common.address"), value: row.address ? { type: "address", address: row.address } : { type: "absent", text: row.addressAbsent } },
   ];
   return (
@@ -411,7 +411,7 @@ function QuickLook({ model, row, onClose }: Readonly<{ model: WorldsModel; row: 
             {row.sessionAction && <ActionButton action={row.sessionAction()} size="sm" />}
             <LinkButton href={row.href} icon="open_in_new" label={t("world.open")} size="sm" />
           </div>
-          <DetailList columns="two" details={details} label={t("world.worldDisplayNameGlance", { worldDisplayName: row.world.displayName })} spans={{ address: "full", Operation: "full" }} />
+          <DetailList columns="two" details={details} label={t("world.worldDisplayNameGlance", { worldDisplayName: row.world.displayName })} spans={{ address: "full", operation: "full" }} />
         </Card>
       </aside>
     </>

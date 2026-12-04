@@ -1,3 +1,5 @@
+import { CONSOLE_HOME_HASH } from "../routing";
+
 const FLAG_KEY = "spawnpoint.demo";
 
 function readFlag(): boolean {
@@ -46,7 +48,7 @@ export function demoFailure(call: DemoFailureCall): "forbidden" | "unavailable" 
 }
 
 export function demoUrl(): string {
-  return `${window.location.pathname}?demo#/worlds`;
+  return `${window.location.pathname}?demo${CONSOLE_HOME_HASH}`;
 }
 
 export function clearDemoFlag(): void {

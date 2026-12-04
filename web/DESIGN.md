@@ -112,9 +112,10 @@ machine can check.
 | R11 | Cards in one grid row have one height | Every card grid stretches its rows. Card content stays at the top. |
 | R12 | AWS flavour without its brand | See the overview. |
 | R13 | Light and dark | Every colour is a token in `styles/tokens.css`. |
+| R14 | No empty space | Every page fills its height. No blank band under short content. |
 
-Decisions on top of the rules: one Refresh per page, in the top bar; the iris accent is the default and a colour picked
-in Profile overrides it.
+Decisions on top of the rules: one Refresh per page, in the top bar; the iris palette is the default, a season may be
+chosen in Profile (see Palettes), and a colour picked in Profile overrides the palette's accent.
 
 ## Colours
 
@@ -138,6 +139,38 @@ The dark block is `html[data-skin="console"][data-theme="dark"]`. Component shee
   accent roles then follow the derived tokens. Reset returns to iris.
 - **Status is never the accent.** The accent never means "ok". Status is always an icon and a label, never colour
   alone.
+
+### Palettes
+
+A palette is a whole set of colour tokens, not one accent: one accent with character, and everything else neutral,
+taken from that palette's own neutrals. Iris is the default and carries no attribute; a season is
+`data-palette="<name>"` on the root, a block of tokens in `tokens.css` after the base, with its dark block written
+`[data-palette="<name>"]:where([data-theme="dark"])` so it weighs no more than the chosen-accent rule, which comes
+last: a colour picked in Profile overrides any palette's accent in both themes. The list lives once, in
+`contract/access.ts` (`APPEARANCE_PALETTES`). A person chooses it in Profile › Appearance with a small segmented switch;
+it is saved with the account (`AppearancePreference.palette`, a record without one reads as Iris), kept in the browser
+and stamped by `index.html` before the first paint, and `?palette=` paints one visit in the demo. The browser and
+Telegram chrome take the palette's `--c-band` and `--c-bg`.
+
+| Palette | Accent light / dark | Neutrals | Note |
+|---|---|---|---|
+| Iris | `#5B47D6` / `#A897FF` | cool slate | the default |
+| Autumn | `#A7191A` / `#E0484C` signal crimson | gunmetal, graphite, stone | from the Autumn vessel; the error turns burnt orange (`#B04A12` / `#F08A4B`) |
+| Winter | `#0A6F86` / `#5EC4E0` glacier azure | frost grey, slate | |
+| Spring | `#9A2F9E` / `#E08AE6` blossom orchid | blush, soft grey | not green, which reads as ok |
+| Summer | `#6B7000` / `#C2D94A` sunlit chartreuse | sand, warm grey | not amber, which reads as warn |
+
+Every palette keeps these rules, measured from the tokens by `test/palettes.test.ts`, in light and dark:
+
+- text pairs (ink on ground, faint ink on surface, accent text, text on the accent, band ink, every status on a
+  surface) at least 4.5:1; the accent as a line or mark on surface and ground at least 3:1;
+- the accent at least 25° of OKLCH hue from ok, warn, err, busy and the teal, amber and rose game tints. A palette
+  whose accent would sit nearer a status moves that status tone, as Autumn moves the error;
+- a dark ground that is not near-black: `--c-bg` OKLCH lightness at least 0.21, `--c-surface` at least 0.25. Iris dark
+  predates the rule and is exempt.
+
+Autumn's crimson is the owner's colour and sits under 25° from the error (light) and the rose tint (both themes); the
+test lists it as an allowance pending the owner's confirmation. Its status still has its icon and word.
 
 ## Typography
 
@@ -180,7 +213,8 @@ row tokens and the tile height.
 One `Grid` primitive: `repeat(auto-fit, minmax(min(100%, var(--c-min)), 1fr))`, `align-items: stretch` (R11). Kinds:
 `detail` 360px, `stat` 200px, `name` 200px. Fixed grids keep the column counts the owner
 accepted: `home` 1, 2 from 1024px, 3 from 1200px, 4 from 2000px; `metrics` 1, 2 from 900px, 4 from 1900px; `profile`
-1, then `3fr 2fr` from 1600px; Releases stacked.
+1, then `3fr 2fr` from 1600px; Releases stacked. A home cell takes a span per step (`GridCell span={{ 1024, 1200, 2000 }}`),
+so a row with fewer cards still reaches both edges.
 
 ### Breakpoints
 

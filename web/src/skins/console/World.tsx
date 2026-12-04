@@ -53,7 +53,7 @@ export function World({ model }: Readonly<{ model: WorldModel }>) {
         )}
         after={<Status status={model.sessionStatus} variant="pill" />}
         title={model.world.displayName}
-        trail={[{ label: model.game.displayName, href: model.worldsHref, game: true }, { label: t("common.worlds"), href: model.worldsHref }]}
+        trail={[{ label: model.game.displayName, href: model.homeHref, game: true }, { label: t("common.worlds"), href: model.worldsHref }]}
       />
       <Notices notices={model.notices} />
       {model.glance && <Hero glance={model.glance} label={`${model.sessionStatus.label} ${model.world.displayName}`} />}

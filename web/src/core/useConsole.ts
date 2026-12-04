@@ -500,6 +500,8 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     accent: appearance.accent,
     setPreference: appearance.setPreference,
     setAccent: appearance.setAccent,
+    palette: appearance.palette,
+    setPalette: appearance.setPalette,
   };
 
   // The assistant is an Owner's: assistant.use is reserved to the Owner role (ADR-0094, ADR-0096).
@@ -517,7 +519,7 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
       noteOf: gameProofNote,
       open: scopeOpen,
       show: action("scope.show", game?.displayName ?? t("app.noGame"), () => setScopeOpen(true), { disabled: games.length === 0, hint: t("common.selectGame") }),
-      close: action("scope.close", t("common.cancel"), () => setScopeOpen(false)),
+      close: action("scope.close", t("common.close"), () => setScopeOpen(false)),
       select: (gameId) => { setScopeOpen(false); navigate({ gameId, worldId: null }); },
     },
     viewer,

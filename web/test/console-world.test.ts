@@ -32,6 +32,7 @@ const address = { value: "203.0.113.7:25565", connectivity: "raw" as const, netw
 const model: WorldModel = {
   game,
   world,
+  homeHref: "#/home/minecraft",
   worldsHref: "#/worlds/minecraft",
   availability: { kind: "ready", label: "Ready" },
   sessionStatus: { kind: "ok", label: "Online" },
@@ -77,6 +78,11 @@ const model: WorldModel = {
 };
 
 const render = (patch: Partial<WorldModel> = {}) => renderToStaticMarkup(createElement(consoleSkin.World, { model: { ...model, ...patch } }));
+
+test("console world: the game's crumb leads to the game's home and Worlds to the list, as on every other page", () => {
+  const crumbs = [...render().matchAll(/<span class="c-crumb[^"]*"><a href="([^"]+)">([^<]+)<\/a>/g)].map((match) => [match[1], match[2]]);
+  assert.deepEqual(crumbs, [["#/home/minecraft", model.game.displayName], ["#/worlds/minecraft", "Worlds"]]);
+});
 
 test("console world: the header pill is the only state mark and the hero holds the live facts", () => {
   const markup = render();

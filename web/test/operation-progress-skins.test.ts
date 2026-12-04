@@ -79,7 +79,7 @@ const act = { id: "x", label: "X", run: noop, disabled: false, busy: false };
 function terminalPage(progress: ReturnType<typeof progressModel>): string {
   const world = { id: "w1", displayName: "Creative", wipes: [] };
   const model = {
-    game: { id: "g", displayName: "Minecraft" }, world, worldsHref: "#/worlds", sessionStatus: { kind: "off", label: "Stopped" }, notices: [],
+    game: { id: "g", displayName: "Minecraft" }, world, homeHref: "#/home", worldsHref: "#/worlds", sessionStatus: { kind: "off", label: "Stopped" }, notices: [],
     tabs: [{ id: "details", label: "Details" }], tab: "details", setTab: noop, session: act, refresh: act, invite: null, more: [],
     sessionDetails: [], worldDetails: [], operations: [], progress,
   };

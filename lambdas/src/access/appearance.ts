@@ -4,29 +4,36 @@
  * only surface that may want to know.
  */
 
-import type { AppearancePreference } from "../../../contract/access.ts";
+import { APPEARANCE_PALETTES, type AppearancePalette, type AppearancePreference } from "../../../contract/access.ts";
 
 export type { AppearancePreference };
 
 const THEMES = ["light", "dark", "system"] as const;
+const KEYS = new Set(["theme", "accent", "palette"]);
 
 /** The shipped blue. A stored value equal to this is a choice, not an absence. */
 export const DEFAULT_ACCENT = "#1a73e8";
 
+/** The console's default palette; a stored preference from before palettes has none and reads as this. */
+export const DEFAULT_PALETTE: AppearancePalette = "iris";
+
 export function defaultAppearance(): AppearancePreference {
-  return { theme: "system", accent: DEFAULT_ACCENT };
+  return { theme: "system", accent: DEFAULT_ACCENT, palette: DEFAULT_PALETTE };
 }
 
 /**
- * Accepts only a full preference. Contrast is not checked here: the panel
- * derives readable tokens from any hue, so the stored value is what the person
- * picked rather than what survived a ratio.
+ * Accepts a full preference; `palette` may be absent (a record stored before
+ * palettes, or an older panel) and then reads as Iris, but an unknown palette
+ * is refused. Contrast is not checked here: the panel derives readable tokens
+ * from any hue, so the stored value is what the person picked rather than what
+ * survived a ratio.
  */
 export function validateAppearance(value: unknown): AppearancePreference | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const input = value as Record<string, unknown>;
-  if (Object.keys(input).some((key) => key !== "theme" && key !== "accent")) return null;
+  if (Object.keys(input).some((key) => !KEYS.has(key))) return null;
   if (!THEMES.includes(input.theme as (typeof THEMES)[number])) return null;
   if (typeof input.accent !== "string" || !/^#[0-9a-fA-F]{6}$/.test(input.accent)) return null;
-  return { theme: input.theme as AppearancePreference["theme"], accent: input.accent.toLowerCase() };
+  if (input.palette !== undefined && !APPEARANCE_PALETTES.includes(input.palette as AppearancePalette)) return null;
+  return { theme: input.theme as AppearancePreference["theme"], accent: input.accent.toLowerCase(), palette: (input.palette as AppearancePalette | undefined) ?? DEFAULT_PALETTE };
 }

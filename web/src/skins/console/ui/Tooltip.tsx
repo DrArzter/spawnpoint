@@ -15,6 +15,19 @@ const TIP_ID = "c-tip";
 
 type Placed = Readonly<{ text: string }>;
 
+/**
+ * What a pointer or focus on `target` shows: its own `data-tip`, or the whole
+ * label of a worded button whose label a narrow row has cut.
+ */
+export function tipOf(target: Element): Readonly<{ element: HTMLElement; text: string }> | null {
+  const tipped = target.closest<HTMLElement>("[data-tip]");
+  if (tipped) return { element: tipped, text: tipped.dataset.tip ?? "" };
+  const button = target.closest<HTMLElement>(".c-btn");
+  const label = button?.querySelector<HTMLElement>(":scope > span:not(.c-sr)");
+  if (!button || !label || label.scrollWidth <= label.clientWidth) return null;
+  return { element: button, text: label.textContent ?? "" };
+}
+
 export function TooltipLayer() {
   const [placed, setPlaced] = useState<Placed | null>(null);
   const tip = useRef<HTMLDivElement>(null);
@@ -22,10 +35,11 @@ export function TooltipLayer() {
 
   useEffect(() => {
     const show = (target: EventTarget | null) => {
-      const element = target instanceof Element ? target.closest<HTMLElement>("[data-tip]") : null;
+      const found = target instanceof Element ? tipOf(target) : null;
+      const element = found?.element ?? null;
       if (!element || element === anchor.current) return;
       hide();
-      const text = element.dataset.tip;
+      const text = found?.text;
       if (!text) return;
       anchor.current = element;
       element.setAttribute("aria-describedby", TIP_ID);

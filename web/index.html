@@ -24,6 +24,12 @@
           document.documentElement.dataset.theme = theme;
           document.documentElement.style.colorScheme = theme;
           document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#222222" : "#ffffff");
+          // The remembered palette, so a reload paints it in the first frame
+          // instead of Iris and then the account's; Iris carries no attribute.
+          const palettes = __PALETTES__;
+          const askedPalette = new URLSearchParams(location.search).get("palette");
+          const palette = palettes.includes(askedPalette) ? askedPalette : localStorage.getItem("spawnpoint.palette");
+          if (palettes.includes(palette) && palette !== "iris") document.documentElement.dataset.palette = palette;
           // The remembered face, so the first frame is already drawn in it and
           // its font is asked for now rather than when the shell mounts. The
           // front door never wears it; the app takes it off there. A face that

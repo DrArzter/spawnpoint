@@ -2,6 +2,7 @@ import { describeProviderSignInFailure, describeRegistrationFailure, describeSig
 import { ApiError, type AccountProfile, type AuthState, type LinkedLoginAccounts, type LoginOptions, type SpawnpointApi, type SpawnpointSession } from "../contract";
 import { request } from "./request";
 import { apiUrl, refreshBrowserSession } from "./transport";
+import { CONSOLE_HOME_HASH } from "../../routing";
 import { t } from "../../i18n";
 
 const LEGACY_TOKEN_KEY = "spawnpoint.auth.session";
@@ -19,7 +20,7 @@ function clearLegacyTokens(): void {
 }
 
 function clearLoginQuery(): void {
-  window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash || "#/overview"}`);
+  window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash || CONSOLE_HOME_HASH}`);
 }
 
 function loginPayloadFromQuery(): Record<string, string> | null {

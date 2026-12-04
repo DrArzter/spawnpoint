@@ -83,7 +83,7 @@ export function useCreateWorldForm(game: Game, initialPreset: Preset | null, dep
     connection,
     valid,
     submit: action("world.create", t("common.createWorld"), () => { if (preset && valid) opts.onCreate(preset, name.trim(), release, connection.placement, connection.connectivity, connection.auth); }, { icon: "add", disabled: !valid || opts.busy, busy: opts.busy }),
-    cancel: action("sheet.close", t("common.closePanel"), opts.onClose),
+    cancel: action("sheet.close", t("common.cancel"), opts.onClose),
   };
 }
 

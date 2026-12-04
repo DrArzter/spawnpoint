@@ -18,6 +18,7 @@ browser; the self-test proves both. A gate stopped by a signal stops its Chrome 
 | Input | Values |
 |---|---|
 | Skins | every skin switched on in `src/skins/skin.ts` (ADR-0106): the console; the terminal is off. `SKIN` narrows to some of them and may not name one that is off |
+| Palettes | Iris has the full matrix. Each season (`APPEARANCE_PALETTES` in `contract/access.ts`) loads with `?palette=` and runs every console route and state at 360 and 1440, light and dark, plus stress data at 1440, in English: a palette changes colour, not text. `PALETTE` narrows to some of them (`PALETTE=autumn`, or `iris` for today's run alone) |
 | Languages | English and Russian, whose words run longer (set `LOCALE` for one). A Russian job's page name ends in `@ru`; a state's selector that names words reads them from the catalogue (`states.mjs`) |
 | Page widths | 360, 599/600, 759/760, 839/840, 959/960, 1023/1024, 1199/1200, 1440 and 2560: both sides of the steps where the frame, tables and dialogs change (`web/DESIGN.md`, console and terminal). The 40px stride (360–1680) crosses the smaller steps 900, 1280, 1500 and 1600; 2560 shows the grids past 1900 and 2000 |
 | Stride | every 40px from 360 to 1680 on each page, light theme, resized without a reload |
@@ -47,7 +48,7 @@ The runner waits for fonts and finished animations before it probes. It runs up 
 | `columns`, `repeatedLabel` | rule 4: in `data-layout="rows"`, a column that drifts, two `data-col="actions"` cells in a row, two button styles in the action column, or a label printed in every row |
 | `iconOffLine` | rule 5: an icon beside its text more than 1px off the text's centreline |
 | `crumbRepeat` | rule 6: more than one h1 beside a `data-layout="crumbs"` trail, or a heading or tab that repeats the title |
-| `gridEdge`, `cardHeights` | rule 8: from 1440px a grid row short of the grid's end edge; cards of one grid row of different heights |
+| `gridEdge`, `cardHeights` | rule 8: from 1440px a grid row starting away from the grid's start edge or short of its end edge; cards of one grid row of different heights |
 | `covered` | a state with `onTop`: a tip or toast that an open modal paints over (the paint order of a DOM snapshot, since a modal makes the rest of the page inert and `elementFromPoint` skips inert boxes) |
 | `error` | a page that did not render or wore another skin, a state that opened no surface, a state whose control is absent at every width or at 1440, or a probe that failed |
 

@@ -92,6 +92,10 @@ function literalsWithWords(file: string): string[] {
       const attribute = typeof name === "string" ? name : name.name;
       const text = textOf(current.value as Node | undefined);
       if (!CODE_ATTRIBUTES.test(attribute) && text !== null && looksLikeWords(text)) found.push(where(current, `${attribute}=${text}`));
+    } else if (current.type === "CallExpression" && (current.callee as Node).type === "Identifier" && (current.callee as Node).name === "action") {
+      // An Action's label is the second argument; the button shows it as is.
+      const label = textOf((current.arguments as Node[])[1]);
+      if (label !== null && looksLikeWords(label)) found.push(where(current, `action label: ${label}`));
     } else if (current.type === "Property" && !current.computed) {
       const key = current.key as Node;
       const name = key.type === "Identifier" ? String(key.name) : String(key.value);

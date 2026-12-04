@@ -9,6 +9,7 @@ import { STATES, WORLD } from "./states.mjs";
 import { en } from "../../src/i18n/en.ts";
 import { ru } from "../../src/i18n/ru.ts";
 import { enabledSkins } from "../../src/skins/skin.ts";
+import { APPEARANCE_PALETTES } from "../../../contract/access.ts";
 
 // usage: audit.mjs [--gate] [--advise] [--accept] [--self-test] [base-url]
 //
@@ -39,9 +40,14 @@ for (const skin of SKINS) {
 }
 // The languages CI gates: English, and Russian, whose words run longer (ADR-0098). A Russian job's name ends in `@ru`.
 const LOCALES = process.env.LOCALE ? process.env.LOCALE.split(",") : ["en", "ru"];
+// Iris has the full matrix; a season (PALETTE narrows the list) repaints the same layout, so it runs every route
+// and state at SEASON_WIDTHS, light and dark, plus stress data at 1440, in English: a palette changes no text.
+const PALETTES = process.env.PALETTE ? process.env.PALETTE.split(",") : [...APPEARANCE_PALETTES];
+const SEASON_WIDTHS = [360, 1440];
 const named = (name, locale) => (locale === "en" ? name : `${name}@${locale}`);
 const localeOf = (name) => /@([a-z]{2})\b/.exec(name)?.[1] ?? "en";
-const bare = (name) => name.replace(/@[a-z]{2}\b/, "");
+const paletteOf = (name) => /~([a-z]+)/.exec(name)?.[1] ?? "iris";
+const bare = (name) => name.replace(/@[a-z]{2}\b/, "").replace(/~[a-z]+/, "");
 const CATALOGUES = { en, ru };
 /** The catalogue a state's selectors read, for one locale. */
 function wordsOf(locale) {
@@ -60,6 +66,8 @@ const ROUTES = [
   ["landing", "/#/"],
   ["landing-signed-in", "/?demo&latency=0#/"],
   ["home", "/?demo&latency=0#/home/minecraft"],
+  // A game with no release builds: the home grid's second row has one card fewer.
+  ["home-no-builds", "/?demo&latency=0#/home/zomboid"],
   ["worlds", "/?demo&latency=0#/worlds/minecraft"],
   ["worlds-factorio", "/?demo&latency=0#/worlds/factorio"],
   ["world", WORLD],
@@ -196,16 +204,36 @@ function stateJobs(skin) {
   return jobs;
 }
 
+// A season's jobs: every console route but the front door, and every state, at SEASON_WIDTHS in both themes.
+function seasonJobs(skin, palette, routes) {
+  const jobs = [];
+  const widths = SEASON_WIDTHS.filter(widthOk);
+  for (const [name, route] of routes) {
+    if (name.startsWith("landing")) continue;
+    for (const width of widths) {
+      for (const theme of ["light", "dark"]) jobs.push({ type: "page", skin, name, route, width, theme, menus: false });
+      if (width === 1440) jobs.push({ type: "page", skin, name: `${name}+stress`, route: route.replace("?demo", "?demo&fixture=stress"), width, theme: "light", menus: false });
+    }
+  }
+  for (const job of stateJobs(skin)) if (widths.includes(job.width)) jobs.push(job);
+  return jobs.map((job) => ({ ...job, palette, locale: "en", name: `${job.name}~${palette}` }));
+}
+
 function plan() {
   const jobs = [];
   const routes = ROUTES.filter(([name]) => !onlyRoutes || onlyRoutes.has(name));
   for (const locale of LOCALES) {
     for (const skin of SKINS) {
+      if (!PALETTES.includes("iris")) continue;
       const own = [];
       for (const [name, route] of routes) own.push(...pageJobs(skin, name, route), ...strideJobs(skin, name, route));
       own.push(...stateJobs(skin));
       jobs.push(...own.map((job) => ({ ...job, locale, name: named(job.name, locale) })));
     }
+  }
+  // The palettes belong to the console face.
+  for (const palette of PALETTES.filter((name) => name !== "iris")) {
+    for (const skin of SKINS.filter((id) => id === "console")) jobs.push(...seasonJobs(skin, palette, routes));
   }
   // Long jobs first, so the workers finish together.
   return jobs.sort((a, b) => (b.type === "stride") - (a.type === "stride"));
@@ -353,7 +381,8 @@ async function open(tab, job, width) {
   pass += 1;
   const [path, hash = ""] = job.route.split("#");
   const joiner = path.includes("?") ? "&" : "?";
-  await tab.goto(`${base}${path}${joiner}probe=${pass}&skin=${encodeURIComponent(job.skin)}&lang=${job.locale ?? "en"}${hash ? "#" + hash : ""}`);
+  const palette = job.palette && job.palette !== "iris" ? `&palette=${encodeURIComponent(job.palette)}` : "";
+  await tab.goto(`${base}${path}${joiner}probe=${pass}&skin=${encodeURIComponent(job.skin)}&lang=${job.locale ?? "en"}${palette}${hash ? "#" + hash : ""}`);
   // The front door mounts after its own boot: wait for the app before the page settles.
   await tab.evaluate(`(async () => { const until = performance.now() + 5000; while (performance.now() < until && !document.getElementById("root")?.children.length) await new Promise((r) => setTimeout(r, 50)); })()`, true).catch(() => undefined);
   const ready = ROUTES.find(([, route]) => route === job.route.replace("?demo&fixture=stress", "?demo"))?.[2]?.[job.skin];
@@ -567,7 +596,7 @@ async function shootPage(tab, [id, group], prefix, shots) {
   const routeName = bare(r.name).replace(/ menu$/, "").replace(/\+stress$/, "");
   const route = ROUTES.find(([name]) => name === routeName)?.[1] ?? STATES.find((s) => `state:${s.name}` === routeName)?.route;
   if (!route) return;
-  const job = { skin: r.skin, theme: r.theme, locale: localeOf(r.name), route: r.name.includes("+stress") ? route.replace("?demo", "?demo&fixture=stress") : route };
+  const job = { skin: r.skin, theme: r.theme, locale: localeOf(r.name), palette: paletteOf(r.name), route: r.name.includes("+stress") ? route.replace("?demo", "?demo&fixture=stress") : route };
   try {
     await open(tab, job, r.width);
     const state = STATES.find((s) => `state:${s.name}` === routeName);
@@ -792,7 +821,7 @@ async function runAudit(browser) {
   for (const problem of problems) console.log(problem);
   const unused = rules.filter((rule) => !rule.used);
   // A narrowed run does not see every finding, so it cannot call a line stale.
-  const narrowed = onlyRoutes || onlyWidths || onlyStates || process.env.SKIN || process.env.AUDIT_STRIDE === "0";
+  const narrowed = onlyRoutes || onlyWidths || onlyStates || process.env.SKIN || process.env.PALETTE || process.env.AUDIT_STRIDE === "0";
   if (unused.length > 0 && !narrowed) {
     const stale = unused.map((rule) => `  ${rule.line}`).join("\n");
     console.log(`\n${unused.length} accepted lines no longer match; remove them from accepted.txt:\n${stale}`);

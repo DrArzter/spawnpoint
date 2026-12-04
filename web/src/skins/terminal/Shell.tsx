@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 
 import type { ShellModel } from "../../core/models";
+import { CONSOLE_HOME_HASH } from "../../routing";
 import { SpawnpointMark } from "../../shell/AppBar";
 import { ensureTerminalFont } from "./font";
 import { AssistantDrawer } from "./Assistant";
@@ -17,7 +18,7 @@ export function Shell({ model, children }: Readonly<{ model: ShellModel; childre
   return (
     <div className="t-shell">
       <header className="t-bar" data-covers-top>
-        <a className="t-brand" href="#/worlds">
+        <a className="t-brand" href={CONSOLE_HOME_HASH}>
           <SpawnpointMark size={24} />
           <strong>Spawnpoint</strong>
         </a>

@@ -7,6 +7,7 @@ import type { AccessTab, ControlPlaneSnapshot, Game, Member, Operation, OwnerBoo
 import type { WorldsView } from "../routing";
 import type { SessionReason } from "../session";
 import type { Theme, ThemePreference, ViewerProfile } from "../telegram";
+import type { Palette } from "../styles/palette";
 import type { Action } from "./actions";
 
 /*
@@ -44,6 +45,8 @@ export type AppearanceModel = Readonly<{
   accent: string;
   setPreference: (next: ThemePreference) => Promise<void>;
   setAccent: (next: string) => Promise<void>;
+  palette: Palette;
+  setPalette: (next: Palette) => Promise<void>;
 }>;
 
 /** A world of the scoped game, as data a frame can list and link to; its verbs are asked for through `ShellModel.worldActions`. */
@@ -237,7 +240,7 @@ export type DetailValue =
   | Readonly<{ type: "preset"; name: string; source: Readonly<{ commit: string; short: string; href: string }> | null }>;
 
 /** What a detail is about, so a skin that shows a fact elsewhere can leave it out here. */
-export type DetailKey = "session" | "host" | "launched" | "players" | "observed" | "world-id" | "availability" | "preset" | "release" | "wipe" | "address" | "hosting" | "connection" | "game-settings" | "cause" | "caught-cause";
+export type DetailKey = "session" | "host" | "launched" | "players" | "observed" | "world-id" | "availability" | "preset" | "release" | "wipe" | "address" | "hosting" | "connection" | "game-settings" | "cause" | "caught-cause" | "operation";
 
 export type Detail = Readonly<{
   key?: DetailKey;
@@ -388,6 +391,8 @@ export type ReleaseChangesModel = Readonly<{
 export type WorldModel = Readonly<{
   game: Game;
   world: World;
+  /** The game's home, where the game's crumb leads on every page. */
+  homeHref: string;
   worldsHref: string;
   availability: StatusDescriptor;
   /** This world's own session, never the game's (ADR-0062). */

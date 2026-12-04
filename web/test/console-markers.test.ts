@@ -41,6 +41,7 @@ test("markers: a card is a rail and a scope; its head spreads only with actions"
   assert.doesNotMatch(plain, /c-card-head" data-layout/);
   const acting = html(createElement(Card, { title: "Host", actions: createElement("button", null, "Edit") }, "body"));
   assert.match(acting, /<header class="c-card-head" data-layout="spread">/);
+  assert.match(acting, /<\/h2><div class="c-card-actions">/, "the actions follow the title, so on a phone they take the row under it");
 });
 
 test("markers: a table is a list of rows with one action column and a rail start", () => {
@@ -115,7 +116,7 @@ test("rule 7: the top bar holds no theme control", () => {
     openProfile: action("shell.profile", "Open my profile", noop),
     observedAtIso: "2026-09-23T14:01:00Z",
     refreshAction: () => action("refresh", "Refresh", noop),
-    appearance: { preference: "system", theme: "light", accent: "#1a73e8", label: "System theme (light)", setPreference: async () => undefined, setAccent: async () => undefined },
+    appearance: { preference: "system", theme: "light", accent: "#1a73e8", label: "System theme (light)", setPreference: async () => undefined, setAccent: async () => undefined, palette: "iris", setPalette: async () => undefined },
   });
   const markup = html(createElement(TopBar, { model, scope: null, onSearch: noop }));
   assert.match(markup, /class="c-topbar"/);

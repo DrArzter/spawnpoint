@@ -8,8 +8,9 @@ import type { AppearanceModel, AvatarModel, LoginAccountsModel, LookModel, Profi
 import type { IconName } from "../../icons";
 import { PASSWORD_MAXIMUM_LENGTH, PASSWORD_MINIMUM_LENGTH } from "../../lib/signin";
 import { DEFAULT_ACCENT, parseHex } from "../../styles/accent";
+import type { Palette } from "../../styles/palette";
 import type { ThemePreference } from "../../telegram";
-import { IRIS } from "./ui/accent";
+import { PALETTE_ACCENT } from "./ui/accent";
 import { ActionButton } from "./ui/ActionButton";
 import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
@@ -18,6 +19,7 @@ import { LoadError } from "./ui/Empty";
 import { ColourInput, Field, RadioCards, TextInput } from "./ui/Fields";
 import { Grid } from "./ui/Grid";
 import { Indicator } from "./ui/Indicator";
+import { Segmented, type SegmentOption } from "./ui/Segmented";
 import { Notice } from "./ui/Notice";
 import { Overflow } from "./ui/Overflow";
 import { PageHeader } from "./ui/PageHeader";
@@ -65,8 +67,19 @@ const THEMES: readonly { value: ThemePreference; label: string; icon: IconName }
   { value: "system", label: t("profile.system"), icon: "contrast" },
 ];
 
+const PALETTE_OPTIONS: readonly SegmentOption<Palette>[] = [
+  { value: "iris", label: t("profile.paletteIris") },
+  { value: "autumn", label: t("profile.paletteAutumn") },
+  { value: "winter", label: t("profile.paletteWinter") },
+  { value: "spring", label: t("profile.paletteSpring") },
+  { value: "summer", label: t("profile.paletteSummer") },
+];
+
 function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel; look: LookModel | null; language: LookModel }>) {
   const toast = useToast();
+  const choosePalette = (next: Palette) => {
+    model.setPalette(next).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.paletteCouldNotSaved"), "err"));
+  };
   const choose = (next: ThemePreference) => {
     model.setPreference(next).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.themeCouldNotSaved"), "err"));
   };
@@ -76,8 +89,8 @@ function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel
     model.setAccent(next.trim().toLowerCase()).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.accentCouldNotSaved"), "err"));
   };
   const chosen = model.accent.toLowerCase() !== DEFAULT_ACCENT;
-  // Without a pick the well shows what the console draws: its own iris.
-  const shown = chosen && parseHex(model.accent) ? model.accent : IRIS;
+  // Without a pick the well shows what the console draws: the palette's own accent.
+  const shown = chosen && parseHex(model.accent) ? model.accent : PALETTE_ACCENT[model.palette];
   const reset = action("appearance.accent.reset", t("profile.reset"), () => pick(DEFAULT_ACCENT), { icon: "restore", disabled: !chosen, hint: chosen ? undefined : t("profile.defaultAccentUse") });
   return (
     <Card title={t("profile.appearance")}>
@@ -99,6 +112,11 @@ function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel
           options={language.options.map((option) => ({ value: option.id, label: option.name, action: option.choose }))}
           value={language.current}
         />
+        <Field label={t("profile.palette")}>
+          <span className="c-profile-accent">
+            <Segmented label={t("profile.palette")} onChange={choosePalette} options={PALETTE_OPTIONS} value={model.palette} />
+          </span>
+        </Field>
         <Field label={t("profile.accent")}>
           <span className="c-profile-accent">
             <ColourInput onChange={(event) => pick(event.target.value)} value={shown} />

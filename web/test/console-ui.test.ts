@@ -14,9 +14,9 @@ import { relativeTime } from "../src/skins/console/ui/Ago.tsx";
 import { Card } from "../src/skins/console/ui/Card.tsx";
 import { Copy } from "../src/skins/console/ui/Copy.tsx";
 import { GameGlyph } from "../src/skins/console/ui/GameGlyph.tsx";
-import { DetailList } from "../src/skins/console/ui/DetailList.tsx";
+import { DetailList, pairedSpans } from "../src/skins/console/ui/DetailList.tsx";
 import { Decision } from "../src/skins/console/ui/Decision.tsx";
-import { Dialog } from "../src/skins/console/ui/Dialog.tsx";
+import { Dialog, FIRST_FOCUS, firstFocus, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
 import { Empty, LoadError } from "../src/skins/console/ui/Empty.tsx";
 import { Checkbox, Field, RadioCards, Select, TextArea, TextInput, Toggle } from "../src/skins/console/ui/Fields.tsx";
 import { applyFilter, FilterBar } from "../src/skins/console/ui/FilterBar.tsx";
@@ -31,12 +31,12 @@ import { restoredTracks } from "../src/skins/console/ui/rows.ts";
 import { SourceRef } from "../src/skins/console/ui/SourceRef.tsx";
 import { ListColumn, ListItemIcon, ListItemPerson, ListItemWorld, ListItemWorldSkeleton } from "../src/skins/console/ui/ListColumn.tsx";
 import { Notice } from "../src/skins/console/ui/Notice.tsx";
-import { PageHeader } from "../src/skins/console/ui/PageHeader.tsx";
+import { PageHeader, rowIsTight } from "../src/skins/console/ui/PageHeader.tsx";
 import { pageOf, Pager } from "../src/skins/console/ui/Pager.tsx";
 import { Person } from "../src/skins/console/ui/Person.tsx";
 import { TablePreferences } from "../src/skins/console/ui/Preferences.tsx";
 import { HostLog } from "../src/skins/console/ui/HostLog.tsx";
-import { Segmented } from "../src/skins/console/ui/Segmented.tsx";
+import { scrollToShow, Segmented } from "../src/skins/console/ui/Segmented.tsx";
 import { SidePanel } from "../src/skins/console/ui/SidePanel.tsx";
 import { clampPanelWidth, PANEL_MIN_WIDTH, PANEL_PAGE_STRIP } from "../src/skins/console/ui/panel-width.ts";
 import { Skeleton, SkeletonGroup } from "../src/skins/console/ui/Skeleton.tsx";
@@ -71,6 +71,18 @@ test("ActionButton: a refused action stays focusable, says why, and keeps its id
   assert.match(html(createElement(LinkButton, { href: "#/worlds", label: "All worlds" })), /<a class="c-btn c-btn-default" href="#\/worlds">/);
 });
 
+test("PageHeader: the actions row is tight only when its whole labels cannot fit, counting a cut label at its whole width", () => {
+  const items = [{ width: 98, cut: 0 }, { width: 161, cut: 0 }, { width: 44, cut: 0 }];
+  assert.equal(rowIsTight({ width: 328, gap: 8, items }), false, "English at 360: 319px of labels in a 328px row");
+  assert.equal(rowIsTight({ width: 328, gap: 8, items: [{ width: 153, cut: 0 }, { width: 115, cut: 115 }, { width: 44, cut: 0 }] }), true, "Russian at 360 stays tight while its label is cut");
+  assert.equal(rowIsTight({ width: 500, gap: 8, items: [{ width: 153, cut: 0 }, { width: 115, cut: 115 }, { width: 44, cut: 0 }] }), false, "a wider row frees it again");
+});
+
+test("MenuButton: a labelled menu is wrapped as c-menu-btn, so a header row shares it like a button", () => {
+  const markup = html(createElement(MenuButton, { id: "worlds.bulk", label: "Actions", groups: [{ actions: [action("a", "Start", noop)] }] }));
+  assert.match(markup, /^<span class="c-overflow c-menu-btn"><button[^>]*class="c-btn/);
+});
+
 test("PageHeader: the breadcrumb is the title, with a back button for the phone", () => {
   const markup = html(createElement(PageHeader, { trail: [{ label: "Minecraft", href: "#/home/minecraft", game: true }, { label: "Worlds", href: "#/worlds/minecraft" }], title: "Rostik", count: 3, actions: "acts" }));
   assert.match(markup, /<nav aria-label="Breadcrumb"/);
@@ -93,6 +105,9 @@ test("Status: an icon and a word in the state's tone, never colour alone", () =>
   assert.match(html(createElement(Status, { status: { kind: "ok", label: "Online" } })), /c-status c-status-text c-tone-ok.*Online/);
   assert.match(html(createElement(Status, { status: { kind: "progress", label: "Starting" }, variant: "pill" })), /c-status-pill c-tone-busy.*c-spin.*Starting/);
   assert.match(html(createElement(Status, { status: { kind: "archived", label: "Archived" } })), /c-tone-off/);
+  const ready = html(createElement(Status, { status: { kind: "ready", label: "Ready" } }));
+  assert.match(ready, /c-tone-off[^"]*" data-status="ready"/, "a world that can start is not drawn as Online");
+  assert.match(ready, /M16\.59 7\.58/, "its mark is the hollow check");
   assert.match(html(createElement(Status, { status: { kind: "unknown", label: "Unknown" } })), /c-tone-warn/);
 });
 
@@ -151,6 +166,9 @@ test("Loading lists keep the geometry of loaded ones: same cells, classes, label
   assert.match(html(createElement(ChartSkeleton)), /c-chart-plot[\s\S]*c-chart-area[\s\S]*c-chart-foot/);
   assert.match(html(createElement(Card, { loading: true }, "x")), /<header class="c-card-head"><h2[^>]*><span aria-hidden="true" class="c-skeleton c-skeleton-text"/);
   assert.match(html(createElement(ListItemWorldSkeleton, { standalone: true })), /<div class="c-listitem-slot c-listitem-standalone"><div class="c-listitem c-listitem-world">/);
+  const slots = (markup: string) => [...markup.matchAll(/<span class="(c-listitem-[a-z]+)"/g)].map((match) => match[1]);
+  const loaded = html(createElement(ListItemWorld, { href: "#/w", current: false, name: "Rostik", players: 3, hosting: "Fleet", status: { kind: "ok", label: "Online" }, line: "1.2", address: "a.example:25565" }));
+  assert.deepEqual(slots(html(createElement(ListItemWorldSkeleton))), slots(loaded), "the placeholder row has the loaded row's slots, in order");
 });
 
 test("Skeleton: one announced region, placeholders hidden from assistive technology", () => {
@@ -175,7 +193,7 @@ test("Dialog and SidePanel: labelled modal surfaces whose Cancel runs the model'
 });
 
 test("SidePanel: every drawer carries a labelled, focusable separator; one without a footer closes from its head", () => {
-  const drawer = html(createElement(SidePanel, { title: "Assistant", cancel: action("assistant.close", "Close", noop), footer: false, wide: true }, "body"));
+  const drawer = html(createElement(SidePanel, { title: "Assistant", cancel: action("assistant.close", "Close", noop), wide: true }, "body"));
   assert.match(drawer, /class="c-panel-grip"/);
   assert.match(drawer, /role="separator"/);
   assert.match(drawer, /aria-orientation="vertical"/);
@@ -183,7 +201,7 @@ test("SidePanel: every drawer carries a labelled, focusable separator; one witho
   assert.match(drawer, /tabindex="0"/i);
   assert.doesNotMatch(drawer, /c-panel-foot/);
   assert.match(drawer, /data-action="assistant\.close"/, "the head's close button is the Action's control");
-  const form = html(createElement(SidePanel, { title: "Game settings", cancel: action("sheet.close", "Cancel", noop) }));
+  const form = html(createElement(SidePanel, { title: "Game settings", cancel: action("sheet.close", "Cancel", noop), actions: createElement(ActionButton, { action: action("game-settings.save", "Save", noop), variant: "primary" }) }));
   assert.match(form, /class="c-panel-grip"/, "a form drawer is resized the same way");
   assert.match(form, /c-panel-foot/);
   assert.doesNotMatch(html(createElement(Dialog, { title: "Delete?", cancel: action("cancel", "Cancel", noop) })), /c-panel-grip/, "a centred dialog is not a drawer");
@@ -194,6 +212,29 @@ test("a dragged panel width stays between the narrowest panel and the screen les
   assert.equal(clampPanelWidth(900, 1600), 900);
   assert.equal(clampPanelWidth(5000, 1600), 1600 - PANEL_PAGE_STRIP);
   assert.equal(clampPanelWidth(900, 420), PANEL_MIN_WIDTH, "a screen narrower than a panel keeps the narrowest panel");
+});
+
+test("Dialog and SidePanel: a surface with no Action to confirm draws no footer and closes from its head", () => {
+  for (const surface of [Dialog, SidePanel]) {
+    const bare = html(createElement(surface, { title: "Keyboard shortcuts", cancel: action("shortcuts.close", "Close", noop) }, "body"));
+    assert.doesNotMatch(bare, /c-dialog-foot|c-panel-foot|data-cancel/, "nothing to cancel, so no Cancel");
+    assert.match(bare, /<button[^>]*aria-label="Close"[^>]*data-action="shortcuts\.close"|<button[^>]*data-action="shortcuts\.close"[^>]*aria-label="Close"/, "the head's close is the Action's control");
+    const started = html(createElement(surface, { title: "Game settings", cancel: action("sheet.close", "Cancel", noop), start: createElement(ActionButton, { action: action("game-settings.defaults", "Restore defaults", noop) }) }));
+    assert.match(started, /data-cancel=""/, "a footer start alone still brings Cancel");
+  }
+});
+
+test("Dialog focus: opens on a field, then the chosen option, then Cancel; closing never scrolls to the opener", () => {
+  const root = (present: readonly string[]) => ({ querySelector: (selector: string) => (present.includes(selector) ? selector : null) });
+  assert.equal(firstFocus(root([...FIRST_FOCUS])), FIRST_FOCUS[0], "a field comes first");
+  assert.equal(firstFocus(root([".c-dialog-body [aria-checked=true]", "[data-cancel] button", ".c-dialog-body button"])), ".c-dialog-body [aria-checked=true]", "a picker opens on its chosen option");
+  assert.equal(firstFocus(root(["[data-cancel] button", ".c-dialog-body button"])), "[data-cancel] button", "a confirmation opens on Cancel");
+  assert.equal(firstFocus(root([":is(.c-dialog-head, .c-panel-head) button"])), ":is(.c-dialog-head, .c-panel-head) button", "a bare surface opens on its close");
+  const calls: unknown[] = [];
+  restoreFocus({ isConnected: true, focus: (options) => { calls.push(options); } });
+  assert.deepEqual(calls, [{ preventScroll: true }]);
+  restoreFocus({ isConnected: false, focus: () => { calls.push("detached"); } });
+  assert.equal(calls.length, 1, "a removed opener is left alone");
 });
 
 test("SidePanel: every edge of its border is the panel's own, never the browser's dialog border", () => {
@@ -412,6 +453,14 @@ test("Segmented: a choice's meaning is its tooltip", () => {
   assert.doesNotMatch(seg.slice(seg.indexOf("Sonnet") - 120), /data-tip/);
 });
 
+test("Segmented: a track that overflows scrolls by contract, and the chosen segment is brought into view", () => {
+  const seg = html(createElement(Segmented<"a" | "b">, { label: "Palette", options: [{ value: "a", label: "A" }, { value: "b", label: "B" }], value: "a", onChange: noop }));
+  assert.match(seg, /<div aria-label="Palette" class="c-segmented" data-scroll="expected" role="radiogroup">/);
+  assert.equal(scrollToShow({ scrollLeft: 0, clientWidth: 296 }, { offsetLeft: 300, offsetWidth: 89 }), 93, "a segment past the end edge scrolls in");
+  assert.equal(scrollToShow({ scrollLeft: 93, clientWidth: 296 }, { offsetLeft: 5, offsetWidth: 51 }), -88, "one before the start edge scrolls back");
+  assert.equal(scrollToShow({ scrollLeft: 0, clientWidth: 296 }, { offsetLeft: 60, offsetWidth: 86 }), 0, "one already in view stays");
+});
+
 test("HostLog: a game's own line has no time of ours, and a whole log is the tall variant", () => {
   const markup = html(createElement(HostLog, { label: "World A: game log", rows: [{ id: "a", at: null, text: "[12:00:01] Done", tone: "plain" }], tall: true }));
   assert.match(markup, /data-size="tall"/);
@@ -555,12 +604,21 @@ test("Notice detail as a tooltip, the dialog footer start, a card's meta, an ico
   assert.match(html(createElement(Tick, { value: null })), /—/);
 });
 
-test("DetailList: a hint is its own faint line, and a detail without a key spans by label", () => {
+test("DetailList: two columns leave no cell empty: a fact alone in its row takes it", () => {
+  const half = (key: "players" | "launched" | "hosting" | "release" | "wipe") => ({ key, label: key, value: { type: "text" as const, text: "x" } });
+  const full = (key: "operation" | "address") => ({ key, label: key, value: { type: "text" as const, text: "x" } });
+  assert.deepEqual(pairedSpans([half("players"), half("launched"), half("hosting"), half("release"), half("wipe"), full("address")], { address: "full" }), [undefined, undefined, undefined, undefined, "full", "full"], "the fifth fact before the full-width address");
+  assert.deepEqual(pairedSpans([half("players"), half("launched"), half("wipe"), full("operation"), full("address")], { operation: "full", address: "full" }), ["", "", "full", "full", "full"].map((span) => span || undefined));
+  assert.deepEqual(pairedSpans([half("players"), half("launched"), half("wipe")], {}), [undefined, undefined, "full"], "the last of an odd count");
+  assert.deepEqual(pairedSpans([half("players"), half("launched")], {}), [undefined, undefined]);
+});
+
+test("DetailList: a hint is its own faint line, and a span is named by key, never by a label", () => {
   const markup = html(createElement(DetailList, {
-    spans: { Operation: "full" },
+    spans: { operation: "full" },
     details: [
       { key: "host", label: "Compute host", value: { type: "status", status: { kind: "ok", label: "Running" } }, hint: "Shared game host · m7i-flex.large in eu-central-1a" },
-      { label: "Operation", value: { type: "text", text: "Starting session" } },
+      { key: "operation", label: "Operation", value: { type: "text", text: "Starting session" } },
     ],
   }));
   assert.match(markup, /<span class="c-detail-value">.*Running.*<\/span><span class="c-detail-hint" data-tip="Shared game host · m7i-flex.large in eu-central-1a" tabindex="0"><span class="c-detail-hint-text">/);

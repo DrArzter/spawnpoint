@@ -10,3 +10,8 @@ html[data-skin="console"] .c-releases-build {
   align-items: center;
   gap: 6px;
 }
+
+/* In an end-aligned column the revision mark stands before the state, so the state ends at the edge in every row. */
+html[data-skin="console"] .c-track-end > .c-releases-build {
+  flex-direction: row-reverse;
+}

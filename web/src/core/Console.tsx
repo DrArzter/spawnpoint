@@ -260,6 +260,7 @@ function WorldPage({ console, skin, game, world }: Controlled & Readonly<{ game:
   const model: WorldModel = {
     game,
     world,
+    homeHref: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null, worldsView: "overview" }),
     worldsHref: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null }),
     availability: worldStatus(world),
     sessionStatus: sessionStatus(state, stopFailure),

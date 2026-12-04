@@ -14,7 +14,13 @@ export function Grid({ kind, className, children, label, fill = false }: Readonl
   return <div aria-label={label} className={cx("c-grid", `c-grid-${kind}`, className)} data-fill={fill || undefined} data-layout="grid" role={label ? "group" : undefined} /* NOSONAR a named region of cards; <fieldset> is for form controls */>{children}</div>;
 }
 
-/** How many columns of a fixed grid a cell spans. */
-export function GridCell({ span, className, children }: Readonly<{ span: "2" | "2-wide" | "full"; className?: string; children: ReactNode }>) {
-  return <div className={cx("c-grid-cell", `c-span-${span}`, className)}>{children}</div>;
+/** The steps of the home grid: 2 columns from 1024px, 3 from 1200px, 4 from 2000px. */
+export type HomeStep = 1024 | 1200 | 2000;
+/** How many columns a cell takes at each step of the home grid, so a short row still reaches both edges. */
+export type StepSpan = Readonly<Record<HomeStep, "1" | "2" | "full">>;
+
+/** How many columns of a fixed grid a cell spans: one span at every width, or one per step of the home grid. */
+export function GridCell({ span, className, children }: Readonly<{ span: "2" | "full" | StepSpan; className?: string; children: ReactNode }>) {
+  const spans = typeof span === "string" ? `c-span-${span}` : (Object.entries(span) as [string, string][]).map(([step, value]) => `c-span-${step}-${value}`).join(" ");
+  return <div className={cx("c-grid-cell", spans, className)}>{children}</div>;
 }

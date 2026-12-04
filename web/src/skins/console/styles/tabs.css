@@ -73,7 +73,6 @@ html[data-skin="console"] .c-tab-ink {
   border-radius: 3px 3px 0 0;
   background: var(--c-accent);
   pointer-events: none;
-  transition: left var(--c-d3) var(--c-ease), width var(--c-d3) var(--c-ease);
 }
 
 html[data-skin="console"] .c-tabrow-end {

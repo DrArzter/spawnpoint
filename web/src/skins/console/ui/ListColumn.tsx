@@ -102,6 +102,8 @@ export function ListItemWorldSkeleton({ standalone = false }: Readonly<{ standal
     <Slot className={cx("c-listitem-slot", standalone && "c-listitem-standalone")}>
       <div className="c-listitem c-listitem-world">
         <span className="c-listitem-name"><Skeleton text width="55%" /></span>
+        {/* The players slot stays, empty as for a world whose players are unknown, so every slot keeps its track. */}
+        <span className="c-listitem-players" />
         <span className="c-listitem-hosting"><Skeleton height={24} width={84} /></span>
         <span className="c-listitem-status"><Skeleton text width="5em" /></span>
         <span className="c-listitem-line"><Skeleton text width="9em" /></span>

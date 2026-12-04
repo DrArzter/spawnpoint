@@ -31,7 +31,8 @@ html[data-skin="console"] .c-filter-box:focus-within {
 html[data-skin="console"] .c-filter-box input {
   flex: 1;
   min-width: 160px;
-  height: 32px;
+  /* The box is the field's height: its 1px frame and 4px inset round the input. */
+  height: calc(var(--c-field) - 10px);
   border: 0;
   background: none;
   color: var(--c-ink);
@@ -144,14 +145,13 @@ html[data-skin="console"] .c-filter-matches {
 @media (max-width: 759px) {
   html[data-skin="console"] .c-filter-box {
     flex-wrap: nowrap;
-    min-height: var(--c-target);
     overflow-x: auto;
   }
 
   html[data-skin="console"] .c-filter-box input {
     flex: 1 1 auto;
     min-width: 100px;
-    height: 42px;
+    height: calc(var(--c-field) - 10px);
   }
 
   html[data-skin="console"] .c-filter-token button {

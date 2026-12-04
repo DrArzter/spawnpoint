@@ -899,9 +899,12 @@ function checkHeadLines(ctx) {
 function checkFieldActions(ctx) {
   for (const row of marked(ctx, "field-action")) {
     const input = row.querySelector("[data-field-box], input, textarea, .c-skeleton");
-    const button = row.querySelector(":scope > button, :scope > a, :scope > .c-field-action-end > button");
-    if (!input || !button || !visible(ctx, button)) continue;
-    const a = input.getBoundingClientRect(), b = button.getBoundingClientRect();
+    if (!input) continue;
+    const a = input.getBoundingClientRect();
+    // Every control of the row and of its end group stands on the field's box, top and bottom.
+    for (const button of row.querySelectorAll(":scope > button, :scope > a, :scope > .c-field-action-end button")) {
+    if (!visible(ctx, button)) continue;
+    const b = button.getBoundingClientRect();
     if (b.top >= a.bottom || a.top >= b.bottom) {
       // From 760px the button stands beside its input, never under it.
       if (ctx.width >= 760) finding(ctx, "fieldAction", button, { by: "under its input, not beside it" });
@@ -909,6 +912,7 @@ function checkFieldActions(ctx) {
     }
     const off = Math.max(Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom));
     if (off > 0.5) finding(ctx, "fieldAction", button, { by: `${off.toFixed(1)}px off its input` });
+    }
   }
 }
 

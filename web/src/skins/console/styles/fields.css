@@ -338,3 +338,19 @@ html[data-skin="console"] .c-field-action > .c-btn {
 html[data-skin="console"] .c-field-action-sm :is(.c-input, .c-btn) {
   height: var(--c-ctl-sm);
 }
+
+/* From 760px the button stands beside its input: the input gives way, the button keeps its width, the row never wraps. */
+@media (min-width: 760px) {
+  html[data-skin="console"] .c-field-action {
+    flex-wrap: nowrap;
+  }
+
+  html[data-skin="console"] .c-field-action > :is(.c-field, .c-input),
+  html[data-skin="console"] .c-field-action > .c-skeleton-flow > .c-field {
+    flex: 1 1 auto;
+  }
+
+  html[data-skin="console"] .c-field-action > .c-btn {
+    flex: none;
+  }
+}

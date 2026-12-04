@@ -90,88 +90,93 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
     <div className="c-page">
       {header}
       <Notices notices={model.notices} />
-      {/* Bands (R14): each as tall as its content; only the band with the list that can grow takes the free height. */}
-      <Grid fill kind="band">
-          <Card
-            body="flush"
-            count={online.length}
-            fill
-            meta={known.length > 0 && <><Tick value={players} /> {t("common.playersWord", { count: players })}</>}
-            title={t("app.onlineNow")}
-            titleHref={list}
-          >
-            <TrackList
-                arrivals
-                empty={<Empty icon="bedtime" size="sm" title={t("app.nothingOnline")} />}
-                label={t("app.onlineNow")}
-                loading={loading}
-                rowKey={(row) => row.world.id}
-                rows={online}
-                tracks={[
-                  { id: "world", header: t("common.world"), width: "minmax(180px, 1fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", render: (row) => (
-                    // Under 1024px the Address track drops; the address and its copy take a third line of their own (spec §6.1).
-                    <span className="c-home-world">
-                      <TrackTitle href={row.href} line={<><HostingChip row={row} /><span className="c-mono">{row.releaseSummary}</span></>} title={row.world.displayName} />
-                      {row.address && <span className="c-home-world-address"><Address address={row.address} copy /></span>}
-                    </span>
-                  ) },
-                  { id: "uptime", header: t("common.uptime"), width: "110px", kind: "optional", render: (row) => <Uptime since={row.launchedAt} /> },
-                  { id: "address", header: t("common.address"), width: "minmax(260px, 1.6fr)", kind: "optional", render: (row) => row.address ? <Address address={row.address} copy /> : <span className="c-faint">{row.addressAbsent}</span> },
-                  { id: "players", header: t("common.players"), width: "80px", compactWidth: "auto", kind: "num", render: (row) => <Players count={row.players} /> },
-                ]}
-            />
+      {/* One ruled panel of bands (R14): each as tall as its content; only the band with the list that can grow takes the free height. */}
+      <Grid fill kind="stack">
+        {/* Worlds by state is the panel's first band, as tall as its bar (owner note 1). */}
+        <Grid kind="band">
+          <Card count={model.rows.length} title={t("app.worldsByState")}>
+            <ByState list={list} onState={onState} rows={model.rows} />
           </Card>
-        <Card body="flush" count={startable.length} title={t("app.startWorld")}>
-          <TrackList
-              empty={<Empty icon="check" size="sm" title={t("app.everyWorldRunning")} />}
-              label={t("app.startWorld")}
-              loading={loading}
-              rowKey={({ row }) => row.world.id}
-              rows={startable}
-              tracks={[
-                { id: "world", header: t("common.world"), width: "minmax(0, 1fr)", kind: "stack", render: ({ row }) => <TrackTitle href={row.href} line={<HostingChip row={row} />} title={row.world.displayName} /> },
-                { id: "state", header: t("common.state"), width: "auto", render: ({ row }) => <Status reasonId={`start-why-${row.world.id}`} status={row.status} /> },
-                { id: "act", header: t("common.action"), width: "auto", kind: "end", quietHeader: true, render: ({ row, verb }) => <ActionButton action={verb} reasonOf={row.status.reason ? `start-why-${row.world.id}` : undefined} size="sm" /> },
-              ]}
-            />
-        </Card>
-      </Grid>
-      {bands.map((band) => (
-        <Grid key={band.join()} kind="band">
-          {band.map((card) => card === "operations" ? <Fragment key={card}>
-        <Card body="flush" count={operations.length} title={t("common.operations")}>
-          <TrackList
-            arrivals
-            empty={<Empty icon="done_all" size="sm" title={t("app.noOperationsRunning")} />}
-            label={t("common.operations")}
-            rowKey={(row) => row.operation.id}
-            rows={operations}
-            tracks={[
-              { id: "operation", header: t("common.operation"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.href} line={<span className="c-mono">{row.operation.id}</span>} title={`${row.label} · ${row.worldName}`} /> },
-              { id: "running", header: t("common.running2"), width: "auto", kind: "num", render: (row) => <RunningTime expectation={row.operation} since={row.operation.startedAt} /> },
-            ]}
-          />
-        </Card>
-          </Fragment> : card === "builds" ? <Fragment key={card}>
-            <Card body="flush" title={t("app.releaseBuilds")} titleHref={releases}>
+        </Grid>
+        {/* Bands (R14): each as tall as its content; only the band with the list that can grow takes the free height. */}
+        <Grid fill kind="band">
+            <Card
+              body="flush"
+              count={online.length}
+              fill
+              meta={known.length > 0 && <><Tick value={players} /> {t("common.playersWord", { count: players })}</>}
+              title={t("app.onlineNow")}
+              titleHref={list}
+            >
               <TrackList
-                label={t("app.releaseBuilds")}
-                rowKey={(row) => row.preset.id}
-                rows={builds}
-                tracks={[
-                  { id: "preset", header: t("common.preset"), width: "minmax(0, 1.2fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle compactLine={row.preset.latestRelease ?? undefined} title={row.preset.displayName} /> },
-                  { id: "latest", header: t("common.latestRelease"), width: "minmax(0, 1fr)", kind: "optional", render: (row) => row.preset.latestRelease ? <span className="c-mono">{row.preset.latestRelease}</span> : <span className="c-faint">—</span> },
-                  { id: "build", header: t("common.build"), width: "auto", kind: "end", render: (row) => <BuildState row={row} /> },
-                ]}
+                  arrivals
+                  empty={<Empty icon="bedtime" size="sm" title={t("app.nothingOnline")} />}
+                  label={t("app.onlineNow")}
+                  loading={loading}
+                  rowKey={(row) => row.world.id}
+                  rows={online}
+                  tracks={[
+                    { id: "world", header: t("common.world"), width: "minmax(180px, 1fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", render: (row) => (
+                      // Under 1024px the Address track drops; the address and its copy take a third line of their own (spec §6.1).
+                      <span className="c-home-world">
+                        <TrackTitle href={row.href} line={<><HostingChip row={row} /><span className="c-mono">{row.releaseSummary}</span></>} title={row.world.displayName} />
+                        {row.address && <span className="c-home-world-address"><Address address={row.address} copy /></span>}
+                      </span>
+                    ) },
+                    { id: "uptime", header: t("common.uptime"), width: "110px", kind: "optional", render: (row) => <Uptime since={row.launchedAt} /> },
+                    { id: "address", header: t("common.address"), width: "minmax(260px, 1.6fr)", kind: "optional", render: (row) => row.address ? <Address address={row.address} copy /> : <span className="c-faint">{row.addressAbsent}</span> },
+                    { id: "players", header: t("common.players"), width: "80px", compactWidth: "auto", kind: "num", render: (row) => <Players count={row.players} /> },
+                  ]}
               />
             </Card>
-          </Fragment> : model.requests && <Requests key={card} model={model} requests={model.requests} />)}
+          <Card body="flush" count={startable.length} title={t("app.startWorld")}>
+            <TrackList
+                empty={<Empty icon="check" size="sm" title={t("app.everyWorldRunning")} />}
+                label={t("app.startWorld")}
+                loading={loading}
+                rowKey={({ row }) => row.world.id}
+                rows={startable}
+                tracks={[
+                  { id: "world", header: t("common.world"), width: "minmax(0, 1fr)", kind: "stack", render: ({ row }) => <TrackTitle href={row.href} line={<HostingChip row={row} />} title={row.world.displayName} /> },
+                  { id: "state", header: t("common.state"), width: "auto", render: ({ row }) => <Status reasonId={`start-why-${row.world.id}`} status={row.status} /> },
+                  { id: "act", header: t("common.action"), width: "auto", kind: "end", quietHeader: true, render: ({ row, verb }) => <ActionButton action={verb} reasonOf={row.status.reason ? `start-why-${row.world.id}` : undefined} size="sm" /> },
+                ]}
+              />
+          </Card>
         </Grid>
-      ))}
-      {/* A band as tall as its bar: the lists above take the free height (R14). */}
-      <Card count={model.rows.length} title={t("app.worldsByState")}>
-        <ByState list={list} onState={onState} rows={model.rows} />
-      </Card>
+        {bands.map((band) => (
+          <Grid key={band.join()} kind="band">
+            {band.map((card) => card === "operations" ? <Fragment key={card}>
+          <Card body="flush" count={operations.length} title={t("common.operations")}>
+            <TrackList
+              arrivals
+              empty={<Empty icon="done_all" size="sm" title={t("app.noOperationsRunning")} />}
+              label={t("common.operations")}
+              rowKey={(row) => row.operation.id}
+              rows={operations}
+              tracks={[
+                { id: "operation", header: t("common.operation"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.href} line={<span className="c-mono">{row.operation.id}</span>} title={`${row.label} · ${row.worldName}`} /> },
+                { id: "running", header: t("common.running2"), width: "auto", kind: "num", render: (row) => <RunningTime expectation={row.operation} since={row.operation.startedAt} /> },
+              ]}
+            />
+          </Card>
+            </Fragment> : card === "builds" ? <Fragment key={card}>
+              <Card body="flush" title={t("app.releaseBuilds")} titleHref={releases}>
+                <TrackList
+                  label={t("app.releaseBuilds")}
+                  rowKey={(row) => row.preset.id}
+                  rows={builds}
+                  tracks={[
+                    { id: "preset", header: t("common.preset"), width: "minmax(0, 1.2fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle compactLine={row.preset.latestRelease ?? undefined} title={row.preset.displayName} /> },
+                    { id: "latest", header: t("common.latestRelease"), width: "minmax(0, 1fr)", kind: "optional", render: (row) => row.preset.latestRelease ? <span className="c-mono">{row.preset.latestRelease}</span> : <span className="c-faint">—</span> },
+                    { id: "build", header: t("common.build"), width: "auto", kind: "end", render: (row) => <BuildState row={row} /> },
+                  ]}
+                />
+              </Card>
+            </Fragment> : model.requests && <Requests key={card} model={model} requests={model.requests} />)}
+          </Grid>
+        ))}
+      </Grid>
     </div>
   );
 }

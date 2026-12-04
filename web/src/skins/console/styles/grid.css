@@ -117,7 +117,7 @@ html[data-skin="console"] .c-split-pane > .c-grid-stack[data-fill] {
   flex: 1 1 0;
 }
 
-html[data-skin="console"] .c-grid-stack[data-fill] > .c-card[data-fill] {
+html[data-skin="console"] .c-grid-stack[data-fill] > [data-fill] {
   flex: 1 1 0;
   min-height: 280px;
 }

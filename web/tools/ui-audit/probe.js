@@ -838,8 +838,11 @@ function checkTallFacts(ctx) {
 // at the main area's bottom padding; a blank band under short content fails.
 function checkPageFill(ctx) {
   if (ctx.width < 760) return;
-  const main = document.querySelector("main.c-main");
-  if (!main || !visible(ctx, main)) return;
+  // The main area and a split page's scrolling pane each fill their height.
+  for (const main of document.querySelectorAll("main.c-main, .c-split-pane")) if (visible(ctx, main)) checkAreaFill(ctx, main);
+}
+
+function checkAreaFill(ctx, main) {
   const m = main.getBoundingClientRect();
   // The main area's bottom padding is --c-page-y (18px), or the bottom bar's clearance on a phone.
   const end = m.bottom - Number.parseFloat(style(ctx, main).paddingBottom);
@@ -899,7 +902,11 @@ function checkFieldActions(ctx) {
     const button = row.querySelector(":scope > button, :scope > a");
     if (!input || !button || !visible(ctx, button)) continue;
     const a = input.getBoundingClientRect(), b = button.getBoundingClientRect();
-    if (b.top >= a.bottom || a.top >= b.bottom) continue;
+    if (b.top >= a.bottom || a.top >= b.bottom) {
+      // From 760px the button stands beside its input, never under it.
+      if (ctx.width >= 760) finding(ctx, "fieldAction", button, { by: "under its input, not beside it" });
+      continue;
+    }
     const off = Math.max(Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom));
     if (off > 0.5) finding(ctx, "fieldAction", button, { by: `${off.toFixed(1)}px off its input` });
   }

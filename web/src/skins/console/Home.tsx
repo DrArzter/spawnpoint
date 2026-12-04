@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 import type { Action } from "../../core/actions";
 import type { RequestSummary, WorldRow, WorldsModel } from "../../core/models";
 import { routeHash } from "../../routing";
@@ -11,7 +13,7 @@ import { Card } from "./ui/Card";
 import { Empty, GamesEmpty, LoadError } from "./ui/Empty";
 import { RunningTime } from "./ui/Flashbar";
 import { GameGlyph } from "./ui/GameGlyph";
-import { Grid, GridCell, type StepSpan } from "./ui/Grid";
+import { Grid } from "./ui/Grid";
 import { Notices } from "./ui/Notice";
 import { PageHeader } from "./ui/PageHeader";
 import { Person } from "./ui/Person";
@@ -83,17 +85,18 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
   const known = online.filter((row) => row.players !== null && row.players !== undefined);
   const players = known.reduce((sum, row) => sum + (row.players ?? 0), 0);
   const releases = routeHash({ page: "releases", accessTab: "users", gameId: game?.id ?? null, worldId: null });
-  const spans = homeSpans({ builds: builds.length > 0, requests: Boolean(model.requests) });
+  const bands = homeBands({ builds: builds.length > 0, requests: Boolean(model.requests) });
   return (
     <div className="c-page">
       {header}
       <Notices notices={model.notices} />
-      <Grid fill kind="home">
-        <GridCell span="2">
+      {/* Bands (R14): each as tall as its content; only the band with the list that can grow takes the free height. */}
+      <Grid fill kind="band">
           <Card
             actions={<LinkButton href={list} label={t("common.worlds")} size="sm" variant="ghost" />}
             body="flush"
             count={online.length}
+            fill
             meta={known.length > 0 && <><Tick value={players} /> {t("common.playersWord", { count: players })}</>}
             title={t("app.onlineNow")}
           >
@@ -118,7 +121,6 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
                 ]}
             />
           </Card>
-        </GridCell>
         <Card body="flush" count={startable.length} title={t("app.startWorld")}>
           <TrackList
               empty={<Empty icon="check" size="sm" title={t("app.everyWorldRunning")} />}
@@ -133,7 +135,10 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
               ]}
             />
         </Card>
-        <GridCell span={spans.operations}>
+      </Grid>
+      {bands.map((band) => (
+        <Grid key={band.join()} kind="band">
+          {band.map((card) => card === "operations" ? <Fragment key={card}>
         <Card body="flush" count={operations.length} title={t("common.operations")}>
           <TrackList
             arrivals
@@ -147,9 +152,7 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
             ]}
           />
         </Card>
-        </GridCell>
-        {spans.builds && (
-          <GridCell span={spans.builds}>
+          </Fragment> : card === "builds" ? <Fragment key={card}>
             <Card actions={<LinkButton href={releases} label={t("common.releases")} size="sm" variant="ghost" />} body="flush" title={t("app.releaseBuilds")}>
               <TrackList
                 label={t("app.releaseBuilds")}
@@ -162,10 +165,9 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
                 ]}
               />
             </Card>
-          </GridCell>
-        )}
-        {model.requests && spans.requests && <Requests model={model} requests={model.requests} span={spans.requests} />}
-      </Grid>
+          </Fragment> : model.requests && <Requests key={card} model={model} requests={model.requests} />)}
+        </Grid>
+      ))}
       {/* A band as tall as its bar: the lists above take the free height (R14). */}
       <Card count={model.rows.length} title={t("app.worldsByState")}>
         <ByState list={list} onState={onState} rows={model.rows} />
@@ -174,28 +176,23 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
   );
 }
 
-const ONE: StepSpan = { 1024: "1", 1200: "1", 2000: "1" };
+export type HomeBandCard = "operations" | "builds" | "requests";
 
 /**
- * The spans of the home grid's second row (Operations, Release builds, Access
- * requests) for the cards this role and game have, so the row reaches both
- * edges at 2, 3 and 4 columns: a card left alone takes the row, and with
- * neither of the others Operations closes the 3-column row.
+ * The game home's bands under the lists, for the cards this role and game have: two cards to a band, and a card
+ * left alone takes its band's whole row (Grid kind="band"), so no row leaves a hole.
  */
-export function homeSpans(shown: Readonly<{ builds: boolean; requests: boolean }>): Readonly<{ operations: StepSpan; builds: StepSpan | null; requests: StepSpan | null }> {
-  const pair: StepSpan = { 1024: "1", 1200: "1", 2000: "2" };
-  const alone: StepSpan = { 1024: "full", 1200: "2", 2000: "full" };
-  if (shown.builds && shown.requests) return { operations: ONE, builds: pair, requests: pair };
-  if (shown.builds) return { operations: ONE, builds: alone, requests: null };
-  if (shown.requests) return { operations: ONE, builds: null, requests: alone };
-  return { operations: { 1024: "1", 1200: "full", 2000: "1" }, builds: null, requests: null };
+export function homeBands(shown: Readonly<{ builds: boolean; requests: boolean }>): readonly (readonly HomeBandCard[])[] {
+  const cards: HomeBandCard[] = ["operations", ...(shown.builds ? ["builds" as const] : []), ...(shown.requests ? ["requests" as const] : [])];
+  const bands: HomeBandCard[][] = [];
+  for (let at = 0; at < cards.length; at += 2) bands.push(cards.slice(at, at + 2));
+  return bands;
 }
 
-function Requests({ model, requests, span }: Readonly<{ model: WorldsModel; requests: NonNullable<WorldsModel["requests"]>; span: StepSpan }>) {
+function Requests({ model, requests }: Readonly<{ model: WorldsModel; requests: NonNullable<WorldsModel["requests"]> }>) {
   const access = routeHash({ page: "access", accessTab: "users", gameId: null, worldId: null });
   const verbs = (row: RequestSummary) => model.requestActions?.(row.id) ?? null;
   return (
-    <GridCell span={span}>
       <Card actions={<LinkButton href={access} label={t("common.access")} size="sm" variant="ghost" />} body="flush" count={requests.status === "ready" ? requests.value.length : undefined} title={t("common.accessRequests")}>
         {requests.status === "error" && <LoadError error={requests.error} kind={requests.kind} retry={requests.retry} size="sm" title={t("common.requestsCouldNotLoaded")} verb={t("common.readRequests")} />}
         {requests.status !== "error" && (
@@ -217,7 +214,6 @@ function Requests({ model, requests, span }: Readonly<{ model: WorldsModel; requ
           />
         )}
       </Card>
-    </GridCell>
   );
 }
 

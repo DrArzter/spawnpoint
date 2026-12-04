@@ -73,7 +73,8 @@ html[data-skin="console"] {
   --c-fs-stat: 30px;
 
   --c-track-label: .08em;
-  --c-card-head: 36px;
+  /* One head height for every card, link, count or none (a small control, 4px above and below, the 1px rule), so heads and header rows of one panel row line up. */
+  --c-card-head: calc(var(--c-ctl-sm) + 9px);
   --c-fw-body: 400;
   --c-fw-strong: 500;
   --c-fw-title: 600;

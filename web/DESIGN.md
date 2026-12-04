@@ -236,13 +236,14 @@ lines and no shadow. A `Card` in a `Grid` is a cell (`c-card-cell`: no frame, no
 framed panel (`c-card-panel`). Focus inside a cell is drawn inset. Since a hole would show as a block of line colour,
 every row reaches both edges, the last one included; the gate's `gridEdge` checks it from 760px. Kinds:
 `detail` 360px, `stat` 200px, `name` 200px. Fixed grids keep the column counts the owner
-accepted: `home` 1, 2 from 1024px, 3 from 1200px, 4 from 2000px; `metrics` 1, 2 from 900px, 4 from 1900px; `profile`
-1, then `3fr 2fr` from 1600px; Releases stacked. A home cell takes a span per step (`GridCell span={{ 1024, 1200, 2000 }}`),
-so a row with fewer cards still reaches both edges. The tile row is one ruled strip of the same kind. The world hero
-has a 3px top rule in its game's tint (`--c-tint-rule`), and the current game in the top-bar switcher a 2px line
-(`--c-tint-line`); the tint is never a status. A page where nothing can grow gives its last section the free height
-through `Grid fill` (Profile), and the gate's `pageFill` checks every page from 760px. A filling `stack` (a world's Details, Access, Releases) gives the
-free height only to its cards marked `fill` (R14).
+accepted: `band` 1 column, `2fr 1fr` from 1200px, `3fr 1fr` from 2000px, a lone card taking the row (the game home
+and the root Home are stacks of bands); `metrics` 1, 2 from 900px, 4 from 1900px; `profile` 1, then `3fr 2fr` from
+1600px; Releases stacked. Each band is as tall as its content; only a band whose list is marked `fill` takes the free
+height (R14), and the gate's `tallCell` fails a row of cards stretched under their content. The tile row is one ruled strip of the
+same kind. The world hero has a 3px top rule in its game's tint (`--c-tint-rule`), and the current game in the
+top-bar switcher a 2px line (`--c-tint-line`); the tint is never a status. A page where nothing can grow gives its last
+section the free height through `Grid fill` (Profile), and the gate's `pageFill` checks every page from 760px. A
+filling `stack` (a world's Details, Access, Releases) gives the free height only to its cards marked `fill` (R14).
 
 ### Breakpoints
 

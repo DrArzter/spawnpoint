@@ -33,6 +33,8 @@ function probe(options) {
   checkGrids(ctx);
   checkTallFacts(ctx);
   checkPageFill(ctx);
+  checkTallCells(ctx);
+  checkHeadLines(ctx);
   checkMenu(ctx);
   if (ctx.advise) {
     checkContrast(ctx);
@@ -60,7 +62,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], tallCell: [], headLine: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -848,6 +850,43 @@ function checkPageFill(ctx) {
     if (r.width > 0 && r.height > 0) last = Math.max(last, r.bottom);
   }
   if (end - last > 2) finding(ctx, "pageFill", main, { by: `${Math.round(end - last)}px blank under the page` });
+}
+
+// Rule 14: a card that cannot grow is as tall as its content. From 760px a
+// grid row whose every card stands more than 24px under its content fails,
+// unless the row holds a list marked to grow (data-fill) or it is the last
+// row of a filling grid (a page where nothing can grow).
+function checkTallCells(ctx) {
+  if (ctx.width < 760) return;
+  for (const grid of marked(ctx, "grid")) {
+    const cards = visibleChildren(ctx, grid).filter((cell) => cell.matches(".c-card"));
+    if (cards.length === 0) continue;
+    const rows = gridRowsOf(cards);
+    rows.forEach((row, index) => {
+      if (row.some((card) => card.hasAttribute("data-fill"))) return;
+      if (grid.hasAttribute("data-fill") && index === rows.length - 1) return;
+      const least = Math.min(...row.map(slackOf));
+      if (least > 24) finding(ctx, "tallCell", row[0], { by: `${Math.round(least)}px under its content` });
+    });
+  }
+}
+
+// Cells side by side in one row of a ruled panel share one head height and
+// one table-header line, whether or not a head holds a link or a count.
+function checkHeadLines(ctx) {
+  for (const grid of marked(ctx, "grid")) {
+    const cards = visibleChildren(ctx, grid).filter((cell) => cell.matches(".c-card"));
+    for (const row of gridRowsOf(cards)) {
+      if (row.length < 2) continue;
+      const heads = row.map((card) => card.querySelector(":scope > .c-card-head"));
+      if (heads.every(Boolean)) {
+        const heights = heads.map((head) => head.getBoundingClientRect().height);
+        if (Math.max(...heights) - Math.min(...heights) > 0.5) finding(ctx, "headLine", heads[0], { by: `heads differ by ${(Math.max(...heights) - Math.min(...heights)).toFixed(1)}px` });
+      }
+      const lines = row.map((card) => card.querySelector(".c-tracklist-head, thead tr")).filter(Boolean).map((line) => line.getBoundingClientRect().top);
+      if (lines.length >= 2 && Math.max(...lines) - Math.min(...lines) > 0.5) finding(ctx, "headLine", row[0], { by: `header rows differ by ${(Math.max(...lines) - Math.min(...lines)).toFixed(1)}px` });
+    }
+  }
 }
 
 function checkGrids(ctx) {

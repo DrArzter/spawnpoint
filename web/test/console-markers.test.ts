@@ -132,7 +132,7 @@ test("rule 7: the top bar holds no theme control", () => {
 });
 
 test("markers: every Grid kind is a ruled panel that emits its grid marker, and a card in it is a cell (ADR-0115)", () => {
-  for (const kind of ["detail", "stat", "name", "home", "metrics", "profile", "stack"] as const) {
+  for (const kind of ["detail", "stat", "name", "band", "metrics", "profile", "stack"] as const) {
     const grid = html(createElement(Grid, { kind }, createElement(Card, { title: "Session" }, "x")));
     assert.match(grid, new RegExp(`<div class="c-grid c-grid-${kind}" data-layout="grid"><section class="c-card c-card-cell"`), kind);
     assert.doesNotMatch(grid, /c-card-panel/, `${kind}: no framed card inside the ruled panel`);
@@ -153,3 +153,9 @@ function sourceFiles(dir: string): string[] {
     return statSync(path).isDirectory() ? sourceFiles(path) : /\.tsx?$/.test(name) ? [path] : [];
   });
 }
+
+test("markers: every card head has the one head height, set from the small control, so a head with a link is not taller (owner note)", () => {
+  const css = (name: string) => readFileSync(new URL(`../src/skins/console/styles/${name}`, import.meta.url), "utf8");
+  assert.match(css("tokens.css"), /--c-card-head: calc\(var\(--c-ctl-sm\) \+ 9px\);/);
+  assert.match(css("card.css"), /\.c-card-head \{[^}]*min-height: var\(--c-card-head\);/);
+});

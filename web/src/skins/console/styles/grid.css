@@ -16,10 +16,6 @@ html[data-skin="console"] .c-grid {
 }
 
 html[data-skin="console"] .c-grid > *,
-html[data-skin="console"] .c-grid-cell > * {
-  background: var(--c-surface);
-}
-
 /* The world's details: at most two columns, so its four cards make two rows of two. */
 html[data-skin="console"] .c-grid-detail {
   grid-template-columns: repeat(auto-fit, minmax(max(min(100%, var(--c-min)), calc((100% - var(--c-rule)) / 2)), 1fr));
@@ -33,10 +29,28 @@ html[data-skin="console"] .c-grid-name {
   --c-min: 200px;
 }
 
-html[data-skin="console"] .c-grid-home,
+html[data-skin="console"] .c-grid-band,
 html[data-skin="console"] .c-grid-profile,
 html[data-skin="console"] .c-grid-stack {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* A band (ADR-0115): one column under 1200px, 2fr 1fr from 1200px, 3fr 1fr from 2000px; a lone card takes the row.
+   Each band is as tall as its content; only a band marked fill takes the free height (R14). */
+html[data-skin="console"] .c-grid-band > :only-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1200px) {
+  html[data-skin="console"] .c-grid-band {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 2000px) {
+  html[data-skin="console"] .c-grid-band {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  }
 }
 
 /* The stat, name and metric kinds wrap as rows whose cells grow, so a short last row still reaches both edges of
@@ -59,16 +73,6 @@ html[data-skin="console"] .c-grid-metrics > * {
   min-width: 0;
 }
 
-html[data-skin="console"] .c-grid-cell {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-html[data-skin="console"] .c-grid-cell > * {
-  flex: 1 1 auto;
-}
-
 html[data-skin="console"] .c-span-full {
   grid-column: 1 / -1;
 }
@@ -79,46 +83,15 @@ html[data-skin="console"] .c-span-full {
   }
 }
 
-@media (min-width: 1024px) {
-  html[data-skin="console"] .c-grid-home {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  html[data-skin="console"] .c-grid-home > .c-span-2,
-  html[data-skin="console"] .c-grid-home > .c-span-1024-2 {
-    grid-column: span 2;
-  }
-
-  /* A per-step span: the cell takes what its row leaves at this step, so the row reaches both edges. */
-  html[data-skin="console"] .c-grid-home > .c-span-1024-1 {
-    grid-column: auto;
-  }
-
-  html[data-skin="console"] .c-grid-home > .c-span-1024-full {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (min-width: 1200px) {
-  html[data-skin="console"] .c-grid-home {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  html[data-skin="console"] .c-grid-home > .c-span-1200-1 {
-    grid-column: auto;
-  }
-
-  html[data-skin="console"] .c-grid-home > .c-span-1200-2 {
-    grid-column: span 2;
-  }
-
-  html[data-skin="console"] .c-grid-home > .c-span-1200-full {
-    grid-column: 1 / -1;
-  }
+/* Stacked, the profile's settings keep their height and its last row takes the free height (R14); side by side from
+   1600px they are one row. Its columns are set with the other one-column kinds. */
+html[data-skin="console"] .c-grid-profile {
+  grid-template-rows: auto 1fr;
 }
 
 @media (min-width: 1600px) {
   html[data-skin="console"] .c-grid-profile {
+    grid-template-rows: 1fr;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
@@ -126,24 +99,6 @@ html[data-skin="console"] .c-span-full {
 @media (min-width: 1900px) {
   html[data-skin="console"] .c-grid-metrics > * {
     flex-basis: calc((100% - 3 * var(--c-rule)) / 4);
-  }
-}
-
-@media (min-width: 2000px) {
-  html[data-skin="console"] .c-grid-home {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  html[data-skin="console"] .c-grid-home > .c-span-2000-2 {
-    grid-column: span 2;
-  }
-
-  html[data-skin="console"] .c-grid-home > .c-span-2000-1 {
-    grid-column: auto;
-  }
-
-  html[data-skin="console"] .c-grid-home > .c-span-2000-full {
-    grid-column: 1 / -1;
   }
 }
 

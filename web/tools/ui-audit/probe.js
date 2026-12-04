@@ -965,19 +965,33 @@ function checkEmptyCentre(ctx) {
   }
 }
 
-// A row that leads somewhere opens from anywhere in it (owner rule): a press in its empty top-left corner lands on
-// its link, which stays a real anchor (the stretched-link pattern).
+// A row that leads somewhere opens from anywhere in it (owner rule): a press in its empty corner, and at the
+// centre of every cell that holds no control, lands on its link, which stays a real anchor (the stretched-link
+// pattern). It runs in panels and dialogs too.
+const ROW_CONTROL = "button, a, input, select, label, .c-copy, [data-tip]:not([data-through])";
+
+function rowPoints(ctx, row) {
+  const r = row.getBoundingClientRect();
+  const points = [{ x: r.left + 3, y: r.top + 3, cell: null }];
+  for (const cell of row.children) {
+    if (!visible(ctx, cell) || cell.querySelector(ROW_CONTROL) || cell.matches(ROW_CONTROL)) continue;
+    const c = cell.getBoundingClientRect();
+    if (c.width > 0 && c.height > 0) points.push({ x: (c.left + c.right) / 2, y: (c.top + c.bottom) / 2, cell });
+  }
+  return points;
+}
+
 function checkRowLinks(ctx) {
-  if (ctx.root) return;
-  for (const row of document.querySelectorAll(".c-tracklist-row, .c-table tbody tr")) {
-    const link = row.querySelector("a.c-track-title, button.c-track-title, .c-col-lead a, a.c-game-name");
+  for (const row of (ctx.root ?? document).querySelectorAll(".c-tracklist-row, .c-table tbody tr")) {
+    const link = row.querySelector("a.c-track-title, button.c-track-title, .c-col-lead a");
     if (!link || !visible(ctx, row)) continue;
-    const r = row.getBoundingClientRect();
-    const x = r.left + 3, y = r.top + 3;
-    if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) continue;
-    const hit = document.elementFromPoint(x, y);
-    if (!hit || !row.contains(hit)) continue;
-    if (!(hit === link || link.contains(hit))) finding(ctx, "rowLink", row, { by: "a press in the row does not reach its link" });
+    for (const point of rowPoints(ctx, row)) {
+      if (point.y < 0 || point.y > innerHeight || point.x < 0 || point.x > innerWidth) continue;
+      const hit = document.elementFromPoint(point.x, point.y);
+      if (!hit || !row.contains(hit) || hit === link || link.contains(hit)) continue;
+      finding(ctx, "rowLink", point.cell ?? row, { by: "a press in the row does not reach its link" });
+      break;
+    }
   }
 }
 

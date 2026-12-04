@@ -456,11 +456,13 @@ test("a row's primary link is a real anchor whose hit area is the row, and inner
   const table = readFileSync(new URL("../src/skins/console/styles/table.css", import.meta.url), "utf8");
   assert.match(table, /\.c-table \.c-col-lead a::after \{\s*position: absolute;\s*inset: 0;/, "the lead link covers the row at every width");
   assert.match(table, /\.c-table tr \{\s*position: relative;/, "the row is the containing block");
-  assert.match(table, /\.c-table :is\(button, \.c-select, label, input, \[data-tip\], \.c-copy, a\.c-btn\)[^{]*\{\s*position: relative;\s*z-index: 1;/, "controls stay above the row link");
+  assert.match(table, /\.c-table :is\(button, \.c-select, label, input, \[data-tip\]:not\(\[data-through\]\), \.c-copy, a\.c-btn\)[^{]*\{\s*position: relative;\s*z-index: 1;/, "controls stay above the row link; a mark marked data-through lets a press reach the row");
   const tracks = readFileSync(new URL("../src/skins/console/styles/tracklist.css", import.meta.url), "utf8");
   // A track title is the row's link or, opening its row in place, its button (ADR-0096).
   assert.match(tracks, /\.c-tracklist-row :is\(a, button\)\.c-track-title::after \{\s*position: absolute;\s*inset: 0;/);
-  assert.match(tracks, /\.c-tracklist-row :is\(button:not\(\.c-track-title\), \.c-select, label, input, \[data-tip\], \.c-copy, a\.c-btn, a:not\(\.c-track-title\)\) \{\s*position: relative;\s*z-index: 1;/);
+  assert.match(tracks, /\.c-tracklist-row :is\(button:not\(\.c-track-title\), \.c-select, label, input, \[data-tip\]:not\(\[data-through\]\), \.c-copy, a\.c-btn, a:not\(\.c-track-title\)\) \{\s*position: relative;\s*z-index: 1;/);
+  // The address glyph only names its network, so a press on it opens the row; its copy button keeps its own action.
+  assert.match(html(createElement(Address, { address: { value: "1.2.3.4:25565", connectivity: "zerotier", network: "ZeroTier network." }, copy: true })), /class="c-address-glyph" data-through=""/);
 });
 
 test("TrackList: one grid of shared tracks, the header once, rows as table rows", () => {

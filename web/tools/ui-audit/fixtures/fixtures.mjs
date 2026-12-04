@@ -31,6 +31,7 @@ export const FIXTURES = [
   { miss: "S7", file: "section-step.html", widths: [1440], expect: ["sectionStep"] },
   { miss: "E1", file: "empty-top.html", widths: [1440], expect: ["emptyCentre"] },
   { miss: "W1", file: "row-link.html", widths: [1440], expect: ["rowLink"] },
+  { miss: "W2", file: "row-link-cell.html", widths: [1440], expect: ["rowLink"] },
   { miss: "E2", file: "empty-table.html", widths: [1440], expect: ["emptyCentre"] },
   { miss: "R14", file: "page-fill.html", widths: [1440], expect: ["pageFill"] },
   { miss: "none", file: "clean.html", widths: [360, 1440], expect: [], clean: ["wider", "overflowing", "sideways", "overlaps", "textOverText", "wrapped", "offCentre", "misaligned", "packed", "columns", "repeatedLabel", "iconOffLine", "crumbRepeat", "gridEdge", "cardHeights", "stateTwice", "sectionStep", "emptyCentre", "rowLink"] },

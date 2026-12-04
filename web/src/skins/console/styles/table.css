@@ -171,7 +171,7 @@ html[data-skin="console"] .c-table .c-col-lead a:focus-visible::after {
 
 /* Controls, copy, tooltips and other links in a row keep their own target above the row link.
    A select is lifted with its wrapper, so its chevron stays above it. */
-html[data-skin="console"] .c-table :is(button, .c-select, label, input, [data-tip], .c-copy, a.c-btn),
+html[data-skin="console"] .c-table :is(button, .c-select, label, input, [data-tip]:not([data-through]), .c-copy, a.c-btn),
 html[data-skin="console"] .c-table td:not(.c-col-lead) a {
   position: relative;
   z-index: 1;

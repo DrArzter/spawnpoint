@@ -13,6 +13,8 @@ export const FIXTURES = [
   { miss: "M9", file: "m9-clean.html", widths: [360, 1440], state: { name: "create", steps: [{ click: "[data-action='world.create']" }] }, expect: [], clean: ["overlaps", "textOverText", "error"] },
   { miss: "L1", file: "l1-layer-under.html", widths: [360, 1440], state: { name: "layer", steps: [{ click: "[data-action='open']" }], onTop: ["tip"] }, expect: ["covered"] },
   { miss: "L1", file: "l1-layer-over.html", widths: [360, 1440], state: { name: "layer", steps: [{ click: "[data-action='open']" }], onTop: ["tip"] }, expect: [], clean: ["covered", "error"] },
+  { miss: "D1", file: "dim-open.html", widths: [1440], state: { name: "dim", steps: [{ click: "[data-action='open']" }] }, expect: ["dimOpen"] },
+  { miss: "D1", file: "dim-close.html", widths: [1440], state: { name: "dim", steps: [{ click: "[data-action='open']" }] }, expect: [], clean: ["dimOpen", "error"] },
   { miss: "H0", file: "h0-past-left.html", widths: [360], expect: ["overflowing"] },
   { miss: "G1", file: "g1-menu.html", widths: [360], menus: true, expect: ["menuCut", "menuClipped", "menuRagged"] },
   { miss: "G2", file: "g2-layout.html", widths: [840], expect: ["wrapped", "offCentre", "offRail"] },

@@ -16,7 +16,7 @@ import { Copy } from "../src/skins/console/ui/Copy.tsx";
 import { GameGlyph } from "../src/skins/console/ui/GameGlyph.tsx";
 import { DetailList } from "../src/skins/console/ui/DetailList.tsx";
 import { Decision } from "../src/skins/console/ui/Decision.tsx";
-import { Dialog, FIRST_FOCUS, firstFocus, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
+import { Dialog, dimCloses, dimPress, FIRST_FOCUS, firstFocus, onDim, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
 import { Empty, LoadError } from "../src/skins/console/ui/Empty.tsx";
 import { Checkbox, Field, FieldAction, RadioCards, Select, TextArea, TextInput, Toggle } from "../src/skins/console/ui/Fields.tsx";
 import { applyFilter, FilterBar } from "../src/skins/console/ui/FilterBar.tsx";
@@ -252,6 +252,29 @@ test("SidePanel: every drawer carries a labelled, focusable separator; one witho
   assert.match(form, /class="c-panel-grip"/, "a form drawer is resized the same way");
   assert.match(form, /c-panel-foot/);
   assert.doesNotMatch(html(createElement(Dialog, { title: "Delete?", cancel: action("cancel", "Cancel", noop) })), /c-panel-grip/, "a centred dialog is not a drawer");
+});
+
+test("the dim area: every side panel and a dialog with nothing to confirm close on it; a confirmation does not (owner rule)", () => {
+  assert.equal(dimCloses("panel", true), true, "a form drawer");
+  assert.equal(dimCloses("panel", false), true, "a reading drawer");
+  assert.equal(dimCloses("dialog", false), true, "a dialog with nothing to confirm");
+  assert.equal(dimCloses("dialog", true), false, "a confirmation closes only by its buttons, X and Escape");
+  const drawer = html(createElement(SidePanel, { title: "Inbox", cancel: action("inbox.close", "Close", noop) }, "body"));
+  assert.match(drawer, /<dialog[^>]* data-dim="close"/, "the gate finds every surface the dim closes");
+  const confirm = html(createElement(Dialog, { title: "Delete?", cancel: action("cancel", "Cancel", noop), actions: createElement(ActionButton, { action: action("confirm", "Delete", noop) }) }));
+  assert.doesNotMatch(confirm, /data-dim/);
+  assert.match(html(createElement(Dialog, { title: "Keyboard shortcuts", cancel: action("shortcuts.close", "Close", noop) })), /data-dim="close"/);
+});
+
+test("the dim area: only a press that goes down and comes up on it counts, and typed input asks first (owner rule)", () => {
+  const box = { left: 800, top: 0, right: 1440, bottom: 900 };
+  assert.equal(onDim({ x: 400, y: 300 }, box), true);
+  assert.equal(onDim({ x: 900, y: 300 }, box), false);
+  assert.equal(dimPress(true, true, true, false), "close");
+  assert.equal(dimPress(true, false, true, false), "none", "a drag or selection that starts inside and ends on the dim");
+  assert.equal(dimPress(true, true, false, false), "none", "a press that ends inside");
+  assert.equal(dimPress(true, true, true, true), "ask", "unsaved input is not lost without a question");
+  assert.equal(dimPress(false, true, true, false), "none", "a confirmation ignores the dim");
 });
 
 test("a dragged panel width stays between the narrowest panel and the screen less its strip", () => {

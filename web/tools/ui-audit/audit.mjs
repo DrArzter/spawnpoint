@@ -165,6 +165,7 @@ const KINDS = {
   fieldAction: "button off its input",
   sectionStep: "sections not one step apart",
   emptyCentre: "empty state off its cell's centre",
+  dimOpen: "dim press left the surface open",
   stateTwice: "state said twice",
   covered: "floating layer under a dialog",
   error: "probe or state failed",
@@ -487,7 +488,29 @@ async function runState(tab, job) {
     if (!snapshot.result) return { error: "the paint order could not be read" };
     found.covered = coveredBy(snapshot.result);
   }
+  // Last, as it closes the surface the checks above read.
+  found.dimOpen = await pressDim(tab);
   return { found };
+}
+
+// A surface the dim area closes (data-dim="close": every side panel, a dialog
+// with nothing to confirm) is pressed there with a real mouse, down and up
+// outside its box, and must be gone. A surface that covers the screen has no
+// dim area to press.
+async function pressDim(tab) {
+  const at = await tab.evaluate(`(() => {
+    const root = document.querySelector("dialog[data-audit-root][data-dim=close]");
+    if (!root) return null;
+    const r = root.getBoundingClientRect();
+    const midX = (r.left + r.right) / 2, midY = (r.top + r.bottom) / 2;
+    const room = [[r.left > 40, r.left - 20, midY], [innerWidth - r.right > 40, r.right + 20, midY], [r.top > 40, midX, r.top - 20], [innerHeight - r.bottom > 40, midX, r.bottom + 20]].find((side) => side[0]);
+    return room ? { x: room[1], y: room[2], sel: root.className } : null;
+  })()`);
+  if (at === null) return [];
+  for (const type of ["mousePressed", "mouseReleased"]) await tab.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", clickCount: 1 }); // NOSONAR one press, in order
+  await settle(tab);
+  const open = await tab.evaluate(`Boolean(document.querySelector("dialog[data-audit-root][data-dim=close]")?.open)`);
+  return open ? [{ key: "dialog[data-dim=close]", sel: `dialog.${at.sel}`, box: { x: Math.round(at.x), y: Math.round(at.y), w: 0, h: 0 }, by: "still open after a press on the dim" }] : [];
 }
 
 // One record per probe: what it measured and where.

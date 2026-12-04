@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 
-import type { Action } from "../../../core/actions";
+import { action, type Action } from "../../../core/actions";
 import { cx } from "../../../lib/cx";
 import { ActionButton } from "./ActionButton";
 import { IconButton } from "./IconButton";
@@ -66,6 +66,33 @@ export function useModal(ref: RefObject<HTMLDialogElement | null>, cancel: Actio
   }, [ref]);
 }
 
+/**
+ * Whether a press on the dim area closes the surface: every side panel, and a
+ * dialog only when it has nothing to confirm (no footer). A confirmation
+ * closes only by its buttons, its close button and Escape.
+ */
+export function dimCloses(kind: "dialog" | "panel", footer: boolean): boolean {
+  return kind === "panel" || !footer;
+}
+
+type Point = Readonly<{ x: number; y: number }>;
+type Box = Readonly<{ left: number; top: number; right: number; bottom: number }>;
+
+/** A point on the dim area: outside the surface's own box. */
+export function onDim(point: Point, box: Box): boolean {
+  return point.x < box.left || point.x > box.right || point.y < box.top || point.y > box.bottom;
+}
+
+/**
+ * What a press on the dim area does: nothing unless it went down and came up
+ * there (a drag or a selection that starts inside never closes), and a
+ * surface with typed input asks before it lets the input go.
+ */
+export function dimPress(closes: boolean, down: boolean, up: boolean, dirty: boolean): "none" | "close" | "ask" {
+  if (!closes || !down || !up) return "none";
+  return dirty ? "ask" : "close";
+}
+
 type Surface = Readonly<{
   title: string;
   /** Escape, the close button and the footer's first button run it. */
@@ -101,8 +128,21 @@ export function DialogFrame({ kind, title, cancel, actions, start, children, cla
   const style = width.width === null ? undefined : ({ "--c-panel-width": `${width.width}px` } as CSSProperties);
   const close = () => { if (!cancel.disabled) cancel.run(); };
   const footer = Boolean(actions ?? start);
+  const closes = dimCloses(kind, footer);
+  // Typed input makes the surface dirty; a press on the dim then asks before it closes.
+  const dirty = useRef(false);
+  const downOnDim = useRef(false);
+  const [asking, setAsking] = useState(false);
+  const pressed = (event: PointerEvent<HTMLDialogElement>) => event.target === ref.current && onDim({ x: event.clientX, y: event.clientY }, ref.current!.getBoundingClientRect());
+  const onPointerDown = (event: PointerEvent<HTMLDialogElement>) => { downOnDim.current = pressed(event); };
+  const onPointerUp = (event: PointerEvent<HTMLDialogElement>) => {
+    const outcome = dimPress(closes, downOnDim.current, pressed(event), dirty.current);
+    downOnDim.current = false;
+    if (outcome === "close") close();
+    if (outcome === "ask") setAsking(true);
+  };
   return (
-    <dialog aria-labelledby={titleId} className={cx(part.root, className)} data-resizing={width.dragging || undefined} ref={ref} style={style}>
+    <dialog aria-labelledby={titleId} className={cx(part.root, className)} data-dim={closes ? "close" : undefined} data-resizing={width.dragging || undefined} onInput={() => { dirty.current = true; }} onPointerDown={onPointerDown} onPointerUp={onPointerUp} ref={ref} style={style}>
       {resizable && (
         <div
           aria-label={t("ui.panelWidth")}
@@ -124,6 +164,13 @@ export function DialogFrame({ kind, title, cancel, actions, start, children, cla
         {/* One word for each control on every surface: the head's button closes, the footer's cancels. */}
         <IconButton data-action={footer ? undefined : cancel.id} disabled={cancel.disabled} icon="close" label={t("common.close")} onClick={close} />
       </div>
+      {asking && (
+        <div className="c-dialog-ask" role="alert">
+          <span>{t("ui.discardChanges")}</span>
+          <ActionButton action={action("ui.keep-editing", t("ui.keepEditing"), () => setAsking(false))} size="sm" />
+          <ActionButton action={action("ui.discard", t("ui.discard"), close, { disabled: cancel.disabled })} size="sm" variant="danger" />
+        </div>
+      )}
       <div className="c-dialog-body">{children}</div>
       {footer && (
         <div className={part.foot}>

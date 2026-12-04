@@ -861,6 +861,11 @@ function checkAreaFill(ctx, main) {
 // grid row whose every card stands more than 24px under its content fails,
 // unless the row holds a list marked to grow (data-fill) or it is the last
 // row of a filling grid (a page where nothing can grow).
+function overflows(card) {
+  const body = card.querySelector(":scope > .c-card-body");
+  return Boolean(body) && [body, ...body.querySelectorAll("*")].some((el) => el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY !== "visible");
+}
+
 function checkTallCells(ctx) {
   if (ctx.width < 760) return;
   for (const grid of marked(ctx, "grid")) {
@@ -868,7 +873,8 @@ function checkTallCells(ctx) {
     if (cards.length === 0) continue;
     const rows = gridRowsOf(cards);
     rows.forEach((row, index) => {
-      if (row.some((card) => card.hasAttribute("data-fill"))) return;
+      // A list marked to grow is excused only when its rows really overflow it.
+      if (row.some((card) => card.hasAttribute("data-fill") && overflows(card))) return;
       if (grid.hasAttribute("data-fill") && index === rows.length - 1) return;
       const least = Math.min(...row.map(slackOf));
       if (least > 24) finding(ctx, "tallCell", row[0], { by: `${Math.round(least)}px under its content` });

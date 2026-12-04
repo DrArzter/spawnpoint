@@ -35,7 +35,12 @@ export function useInbox(revision: number, gameName: (gameId: string) => string 
 
   useEffect(() => {
     let cancelled = false;
-    api.loadInbox().then((inbox) => { if (!cancelled) setUnread(shown ? 0 : inbox.unread); }).catch(() => undefined);
+    // The count and the entries arrive together, so the root Home shows them without the panel; nothing is marked read here.
+    api.loadInbox().then((inbox) => {
+      if (cancelled) return;
+      setUnread(shown ? 0 : inbox.unread);
+      if (!shown) setRead({ status: "ready", value: inbox });
+    }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [revision]);
 

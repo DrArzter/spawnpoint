@@ -1449,6 +1449,7 @@ export const ru: Catalogue = {
   "world.filterLive": "Вкл.",
   "world.filterStopped": "Выкл.",
   "access.dismiss": "Отказать",
+  "home.host": "Хост",
   "home.hosts": "Хосты",
   "home.peak6h": "Пик за 6 часов: {peak}%",
   "home.percent": "{value}%",

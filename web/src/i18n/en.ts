@@ -1448,6 +1448,7 @@ export const en = {
   "world.filterLive": "Live",
   "world.filterStopped": "Stopped",
   "access.dismiss": "Dismiss",
+  "home.host": "Host",
   "home.hosts": "Hosts",
   "home.peak6h": "6-hour peak: {peak}%",
   "home.percent": "{value}%",

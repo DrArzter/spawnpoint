@@ -99,12 +99,11 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
             <ByState list={list} onState={onState} rows={model.rows} />
           </Card>
         </Grid>
-        {/* Bands (R14): each as tall as its content; only the band with the list that can grow takes the free height. */}
-        <Grid fill kind="band">
+        {/* Bands (R14): each as tall as its content; the last takes what height is left, only when the page does not already scroll. */}
+        <Grid kind="band">
             <Card
               body="flush"
               count={online.length}
-              fill
               meta={known.length > 0 && <><Tick value={players} /> {t("common.playersWord", { count: players })}</>}
               title={t("app.onlineNow")}
               titleHref={list}
@@ -145,8 +144,8 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
               />
           </Card>
         </Grid>
-        {bands.map((band) => (
-          <Grid key={band.join()} kind="band">
+        {bands.map((band, index) => (
+          <Grid fill={index === bands.length - 1} key={band.join()} kind="band">
             {band.map((card) => card === "operations" ? <Fragment key={card}>
           <Card body="flush" count={operations.length} title={t("common.operations")}>
             <TrackList

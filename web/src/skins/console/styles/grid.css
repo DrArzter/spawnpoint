@@ -119,6 +119,10 @@ html[data-skin="console"] .c-split-pane > .c-grid-stack[data-fill] {
 
 html[data-skin="console"] .c-grid-stack[data-fill] > [data-fill] {
   flex: 1 1 0;
+}
+
+/* A growing list keeps room for some rows; a growing band of a stack is as short as its content allows. */
+html[data-skin="console"] .c-grid-stack[data-fill] > .c-card[data-fill] {
   min-height: 280px;
 }
 

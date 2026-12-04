@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { ApiFailureKind, ConsoleEntry } from "../api/contract";
 import type { ActiveSession } from "../api/contract";
 import { useSnackbar } from "../components/ui/Snackbar";
-import type { Game, Preset, ServerState, SessionStopFailure, World, WorldTab } from "../model";
+import type { Game, Host, Preset, ServerState, SessionStopFailure, World, WorldTab } from "../model";
 import { routeHash, type WorldsView } from "../routing";
 import { configuredHosts, failedStop, operationsBlockingWorld, runningWorlds, worldSessionId, worldState, type SharedHostSession } from "../session";
 import { pendingFor, pendingOf } from "../shell/actions";
@@ -16,12 +16,12 @@ import { heldStatus, presetBuildStates, sessionStatus, worldStatus, type StatusD
 import { AVATAR_ACCEPT } from "./avatar-image";
 import { chooseFile } from "./choose-file";
 import { useConsole, type ConsoleController } from "./useConsole";
-import { useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics } from "./data";
+import { type MeterReading, useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics } from "./data";
 import { newestRunning, progressModel, useOperationProgress } from "./operation-progress";
 import { backupOverview } from "./world-overview";
 import { persistentHostNotice } from "./hosts";
 import { useConfirmationForm, useCreateWorldForm, useGameSettingsForm, useWorldSettingsForm } from "./forms";
-import type { AccessModel, ConsoleLine, ConsoleModel, HostLogRow, LookModel, Notice, OperationRow, ReleasesModel, ShellModel, WorldModel, WorldRow, RootHomeModel, WorldsModel } from "./models";
+import type { AccessModel, ConsoleLine, ConsoleModel, HostLogRow, LookModel, Notice, OperationRow, ReleasesModel, ShellModel, WorldModel, WorldRow, HostRow, RootHomeModel, WorldsModel } from "./models";
 import { addressFacts, buildSessionOverview, buildWorldRow, heldReason, operationLabel, releaseRows, releaseSummary, sessionDetails, siblingRow, withReleasePacks, worldDetails, worldLaunchedAt, worldMoreActions, worldNotices, worldPlayers, worldSessionControl, worldTabs } from "./worlds";
 import { currentLocale, LOCALE_NAMES, LOCALES, speak, t } from "../i18n";
 
@@ -121,6 +121,31 @@ function stateNotice(kind: ApiFailureKind, error: string, retry: () => void): No
   return { id: "load", tone: view.kind === "forbidden" ? "warning" : "error", title: view.title, ...(view.message === null ? {} : { description: view.message }), ...(view.retry ? { action: action("refresh", t("common.tryAgain"), retry) } : {}) };
 }
 
+/**
+ * One row per host, not per world: a fleet world has a host of its own, and every configured world runs on the
+ * one shared host. A host's load is read once, through the first running world on it.
+ */
+export function hostRows(running: readonly (WorldRow & Readonly<{ game: Game }>)[], meters: ReadonlyMap<string, Readonly<{ cpu: MeterReading; memory: MeterReading }>>, shared: Host | undefined, showShape: boolean): readonly HostRow[] {
+  const groups = new Map<string, (WorldRow & Readonly<{ game: Game }>)[]>();
+  for (const row of running) {
+    const key = row.world.placement === "fleet" ? `fleet:${row.world.id}` : "shared";
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  return [...groups].map(([key, rows]) => {
+    const first = rows[0]!;
+    const reading = meters.get(first.world.id);
+    return {
+      id: key,
+      name: key === "shared" ? shared?.name ?? first.world.displayName : first.world.displayName,
+      world: first,
+      worlds: rows.length,
+      shape: showShape && key === "shared" ? shared?.instanceType ?? null : null,
+      cpu: reading?.cpu ?? { value: null, peak: null },
+      memory: reading?.memory ?? { value: null, peak: null },
+    };
+  });
+}
+
 /** Which root Home cards a person sees: each by its own permission, never by another card's (step 6). */
 export function rootHomeShows(granted: ReadonlySet<string>): Readonly<{ running: boolean; games: boolean; requests: boolean; hosts: boolean; notifications: boolean }> {
   return { running: granted.has("status.read"), games: granted.has("status.read"), requests: granted.has("access.manage"), hosts: granted.has("metrics.read"), notifications: true };
@@ -144,14 +169,7 @@ function RootHomePage({ console, skin }: Controlled) {
   const model: RootHomeModel = {
     status: listStatus,
     running: canRead ? running : null,
-    hosts: !shows.hosts ? null : meters.status !== "ready" ? meters : { status: "ready", value: running.map((row) => ({
-      id: row.world.id,
-      name: row.world.placement === "fleet" ? row.world.displayName : shared?.name ?? row.world.displayName,
-      world: row,
-      shape: granted.has("access.manage") ? (row.world.placement === "fleet" ? null : shared?.instanceType ?? null) : null,
-      cpu: meters.value.get(row.world.id)?.cpu ?? { value: null, peak: null },
-      memory: meters.value.get(row.world.id)?.memory ?? { value: null, peak: null },
-    })) },
+    hosts: !shows.hosts ? null : meters.status !== "ready" ? meters : { status: "ready", value: hostRows(running, meters.value, shared, granted.has("access.manage")) },
     games: shows.games ? games.map((game) => ({
       game,
       href: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null, worldsView: "overview" }),

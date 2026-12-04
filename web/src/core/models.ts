@@ -850,7 +850,10 @@ export type RootHomeModel = Readonly<{
 export type HostRow = Readonly<{
   id: string;
   name: string;
+  /** The first running world on it, whose page the row opens. */
   world: WorldRow & Readonly<{ game: Game }>;
+  /** How many running worlds it holds. */
+  worlds: number;
   shape: string | null;
   cpu: Readonly<{ value: number | null; peak: number | null }>;
   memory: Readonly<{ value: number | null; peak: number | null }>;

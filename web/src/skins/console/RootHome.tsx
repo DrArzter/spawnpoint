@@ -27,7 +27,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
   const loading = model.status === "loading";
   const players = (model.running ?? []).reduce((sum, row) => sum + (row.players ?? 0), 0);
   const running = model.running && (
-    <Card body="flush" count={model.running.length} fill meta={players > 0 && <><Tick value={players} /> {t("common.playersWord", { count: players })}</>} title={t("home.runningNow")}>
+    <Card body="flush" count={model.running.length} meta={players > 0 && <><Tick value={players} /> {t("common.playersWord", { count: players })}</>} title={t("home.runningNow")}>
       <TrackList
         arrivals
         empty={<Empty icon="bedtime" size="sm" title={t("app.nothingOnline")} />}
@@ -58,7 +58,8 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
             rowKey={(row) => row.id}
             rows={model.hosts.status === "ready" ? model.hosts.value : []}
             tracks={[
-              { id: "host", header: t("home.hosts"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.world.href} line={row.shape ? <span className="c-mono">{row.shape}</span> : <HostingChip row={row.world} />} title={row.name} /> },
+              { id: "host", header: t("home.host"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.world.href} line={row.shape ? <span className="c-mono">{row.shape}</span> : <HostingChip row={row.world} />} title={row.name} /> },
+              { id: "worlds", header: t("common.worlds"), width: "auto", kind: "num", render: (row) => <Tick value={row.worlds} /> },
               { id: "cpu", header: t("metrics.cpu"), width: "auto", render: (row) => <Meter label={t("metrics.cpu")} peak={row.cpu.peak} value={row.cpu.value} /> },
               { id: "memory", header: t("metrics.memory"), width: "auto", kind: "optional", render: (row) => <Meter label={t("metrics.memory")} peak={row.memory.peak} value={row.memory.value} /> },
             ]}
@@ -78,12 +79,13 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
     <div className="c-page">
       <PageHeader title={t("shell.home")} />
       <Grid fill kind="stack">
-        {running && <Grid fill kind="band">{running}</Grid>}
+        {running && <Grid kind="band">{running}</Grid>}
         {/* Hosts take a band of their own: beside Running now a host's name and its meters do not fit at 1200px. */}
         {hosts && <Grid kind="band">{hosts}</Grid>}
-        <Grid kind="band">{attention}{notifications}</Grid>
+        <Grid fill={!model.games} kind="band">{attention}{notifications}</Grid>
+        {/* The last band takes what height is left, only when the page does not already scroll; no list grows. */}
         {model.games && (
-          <Grid kind="band">
+          <Grid fill kind="band">
             <Card body="flush" count={model.games.length} title={t("home.worldsByGame")}>
               <TrackList
                 label={t("home.worldsByGame")}

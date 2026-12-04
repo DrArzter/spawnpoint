@@ -51,7 +51,7 @@ The runner waits for fonts and finished animations before it probes. It runs up 
 | `gridEdge`, `cardHeights` | rule 8: at every width a grid row, the last one included, starting away from the grid's start edge or short of its end edge (a grid is one ruled panel, ADR-0115); cards of one grid row of different heights |
 | `fieldAction` | a button in a `field-action` row whose top or bottom is more than 0.5px from its input's |
 | `headLine` | rule 8: in one row of a ruled panel, card heads whose heights, or table header rows whose tops, differ by more than 0.5px |
-| `tallCell` | rule 14: from 760px a grid row whose every card stands more than 24px under its content, unless the row holds a card marked `data-fill` or is the last row of a filling grid |
+| `tallCell` | rule 14: from 760px a grid row whose every card stands more than 24px under its content, unless the row holds a card marked `data-fill` whose rows overflow it, or is the last row of a filling grid |
 | `pageFill` | rule 14: from 760px the page's last block ends more than 2px above the main area's bottom padding, so a blank band shows under short content |
 | `tallFacts` | rule 14: from 760px a card of facts (`.c-card-body-kv`) more than 4px taller than its facts, when no card in its row is at its own height (only a fill does that; R11's one height per row does not count) |
 | `covered` | a state with `onTop`: a tip or toast that an open modal paints over (the paint order of a DOM snapshot, since a modal makes the rest of the page inert and `elementFromPoint` skips inert boxes) |

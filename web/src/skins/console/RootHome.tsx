@@ -12,7 +12,7 @@ import { Card } from "./ui/Card";
 import { Empty, LoadError } from "./ui/Empty";
 import { GameName } from "./ui/GameGlyph";
 import { Meter } from "./ui/Meter";
-import { MetricChart, metricTime, metricTimeTick } from "./tabs/Metrics";
+import { MetricChart, metricTime, metricTimeTick } from "./ui/MetricChart";
 import { ChartSkeleton } from "./ui/TimeSeriesChart";
 import { metricScale, seriesLabel } from "../../lib/metrics";
 import { Grid } from "./ui/Grid";
@@ -23,8 +23,9 @@ import { TrackList, TrackTitle } from "./ui/TrackList";
 import { t } from "../../i18n";
 
 /**
- * The root Home (step 6): every game at once, in one ruled panel of bands. Running now, the list that can grow,
- * takes the free height; Worlds by game is as tall as its rows. A card shows only with its permission.
+ * The root Home (step 6): every game at once, in one ruled panel of bands, each as tall as its content. The host
+ * charts come last and take the free height; with nothing to chart, Worlds by game takes it, or else Needs attention
+ * and Notifications. A card shows only with its permission.
  */
 export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
   const loading = model.status === "loading";
@@ -70,7 +71,9 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
         )}
     </Card>
   );
-  const charts = model.hosts && model.hosts.status !== "error" && <HostCharts hosts={model.hosts.status === "ready" ? model.hosts.value : null} />;
+  // The charts take the free height only when there is something to chart; otherwise a band above takes it.
+  const charting = model.hosts?.status === "loading" ? model.hostCount > 0 : model.hosts?.status === "ready" && hostCharts(model.hosts.value).length > 0;
+  const charts = charting && <HostCharts expected={model.hostCount} hosts={model.hosts?.status === "ready" ? model.hosts.value : null} />;
   const attention = model.requests && <NeedsAttention model={model} requests={model.requests} />;
   const notifications = (
     <Card body="flush" count={model.notifications.status === "ready" ? model.notifications.value.length : undefined} title={t("inbox.title")}>
@@ -142,11 +145,19 @@ export function NeedsAttention({ model, requests }: Readonly<{ model: RootHomeMo
 // The series each host charts: what it runs on, the two a Meter reads.
 const HOST_SERIES = ["cpu", "memory"] as const;
 
-/** Each running host's CPU and memory over the last 6 hours, one chart a series; the skeleton holds the same boxes. */
-export function HostCharts({ hosts }: Readonly<{ hosts: readonly HostRow[] | null }>) {
+/** What the host charts draw: each host's CPU and memory series, in host order. */
+export function hostCharts(hosts: readonly HostRow[]) {
+  return hosts.flatMap((host) => (host.metrics?.series ?? []).filter((series) => (HOST_SERIES as readonly string[]).includes(series.id)).map((series) => ({ host, series })));
+}
+
+/**
+ * Each running host's CPU and memory over the last 6 hours, one chart a series. While the load is read, `expected`
+ * hosts hold two placeholder boxes each, so the band keeps its loaded shape.
+ */
+export function HostCharts({ hosts, expected }: Readonly<{ hosts: readonly HostRow[] | null; expected: number }>) {
   // The Hosts list above announces the load these charts wait for; the placeholders only hold the boxes.
-  if (hosts === null) return <Grid fill kind="metrics" label={t("home.hostLoad")}>{HOST_SERIES.map((id) => <Card key={id} loading><ChartSkeleton /></Card>)}</Grid>;
-  const charts = hosts.flatMap((host) => (host.metrics?.series ?? []).filter((series) => (HOST_SERIES as readonly string[]).includes(series.id)).map((series) => ({ host, series })));
+  if (hosts === null) return <Grid fill kind="metrics" label={t("home.hostLoad")}>{Array.from({ length: expected * HOST_SERIES.length }, (_, index) => <Card key={index} loading><ChartSkeleton /></Card>)}</Grid>;
+  const charts = hostCharts(hosts);
   if (charts.length === 0) return null;
   const range = t("metrics.n6Hours");
   return (

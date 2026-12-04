@@ -20,7 +20,7 @@ test("root Home: each card shows by its own permission, never by another card's"
 
 test("root Home: a person with access.manage alone still sees Needs attention", () => {
   const model: RootHomeModel = {
-    status: "ready", running: null, games: null, hosts: null,
+    status: "ready", running: null, games: null, hosts: null, hostCount: 0,
     requests: { status: "ready", value: [] }, requestActions: () => null,
     notifications: { status: "ready", value: [] },
     refresh: { id: "refresh", label: "Refresh", run: () => undefined },
@@ -29,6 +29,19 @@ test("root Home: a person with access.manage alone still sees Needs attention", 
   assert.match(markup, /Needs attention/);
   assert.doesNotMatch(markup, /Running now/);
   assert.doesNotMatch(markup, /Worlds by game/);
+});
+
+test("root Home: with hosts that report nothing to chart, the last band of lists takes the free height (no empty page end)", () => {
+  const model: RootHomeModel = {
+    status: "ready", running: [], games: [], hostCount: 1,
+    hosts: { status: "ready", value: [{ id: "shared", name: "Shared game host", worlds: 1, shape: null, cpu: { value: null, peak: null }, memory: { value: null, peak: null }, metrics: null, world: { world: { id: "w" }, game: { id: "g" } } as never }] },
+    requests: null, requestActions: () => null,
+    notifications: { status: "ready", value: [] },
+    refresh: { id: "refresh", label: "Refresh", run: () => undefined },
+  };
+  const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
+  assert.doesNotMatch(markup, /Host load, 6 hours/, "no chart band");
+  assert.match(markup, /<div class="c-grid c-grid-band" data-fill="true" data-layout="grid">(?:(?!c-grid-band).)*Worlds by game/s, "Worlds by game fills");
 });
 
 test("Meter: role meter with its values and a spoken label; the value in mono at one width; warn from 85%", () => {
@@ -55,9 +68,9 @@ test("root Home: Hosts gives one row per host, so two worlds on the shared host 
 
 test("host charts: CPU and memory over 6 hours per host, a skeleton of the same boxes while they load", async () => {
   const { HostCharts } = await import("../src/skins/console/RootHome.tsx");
-  const loading = renderToStaticMarkup(createElement(HostCharts, { hosts: null }));
+  const loading = renderToStaticMarkup(createElement(HostCharts, { hosts: null, expected: 2 }));
   assert.match(loading, /^<div aria-label="Host load, 6 hours" class="c-grid c-grid-metrics" data-fill="true" data-layout="grid" role="group">/);
-  assert.equal(loading.match(/class="c-chart"/g)?.length, 2, "one placeholder a series");
+  assert.equal(loading.match(/class="c-chart"/g)?.length, 4, "two placeholders a host, as the loaded band draws");
   const points = [{ at: "2026-12-04T06:00:00.000Z", value: 20, capacity: 2 }, { at: "2026-12-04T06:05:00.000Z", value: 30, capacity: 2 }];
   const metrics = { range: "6h", startedAt: "", endedAt: "", periodSeconds: 300, series: [
     { id: "cpu", label: "CPU", unit: "percent", capacityUnit: "cores", points },
@@ -65,13 +78,13 @@ test("host charts: CPU and memory over 6 hours per host, a skeleton of the same 
     { id: "networkIn", label: "Network in", unit: "bytesPerSecond", points },
   ] };
   const host = (id: string, name: string) => ({ id, name, metrics }) as never;
-  const one = renderToStaticMarkup(createElement(HostCharts, { hosts: [host("shared", "Shared game host")] }));
+  const one = renderToStaticMarkup(createElement(HostCharts, { hosts: [host("shared", "Shared game host")], expected: 1 }));
   assert.equal(one.match(/class="c-chart"/g)?.length, 2, "CPU and memory only");
   assert.doesNotMatch(one, /Network in|Shared game host/, "one host needs no name on its charts");
-  const two = renderToStaticMarkup(createElement(HostCharts, { hosts: [host("shared", "Shared game host"), host("fleet:spare", "spare")] }));
+  const two = renderToStaticMarkup(createElement(HostCharts, { hosts: [host("shared", "Shared game host"), host("fleet:spare", "spare")], expected: 2 }));
   assert.equal(two.match(/class="c-chart"/g)?.length, 4);
   assert.match(two, /CPU · spare/, "two hosts name theirs");
-  assert.equal(renderToStaticMarkup(createElement(HostCharts, { hosts: [{ ...host("a", "a"), metrics: null } as never] })), "", "nothing to chart, no band");
+  assert.equal(renderToStaticMarkup(createElement(HostCharts, { hosts: [{ ...host("a", "a"), metrics: null } as never], expected: 1 })), "", "nothing to chart, no band");
 });
 
 test("compact ByState: one row, the bar then each count beside its own state's mark, the word in its tooltip (owner note)", async () => {

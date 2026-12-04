@@ -841,6 +841,8 @@ export type RootHomeModel = Readonly<{
   requestActions: (id: string) => Readonly<{ approve: Action; dismiss: Action }> | null;
   /** Each running world's host with its load; null without metrics.read. `shape` is the instance type, with access.manage. */
   hosts: Loading<readonly HostRow[]> | null;
+  /** How many hosts run, known from the running worlds before their load arrives, so placeholders keep the loaded shape. */
+  hostCount: number;
   /** The newest notifications from the shared inbox store, so nothing reloads on a page switch. */
   notifications: Loading<readonly InboxRow[]>;
   refresh: Action;

@@ -171,6 +171,7 @@ function RootHomePage({ console, skin }: Controlled) {
     status: listStatus,
     running: canRead ? running : null,
     hosts: !shows.hosts ? null : meters.status !== "ready" ? meters : { status: "ready", value: hostRows(running, meters.value, shared, granted.has("access.manage")) },
+    hostCount: hostRows(running, new Map(), shared, false).length,
     games: shows.games ? games.map((game) => ({
       game,
       href: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null, worldsView: "overview" }),

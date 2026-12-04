@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 
-import type { HostMetrics, HostMetricSeries, MetricRange } from "../../../api/contract";
+import type { HostMetrics } from "../../../api/contract";
 import type { MetricsModel } from "../../../core/models";
-import { metricScale, seriesLabel, type MetricScale } from "../../../lib/metrics";
+import { metricScale, seriesLabel } from "../../../lib/metrics";
 import { Card } from "../ui/Card";
 import { shortDateTime } from "../ui/DetailList";
 import { Empty, LoadError } from "../ui/Empty";
@@ -10,24 +10,12 @@ import { Grid } from "../ui/Grid";
 import { Segmented } from "../ui/Segmented";
 import { Skeleton, SkeletonGroup } from "../ui/Skeleton";
 import { StatCard, StatSkeleton } from "../ui/StatCard";
-import { ChartSkeleton, chartSummary, TimeSeriesChart } from "../ui/TimeSeriesChart";
-import { intlLocale, t } from "../../../i18n";
+import { ChartSkeleton, chartSummary } from "../ui/TimeSeriesChart";
+import { MetricChart, metricTime, metricTimeTick, type SeriesView } from "../ui/MetricChart";
+import { t } from "../../../i18n";
 
 // A5: the charts draw in on the first view of a world's metrics in this session.
 const seen = new Set<string>();
-
-const clock = new Intl.DateTimeFormat(intlLocale(), { hour: "2-digit", minute: "2-digit" });
-const day = new Intl.DateTimeFormat(intlLocale(), { day: "numeric", month: "short" });
-
-/** A reading's time: the clock within a day, the date as well over a week. */
-export function metricTime(range: MetricRange): (at: string) => string {
-  return (at) => range === "7d" ? shortDateTime(at) ?? at : clock.format(Date.parse(at));
-}
-
-/** A time label under a chart: the clock within a day, the day alone over a week, so three fit a phone. */
-export function metricTimeTick(range: MetricRange): (at: string) => string {
-  return (at) => (range === "7d" ? day : clock).format(Date.parse(at));
-}
 
 /**
  * Whether a host ran at each reading: any series reported a value then. Memory
@@ -126,7 +114,6 @@ function Readings({ metrics, range, reveal }: Readonly<{ metrics: HostMetrics; r
   );
 }
 
-type SeriesView = Readonly<{ series: HostMetricSeries; label: string; scale: MetricScale; time: (at: string) => string }>;
 
 function Stat({ series, label, scale, time }: SeriesView) {
   const summary = chartSummary(scale.points);
@@ -143,18 +130,6 @@ function Stat({ series, label, scale, time }: SeriesView) {
       unit={reading.unit}
       value={reading.value}
     />
-  );
-}
-
-/** One series over the window, in a card: the world's Metrics tab and the root Home's host charts. `title` names the card when the series' label is not enough. */
-export function MetricChart({ series, label, scale, range, reveal, time, timeTick, title }: SeriesView & Readonly<{ range: string; reveal: boolean; timeTick: (at: string) => string; title?: string }>) {
-  const known = scale.points.some((point) => point.value !== null);
-  return (
-    <Card title={title ?? label}>
-      {known
-        ? <TimeSeriesChart aside={scale.share} ceiling={scale.ceiling} format={scale.text} label={label} pendingFrom={series.pendingFrom} points={scale.points} range={range} reveal={reveal} tick={scale.tick} time={time} timeTick={timeTick} />
-        : <Empty icon="monitoring" size="sm" title={t("metrics.hostReportedNothingWindow")} />}
-    </Card>
   );
 }
 

@@ -61,7 +61,7 @@ const rootHome: RootHomeModel = {
   games: [],
   requests: { status: "ready", value: [{ id: "telegram:42", displayName: "Nikita", platform: "telegram", account: "@nikita", since: "2026-11-21T09:00:00.000Z", photoUrl: null }] },
   requestActions: (id) => id === "telegram:42" ? { approve, dismiss } : null,
-  hosts: null,
+  hosts: null, hostCount: 0,
   notifications: { status: "ready", value: [] },
   refresh,
 };

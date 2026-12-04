@@ -685,8 +685,8 @@ test("a track title that opens its row in place is a button, marked when its row
   assert.match(markup, /<button aria-current="true" class="c-track-title" data-action="assistant\.open\.c1" type="button">Why the lag\?<\/button>/);
 });
 
-test("GameGlyph: the tint and glyph its game names, hidden from assistive technology, the code's letter otherwise", () => {
-  const drawn = renderToStaticMarkup(createElement(GameGlyph, { game: { code: "GA", presentation: { tint: "teal", glyph: "gear", scene: null } } }));
+test("GameGlyph: the tint it names and the mark its game draws, hidden from assistive technology, the code's letter otherwise", () => {
+  const drawn = renderToStaticMarkup(createElement(GameGlyph, { game: { code: "GA", presentation: { tint: "teal", glyph: "gear", scene: null, mark: { viewBox: "0 0 512 512", d: "M12 8.5h1" } } } }));
   assert.match(drawn, /aria-hidden="true"/);
   assert.match(drawn, /class="c-glyph c-glyph-md c-glyph-tint-teal"/);
   assert.match(drawn, /<svg[^>]*><path d="M12 8\.5/);

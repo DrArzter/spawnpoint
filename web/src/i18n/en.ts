@@ -776,6 +776,7 @@ export const en = {
   "operation.subStep": "Sub-step",
   "operation.takingLonger": "Taking longer",
   "operation.usuallyClockFrom": "Usually {clock}{from}",
+  "profile.gameMarksCredit": "Game marks from game-icons.net by Lorc, Delapouite and Skoll, under CC BY 3.0",
   "profile.accent": "Accent",
   "profile.accentColourHex": "Accent colour, hex",
   "profile.accentCouldNotSaved": "The accent could not be saved.",

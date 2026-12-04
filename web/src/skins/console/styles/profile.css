@@ -1,6 +1,7 @@
 /* Profile (S7): sign-in method rows, the Appearance settings. */
 
-/* Appearance: one row per setting on shared tracks, its name at the start and its control at the end edge. */
+/* Appearance: one row per setting on shared tracks, its name at the start and its control at the end edge, ruled
+   from edge to edge as the Sign-in methods rows are (a flush body, the row keeps the card's inset). */
 html[data-skin="console"] .c-profile-settings {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -13,7 +14,7 @@ html[data-skin="console"] .c-profile-setting {
   align-items: center;
   gap: 16px;
   min-height: calc(var(--c-ctl) + 24px);
-  padding-block: 12px;
+  padding: 12px var(--c-card-x);
   border-bottom: 1px solid var(--c-line);
 }
 

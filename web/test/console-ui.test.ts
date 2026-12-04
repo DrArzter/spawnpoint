@@ -325,11 +325,11 @@ test("Choice: a segmented option may carry its icon; a worded ActionButton still
 });
 
 test("Choice: a list shows the chosen option with its preview, and a listbox whose options say which is chosen", () => {
-  const options = (["iris", "autumn", "winter", "spring", "summer"] as const).map((value) => ({ value, label: value, swatch: ["#efede8", "#fbfaf7", "#5747e0"] }));
+  const options = (["iris", "autumn", "winter", "spring", "summer"] as const).map((value) => ({ value, label: value, palette: value }));
   const list = html(createElement(Choice<(typeof options)[number]["value"]>, { name: "palette", label: "Palette", value: "autumn", onChange: noop, options }));
   assert.match(list, /data-choice="palette"/);
   assert.match(list, /<button aria-controls="[^"]+" aria-expanded="false" aria-haspopup="listbox" aria-labelledby="[^"]+ [^"]+" class="c-choice-trigger"/);
-  assert.match(list, /class="c-choice-face"[^>]*><span aria-hidden="true" class="c-choice-swatch">/, "the trigger shows the chosen palette's preview");
+  assert.match(list, /class="c-choice-face"[^>]*><span aria-hidden="true" class="c-choice-swatch" data-palette="autumn"><i><\/i><i><\/i><i><\/i><\/span>/, "the trigger shows the chosen palette's preview, its colours from tokens.css");
   assert.match(list, /role="listbox"/);
   assert.equal(list.match(/role="option"/g)?.length, 5);
   assert.equal(list.match(/aria-selected="true"/g)?.length, 1);

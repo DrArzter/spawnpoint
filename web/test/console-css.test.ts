@@ -115,3 +115,12 @@ test("the phone game picker shows the mark alone, never a name cut short (Cosmo 
   const scope = readFileSync(join(styles, "scope.css"), "utf8");
   assert.match(scope, /@media \(max-width: 599px\) \{\s*html\[data-skin="console"\] \.c-scope-pick \.c-scope-name \{\s*display: none;/);
 });
+
+test("a Choice fills its row on a phone, its segments sharing the width; settings rows are ruled edge to edge (Cosmo 1 and 2)", () => {
+  const choice = readFileSync(join(styles, "choice.css"), "utf8");
+  assert.match(choice, /@media \(max-width: 599px\) \{\s*html\[data-skin="console"\] \.c-choice,\s*html\[data-skin="console"\] \.c-choice-trigger \{\s*width: 100%;/);
+  assert.match(choice, /\.c-choice > \.c-segmented > \.c-segment \{\s*flex: 1 1 0;/);
+  assert.match(choice, /\.c-choice-swatch > i \{[^}]*background: var\(--c-preview-ground\);/, "a preview's colours come from tokens.css");
+  const profile = readFileSync(join(styles, "profile.css"), "utf8");
+  assert.match(profile, /\.c-profile-setting \{[^}]*padding: 12px var\(--c-card-x\);/, "the row keeps the card's inset inside a flush body");
+});

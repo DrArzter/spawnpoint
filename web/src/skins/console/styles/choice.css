@@ -98,12 +98,37 @@ html[data-skin="console"] .c-choice-swatch {
 html[data-skin="console"] .c-choice-swatch > i {
   width: 12px;
   height: 16px;
-  background: var(--c-swatch);
+  background: var(--c-preview-ground);
+}
+
+html[data-skin="console"] .c-choice-swatch > i:nth-child(2) {
+  background: var(--c-preview-surface);
+}
+
+html[data-skin="console"] .c-choice-swatch > i:nth-child(3) {
+  background: var(--c-preview-accent);
 }
 
 @media (max-width: 759px) {
   html[data-skin="console"] .c-choice-option {
     min-height: var(--c-target);
+  }
+}
+
+/* On a phone a Choice fills its row: the list's trigger takes the width, a segmented row shares it equally. */
+@media (max-width: 599px) {
+  html[data-skin="console"] .c-choice,
+  html[data-skin="console"] .c-choice-trigger {
+    width: 100%;
+  }
+
+  html[data-skin="console"] .c-choice > .c-segmented {
+    flex: 1 1 auto;
+  }
+
+  html[data-skin="console"] .c-choice > .c-segmented > .c-segment {
+    flex: 1 1 0;
+    justify-content: center;
   }
 }
 

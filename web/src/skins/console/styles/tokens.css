@@ -464,6 +464,68 @@ html:is([data-skin="console"], [data-door])[data-palette="summer"]:where([data-t
   --c-tint-ink: #1E2019;
 }
 
+/* A palette option's preview in Profile: each palette's own ground, surface and accent, in the theme in use.
+   test/palettes.test.ts holds them equal to the palette blocks above. */
+html:is([data-skin="console"], [data-door]) .c-choice-swatch[data-palette="iris"] {
+  --c-preview-ground: #EFEDE8;
+  --c-preview-surface: #FBFAF7;
+  --c-preview-accent: #5747E0;
+}
+
+html:is([data-skin="console"], [data-door]) .c-choice-swatch[data-palette="autumn"] {
+  --c-preview-ground: #ECEBE7;
+  --c-preview-surface: #FAFAF8;
+  --c-preview-accent: #A7191A;
+}
+
+html:is([data-skin="console"], [data-door]) .c-choice-swatch[data-palette="winter"] {
+  --c-preview-ground: #EDF0F3;
+  --c-preview-surface: #FAFBFC;
+  --c-preview-accent: #0A6F86;
+}
+
+html:is([data-skin="console"], [data-door]) .c-choice-swatch[data-palette="spring"] {
+  --c-preview-ground: #F2EEF0;
+  --c-preview-surface: #FCFAFB;
+  --c-preview-accent: #9A2F9E;
+}
+
+html:is([data-skin="console"], [data-door]) .c-choice-swatch[data-palette="summer"] {
+  --c-preview-ground: #F1F0E8;
+  --c-preview-surface: #FCFBF6;
+  --c-preview-accent: #6B7000;
+}
+
+html:is([data-skin="console"], [data-door])[data-theme="dark"] .c-choice-swatch[data-palette="iris"] {
+  --c-preview-ground: #1C1D24;
+  --c-preview-surface: #24252E;
+  --c-preview-accent: #8F84FF;
+}
+
+html:is([data-skin="console"], [data-door])[data-theme="dark"] .c-choice-swatch[data-palette="autumn"] {
+  --c-preview-ground: #1F2023;
+  --c-preview-surface: #2A2B2E;
+  --c-preview-accent: #E0484C;
+}
+
+html:is([data-skin="console"], [data-door])[data-theme="dark"] .c-choice-swatch[data-palette="winter"] {
+  --c-preview-ground: #1A212A;
+  --c-preview-surface: #222B35;
+  --c-preview-accent: #5EC4E0;
+}
+
+html:is([data-skin="console"], [data-door])[data-theme="dark"] .c-choice-swatch[data-palette="spring"] {
+  --c-preview-ground: #221C21;
+  --c-preview-surface: #2C252B;
+  --c-preview-accent: #E08AE6;
+}
+
+html:is([data-skin="console"], [data-door])[data-theme="dark"] .c-choice-swatch[data-palette="summer"] {
+  --c-preview-ground: #1E2019;
+  --c-preview-surface: #272A21;
+  --c-preview-accent: #C2D94A;
+}
+
 /* A colour picked in Profile overrides the iris; styles/accent.ts derives each role with its contrast checked. */
 html:is([data-skin="console"], [data-door])[data-accent="chosen"] {
   --c-accent: var(--primary);

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { PALETTE_ACCENT, PALETTE_PREVIEW } from "../src/skins/console/ui/accent.ts";
+import { PALETTE_ACCENT } from "../src/skins/console/ui/accent.ts";
 import { applyPalette, askedPalette, DEFAULT_PALETTE, getStoredPalette, isPalette, PALETTES, rememberedPalette } from "../src/styles/palette.ts";
 
 /*
@@ -102,9 +102,13 @@ test("each season has a light and a dark block; the Profile well shows each pale
     assert.ok(Object.keys(block(`${BASE}[data-palette="${palette}"]:where([data-theme="dark"])`)).length > 10, `${palette} dark`);
   }
   for (const palette of PALETTES) assert.equal(PALETTE_ACCENT[palette], tokens(palette, "light").accent!.toLowerCase(), palette);
+  // Each palette's preview in Profile, in light and dark, is that palette's own ground, surface and accent.
   for (const palette of PALETTES) {
-    const light = tokens(palette, "light");
-    assert.deepEqual(PALETTE_PREVIEW[palette], [light.bg!.toLowerCase(), light.surface!.toLowerCase(), light.accent!.toLowerCase()], `${palette} preview`);
+    for (const theme of ["light", "dark"] as const) {
+      const own = tokens(palette, theme);
+      const preview = block(`${BASE}${theme === "dark" ? '[data-theme="dark"]' : ""} .c-choice-swatch[data-palette="${palette}"]`);
+      assert.deepEqual([preview["preview-ground"], preview["preview-surface"], preview["preview-accent"]], [own.bg, own.surface, own.accent], `${palette} ${theme} preview`);
+    }
   }
 });
 

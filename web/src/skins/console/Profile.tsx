@@ -10,7 +10,7 @@ import { DEFAULT_ACCENT, parseHex } from "../../styles/accent";
 import { PALETTES, type Palette } from "../../styles/palette";
 import type { ThemePreference } from "../../telegram";
 import type { IconName } from "../../icons";
-import { PALETTE_ACCENT, PALETTE_PREVIEW } from "./ui/accent";
+import { PALETTE_ACCENT } from "./ui/accent";
 import { Choice, type ChoiceOption } from "./ui/Choice";
 import { ActionButton } from "./ui/ActionButton";
 import { Card } from "./ui/Card";
@@ -76,8 +76,8 @@ const PALETTE_LABEL: Readonly<Record<Palette, string>> = {
   summer: t("profile.paletteSummer"),
 };
 
-// The palettes come from the registry, each shown by its ground, surface and accent.
-const PALETTE_OPTIONS: readonly ChoiceOption<Palette>[] = PALETTES.map((palette) => ({ value: palette, label: PALETTE_LABEL[palette], swatch: PALETTE_PREVIEW[palette] }));
+// The palettes come from the registry, each shown by its ground, surface and accent (tokens.css).
+const PALETTE_OPTIONS: readonly ChoiceOption<Palette>[] = PALETTES.map((palette) => ({ value: palette, label: PALETTE_LABEL[palette], palette }));
 
 /** One setting: its name at the start, its control at the end, on the rows' shared tracks (a phone stacks them). */
 function Setting({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
@@ -112,7 +112,7 @@ function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel
   };
   const optionsOf = (options: readonly Readonly<{ id: string; name: string; choose: Action }>[]) => options.map((option) => ({ value: option.id, label: option.name, action: option.choose.id }));
   return (
-    <Card title={t("profile.appearance")}>
+    <Card body="flush" title={t("profile.appearance")}>
       <div className="c-profile-settings">
         <Setting label={t("profile.theme")}>
           <Choice label={t("profile.theme")} name="theme" onChange={choose} options={THEMES} value={model.preference} />

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { hideLayer, showLayer, useLightDismiss } from "../../../components/ui/layer";
 import { Icon, type IconName } from "../../../icons";
@@ -13,7 +13,8 @@ export type ChoiceOption<Value extends string> = Readonly<{
   value: Value;
   label: string;
   icon?: IconName;
-  swatch?: readonly string[];
+  /** A palette's id: the option shows that palette's ground, surface and accent in the theme in use (tokens.css). */
+  palette?: string;
   /** The id of the Action that choosing it runs, as the option's data-action (the skin contract). */
   action?: string;
 }>;
@@ -59,18 +60,14 @@ export function Choice<Value extends string>({ name, label, options, value, onCh
   return <ChoiceList filter={kind === "filter"} label={label} name={name} onChange={onChange} options={options} value={value} />;
 }
 
-function Swatch({ colours }: Readonly<{ colours: readonly string[] }>) {
-  return (
-    <span aria-hidden="true" className="c-choice-swatch">
-      {colours.map((colour, index) => <i key={`${index}:${colour}`} style={{ "--c-swatch": colour } as CSSProperties} />)}
-    </span>
-  );
+function Swatch({ palette }: Readonly<{ palette: string }>) {
+  return <span aria-hidden="true" className="c-choice-swatch" data-palette={palette}><i /><i /><i /></span>;
 }
 
 function OptionFace({ option }: Readonly<{ option: ChoiceOption<string> }>) {
   return (
     <>
-      {option.swatch && <Swatch colours={option.swatch} />}
+      {option.palette && <Swatch palette={option.palette} />}
       {option.icon && <Icon name={option.icon} size={16} />}
       <span className="c-choice-text">{option.label}</span>
     </>

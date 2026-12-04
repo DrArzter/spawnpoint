@@ -6,6 +6,7 @@ import { Card } from "../ui/Card";
 import { Empty, LoadError } from "../ui/Empty";
 import { FieldAction, TextInput } from "../ui/Fields";
 import { Terminal } from "../ui/Terminal";
+import { Grow } from "../ui/Page";
 import { t } from "../../../i18n";
 
 /** The world's console: its command log, the quick commands at the card head, and one command line. */
@@ -17,7 +18,8 @@ export function ConsoleTab({ model, world }: Readonly<{ model: ConsoleModel; wor
   };
   const quick = model.quickCommands.map((item, index) => <ActionButton action={item} className="c-mono" key={`${item.id}:${item.label}:${index}`} size="sm" />);
   return (
-    <Card actions={quick.length > 0 ? <span className="c-console-quick">{quick}</span> : undefined} body="flush" fill count={log?.status === "ready" ? log.value.length : undefined} title={t("rcon.commandLog")}>
+    <Grow>
+    <Card actions={quick.length > 0 ? <span className="c-console-quick">{quick}</span> : undefined} body="flush" count={log?.status === "ready" ? log.value.length : undefined} title={t("rcon.commandLog")}>
       {log === null && <Empty icon="terminal" title={t("rcon.worldOffline")} />}
       {log?.status === "loading" && <Terminal label={t("rcon.worldConsole", { world })} lines={[]} loading />}
       {log?.status === "error" && <LoadError error={log.error} kind={log.kind} retry={log.retry} title={t("rcon.consoleCouldNotLoaded")} verb={t("rcon.readConsole")} />}
@@ -37,5 +39,6 @@ export function ConsoleTab({ model, world }: Readonly<{ model: ConsoleModel; wor
         <ActionButton action={model.run} />
       </FieldAction>
     </Card>
+    </Grow>
   );
 }

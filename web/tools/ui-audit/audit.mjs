@@ -162,6 +162,7 @@ const KINDS = {
   cardHeights: "cards of one row differ in height",
   tallFacts: "card of facts taller than its facts",
   pageFill: "page short of its height",
+  pageLayout: "page not one column with one Grow",
   tallCell: "card taller than its content",
   headLine: "heads or header rows off one line",
   fieldAction: "button off its input",

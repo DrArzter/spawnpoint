@@ -7,6 +7,7 @@ import { Empty, LoadError } from "../ui/Empty";
 import { Grid } from "../ui/Grid";
 import { TrackList, TrackTitle } from "../ui/TrackList";
 import { RunningTime } from "../ui/Flashbar";
+import { Grow } from "../ui/Page";
 import { OperationProgress } from "../OperationProgress";
 import { t } from "../../../i18n";
 
@@ -33,15 +34,16 @@ export function DetailsTab({ model }: Readonly<{ model: WorldModel }>) {
   const settings = model.more.filter((item) => CARD_ACTIONS.includes(item.id));
   // Spec §6.3.1: on a phone the card head keeps its title and shows these as icons, named and tooltipped by their labels.
   const phone = useMediaQuery("(max-width: 759px)");
-  // The facts are full-width bands, each as tall as its facts; Activity, a list that grows, takes the free height (R14).
+  // The facts are full-width bands, each as tall as its facts; Activity, a list that grows, is the tab's Grow (R14).
   return (
-    <Grid fill kind="stack">
+    <>
       <SessionSlot details={session} live={live} model={model} />
       <Card actions={settings.length > 0 ? settings.map((item) => <ActionButton action={item} iconOnly={phone} key={item.id} size="sm" />) : undefined} body="kv" title={t("common.world")}>
         <DetailList columns="band" details={activeOnly(model.worldDetails)} omit={omit} />
       </Card>
       {model.backupOverview && <BackupCard model={model} overview={model.backupOverview} />}
-      <Card body="flush" count={model.operations.length > 0 ? model.operations.length : undefined} fill title={t("world.activity")}>
+      <Grow>
+      <Card body="flush" count={model.operations.length > 0 ? model.operations.length : undefined} title={t("world.activity")}>
         {model.operations.length === 0 ? <Empty icon="history" size="sm" title={t("app.noOperationsRunning")} /> : (
           <TrackList
             label={t("common.operations")}
@@ -54,7 +56,8 @@ export function DetailsTab({ model }: Readonly<{ model: WorldModel }>) {
           />
         )}
       </Card>
-    </Grid>
+      </Grow>
+    </>
   );
 }
 

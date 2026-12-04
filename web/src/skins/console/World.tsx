@@ -2,6 +2,7 @@ import type { WorldModel } from "../../core/models";
 import { ActionButton } from "./ui/ActionButton";
 import { Notices } from "./ui/Notice";
 import { Overflow } from "./ui/Overflow";
+import { Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
 import { SplitPage } from "./ui/SplitPage";
 import { Status } from "./ui/Status";
@@ -28,7 +29,7 @@ export function World({ model }: Readonly<{ model: WorldModel }>) {
   const siblings = model.siblings ?? [];
   const more = model.more.filter((item) => !CARD_ACTIONS.includes(item.id));
   const page = (
-    <div className="c-page">
+    <Page>
       <PageHeader
         actions={(
           <>
@@ -47,7 +48,7 @@ export function World({ model }: Readonly<{ model: WorldModel }>) {
       <TabPanel id={model.tab} prefix="world">
         <Panel model={model} />
       </TabPanel>
-    </div>
+    </Page>
   );
   // The world is always the chosen item, so a narrow screen shows the page; the breadcrumb leads back to the list.
   return siblings.length > 0 ? <SplitPage list={<Siblings model={model} rows={siblings} />} selected>{page}</SplitPage> : page;

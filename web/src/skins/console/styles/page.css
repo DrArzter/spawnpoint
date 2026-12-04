@@ -1,0 +1,165 @@
+/*
+ * Page (ui/Page.tsx): the one layout that gives a console page its height (R14). Every fill rule lives in this sheet;
+ * test/console-css.test.ts refuses one anywhere else. The frame under the top bar is at least the screen high; the
+ * main area, a split page and its pane hand that height to the page; the page is its header, then a column of blocks
+ * parted by the section step. Exactly one block is a Grow: it takes the height that is left and its card bodies
+ * scroll inside. A still Grow declares that nothing can grow: it ends the page by the same rule, content at the top.
+ */
+
+html[data-skin="console"] body,
+html[data-skin="console"] .c-app {
+  min-height: 100vh;
+}
+
+html[data-skin="console"] .c-body {
+  min-height: calc(100vh - var(--c-bar));
+}
+
+/* The small viewport height: the dynamic one changes while a phone's toolbar hides on scroll, and every block would
+   resize with it. */
+html[data-skin="console"] .c-main {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--c-bar));
+}
+
+html[data-skin="console"] .c-split {
+  flex: 1 0 auto;
+}
+
+html[data-skin="console"] .c-split-pane {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The list column of a split page stays put beside the pane, one screen high, and scrolls inside. */
+html[data-skin="console"] .c-lcol {
+  height: calc(100vh - var(--c-bar));
+}
+
+/* A page and a tab panel are columns of blocks; a tab panel carries its page's column on, through the box that
+   eases its height (Settle). */
+html[data-skin="console"] .c-page,
+html[data-skin="console"] .c-tabpanel {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--c-sec);
+  min-width: 0;
+}
+
+html[data-skin="console"] .c-page > .c-settle,
+html[data-skin="console"] .c-settle > .c-settle-body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+/* The grow block takes what is left, and keeps at least --c-grow-min when the blocks above take the screen. Two
+   lists that can both grow (Releases) share it evenly. */
+html[data-skin="console"] .c-grow {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--c-sec);
+  min-height: var(--c-grow-min);
+}
+
+/* A Grow that holds only empty states keeps only their height, so an empty list never makes the page scroll. */
+html[data-skin="console"] .c-grow:not(:has(.c-card-body > :not(.c-empty))) {
+  min-height: var(--c-grow-empty);
+}
+
+html[data-skin="console"] .c-grow > * {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* Its card, or each card of its grid or layout, takes the height; the body holds it and scrolls inside. */
+html[data-skin="console"] :is(.c-grow:not([data-still]) > .c-card, .c-grow:not([data-still]) > * > .c-card) > .c-card-body {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* In a Grow an empty state is centred by the space it has, not by its padding, so a short cell never cuts it. */
+html[data-skin="console"] .c-grow .c-empty {
+  padding-block: var(--c-gap);
+}
+
+/* A still Grow ends a page where nothing can grow: its frame takes the height left and grows with its content, which
+   stays at the top. */
+html[data-skin="console"] .c-grow[data-still],
+html[data-skin="console"] .c-grow[data-still] > * {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
+/* In a still grid the first row keeps its content's height and the last takes the rest, so two stacked rows never
+   both stretch; one row (side by side) takes it all. */
+html[data-skin="console"] .c-grow[data-still] > .c-grid {
+  grid-template-rows: auto;
+  grid-auto-rows: 1fr;
+}
+
+/* A chart takes its card's height: the plot grows, the times stay under it; the readings in its place too. */
+html[data-skin="console"] .c-grow .c-chart {
+  flex: 1 0 auto;
+}
+
+html[data-skin="console"] .c-grow .c-chart-plot {
+  flex: 1 0 auto;
+  grid-template-rows: minmax(var(--c-plot-area-min), 1fr) auto;
+}
+
+html[data-skin="console"] .c-grow .c-chart-area {
+  height: auto;
+}
+
+html[data-skin="console"] .c-grow .c-chart-readings {
+  flex: 1 1 0;
+  height: auto;
+  min-height: var(--c-plot-min);
+}
+
+/* A whole host log and the console's command log take the card's height and scroll inside it. */
+html[data-skin="console"] .c-grow .c-host-log[data-size="tall"] {
+  flex: 1 1 0;
+  height: auto;
+  min-height: var(--c-log-min);
+  max-height: none;
+}
+
+html[data-skin="console"] .c-grow .c-terminal {
+  flex: 1 1 0;
+  min-height: var(--c-terminal-min);
+  max-height: none;
+}
+
+/* Under 1024px a split page shows one side, and that side takes the screen. */
+@media (max-width: 1023px) {
+  html[data-skin="console"] .c-split > .c-split-pane {
+    flex: 1 0 auto;
+  }
+
+  html[data-skin="console"] .c-lcol {
+    height: auto;
+    min-height: calc(100vh - var(--c-bar));
+  }
+}
+
+/* A phone stays stacked: the grow block still reaches the bottom, but grows with its content and the page scrolls. */
+@media (max-width: 759px) {
+  html[data-skin="console"] .c-grow,
+  html[data-skin="console"] .c-grow > * {
+    flex: 1 0 auto;
+    min-height: 0;
+  }
+
+  html[data-skin="console"] :is(.c-grow:not([data-still]) > .c-card, .c-grow:not([data-still]) > * > .c-card) > .c-card-body {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+}

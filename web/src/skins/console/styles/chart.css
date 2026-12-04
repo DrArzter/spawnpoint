@@ -175,29 +175,9 @@ html[data-skin="console"] .c-chart-foot {
   }
 }
 
-/* In a filling grid a chart grows with its card: the plot takes the height, the times stay under it. */
-html[data-skin="console"] .c-grid[data-fill] .c-chart {
-  flex: 1 0 auto;
-}
-
-html[data-skin="console"] .c-grid[data-fill] .c-chart-plot {
-  flex: 1 0 auto;
-  grid-template-rows: minmax(200px, 1fr) auto;
-}
-
-html[data-skin="console"] .c-grid[data-fill] .c-chart-area {
-  height: auto;
-}
-
 /* The readings in the plot's place: as tall as the plot and its times, scrolling inside. */
 html[data-skin="console"] .c-chart-readings {
   height: calc(206px + 1.2 * var(--c-fs-xs));
   overflow: auto;
   overscroll-behavior: contain;
-}
-
-html[data-skin="console"] .c-grid[data-fill] .c-chart-readings {
-  flex: 1 1 0;
-  height: auto;
-  min-height: calc(206px + 1.2 * var(--c-fs-xs));
 }

@@ -42,8 +42,9 @@ test("root Home: with hosts that report nothing to chart, Needs attention and No
   };
   const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
   assert.doesNotMatch(markup, /Host load, 6 hours/, "no chart band");
-  assert.match(markup, /<div class="c-grid c-grid-band" data-fill="true" data-layout="grid">(?:(?!c-grid-band).)*Notifications/s, "the lists band fills (Cosmo 3)");
-  assert.doesNotMatch(markup, /<div class="c-grid c-grid-band" data-fill="true" data-layout="grid">(?:(?!c-grid-band).)*Worlds by game/s);
+  assert.match(markup, /<div class="c-grow" data-layout="grow"><div class="c-grid c-grid-band" data-layout="grid">(?:(?!c-grid-band).)*Notifications/s, "the lists band is the Grow (Cosmo 3)");
+  assert.doesNotMatch(markup, /<div class="c-grow" data-layout="grow"><div class="c-grid c-grid-band" data-layout="grid">(?:(?!c-grid-band).)*Worlds by game/s);
+  assert.equal(markup.match(/data-layout="grow"/g)?.length, 1, "one Grow");
 });
 
 test("root Home: no running host, no Hosts band, so Nothing online is said once (Cosmo 2)", () => {
@@ -83,7 +84,7 @@ test("root Home: Hosts gives one row per host, so two worlds on the shared host 
 test("host charts: CPU and memory over 6 hours per host, a skeleton of the same boxes while they load", async () => {
   const { HostCharts } = await import("../src/skins/console/RootHome.tsx");
   const loading = renderToStaticMarkup(createElement(HostCharts, { hosts: null, expected: 2 }));
-  assert.match(loading, /^<div aria-label="Host load, 6 hours" class="c-grid c-grid-metrics" data-fill="true" data-layout="grid" role="group">/);
+  assert.match(loading, /^<div aria-label="Host load, 6 hours" class="c-grid c-grid-metrics" data-layout="grid" role="group">/);
   assert.equal(loading.match(/class="c-chart"/g)?.length, 4, "two placeholders a host, as the loaded band draws");
   const points = [{ at: "2026-12-04T06:00:00.000Z", value: 20, capacity: 2 }, { at: "2026-12-04T06:05:00.000Z", value: 30, capacity: 2 }];
   const metrics = { range: "6h", startedAt: "", endedAt: "", periodSeconds: 300, series: [

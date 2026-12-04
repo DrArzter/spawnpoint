@@ -23,6 +23,7 @@ import { Indicator } from "./ui/Indicator";
 import { Notice } from "./ui/Notice";
 import { Overflow } from "./ui/Overflow";
 import { PageHeader } from "./ui/PageHeader";
+import { Grow, Page } from "./ui/Page";
 import { SidePanel } from "./ui/SidePanel";
 import { useToast } from "./ui/Toast";
 import { TrackList, TrackTitle, type Track } from "./ui/TrackList";
@@ -32,7 +33,8 @@ import { t } from "../../i18n";
 export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
   const { member, role, viewer } = model;
   return (
-    <div className="c-page">
+    <>
+    <Page>
       <PageHeader
         actions={<>
           {model.openInBrowser && <ActionButton action={model.openInBrowser} />}
@@ -48,13 +50,16 @@ export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
         lead={<Overflow actions={avatarActions(model.avatar)} avatar={{ name: member.name, photoUrl: viewer.photoUrl, size: "lg" }} label={t("profile.changePicture")} />}
         title={member.name}
       />
-      {/* Nothing here can grow, so the last section takes the free height and keeps its settings at the top (R14). */}
-      <Grid fill kind="profile">
-        <SignInMethods model={model.loginAccounts} />
-        <Appearance language={model.language} look={model.look} model={model.appearance} />
-      </Grid>
-      {model.loginAccounts.form && <PasswordPanel form={model.loginAccounts.form} />}
-    </div>
+      {/* Nothing here can grow: a still Grow ends the page, its settings at the top (R14). */}
+      <Grow still>
+        <Grid kind="profile">
+          <SignInMethods model={model.loginAccounts} />
+          <Appearance language={model.language} look={model.look} model={model.appearance} />
+        </Grid>
+      </Grow>
+    </Page>
+    {model.loginAccounts.form && <PasswordPanel form={model.loginAccounts.form} />}
+    </>
   );
 }
 

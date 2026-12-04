@@ -11,6 +11,7 @@ import { Grid } from "../ui/Grid";
 import { Skeleton, SkeletonGroup } from "../ui/Skeleton";
 import { useSkeletonRows } from "../ui/rows";
 import { ARRIVED, useArrivals } from "../ui/Tick";
+import { Grow } from "../ui/Page";
 import { t } from "../../../i18n";
 
 export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
@@ -39,7 +40,8 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
     </FieldAction>
   );
   return (
-    <Card actions={form} body="flush" fill count={ready?.rows.length} title={t("common.whitelist")} titleTip={changed}>
+    <Grow>
+    <Card actions={form} body="flush" count={ready?.rows.length} title={t("common.whitelist")} titleTip={changed}>
       {list.status === "error" && <LoadError error={list.error} kind={list.kind} retry={list.retry} title={t("whitelist.whitelistCouldNotLoaded")} verb={t("whitelist.readWhitelist")} />}
       {list.status === "loading" && (
         <SkeletonGroup>
@@ -62,5 +64,6 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
         </Grid>
       )}
     </Card>
+    </Grow>
   );
 }

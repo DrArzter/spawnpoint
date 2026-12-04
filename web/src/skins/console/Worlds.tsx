@@ -22,6 +22,7 @@ import { ListItemWorld, ListItemWorldSkeleton } from "./ui/ListColumn";
 import { MenuButton } from "./ui/MenuButton";
 import { Notices } from "./ui/Notice";
 import { Overflow } from "./ui/Overflow";
+import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
 import { pageOf, Pager, usePage } from "./ui/Pager";
 import { TablePreferences, usePageSize } from "./ui/Preferences";
@@ -177,31 +178,35 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
 
   if (model.unavailable) {
     return (
-      <div className="c-page">
+      <Page>
         {header(undefined)}
-        <Card fill label={t("common.games")}>
-          <GamesEmpty refresh={model.refresh} unavailable={model.unavailable} />
-        </Card>
-      </div>
+        <Grow>
+          <Card label={t("common.games")}>
+            <GamesEmpty refresh={model.refresh} unavailable={model.unavailable} />
+          </Card>
+        </Grow>
+      </Page>
     );
   }
   if (model.status === "error" && rows.length === 0) {
     return (
-      <div className="c-page">
+      <Page>
         {header(undefined)}
-        <Card fill label={t("world.worldsTable")}><LoadError error={model.error} kind={model.errorKind} retry={withIcon(model.refresh, "refresh")} title={t("common.worldsCouldNotLoaded")} verb={t("common.viewWorlds")} /></Card>
-      </div>
+        <Grow><Card label={t("world.worldsTable")}><LoadError error={model.error} kind={model.errorKind} retry={withIcon(model.refresh, "refresh")} title={t("common.worldsCouldNotLoaded")} verb={t("common.viewWorlds")} /></Card></Grow>
+      </Page>
     );
   }
   if (rows.length === 0 && !loading) {
     return (
-      <div className="c-page">
+      <Page>
         {header(0, undefined, false)}
         <Notices notices={model.notices} />
-        <Card fill label={t("world.worldsTable")}>
-          <Empty action={create} icon="public" message={create ? undefined : model.emptyDescription ?? undefined} title={t("common.noWorlds")} />
-        </Card>
-      </div>
+        <Grow>
+          <Card label={t("world.worldsTable")}>
+            <Empty action={create} icon="public" message={create ? undefined : model.emptyDescription ?? undefined} title={t("common.noWorlds")} />
+          </Card>
+        </Grow>
+      </Page>
     );
   }
 
@@ -230,7 +235,7 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
   const noMatches = <Empty action={action("worlds.filter.clear", t("common.clearFilters"), clear, { icon: "filter_alt_off" })} icon="filter_alt_off" title={t("common.noMatches")} />;
 
   return (
-    <div className="c-page">
+    <Page>
       {header(loading ? undefined : rows.length, <BulkActions clear={() => setChosen(new Set())} rows={selected} />)}
       <Notices notices={model.notices} />
       <Tiles label={t("world.filterByStatus")}>
@@ -240,7 +245,8 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
             <Tile count={count} key={status.label} onPress={() => setState(state === status.label ? null : status.label)} pressed={state === status.label} status={status} />
           ))}
       </Tiles>
-      <div className={peek ? "c-worlds-layout c-worlds-layout-open" : "c-worlds-layout"} data-fill="">
+      <Grow>
+      <div className={peek ? "c-worlds-layout c-worlds-layout-open" : "c-worlds-layout"}>
         <Card body="flush" label={t("world.worldsTable")}>
           <FilterBar
             end={<>
@@ -299,7 +305,8 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
         </Card>
         {peek && <QuickLook model={model} onClose={() => setPeekId(null)} row={peek} />}
       </div>
-    </div>
+      </Grow>
+    </Page>
   );
 }
 

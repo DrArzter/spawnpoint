@@ -11,7 +11,6 @@ html[data-skin="console"] :is(strong, b) {
 
 html[data-skin="console"] body {
   margin: 0;
-  min-height: 100vh;
   background: var(--c-bg);
   color: var(--c-ink);
   font: var(--c-fs-body) / 1.45 var(--c-font);

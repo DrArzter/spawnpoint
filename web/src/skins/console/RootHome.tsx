@@ -17,6 +17,7 @@ import { MetricChart, metricTime, metricTimeTick } from "./ui/MetricChart";
 import { ChartSkeleton } from "./ui/TimeSeriesChart";
 import { metricScale, seriesLabel } from "../../lib/metrics";
 import { Grid } from "./ui/Grid";
+import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
 import { Status } from "./ui/Status";
 import { Tick } from "./ui/Tick";
@@ -84,36 +85,34 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
     </Card>
   );
   return (
-    <div className="c-page">
+    <Page>
       <PageHeader title={t("shell.home")} />
-      <Grid fill kind="stack">
-        {running && <Grid kind="band">{running}</Grid>}
-        <Grid fill={!charts} kind="band">{attention}{notifications}</Grid>
-        {model.games && (
-          <Grid kind="band">
-            <Card body="flush" count={model.games.length} title={t("home.worldsByGame")}>
-              <TrackList
-                label={t("home.worldsByGame")}
-                loading={loading}
-                rowKey={(row) => row.game.id}
-                rows={model.games}
-                tracks={[
-                  // The whole row opens the game's home (owner rule: a row that leads somewhere is clickable across it).
-                  { id: "game", header: t("common.game"), width: "minmax(160px, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle href={row.href} title={<GameName game={row.game} />} /> },
-                  // The state names are said once, as the column's key; each row shows marks and counts.
-                  { id: "states", header: t("common.state"), headerCell: <ByStateKey rows={model.games.flatMap((row) => row.rows)} />, width: "minmax(0, 2fr)", kind: "optional", render: (row) => <ByState compact rows={row.rows} /> },
-                  { id: "count", header: t("common.worlds"), width: "80px", compactWidth: "auto", kind: "num", render: (row) => <Tick value={row.rows.length} /> },
-                ]}
-              />
-            </Card>
-          </Grid>
-        )}
-        {/* Hosts take a band of their own: beside Running now a host's name and its meters do not fit at 1200px. */}
-        {hosts && model.hostCount > 0 && <Grid kind="band">{hosts}</Grid>}
-        {/* The host charts can grow, so they come last and take what height is left; without them Needs attention and Notifications do. */}
-        {charts}
-      </Grid>
-    </div>
+      {running && <Grid kind="band">{running}</Grid>}
+      {charts ? <Grid kind="band">{attention}{notifications}</Grid> : <Grow><Grid kind="band">{attention}{notifications}</Grid></Grow>}
+      {model.games && (
+        <Grid kind="band">
+          <Card body="flush" count={model.games.length} title={t("home.worldsByGame")}>
+            <TrackList
+              label={t("home.worldsByGame")}
+              loading={loading}
+              rowKey={(row) => row.game.id}
+              rows={model.games}
+              tracks={[
+                // The whole row opens the game's home (owner rule: a row that leads somewhere is clickable across it).
+                { id: "game", header: t("common.game"), width: "minmax(160px, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle href={row.href} title={<GameName game={row.game} />} /> },
+                // The state names are said once, as the column's key; each row shows marks and counts.
+                { id: "states", header: t("common.state"), headerCell: <ByStateKey rows={model.games.flatMap((row) => row.rows)} />, width: "minmax(0, 2fr)", kind: "optional", render: (row) => <ByState compact rows={row.rows} /> },
+                { id: "count", header: t("common.worlds"), width: "80px", compactWidth: "auto", kind: "num", render: (row) => <Tick value={row.rows.length} /> },
+              ]}
+            />
+          </Card>
+        </Grid>
+      )}
+      {/* Hosts take a band of their own: beside Running now a host's name and its meters do not fit at 1200px. */}
+      {hosts && model.hostCount > 0 && <Grid kind="band">{hosts}</Grid>}
+      {/* The host charts can grow, so they come last and are the page's Grow; without them Needs attention and Notifications are. */}
+      {charts && <Grow>{charts}</Grow>}
+    </Page>
   );
 }
 
@@ -160,12 +159,12 @@ export function hostCharts(hosts: readonly HostRow[]) {
  */
 export function HostCharts({ hosts, expected }: Readonly<{ hosts: readonly HostRow[] | null; expected: number }>) {
   // The Hosts list above announces the load these charts wait for; the placeholders only hold the boxes.
-  if (hosts === null) return <Grid fill kind="metrics" label={t("home.hostLoad")}>{Array.from({ length: expected * HOST_SERIES.length }, (_, index) => <Card key={index} loading><ChartSkeleton /></Card>)}</Grid>;
+  if (hosts === null) return <Grid kind="metrics" label={t("home.hostLoad")}>{Array.from({ length: expected * HOST_SERIES.length }, (_, index) => <Card key={index} loading><ChartSkeleton /></Card>)}</Grid>;
   const charts = hostCharts(hosts);
   if (charts.length === 0) return null;
   const range = t("metrics.n6Hours");
   return (
-    <Grid fill kind="metrics" label={t("home.hostLoad")}>
+    <Grid kind="metrics" label={t("home.hostLoad")}>
       {charts.map(({ host, series }) => {
         const label = seriesLabel(series);
         return <MetricChart key={`${host.id}/${series.id}`} label={label} range={range} reveal={false} scale={metricScale(series)} series={series} time={metricTime("6h")} timeTick={metricTimeTick("6h")} title={hosts.length > 1 ? t("home.hostSeries", { series: label, host: host.name }) : label} />;

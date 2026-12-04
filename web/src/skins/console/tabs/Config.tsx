@@ -11,6 +11,7 @@ import { applyFilter, FilterBar, type FilterToken } from "../ui/FilterBar";
 import { Indicator } from "../ui/Indicator";
 import { ConfigFileSheet } from "../ConfigSheet";
 import { Table, type Column } from "../ui/Table";
+import { Grow } from "../ui/Page";
 import { t } from "../../../i18n";
 
 /** What a world's own version of a file is: edited from the release's, or added. */
@@ -51,7 +52,8 @@ function Files({ model }: Readonly<{ model: ConfigFilesModel }>) {
   // The files are the next start's: the desired release's. It is named only while it is not the active one (R3).
   const desired = ready?.release && ready.release !== model.world.release.activeRelease ? ready.release : null;
   return (
-    <Card actions={desired ? <Chip>{t("common.desiredDesiredRelease", { desiredRelease: desired })}</Chip> : undefined} body="flush" fill count={ready?.rows.length} title={t("config.configFiles")}>
+    <Grow>
+    <Card actions={desired ? <Chip>{t("common.desiredDesiredRelease", { desiredRelease: desired })}</Chip> : undefined} body="flush" count={ready?.rows.length} title={t("config.configFiles")}>
       {list.status === "error"
         ? <LoadError error={list.error} kind={list.kind} retry={list.retry} title={t("config.configFilesCouldNot")} verb={t("config.editConfigFiles")} />
         : (
@@ -70,5 +72,6 @@ function Files({ model }: Readonly<{ model: ConfigFilesModel }>) {
           </>
         )}
     </Card>
+    </Grow>
   );
 }

@@ -124,3 +124,22 @@ test("a Choice fills its row on a phone, its segments sharing the width; setting
   const profile = readFileSync(join(styles, "profile.css"), "utf8");
   assert.match(profile, /\.c-profile-setting \{[^}]*padding: 12px var\(--c-card-x\);/, "the row keeps the card's inset inside a flush body");
 });
+
+test("one sheet gives a page its height (R14): no fill rule outside page.css", () => {
+  // The page structure: the frame under the bar, a split page, the page column, a tab panel and its Settle, the Grow.
+  const structure = /\.c-(body|main|split|split-pane|lcol|page|tabpanel|settle|settle-body|grow)(?![\w-])|\[data-(fill|still)\]/;
+  const fill = new Set(["flex", "flex-grow", "flex-basis", "height", "min-height", "grid-template-rows", "grid-auto-rows"]);
+  const outside = rulesOf(sheets)
+    .filter((rule) => rule.sheet !== "page.css")
+    .flatMap((rule) => {
+      const found: string[] = [];
+      for (const [property, value] of rule.declarations) {
+        // A viewport-tall minimum is a fill rule wherever it is; the boot screen is no page.
+        if (property === "min-height" && /\d(s|d|l)?vh\b/.test(value) && rule.sheet !== "boot.css") found.push(`${rule.sheet}:${rule.line} ${property}: ${value}`);
+        else if (fill.has(property) && rule.selectors.some((selector) => structure.test(selector.replace(/\.c-page-[\w-]+/g, "")))) found.push(`${rule.sheet}:${rule.line} ${rule.selectors.join(", ")} { ${property} }`);
+      }
+      return found;
+    });
+  assert.deepEqual(outside, []);
+  assert.doesNotMatch(sheets.map((sheet) => sheet.text).join("\n"), /\[data-fill\]/, "the per-card fill marker is retired");
+});

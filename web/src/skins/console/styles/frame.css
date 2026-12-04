@@ -1,7 +1,6 @@
 /* The frame: top bar, rail (760px and up), bottom bar (under 760px), page area. */
 
 html[data-skin="console"] .c-app {
-  min-height: 100vh;
   background: var(--c-bg);
 }
 
@@ -150,19 +149,11 @@ html[data-skin="console"] .c-account {
 html[data-skin="console"] .c-body {
   display: grid;
   grid-template-columns: var(--c-rail) minmax(0, 1fr);
-  min-height: calc(100vh - var(--c-bar));
 }
 
-/*
- * The main area is at least the screen under the bar, so a page can hand that
- * height on (fill). The small viewport height: the dynamic one changes while a
- * phone's toolbar hides on scroll, and every card would resize with it.
- */
+/* The page area; page.css gives it the screen's height. */
 html[data-skin="console"] .c-main {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
-  min-height: calc(100svh - var(--c-bar));
   padding: var(--c-page-y) var(--c-pad);
   background: var(--c-bg);
   view-transition-name: c-page;
@@ -313,14 +304,6 @@ html[data-skin="console"] .c-badge {
 
 html[data-skin="console"] .c-bottom {
   display: none;
-}
-
-html[data-skin="console"] .c-page {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-  gap: var(--c-sec);
-  min-width: 0;
 }
 
 html[data-skin="console"] .c-line {

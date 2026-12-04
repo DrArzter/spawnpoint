@@ -87,6 +87,15 @@ html:is([data-skin="console"], [data-door]) {
   /* The section step: clearly larger than any spacing inside a section, so groups read apart at a glance. */
   --c-sec: 40px;
   --c-gap: 12px;
+  /* The least height a page's grow block keeps when the blocks above it take the screen; it then scrolls inside. */
+  --c-grow-min: 280px;
+  /* A Grow of empty states only: a card head and one empty mark. */
+  --c-grow-empty: 140px;
+  /* The least a chart's plot, its readings, a whole host log and the console's log keep inside a Grow. */
+  --c-plot-area-min: 200px;
+  --c-plot-min: calc(206px + 1.2 * var(--c-fs-xs));
+  --c-log-min: 320px;
+  --c-terminal-min: 360px;
   --c-card-x: 16px;
   --c-card-y: 14px;
   /* One radius family, square and small; no pill (ADR-0115). */

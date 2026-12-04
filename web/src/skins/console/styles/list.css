@@ -5,7 +5,6 @@ html[data-skin="console"] .c-lcol {
   top: var(--c-bar);
   display: flex;
   flex-direction: column;
-  height: calc(100vh - var(--c-bar));
   overflow: auto;
   border-right: 1px solid var(--c-line);
   background: var(--c-surface);
@@ -251,8 +250,6 @@ html[data-skin="console"] .c-listitem-account {
 @media (max-width: 1023px) {
   html[data-skin="console"] .c-lcol {
     position: static;
-    height: auto;
-    min-height: calc(100vh - var(--c-bar));
     border-right: 0;
   }
 }

@@ -12,7 +12,7 @@ import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
 import { DetailList } from "./ui/DetailList";
 import { GameName } from "./ui/GameGlyph";
-import { Grid } from "./ui/Grid";
+import { Grow, Page } from "./ui/Page";
 import { TrackList } from "./ui/TrackList";
 import { t } from "../../i18n";
 
@@ -73,9 +73,8 @@ export function DoorExample() {
   const now = useNow(since !== null);
   const world = GAMES[0]?.worlds[0];
   return (
-    // A page of its own inside the band: the inbox, the list that can grow, takes what height is left.
-    <div className="c-page">
-    <Grid fill kind="stack" label={t("landing.exampleData")}>
+    // A page of its own inside the band: the inbox, the list that can grow, is its Grow.
+    <Page label={t("landing.exampleData")}>
       <Card body="kv" meta={<Chip>{t("landing.exampleData")}</Chip>} title={world?.displayName ?? GAMES[0]?.displayName ?? ""}>
         <DetailList
           columns="band"
@@ -88,10 +87,11 @@ export function DoorExample() {
       <Card title={t("common.games")}>
         <span className="c-door-games">{GAMES.map((game) => <GameName game={game} key={game.id} />)}</span>
       </Card>
-      <Card body="flush" fill title={t("inbox.title")}>
-        <TrackList fit={3} header={false} label={t("inbox.title")} rowKey={(row) => row.id} rows={exampleInbox()} tracks={inboxTracks} />
-      </Card>
-    </Grid>
-    </div>
+      <Grow>
+        <Card body="flush" title={t("inbox.title")}>
+          <TrackList fit={3} header={false} label={t("inbox.title")} rowKey={(row) => row.id} rows={exampleInbox()} tracks={inboxTracks} />
+        </Card>
+      </Grow>
+    </Page>
   );
 }

@@ -12,6 +12,7 @@ import { Skeleton, SkeletonGroup } from "../ui/Skeleton";
 import { StatCard, StatSkeleton } from "../ui/StatCard";
 import { ChartSkeleton, chartSummary } from "../ui/TimeSeriesChart";
 import { MetricChart, metricTime, metricTimeTick, type SeriesView } from "../ui/MetricChart";
+import { Grow } from "../ui/Page";
 import { t } from "../../../i18n";
 
 // A5: the charts draw in on the first view of a world's metrics in this session.
@@ -86,12 +87,12 @@ export function MetricsTab({ model, worldId }: Readonly<{ model: MetricsModel; w
         <SkeletonGroup flow>
           <StripCard axis={<><Skeleton text width="6em" /><Skeleton text width="2.5em" /></>} share={<Skeleton text width="3ch" />} track={<div className="c-strip-track"><Skeleton height="100%" /></div>} />
           <Grid kind="stat">{SERIES.map((cell) => <StatSkeleton key={cell} />)}</Grid>
-          {/* The same filling grid as the loaded charts, so each placeholder has the loaded plot's height. */}
-          <Grid fill kind="metrics">{SERIES.map((cell) => <Card key={cell} loading><ChartSkeleton /></Card>)}</Grid>
+          {/* The same Grow as the loaded charts, so each placeholder has the loaded plot's height. */}
+          <Grow><Grid kind="metrics">{SERIES.map((cell) => <Card key={cell} loading><ChartSkeleton /></Card>)}</Grid></Grow>
         </SkeletonGroup>
       )}
-      {metrics.status === "error" && <Card fill label={t("common.metrics")}><LoadError error={metrics.error} kind={metrics.kind} retry={metrics.retry} title={t("metrics.metricsCouldNotLoaded")} verb={t("metrics.readMetrics")} /></Card>}
-      {metrics.status === "ready" && value === null && <Card fill label={t("common.metrics")}><Empty icon="monitoring" title={t("metrics.noSessionWindow")} /></Card>}
+      {metrics.status === "error" && <Grow><Card label={t("common.metrics")}><LoadError error={metrics.error} kind={metrics.kind} retry={metrics.retry} title={t("metrics.metricsCouldNotLoaded")} verb={t("metrics.readMetrics")} /></Card></Grow>}
+      {metrics.status === "ready" && value === null && <Grow><Card label={t("common.metrics")}><Empty icon="monitoring" title={t("metrics.noSessionWindow")} /></Card></Grow>}
       {value && <Readings metrics={value} range={rangeLabel} reveal={reveal} />}
     </>
   );
@@ -107,9 +108,11 @@ function Readings({ metrics, range, reveal }: Readonly<{ metrics: HostMetrics; r
       <Grid kind="stat" label={t("metrics.latestReadings")}>
         {series.map((item) => <Stat key={item.series.id} label={item.label} scale={item.scale} series={item.series} time={time} />)}
       </Grid>
-      <Grid fill kind="metrics">
-        {series.map((item) => <MetricChart key={item.series.id} label={item.label} range={range} reveal={reveal} scale={item.scale} series={item.series} time={time} timeTick={timeTick} />)}
-      </Grid>
+      <Grow>
+        <Grid kind="metrics">
+          {series.map((item) => <MetricChart key={item.series.id} label={item.label} range={range} reveal={reveal} scale={item.scale} series={item.series} time={time} timeTick={timeTick} />)}
+        </Grid>
+      </Grow>
     </>
   );
 }

@@ -79,11 +79,12 @@ const model: WorldModel = {
 
 const render = (patch: Partial<WorldModel> = {}) => renderToStaticMarkup(createElement(consoleSkin.World, { model: { ...model, ...patch } }));
 
-test("console world: Details is a filling stack of fact bands, and only Activity takes the free height (R14)", () => {
+test("console world: Details is a column of fact bands, and only Activity is the tab's Grow (R14)", () => {
   const markup = render();
-  assert.match(markup, /class="c-grid c-grid-stack" data-fill="true"/);
+  assert.equal(markup.match(/data-layout="page"/g)?.length, 1, "the world renders through Page");
+  assert.equal(markup.match(/data-layout="grow"/g)?.length, 1, "one Grow");
   assert.equal(markup.match(/c-detail-band/g)?.length, markup.match(/c-card-body-kv/g)?.length, "every fact card lays its facts across the row");
-  const filling = [...markup.matchAll(/<section[^>]*class="c-card[^"]*"[^>]*data-fill="true"[^>]*>.*?<h2[^>]*>([^<]+)/g)].map((match) => match[1]);
+  const filling = [...markup.matchAll(/<div class="c-grow" data-layout="grow"><section[^>]*>.*?<h2[^>]*>([^<]+)/g)].map((match) => match[1]);
   assert.deepEqual(filling, ["Activity"]);
 });
 
@@ -148,7 +149,7 @@ test("console world: Releases names the release once, in the Downloads head, and
   assert.match(ready, /<h2[^>]*>Downloads<\/h2><div class="c-card-actions">.*Desired 1\.3.*Release 1\.2/, "the head names the desired and the active release");
   const list = ready.slice(ready.indexOf('aria-label="Downloads"'));
   assert.doesNotMatch(list.slice(0, list.indexOf("</section>")), /role="columnheader"|>1\.2</, "a row repeats neither the active release nor an empty source column");
-  assert.match(ready, /data-fill="true"[^>]*><header[^>]*><h2[^>]*>Downloads/, "the last card fills the tab");
+  assert.match(ready, /<div class="c-grow" data-layout="grow"><section[^>]*><header[^>]*><h2[^>]*>Downloads/, "the last card is the tab's Grow");
   const pending = releases([{ ...row, packsPending: true }]);
   assert.match(pending, /data-action="world.pack"/, "the client pack stays offered");
   assert.equal(count(pending, /class="c-skeleton"/), 2, "the server and full packs hold their place");

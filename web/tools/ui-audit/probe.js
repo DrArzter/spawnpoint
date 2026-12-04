@@ -33,6 +33,7 @@ function probe(options) {
   checkGrids(ctx);
   checkTallFacts(ctx);
   checkPageFill(ctx);
+  checkPageLayout(ctx);
   checkTallCells(ctx);
   checkHeadLines(ctx);
   checkFieldActions(ctx);
@@ -66,7 +67,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -860,10 +861,43 @@ function checkAreaFill(ctx, main) {
   if (end - last > 2) finding(ctx, "pageFill", main, { by: `${Math.round(end - last)}px blank under the page` });
 }
 
+// Rule 14: every page renders through Page (data-layout="page") with exactly
+// one Grow (data-layout="grow"), counted through its tab panel. A still Grow
+// ends a page where nothing can grow; its card may stand no more than one row
+// (--c-gl-row) above the Grow's bottom only when the page does not scroll.
+// A Grow of empty states only must not make the page scroll.
+function checkPageLayout(ctx) {
+  for (const area of document.querySelectorAll("main.c-main, .c-split-pane")) {
+    if (!visible(ctx, area) || area.querySelector(".c-split-pane")) continue;
+    const pages = Array.from(area.querySelectorAll(':scope > [data-layout="page"], :scope > * > [data-layout="page"]')).filter((page) => visible(ctx, page));
+    if (pages.length !== 1) { finding(ctx, "pageLayout", area, { by: `${pages.length} pages in the area` }); continue; }
+    const grows = Array.from(pages[0].querySelectorAll('[data-layout="grow"]')).filter((grow) => visible(ctx, grow) && !grow.closest("[popover], dialog"));
+    if (grows.length !== 1) { finding(ctx, "pageLayout", pages[0], { by: `${grows.length} grow blocks` }); continue; }
+    const grow = grows[0];
+    if (ctx.width < 760) continue;
+    // The page scrolls only because of an empty Grow when the scroll is no longer than the Grow's height past its
+    // content (each empty mark at its own height under its card head).
+    const over = document.documentElement.scrollHeight - window.innerHeight;
+    const bodies = Array.from(grow.querySelectorAll(".c-card-body"));
+    if (over <= 1 || bodies.length === 0 || !bodies.every((body) => Array.from(body.children).every((kid) => kid.matches(".c-empty")))) continue;
+    const natural = Math.max(...bodies.map((body) => {
+      const card = body.closest(".c-card");
+      const head = card?.querySelector(":scope > .c-card-head")?.getBoundingClientRect().height ?? 0;
+      return head + Array.from(body.children).reduce((sum, empty) => {
+        const kids = Array.from(empty.children).map((kid) => kid.getBoundingClientRect());
+        const s = style(ctx, empty);
+        return sum + (kids.length ? Math.max(...kids.map((r) => r.bottom)) - Math.min(...kids.map((r) => r.top)) : 0) + Number.parseFloat(s.paddingTop) + Number.parseFloat(s.paddingBottom);
+      }, 0);
+    }));
+    const slack = grow.getBoundingClientRect().height - natural;
+    if (over <= slack + 1) finding(ctx, "pageLayout", grow, { by: `the page scrolls ${Math.round(over)}px for an empty Grow` });
+  }
+}
+
 // Rule 14: a card that cannot grow is as tall as its content. From 760px a
 // grid row whose every card stands more than 24px under its content fails,
-// unless the row holds a list marked to grow (data-fill) or it is the last
-// row of a filling grid (a page where nothing can grow).
+// unless the row is in the page's Grow and a list in it overflows, or the row
+// is the last of a still Grow (a page where nothing can grow).
 function overflows(card) {
   const body = card.querySelector(":scope > .c-card-body");
   return Boolean(body) && [body, ...body.querySelectorAll("*")].some((el) => el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY !== "visible");
@@ -877,8 +911,9 @@ function checkTallCells(ctx) {
     const rows = gridRowsOf(cards);
     rows.forEach((row, index) => {
       // A list marked to grow is excused only when its rows really overflow it.
-      if (row.some((card) => card.hasAttribute("data-fill") && overflows(card))) return;
-      if (grid.hasAttribute("data-fill") && index === rows.length - 1) return;
+      const grow = grid.closest('[data-layout="grow"]');
+      if (grow && !grow.hasAttribute("data-still") && (row.some(overflows) || index === rows.length - 1)) return;
+      if (grow?.hasAttribute("data-still") && index === rows.length - 1) return;
       const least = Math.min(...row.map(slackOf));
       if (least > 24) finding(ctx, "tallCell", row[0], { by: `${Math.round(least)}px under its content` });
     });

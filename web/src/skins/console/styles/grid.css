@@ -30,27 +30,12 @@ html[data-skin="console"] .c-grid-name {
 }
 
 html[data-skin="console"] .c-grid-band,
-html[data-skin="console"] .c-grid-profile,
-html[data-skin="console"] .c-grid-stack {
+html[data-skin="console"] .c-grid-profile {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* A stack is a column of sections: each band or card is its own ruled panel, parted from the next by the section
-   step, so groups read apart by space as well as by rules (owner note). */
-html[data-skin="console"] .c-grid-stack {
-  gap: var(--c-sec);
-  overflow: visible;
-  border: 0;
-  background: none;
-}
-
-html[data-skin="console"] .c-grid-stack > :is(.c-grid, .c-card) {
-  border: var(--c-rule) solid var(--c-line);
-  border-radius: var(--c-r);
-}
-
 /* A band (ADR-0115): one column under 1200px, 2fr 1fr from 1200px, 3fr 1fr from 2000px; a lone card takes the row.
-   Each band is as tall as its content; only a band marked fill takes the free height (R14). */
+   Each band is as tall as its content; only a page's Grow takes the free height (R14, page.css). */
 html[data-skin="console"] .c-grid-band > :only-child {
   grid-column: 1 / -1;
 }
@@ -97,15 +82,9 @@ html[data-skin="console"] .c-span-full {
   }
 }
 
-/* Stacked, the profile's settings keep their height and its last row takes the free height (R14); side by side from
-   1600px they are one row. Its columns are set with the other one-column kinds. */
-html[data-skin="console"] .c-grid-profile {
-  grid-template-rows: auto 1fr;
-}
-
+/* The profile: one column, then its two cards side by side from 1600px. */
 @media (min-width: 1600px) {
   html[data-skin="console"] .c-grid-profile {
-    grid-template-rows: 1fr;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
@@ -114,34 +93,4 @@ html[data-skin="console"] .c-grid-profile {
   html[data-skin="console"] .c-grid-metrics > * {
     flex-basis: calc((100% - 3 * var(--c-rule)) / 4);
   }
-}
-
-/*
- * A filling stack hands the free height to its cards marked fill, shared
- * evenly, each at least 280px; their lists scroll inside them instead of
- * pushing the page down. Other cards keep their own height.
- */
-html[data-skin="console"] .c-grid-stack[data-fill] {
-  display: flex;
-  flex-direction: column;
-}
-
-html[data-skin="console"] .c-page > .c-grid-stack[data-fill],
-html[data-skin="console"] .c-split-pane > .c-grid-stack[data-fill] {
-  flex: 1 1 0;
-}
-
-html[data-skin="console"] .c-grid-stack[data-fill] > [data-fill] {
-  flex: 1 1 0;
-}
-
-/* A growing list keeps room for some rows; a growing band of a stack is as short as its content allows. */
-html[data-skin="console"] .c-grid-stack[data-fill] > .c-card[data-fill] {
-  min-height: 280px;
-}
-
-html[data-skin="console"] .c-grid-stack[data-fill] > .c-card[data-fill] > .c-card-body {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow: auto;
 }

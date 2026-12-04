@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ChangeRow, Detail, ModRow, ModsModel, ReleaseChangesModel, ReleaseRow, WorldModel } from "../../../core/models";
 import type { ModSortKey } from "../../../api/contract";
 import { modSourceLabel, UNKNOWN_SOURCE } from "../../../core/release-mods";
@@ -19,6 +20,7 @@ import { Skeleton, SkeletonGroup } from "../ui/Skeleton";
 import { Status } from "../ui/Status";
 import { nextSort, Table, type Column } from "../ui/Table";
 import { TrackList, TrackTitle } from "../ui/TrackList";
+import { Grow } from "../ui/Page";
 import { t } from "../../../i18n";
 
 const pointerStates = { unconfigured: t("releases.unconfigured"), unavailable: t("common.unavailable") } as const;
@@ -59,9 +61,8 @@ function Packs({ row }: Readonly<{ row: ReleaseRow }>) {
 /**
  * The release and what comes with it. With downloads, the release is the
  * Downloads card's head and its rows say only what to take; without, the
- * Release card stands alone. The last list takes the free height, and a long
- * one grows the page; the Release card, a card of facts, is only as tall as
- * its facts (R14).
+ * Release card stands alone. The last list is the tab's Grow; a Release card
+ * alone ends the tab as a still Grow, its facts at the top (R14).
  */
 export function ReleasesTab({ model }: Readonly<{ model: WorldModel }>) {
   const rows = newestFirst(model.releases.rows).filter((row) => row.downloads.length > 0);
@@ -70,9 +71,10 @@ export function ReleasesTab({ model }: Readonly<{ model: WorldModel }>) {
   return (
     <>
       {rows.length === 0
-        ? <Card body="kv" title={t("common.release")}><DetailList columns="fit" details={releaseFacts(model)} /></Card>
+        ? <Last grow={last === "release"} still><Card body="kv" title={t("common.release")}><DetailList columns="fit" details={releaseFacts(model)} /></Card></Last>
         : (
-          <Card actions={<ReleaseHead model={model} />} body="flush" fill={last === "release"} title={t("releases.downloads")}>
+          <Last grow={last === "release"}>
+          <Card actions={<ReleaseHead model={model} />} body="flush" title={t("releases.downloads")}>
             <TrackList
               label={t("releases.downloads")}
               rowKey={(row) => row.name}
@@ -85,11 +87,17 @@ export function ReleasesTab({ model }: Readonly<{ model: WorldModel }>) {
               ]}
             />
           </Card>
+          </Last>
         )}
-      {changes && <Changes changes={changes} fill={last === "changes"} />}
-      {mods && <Mods fill key={`${model.world.id}:${mods.release}`} mods={mods} />}
+      {changes && <Last grow={last === "changes"}><Changes changes={changes} /></Last>}
+      {mods && <Grow><Mods key={`${model.world.id}:${mods.release}`} mods={mods} /></Grow>}
     </>
   );
+}
+
+/** The tab's last card is its Grow; the cards above it keep their height. */
+function Last({ grow, still = false, children }: Readonly<{ grow: boolean; still?: boolean; children: ReactNode }>) {
+  return grow ? <Grow still={still}>{children}</Grow> : children;
 }
 
 const changeStatus: Readonly<Record<ChangeRow["change"], StatusDescriptor>> = {
@@ -99,12 +107,12 @@ const changeStatus: Readonly<Record<ChangeRow["change"], StatusDescriptor>> = {
 };
 
 /** What the release changes (P3); the pair it compares is the chip, the unchanged count its tooltip. */
-function Changes({ changes, fill }: Readonly<{ changes: ReleaseChangesModel; fill: boolean }>) {
+function Changes({ changes }: Readonly<{ changes: ReleaseChangesModel }>) {
   const state = changes.changes;
   const value = state.status === "ready" ? state.value : null;
   const head = value && <Chip tip={t("releases.unchangedFilesUnchanged", { unchanged: value.unchanged })}>{value.from === null ? t("releases.firstReleaseRelease", { release: changes.release }) : `${value.from} → ${changes.release}`}</Chip>;
   return (
-    <Card actions={head ?? undefined} body="flush" count={value?.rows.length} fill={fill} title={t("releases.changes")}>
+    <Card actions={head ?? undefined} body="flush" count={value?.rows.length} title={t("releases.changes")}>
       {state.status === "error"
         ? <LoadError error={state.error} kind={state.kind} retry={state.retry} size="sm" title={t("releases.changesCouldNotLoaded")} verb={t("common.readChanges")} />
         : state.status === "ready" && state.value === null
@@ -151,7 +159,7 @@ export function narrow(mods: ModsModel, tokens: readonly FilterToken[]) {
   mods.setSource(mods.sources.find((entry) => entry.label === source?.value)?.source ?? null);
 }
 
-function Mods({ mods, fill }: Readonly<{ mods: ModsModel; fill: boolean }>) {
+function Mods({ mods }: Readonly<{ mods: ModsModel }>) {
   const files = mods.files;
   const ready = files.status === "ready" ? files.value : null;
   // The source filter exists only when the release recorded sources; an old one keeps the search alone.
@@ -170,7 +178,7 @@ function Mods({ mods, fill }: Readonly<{ mods: ModsModel; fill: boolean }>) {
     { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <ActionButton action={row.download} size="sm" /> },
   ];
   return (
-    <Card actions={head} body="flush" count={ready?.all} fill={fill} title={t("releases.mods")}>
+    <Card actions={head} body="flush" count={ready?.all} title={t("releases.mods")}>
       {files.status === "error"
         ? <LoadError error={files.error} kind={files.kind} retry={files.retry} size="sm" title={t("releases.modsCouldNotLoaded")} verb={t("common.readMods")} />
         : (

@@ -59,8 +59,8 @@ rounded:
   mark: "1px"
 spacing:
   gutter: "clamp(16px, 2vw, 32px)"
-  section: "24px"
-  section-phone: "16px"
+  section: "40px"
+  section-phone: "24px"
   gap: "12px"
   card-x: "16px"
   card-y: "14px"
@@ -217,8 +217,9 @@ terminal draw the same set; game glyphs come from the manifests. Icon sizes: 18 
 |---|---|---|
 | `--c-pad` | `clamp(16px, 2vw, 32px)` | Page gutter |
 | `--c-page-y` | 18px | The page's top and bottom inset; a phone adds the bottom bar's clearance |
-| `--c-sec` | 24px, 16px under 760px | Section step: it separates panels (the page header, the hero, the tab row, the tab panel, one ruled panel from the next). The cells of one ruled panel part by a 1px rule (`--c-rule`) |
+| `--c-sec` | 40px, 24px under 760px | Section step: it separates panels (the page header, the hero, the tab row, the tab panel, one ruled panel from the next). The cells of one ruled panel part by a 1px rule (`--c-rule`) |
 | `--c-gap` | 12px | Group step: the gap inside a group |
+| `--c-grow-min` / `--c-grow-empty` | 280px / 140px | The least height a page's `Grow` keeps when the blocks above it take the screen; a `Grow` of empty states only keeps only theirs |
 | `--c-card-x` / `--c-card-y` | 16px / 14px (14px x under 760px) | Card body inset |
 | `--c-card-head` | 36px | A card head over a 1px `--c-line` rule |
 | `--c-bar` / `--c-rail` / `--c-bottom` | 52px / 76px / 60px | Top bar, rail, phone bottom bar |
@@ -239,13 +240,25 @@ framed panel (`c-card-panel`). Focus inside a cell is drawn inset. Since a hole 
 every row reaches both edges, the last one included; the gate's `gridEdge` checks it from 760px. Kinds:
 `detail` 360px, `stat` 200px, `name` 200px. Fixed grids keep the column counts the owner
 accepted: `band` 1 column, `2fr 1fr` from 1200px, `3fr 1fr` from 2000px, a lone card taking the row (the game home
-and the root Home are stacks of bands); `metrics` 1, 2 from 900px, 4 from 1900px; `profile` 1, then `3fr 2fr` from
-1600px; Releases stacked. Each band is as tall as its content; only a band whose list is marked `fill` takes the free
-height (R14), and the gate's `tallCell` fails a row of cards stretched under their content. The tile row is one ruled strip of the
-same kind. The world hero has a 3px top rule in its game's tint (`--c-tint-rule`), and the current game in the
-top-bar switcher a 2px line (`--c-tint-line`); the tint is never a status. A page where nothing can grow gives its last
-section the free height through `Grid fill` (Profile), and the gate's `pageFill` checks every page from 760px. A
-filling `stack` (a world's Details, Access, Releases) gives the free height only to its cards marked `fill` (R14).
+and the root Home are columns of bands); `metrics` 1, 2 from 900px, 4 from 1900px; `profile` 1, then `3fr 2fr` from
+1600px. A grid is as tall as its rows. The tile row is one ruled strip of the same kind. The world hero has a 3px top
+rule in its game's tint (`--c-tint-rule`), and the current game in the top-bar switcher a 2px line
+(`--c-tint-line`); the tint is never a status.
+
+### Page
+
+One layout gives every console page its height (R14), `Page` and `Grow` (`ui/Page.tsx`), and one sheet holds every
+fill rule (`styles/page.css`; `test/console-css.test.ts` refuses one anywhere else). The frame under the top bar is
+at least the screen high; the main area, a split page and its pane hand that height to the page. A `Page` is its
+`PageHeader` as the first child, then a column of blocks parted by `--c-sec`; layers (dialogs, side panels) go outside
+it. Exactly one block is wrapped in `Grow`: it takes the height that is left, keeps at least `--c-grow-min`, and its
+card bodies scroll inside it; two lists that both grow (Releases) share one `Grow`. A world's tab panel carries the
+column on, and each tab holds its own `Grow`. A `Grow` that holds only empty states keeps only `--c-grow-empty`, so
+an empty list never makes the page scroll. A page where nothing can grow says so with `Grow still` on its last block,
+which ends the page by the same rule, content at the top. Every other block is as tall as its content; short facts
+are full-width bands. A phone stays stacked: the `Grow` still reaches the bottom, but grows with its content and the
+page scrolls. The gate's `pageLayout` checks one page with one `Grow` on every route and state, `pageFill` that the
+page reaches its bottom from 760px, and `tallCell` that no other card stands taller than its content.
 
 ### Breakpoints
 
@@ -344,12 +357,13 @@ stays focusable and shows the hint) and `aria-busy` while busy. Contract tests: 
 |---|---|
 | `ActionButton`, `IconButton` | One Action. Variants `primary` (one per page), `default`, `danger` (confirmation footer only), `ghost` (card-head links); sizes `md` 40px and `sm` 34px, 44px under 760px |
 | `Overflow`, `Menu`, `MenuButton` | The row and page "more" menu. Always a menu, so a column has one control; danger items in a last group under a rule. A group with `checked` is one choice of radio items (`TablePreferences`). A pointer or touch open focuses the menu itself; a keyboard open focuses the chosen or first enabled item |
+| `Page`, `Grow` | The page column and its one block that takes the free height (see Page) |
 | `Card`, `Grid`, `SplitPage`, `ListColumn` | Surfaces and layout |
 | `PageHeader`, `Tabs` | Page structure. A tab strip that fits only without its icons drops them (`data-compact`); one that overflows anyway keeps them and scrolls |
 | `Table`, `TrackList`, `DetailList` | Rows on shared tracks; key-value sections in equal columns |
 | `Status`, `Indicator`, `Chip`, `Tile`, `Tick` | State: icon and label; icon with the label in the tooltip (`inControl` inside a button: no tab stop of its own); facts; status count tiles; ticking counts |
 | `Decision` | A request row's Approve and Dismiss: two named icon buttons of one style in the row's action column. A page header keeps its worded buttons |
-| `Notice`, `Empty`, `Skeleton`, `ProgressBar` | One-line notices; empty and error states; loading at the final geometry (`Skeleton fill` takes a column's free height; `SkeletonGroup flow` lays its placeholders in the parent's own layout); indeterminate work |
+| `Notice`, `Empty`, `Skeleton`, `ProgressBar` | One-line notices; empty and error states; loading at the final geometry (`Skeleton fill` takes a side panel column's free height; `SkeletonGroup flow` lays its placeholders in the parent's own layout); indeterminate work |
 | `Settle` | Wraps the tab panel so its height glides when the content changes size (A3h) |
 | `Dialog`, `SidePanel`, `Palette`, `Flashbar`, `Toast`, `Tooltip` | Layers |
 | `Field`, `TextInput`, `NumberInput`, `ColourInput`, `Select`, `Toggle`, `RadioCards`, `Checkbox`, `Segmented`, `FilterBar`, `Pager`, `Preferences` | Input |

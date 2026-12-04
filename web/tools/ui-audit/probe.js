@@ -898,8 +898,8 @@ function checkHeadLines(ctx) {
 // on the input box's line: its top and bottom within 0.5px of the input's.
 function checkFieldActions(ctx) {
   for (const row of marked(ctx, "field-action")) {
-    const input = row.querySelector("input, textarea, .c-skeleton");
-    const button = row.querySelector(":scope > button, :scope > a");
+    const input = row.querySelector("[data-field-box], input, textarea, .c-skeleton");
+    const button = row.querySelector(":scope > button, :scope > a, :scope > .c-field-action-end > button");
     if (!input || !button || !visible(ctx, button)) continue;
     const a = input.getBoundingClientRect(), b = button.getBoundingClientRect();
     if (b.top >= a.bottom || a.top >= b.bottom) {

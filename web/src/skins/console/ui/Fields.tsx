@@ -207,3 +207,8 @@ export function FieldAction({ size = "md", className, onSubmit, children }: Read
     ? <form className={classes} data-layout="field-action" onSubmit={onSubmit}>{children}</form>
     : <div className={classes} data-layout="field-action">{children}</div>;
 }
+
+/** The end group of a FieldAction row (a match count, Clear, a pager, the table preferences): on the field's line, its controls at the field's height. */
+export function FieldActionEnd({ children }: Readonly<{ children: ReactNode }>) {
+  return <div className="c-field-action-end">{children}</div>;
+}

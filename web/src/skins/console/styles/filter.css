@@ -1,18 +1,13 @@
 /* FilterBar: tokens and a combobox; matches, Clear and the gear at the end edge. */
 
+/* Its place above the table; FieldAction owns the row's layout and the end group's height. */
 html[data-skin="console"] .c-filterbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
   padding: 12px 14px;
   border-bottom: 1px solid var(--c-line);
 }
 
 html[data-skin="console"] .c-filter {
   position: relative;
-  flex: 1 1 320px;
-  min-width: 0;
 }
 
 html[data-skin="console"] .c-filter-box {
@@ -138,13 +133,6 @@ html[data-skin="console"] .c-filter-option-count {
   font-size: var(--c-fs-s);
 }
 
-html[data-skin="console"] .c-filterbar-end {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
 html[data-skin="console"] .c-filter-matches {
   color: var(--c-ink-3);
   font-size: var(--c-fs-s);
@@ -154,10 +142,6 @@ html[data-skin="console"] .c-filter-matches {
 /* On a phone the field and the end group share a line; the group wraps under
    the field only when a match count makes it too wide. */
 @media (max-width: 759px) {
-  html[data-skin="console"] .c-filter {
-    flex-basis: 160px;
-  }
-
   html[data-skin="console"] .c-filter-box {
     flex-wrap: nowrap;
     min-height: var(--c-target);

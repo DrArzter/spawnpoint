@@ -325,7 +325,7 @@ html[data-skin="console"] .c-field-action {
   gap: 8px;
 }
 
-html[data-skin="console"] .c-field-action > :is(.c-field, .c-input),
+html[data-skin="console"] .c-field-action > :is(.c-field, .c-input, .c-filter),
 html[data-skin="console"] .c-field-action > .c-skeleton-flow > .c-field {
   flex: 1 1 200px;
   min-width: 0;
@@ -333,6 +333,22 @@ html[data-skin="console"] .c-field-action > .c-skeleton-flow > .c-field {
 
 html[data-skin="console"] .c-field-action > .c-btn {
   height: var(--c-field);
+}
+
+html[data-skin="console"] .c-field-action-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+html[data-skin="console"] .c-field-action-end :is(.c-btn, .c-icon-btn) {
+  height: var(--c-field);
+}
+
+html[data-skin="console"] .c-field-action-end .c-icon-btn {
+  width: var(--c-field);
 }
 
 html[data-skin="console"] .c-field-action-sm :is(.c-input, .c-btn) {
@@ -345,7 +361,7 @@ html[data-skin="console"] .c-field-action-sm :is(.c-input, .c-btn) {
     flex-wrap: nowrap;
   }
 
-  html[data-skin="console"] .c-field-action > :is(.c-field, .c-input),
+  html[data-skin="console"] .c-field-action > :is(.c-field, .c-input, .c-filter),
   html[data-skin="console"] .c-field-action > .c-skeleton-flow > .c-field {
     flex: 1 1 auto;
   }

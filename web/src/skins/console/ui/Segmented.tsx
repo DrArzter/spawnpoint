@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef } from "react";
 
+import { Icon, type IconName } from "../../../icons";
 import { cx } from "../../../lib/cx";
 
-export type SegmentOption<Value extends string> = Readonly<{ value: Value; label: string; count?: number; /** What the choice means, as its tooltip. */ hint?: string }>;
+export type SegmentOption<Value extends string> = Readonly<{ value: Value; label: string; count?: number; /** What the choice means, as its tooltip. */ hint?: string; /** An icon that shows the option (a Choice option, ADR-0115 amendment); a worded button still draws none. */ icon?: IconName }>;
 
 /** How far a track scrolls so its chosen segment shows whole: 0 when it already does. */
 export function scrollToShow(track: Readonly<{ scrollLeft: number; clientWidth: number }>, segment: Readonly<{ offsetLeft: number; offsetWidth: number }>): number {
@@ -56,6 +57,7 @@ export function Segmented<Value extends string>({ label, options, value, onChang
             tabIndex={checked ? 0 : -1}
             type="button"
           >
+            {option.icon && <Icon name={option.icon} size={16} />}
             <span>{option.label}</span>
             {option.count !== undefined && <span className="c-segment-count">{option.count}</span>}
           </button>

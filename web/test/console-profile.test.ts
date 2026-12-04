@@ -48,38 +48,42 @@ test("profile: the name is the title, the role chip follows it at the start, and
   assert.doesNotMatch(roleless, /c-chip/, "no role, no chip");
 });
 
-test("profile: Appearance holds the theme and the looks as radio cards, each look carrying its Action", () => {
+test("profile: Appearance is one row a setting, each a Choice; the theme a segmented row with icons, the look a list whose options carry their Actions", () => {
   const markup = renderToStaticMarkup(createElement(Profile, { model: profile }));
-  assert.equal(markup.match(/name="theme"/g)?.length, 3);
-  assert.match(markup, /value="dark"[^>]*checked|checked=""[^>]*value="dark"/);
-  assert.match(markup, /data-action="look\.terminal"[^>]*name="look"[^>]*type="radio"|name="look"[^>]*data-action="look\.terminal"|data-action="look\.terminal"[^>]*type="radio"/);
-  const onTerminal = renderToStaticMarkup(createElement(Profile, { model: { ...profile, look: { ...profile.look, current: "terminal" } } }));
-  assert.match(onTerminal, /checked=""[^>]*data-action="look\.terminal"|data-action="look\.terminal"[^>]*checked=""|checked=""[^>]*name="look"/, "the current look reads as chosen");
+  assert.equal(markup.match(/class="c-profile-setting"/g)?.length, 5, "theme, look, language, palette and accent");
+  const theme = markup.match(/data-choice="theme">.*?<\/div><\/span>/s)?.[0] ?? "";
+  assert.equal(theme.match(/role="radio"/g)?.length, 3);
+  assert.match(theme, /aria-checked="true"[^>]*><svg[^>]*>.*?<\/svg><span>Dark<\/span>/s, "the current theme is checked and shows its icon");
+  assert.match(markup, /data-choice="look"/);
+  assert.match(markup, /data-action="look\.terminal"[^>]*role="option"/, "a look option carries its Action");
+  assert.match(markup, /data-action="language\.ru"[^>]*role="option"/);
   const single = renderToStaticMarkup(createElement(Profile, { model: { ...profile, look: null } }));
-  assert.doesNotMatch(single, /name="look"/, "with one face switched on there is no look to choose");
-  assert.equal(single.match(/name="theme"/g)?.length, 3);
+  assert.doesNotMatch(single, /data-choice="look"/, "with one face switched on there is no look to choose");
+  assert.equal(single.match(/class="c-profile-setting"/g)?.length, 4);
 });
 
-test("profile: the accent well shows the picked colour, and Reset is refused while the default is in use", () => {
+test("profile: the accent well, its hex in mono, and a worded ghost Reset only while a picked colour overrides the palette", () => {
   const picked = renderToStaticMarkup(createElement(Profile, { model: profile }));
-  assert.match(picked, /<label[^>]*>Accent<\/label>/);
-  assert.match(picked, /type="color"[^>]*value="#5747e0"|value="#5747e0"[^>]*type="color"/);
-  assert.doesNotMatch(picked.match(/<button[^>]*data-action="appearance\.accent\.reset"[^>]*>/)?.[0] ?? "", /aria-disabled/);
+  assert.match(picked, /aria-label="Accent"[^>]*type="color"[^>]*value="#5747e0"|type="color"[^>]*value="#5747e0"/);
+  assert.match(picked, /<span class="c-mono">#5747E0<\/span>/);
+  const reset = picked.match(/<button[^>]*data-action="appearance\.accent\.reset"[^>]*>.*?<\/button>/s)?.[0] ?? "";
+  assert.match(reset, /class="c-btn c-btn-ghost c-btn-sm"/);
+  assert.doesNotMatch(reset, /<svg|aria-disabled/, "no icon on a worded button, and never shown refused");
   const plain = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, accent: "#1a73e8" } } }));
-  assert.match(plain.match(/<button[^>]*data-action="appearance\.accent\.reset"[^>]*>/)?.[0] ?? "", /aria-disabled="true"/);
+  assert.doesNotMatch(plain, /appearance\.accent\.reset/, "nothing to reset, no Reset");
   assert.match(plain, /type="color"[^>]*value="#5747e0"|value="#5747e0"[^>]*type="color"/, "without a pick the well shows the iris");
   const winter = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, accent: "#1a73e8", palette: "winter" } } }));
   assert.match(winter, /type="color"[^>]*value="#0a6f86"|value="#0a6f86"[^>]*type="color"/, "without a pick the well shows the palette's own accent");
 });
 
-test("profile: the palette is a small segmented switch of Iris and the four seasons, the current one pressed", () => {
+test("profile: the palette is a list from the registry, each option with its preview, the current one selected", () => {
   const markup = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, palette: "autumn" } } }));
-  const group = markup.match(/<div[^>]*aria-label="Palette"[^>]*>.*?<\/div>/s)?.[0] ?? markup;
-  const labels = [...group.matchAll(/<button[^>]*>(?:<[^>]+>)*([^<]+)/g)].map((match) => match[1]);
+  const list = markup.match(/data-choice="palette">.*?role="listbox"[^>]*>(.*?)<\/div><\/div><\/span>/s)?.[1] ?? "";
+  const labels = [...list.matchAll(/class="c-choice-text">([^<]+)/g)].map((match) => match[1]);
   assert.deepEqual(labels, ["Iris", "Autumn", "Winter", "Spring", "Summer"]);
-  assert.match(group, /aria-checked="true"[^>]*>(?:<[^>]+>)*Autumn</, "the current palette is the checked radio");
-  assert.equal(group.match(/aria-checked="true"/g)?.length, 1);
-  assert.doesNotMatch(markup, /name="palette"/, "not radio cards: the owner asked for a small switch");
+  assert.equal(list.match(/class="c-choice-swatch"/g)?.length, 5, "each palette shows its ground, surface and accent");
+  assert.match(list, /aria-selected="true"[^>]*>.*?Autumn/s);
+  assert.equal(list.match(/aria-selected="true"/g)?.length, 1);
 });
 
 test("profile: sign-in methods share one track list with one action column", () => {

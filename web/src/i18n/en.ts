@@ -790,7 +790,6 @@ export const en = {
   "profile.confirmPassword": "Confirm password",
   "profile.currentPassword": "Current password",
   "profile.dark": "Dark",
-  "profile.defaultAccentUse": "The default accent is in use",
   "profile.emailCouldNotSent": "The email could not be sent.",
   "profile.emailPassword": "Email and password",
   "profile.faceWornNow": "The face the console wears now",

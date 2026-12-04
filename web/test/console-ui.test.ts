@@ -51,6 +51,7 @@ import { Tick } from "../src/skins/console/ui/Tick.tsx";
 import { Tile, Tiles } from "../src/skins/console/ui/Tile.tsx";
 import { ChartSkeleton } from "../src/skins/console/ui/TimeSeriesChart.tsx";
 import { fitCount, TrackList, TrackTitle } from "../src/skins/console/ui/TrackList.tsx";
+import { Choice, choiceKind, choiceMatches } from "../src/skins/console/ui/Choice.tsx";
 import { aGame, aShell, noop } from "./support/fixtures.ts";
 
 // The console primitives' contracts: semantic markup, accessible names, stable
@@ -303,6 +304,38 @@ test("a fitting TrackList fills its cell: the rows that fit, at least its least,
   const markup = html(createElement(TrackList<Row>, { label: "Notifications", rows, rowKey: (row) => row.id, fit: 3, header: false, tracks: [{ id: "t", header: "Title", width: "1fr", render: (row) => row.id }] }));
   assert.match(markup, /<div class="c-tracklist-box" data-fit="">/);
   assert.equal(markup.match(/class="c-tracklist-row/g)?.length, 3, "the first render holds the least, then the cell is measured");
+});
+
+test("Choice: the set's size picks the control, a segmented row, a list or a list with a filter (owner note)", () => {
+  const set = (count: number, word = "Light") => Array.from({ length: count }, (_, index) => ({ label: `${word}${index}` }));
+  assert.equal(choiceKind(set(3), false), "segmented", "up to 4 short options");
+  assert.equal(choiceKind(set(4), false), "segmented");
+  assert.equal(choiceKind(set(5), false), "list", "more than 4");
+  assert.equal(choiceKind(set(2), true), "list", "a set that can grow, as languages");
+  assert.equal(choiceKind(set(3, "A very long option name"), false), "list", "a long word does not fit a segment");
+  assert.equal(choiceKind(set(8), false), "filter", "from 8 options a filter field");
+  assert.deepEqual(choiceMatches([{ label: "Autumn" }, { label: "Summer" }, { label: "Iris" }], " um ").map((option) => option.label), ["Autumn", "Summer"]);
+});
+
+test("Choice: a segmented option may carry its icon; a worded ActionButton still may not (ADR-0115 amendment)", () => {
+  const theme = html(createElement(Choice<"light" | "dark">, { name: "theme", label: "Theme", value: "light", onChange: noop, options: [{ value: "light", label: "Light", icon: "light_mode" }, { value: "dark", label: "Dark", icon: "dark_mode" }] }));
+  assert.match(theme, /<span class="c-choice" data-choice="theme"><div aria-label="Theme" class="c-segmented"[^>]*role="radiogroup">/);
+  assert.equal(theme.match(/class="c-segment"[^>]*><svg/g)?.length, 2, "each option shows its icon");
+  assert.doesNotMatch(html(createElement(ActionButton, { action: action("x", "Save", noop, { icon: "save" }) })), /<svg/, "a worded button draws no icon");
+});
+
+test("Choice: a list shows the chosen option with its preview, and a listbox whose options say which is chosen", () => {
+  const options = (["iris", "autumn", "winter", "spring", "summer"] as const).map((value) => ({ value, label: value, swatch: ["#efede8", "#fbfaf7", "#5747e0"] }));
+  const list = html(createElement(Choice<(typeof options)[number]["value"]>, { name: "palette", label: "Palette", value: "autumn", onChange: noop, options }));
+  assert.match(list, /data-choice="palette"/);
+  assert.match(list, /<button aria-controls="[^"]+" aria-expanded="false" aria-haspopup="listbox" aria-labelledby="[^"]+ [^"]+" class="c-choice-trigger"/);
+  assert.match(list, /class="c-choice-face"[^>]*><span aria-hidden="true" class="c-choice-swatch">/, "the trigger shows the chosen palette's preview");
+  assert.match(list, /role="listbox"/);
+  assert.equal(list.match(/role="option"/g)?.length, 5);
+  assert.equal(list.match(/aria-selected="true"/g)?.length, 1);
+  assert.doesNotMatch(list, /c-choice-filter/, "five options need no filter");
+  const many = Array.from({ length: 9 }, (_, index) => ({ value: `l${index}`, label: `Language ${index}` }));
+  assert.match(html(createElement(Choice<string>, { name: "language", label: "Language", value: "l0", onChange: noop, options: many, grows: true })), /class="c-choice-filter"[^>]*role="combobox"/);
 });
 
 test("a dragged panel width stays between the narrowest panel and the screen less its strip", () => {

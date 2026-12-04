@@ -283,7 +283,7 @@ const SETTLE = `(async (quiet) => {
 const SURFACES = `(() => {
   const open = [];
   const shown = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && !el.closest("[hidden]"); };
-  for (const el of document.querySelectorAll("dialog[open], [role=dialog], [role=alertdialog], [role=menu], [role=tooltip], #c-tip, .c-toast, .snackbar")) if (shown(el)) open.push(el);
+  for (const el of document.querySelectorAll("dialog[open], [role=dialog], [role=alertdialog], [role=menu], [role=listbox], [role=tooltip], #c-tip, .c-toast, .snackbar")) if (shown(el)) open.push(el);
   return open;
 })()`;
 

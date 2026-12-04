@@ -185,7 +185,8 @@ test lists it as an allowance pending the owner's confirmation. Its status still
 
 Three weights only, read from tokens: `--c-fw-body` 400 for text, `--c-fw-strong` 500 for emphasis and labels
 (`strong` and `b` included), `--c-fw-title` 600 for titles. The `console-css` test refuses a raw weight, in
-`font-weight` or in the `font` shorthand. A worded button, a tab and a chip draw no icon (ADR-0115).
+`font-weight` or in the `font` shorthand. A worded button, a tab and a chip draw no icon (ADR-0115). An option of a
+`Choice` may carry an icon that shows the option (Theme's Light, Dark and System).
 
 IBM Plex Sans (400, 500, 600) for everything read and IBM Plex Mono (400, 500) for numbers, IDs, addresses,
 releases and commands, at `.93em` of its context. Both are self-hosted from `@fontsource` with the Latin and Cyrillic

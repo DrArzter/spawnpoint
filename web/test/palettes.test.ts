@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { PALETTE_ACCENT } from "../src/skins/console/ui/accent.ts";
+import { PALETTE_ACCENT, PALETTE_PREVIEW } from "../src/skins/console/ui/accent.ts";
 import { applyPalette, askedPalette, DEFAULT_PALETTE, getStoredPalette, isPalette, PALETTES, rememberedPalette } from "../src/styles/palette.ts";
 
 /*
@@ -102,6 +102,10 @@ test("each season has a light and a dark block; the Profile well shows each pale
     assert.ok(Object.keys(block(`${BASE}[data-palette="${palette}"]:where([data-theme="dark"])`)).length > 10, `${palette} dark`);
   }
   for (const palette of PALETTES) assert.equal(PALETTE_ACCENT[palette], tokens(palette, "light").accent!.toLowerCase(), palette);
+  for (const palette of PALETTES) {
+    const light = tokens(palette, "light");
+    assert.deepEqual(PALETTE_PREVIEW[palette], [light.bg!.toLowerCase(), light.surface!.toLowerCase(), light.accent!.toLowerCase()], `${palette} preview`);
+  }
 });
 
 test("a dark palette block weighs no more than the chosen-accent rule, and that rule comes last, so a picked colour wins in both themes", () => {

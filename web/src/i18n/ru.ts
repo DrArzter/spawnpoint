@@ -791,7 +791,6 @@ export const ru: Catalogue = {
   "profile.confirmPassword": "Подтвердите пароль",
   "profile.currentPassword": "Текущий пароль",
   "profile.dark": "Тёмная",
-  "profile.defaultAccentUse": "Используется акцент по умолчанию",
   "profile.emailCouldNotSent": "Не удалось отправить письмо.",
   "profile.emailPassword": "Почта и пароль",
   "profile.faceWornNow": "Текущий вид консоли",

@@ -1,0 +1,113 @@
+/* Choice: pick one of a set. Up to 4 short options are a Segmented; more, or a set that grows, a list. */
+
+/* The trigger shows the chosen option, at a control's height, with the list's chevron at its end edge. */
+html[data-skin="console"] .c-choice-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 200px;
+  height: var(--c-ctl);
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--c-r-ctl);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+html[data-skin="console"] .c-choice-face {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+html[data-skin="console"] .c-choice-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-skin="console"] .c-choice-pop {
+  min-width: 240px;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 6px;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--c-r);
+  background: var(--c-surface-pop);
+  box-shadow: var(--c-shadow-pop);
+  color: var(--c-ink);
+}
+
+/* A long set scrolls inside the list; the filter field stays above it. */
+html[data-skin="console"] .c-choice-list {
+  max-height: 320px;
+  overflow-y: auto;
+  outline: none;
+}
+
+html[data-skin="console"] .c-choice-filter {
+  width: 100%;
+  height: var(--c-ctl);
+  margin-bottom: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--c-r-ctl);
+  background: var(--c-surface);
+  color: var(--c-ink);
+}
+
+html[data-skin="console"] .c-choice-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: var(--c-r-sm);
+  cursor: pointer;
+}
+
+html[data-skin="console"] .c-choice-active {
+  background: var(--c-pop-hover);
+}
+
+html[data-skin="console"] .c-choice-option[aria-selected="true"] {
+  color: var(--c-accent-text);
+}
+
+html[data-skin="console"] .c-choice-option > svg:last-child {
+  margin-left: auto;
+}
+
+html[data-skin="console"] .c-choice-none {
+  padding: 12px;
+  color: var(--c-ink-3);
+}
+
+/* A preview of the option's colours: three squares on one line, edged so a light colour shows on a light ground. */
+html[data-skin="console"] .c-choice-swatch {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--c-r-sm);
+  overflow: hidden;
+}
+
+html[data-skin="console"] .c-choice-swatch > i {
+  width: 12px;
+  height: 16px;
+  background: var(--c-swatch);
+}
+
+@media (max-width: 759px) {
+  html[data-skin="console"] .c-choice-option {
+    min-height: var(--c-target);
+  }
+}
+
+html[data-skin="console"] .c-choice {
+  display: inline-flex;
+  min-width: 0;
+}

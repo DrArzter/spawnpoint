@@ -11,3 +11,12 @@ export const PALETTE_ACCENT: Readonly<Record<Palette, string>> = {
   spring: "#9a2f9e",
   summer: "#6b7000",
 };
+
+/** Each palette's light ground, surface and accent in styles/tokens.css: the preview a palette option shows. test/palettes.test.ts holds them equal. */
+export const PALETTE_PREVIEW: Readonly<Record<Palette, readonly [string, string, string]>> = {
+  iris: ["#efede8", "#fbfaf7", IRIS],
+  autumn: ["#ecebe7", "#fafaf8", PALETTE_ACCENT.autumn],
+  winter: ["#edf0f3", "#fafbfc", PALETTE_ACCENT.winter],
+  spring: ["#f2eef0", "#fcfafb", PALETTE_ACCENT.spring],
+  summer: ["#f1f0e8", "#fcfbf6", PALETTE_ACCENT.summer],
+};

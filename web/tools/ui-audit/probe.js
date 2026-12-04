@@ -34,6 +34,7 @@ function probe(options) {
   checkTallFacts(ctx);
   checkPageFill(ctx);
   checkPageLayout(ctx);
+  checkCutRows(ctx);
   checkTallCells(ctx);
   checkHeadLines(ctx);
   checkFieldActions(ctx);
@@ -67,7 +68,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], cutRow: [], previewMore: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -891,6 +892,35 @@ function checkPageLayout(ctx) {
     }));
     const slack = grow.getBoundingClientRect().height - natural;
     if (over <= slack + 1) finding(ctx, "pageLayout", grow, { by: `the page scrolls ${Math.round(over)}px for an empty Grow` });
+  }
+}
+
+// Owner rule: a row is never cut by its cell's edge without a way to reach it.
+// A list or table row whose nearest clipping ancestor (overflow hidden or
+// clip, not a scroll container) shows only part of it fails. A preview
+// (data-preview) must name what it leaves out: its shown rows and its more-row's
+// count add up to its total.
+function checkCutRows(ctx) {
+  for (const row of document.querySelectorAll(".c-tracklist-row, .c-table tbody tr")) {
+    if (!visible(ctx, row) || !inScope(ctx, row)) continue;
+    const r = row.getBoundingClientRect();
+    if (r.height === 0) continue;
+    for (let up = row.parentElement; up && up !== document.body; up = up.parentElement) {
+      const overflow = style(ctx, up).overflowY;
+      if (overflow === "visible") continue;
+      if (overflow === "hidden" || overflow === "clip") {
+        const c = up.getBoundingClientRect();
+        if (r.top < c.bottom - 0.5 && r.bottom > c.bottom + 0.5) finding(ctx, "cutRow", row, { by: `${Math.round(r.bottom - c.bottom)}px cut by its cell` });
+      }
+      break;
+    }
+  }
+  for (const box of document.querySelectorAll(".c-tracklist-box[data-preview][data-total]")) {
+    if (!visible(ctx, box) || !inScope(ctx, box)) continue;
+    const shown = box.querySelectorAll(".c-tracklist-row:not(.c-tracklist-more)").length;
+    const more = Number(box.querySelector(".c-tracklist-more")?.getAttribute("data-more") ?? 0);
+    const total = Number(box.getAttribute("data-total"));
+    if (shown + more !== total) finding(ctx, "previewMore", box, { by: `${shown} shown and ${more} named of ${total}` });
   }
 }
 

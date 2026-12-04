@@ -36,5 +36,6 @@ export const FIXTURES = [
   { miss: "E2", file: "empty-table.html", widths: [1440], expect: ["emptyCentre"] },
   { miss: "R14", file: "page-fill.html", widths: [1440], expect: ["pageFill"] },
   { miss: "R14g", file: "page-layout.html", widths: [1440], expect: ["pageLayout"] },
+  { miss: "P1", file: "cut-row.html", widths: [1440], expect: ["cutRow", "previewMore"] },
   { miss: "none", file: "clean.html", widths: [360, 1440], expect: [], clean: ["wider", "overflowing", "sideways", "overlaps", "textOverText", "wrapped", "offCentre", "misaligned", "packed", "columns", "repeatedLabel", "iconOffLine", "crumbRepeat", "gridEdge", "cardHeights", "stateTwice", "sectionStep", "emptyCentre", "rowLink"] },
 ];

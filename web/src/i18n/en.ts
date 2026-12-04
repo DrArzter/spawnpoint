@@ -1028,6 +1028,7 @@ export const en = {
   "ui.latestValue": "latest {value}",
   "ui.loadingLowerFirst": "Loading {lowerFirst}",
   "ui.matchCount": { one: "{count} match", other: "{count} matches" },
+  "ui.moreCount": "{count} more",
   "ui.minutesMinAgo": "{minutes} min ago",
   "ui.nextPage": "Next page",
   "ui.noMatchingNoun": "No matching {noun}",

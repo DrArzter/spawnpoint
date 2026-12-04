@@ -1029,6 +1029,7 @@ export const ru: Catalogue = {
   "ui.latestValue": "последнее {value}",
   "ui.loadingLowerFirst": "Загрузка: {lowerFirst}",
   "ui.matchCount": { one: "{count} совпадение", few: "{count} совпадения", many: "{count} совпадений", other: "{count} совпадения" },
+  "ui.moreCount": "Ещё {count}",
   "ui.minutesMinAgo": "{minutes} мин назад",
   "ui.nextPage": "Следующая страница",
   "ui.noMatchingNoun": "Совпадений нет: {noun}",

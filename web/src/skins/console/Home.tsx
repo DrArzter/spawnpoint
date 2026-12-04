@@ -113,6 +113,7 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
                 arrivals
                 empty={<Empty icon="bedtime" size="sm" title={t("app.nothingOnline")} />}
                 label={t("app.onlineNow")}
+                  preview={{ href: list }}
                 loading={loading}
                 rowKey={(row) => row.world.id}
                 rows={online}

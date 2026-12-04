@@ -857,6 +857,8 @@ export type RootHomeModel = Readonly<{
   hostCount: number;
   /** The newest notifications from the shared inbox store, so nothing reloads on a page switch. */
   notifications: Loading<readonly InboxRow[]>;
+  /** Opens the inbox panel, the full list a Notifications preview leads to; null where the shell has no inbox. */
+  openInbox: Action | null;
   refresh: Action;
 }>;
 

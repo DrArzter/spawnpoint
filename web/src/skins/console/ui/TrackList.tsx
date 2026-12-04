@@ -7,6 +7,7 @@ import { cx } from "../../../lib/cx";
 import { Skeleton } from "./Skeleton";
 import { filledColumns, useSkeletonRows } from "./rows";
 import { ARRIVED, useArrivals } from "./Tick";
+import { t } from "../../../i18n";
 
 /**
  * A track's role:
@@ -42,56 +43,70 @@ export type Track<Row> = Readonly<{
  * Optional tracks drop under 1024px of window and under 400px of the list's
  * own width (a card in a row of three).
  */
+/** Where a preview's more-row leads: the full list's page, or the panel that holds it. */
+export type PreviewMore = Readonly<{ href: string }> | Readonly<{ action: Action }>;
+
 /**
- * How many rows a fitting list shows: as many whole rows as its box holds
- * under its header, at least `least`, and never more than it has.
+ * What a preview list shows in a cell of limited height: whole rows only, as many slots as the box holds under its
+ * header (at least `least`). When the list has more rows than slots, the last slot is a more-row that names how
+ * many are left out, so no row is hidden silently and none is cut.
  */
-export function fitCount(box: number, head: number, row: number, least: number, total: number): number {
-  const room = row > 0 ? Math.floor((box - head) / row) : least;
-  return Math.min(total, Math.max(least, room));
+export function previewCount(box: number, head: number, row: number, least: number, total: number): Readonly<{ shown: number; more: number }> {
+  const slots = Math.max(least, row > 0 ? Math.floor((box - head) / row) : least);
+  if (total <= slots) return { shown: total, more: 0 };
+  return { shown: slots - 1, more: total - (slots - 1) };
 }
 
 /**
- * What each shown row gains so the last one ends on the cell's bottom edge: the leftover shared equally, but only
- * while the cell cuts the list. A list that runs out of rows ends with its data.
+ * What each slot gains so the last one ends on the cell's bottom edge: the leftover shared equally, but only while
+ * the list is cut. A list that runs out of rows ends with its data.
  */
-export function fitStretch(box: number, head: number, row: number, shown: number, total: number): number {
-  if (shown === 0 || shown >= total) return 0;
-  return Math.max(0, (box - head - shown * row) / shown);
+export function previewStretch(box: number, head: number, row: number, slots: number, cut: boolean): number {
+  if (slots === 0 || !cut) return 0;
+  return Math.max(0, (box - head - slots * row) / slots);
 }
 
+/** The least slots a preview holds, so a short cell still shows a few whole rows. */
+const PREVIEW_LEAST = 3;
+
 /**
- * A fitting list (`fit`) takes its height from its cell, not from its rows, and
- * shows the rows that fill it; its box holds at least `fit` rows.
+ * A preview list measures its box only where a Grow limits it (page.css makes the box size-contained there);
+ * anywhere else it shows every row.
  */
-function useFit(fit: number | undefined, total: number) {
+function usePreview(preview: PreviewMore | undefined, total: number) {
   const box = useRef<HTMLDivElement>(null);
-  // The share each row was given last time, so a row's own height is measured without it.
+  // The share each slot was given last time, so a row's own height is measured without it.
   const given = useRef(0);
-  const [fitted, setFitted] = useState<Readonly<{ shown: number; least: number; row: number }> | null>(null);
+  const [fitted, setFitted] = useState<Readonly<{ shown: number; more: number; least: number; row: number }> | null>(null);
   useLayoutEffect(() => {
     const element = box.current;
-    if (fit === undefined || !element) return;
+    if (preview === undefined || !element) return;
     const measure = () => {
+      if (!getComputedStyle(element).contain.includes("size")) {
+        given.current = 0;
+        setFitted(null);
+        return;
+      }
       const head = element.querySelector<HTMLElement>(".c-tracklist-head")?.offsetHeight ?? 0;
       const natural = Math.max(0, (element.querySelector<HTMLElement>(".c-tracklist-row")?.offsetHeight ?? 0) - given.current);
-      const shown = fitCount(element.clientHeight, head, natural, fit, total);
-      const extra = fitStretch(element.clientHeight, head, natural, shown, total);
+      const { shown, more } = previewCount(element.clientHeight, head, natural, PREVIEW_LEAST, total);
+      const extra = previewStretch(element.clientHeight, head, natural, shown + (more > 0 ? 1 : 0), more > 0);
       given.current = extra;
-      const next = { shown, least: head + fit * natural, row: natural + extra };
-      setFitted((now) => (now?.shown === next.shown && now.least === next.least && Math.abs(now.row - next.row) < 0.5 ? now : next));
+      const next = { shown, more, least: head + PREVIEW_LEAST * natural, row: natural + extra };
+      setFitted((now) => (now?.shown === next.shown && now.more === next.more && now.least === next.least && Math.abs(now.row - next.row) < 0.5 ? now : next));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [fit, total]);
-  const shown = fit === undefined ? total : Math.min(total, fitted?.shown ?? fit);
-  const style = fit !== undefined && fitted ? ({ minHeight: `${fitted.least}px`, "--c-fit-row": `${fitted.row}px` } as CSSProperties) : undefined;
-  return { box, shown, style };
+  }, [preview, total]);
+  const shown = fitted ? Math.min(total, fitted.shown) : total;
+  const more = fitted ? fitted.more : 0;
+  const style = fitted ? ({ minHeight: `${fitted.least}px`, "--c-preview-row": `${fitted.row}px` } as CSSProperties) : undefined;
+  return { box, shown, more, style };
 }
 
-export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty, header = true, loading = false, arrivals = false, fit, className }: Readonly<{
+export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty, header = true, loading = false, arrivals = false, preview, className }: Readonly<{
   label: string;
   tracks: readonly Track<Row>[];
   rows: readonly Row[];
@@ -108,11 +123,14 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
    * turn or a cleared filter marks nothing.
    */
   arrivals?: boolean | ReadonlySet<string>;
-  /** The list fills its cell: it shows the rows that fit, at least this many (the inbox on the root Home). */
-  fit?: number;
+  /**
+   * A preview of a longer list in a cell (owner rule): where a Grow limits the cell, whole rows only, as many as fit,
+   * and a last more-row that names how many are left out and opens the full list here. No row is cut, none scrolls.
+   */
+  preview?: PreviewMore;
   className?: string;
 }>) {
-  const fitting = useFit(fit, every.length);
+  const fitting = usePreview(preview, every.length);
   const rows = every.slice(0, fitting.shown);
   const tracked = useArrivals(arrivals === true ? rows.map(rowKey) : []);
   const fresh = typeof arrivals === "object" ? arrivals : tracked;
@@ -125,7 +143,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
   if (!loading && rows.length === 0 && empty !== undefined) return <>{empty}</>;
   // The box measures the list's own width, so a narrow card drops optional tracks as a narrow window does.
   return (
-    <div className="c-tracklist-box" data-fit={fit === undefined ? undefined : ""} ref={fitting.box} style={fitting.style}>
+    <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-total={preview === undefined || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>
       <div aria-busy={loading || undefined} aria-label={label} className={cx("c-tracklist", className)} data-layout="rows" role="table" style={style}>
         {header && tracks.some((track) => !track.quietHeader) && (
           <div className={cx("c-tracklist-head", !tracks.some((track) => !track.quietHeader && track.kind !== "optional") && "c-tracklist-head-wide")} role="row">
@@ -150,6 +168,16 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
             ))}
           </div>
         ))}
+        {/* The rows left out of a preview: one more-row on the same tracks, its words in the first, open from across the row. */}
+        {!loading && preview && fitting.more > 0 && (
+          <div className="c-tracklist-row c-tracklist-more" data-from="1024" data-layout="one-line" data-more={fitting.more} role="row">
+            {tracks.map((track, index) => (
+              <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="cell">
+                {index === 0 && <TrackTitle href={"href" in preview ? preview.href : undefined} action={"action" in preview ? preview.action : undefined} title={t("ui.moreCount", { count: fitting.more })} />}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

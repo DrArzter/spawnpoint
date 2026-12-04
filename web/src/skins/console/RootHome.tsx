@@ -39,6 +39,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
         empty={<Empty icon="bedtime" size="sm" title={t("app.nothingOnline")} />}
         label={t("home.runningNow")}
         loading={loading}
+        preview={{ href: "#/worlds" }}
         rowKey={(row) => row.world.id}
         rows={model.running}
         tracks={[
@@ -81,7 +82,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
     <Card body="flush" count={model.notifications.status === "ready" ? model.notifications.value.length : undefined} title={t("inbox.title")}>
       {model.notifications.status === "error"
         ? <LoadError error={model.notifications.error} kind={model.notifications.kind} retry={model.notifications.retry} size="sm" title={t("inbox.couldNotLoad")} verb={t("inbox.title")} />
-        : <TrackList empty={<Empty icon="notifications" size="sm" title={t("inbox.empty")} />} fit={3} header={false} label={t("inbox.title")} loading={model.notifications.status === "loading"} rowKey={(row) => row.id} rows={model.notifications.status === "ready" ? model.notifications.value : []} tracks={inboxTracks} />}
+        : <TrackList empty={<Empty icon="notifications" size="sm" title={t("inbox.empty")} />} header={false} label={t("inbox.title")} loading={model.notifications.status === "loading"} preview={model.openInbox ? { action: model.openInbox } : undefined} rowKey={(row) => row.id} rows={model.notifications.status === "ready" ? model.notifications.value : []} tracks={inboxTracks} />}
     </Card>
   );
   return (
@@ -128,6 +129,7 @@ export function NeedsAttention({ model, requests }: Readonly<{ model: RootHomeMo
             empty={<Empty icon="done_all" size="sm" title={t("home.nothingNeedsAttention")} />}
             label={t("home.needsAttention")}
             loading={requests.status === "loading"}
+            preview={{ href: access }}
             rowKey={(row) => row.id}
             rows={requests.status === "ready" ? requests.value : []}
             tracks={[

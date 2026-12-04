@@ -15,6 +15,6 @@ test("the door's example: marked as example data, a world's state as a status ma
   assert.match(markup, /class="c-status[^"]*"/, "the lifecycle is a console status mark");
   assert.match(markup, /Not created/, "it starts cold");
   for (const game of ["Minecraft", "Factorio", "Project Zomboid"]) assert.match(markup, new RegExp(`class="c-game-name-text">${game}<`), game);
-  assert.match(markup, /<div class="c-tracklist-box" data-fit="">/, "the inbox fills its cell");
+  assert.match(markup, /<div class="c-grow" data-layout="grow"><section[^>]*>(?:(?!<\/section>).)*aria-label="Notifications"/s, "the inbox is the example's Grow");
   assert.doesNotMatch(markup, /[$€£]|\bUSD\b/, "no invented figures");
 });

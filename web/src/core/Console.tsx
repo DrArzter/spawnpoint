@@ -181,6 +181,7 @@ function RootHomePage({ console, skin }: Controlled) {
     requests: showRequests ? requests.requests : null,
     requestActions: requests.actions,
     notifications: inbox.status === "ready" ? { status: "ready", value: [...inbox.value.fresh, ...inbox.value.earlier] } : inbox,
+    openInbox: console.shell.inbox?.open ?? null,
     refresh: refreshAction(console),
   };
   return <skin.RootHome model={model} />;

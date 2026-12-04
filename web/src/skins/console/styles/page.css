@@ -119,6 +119,14 @@ html[data-skin="console"] .c-grow[data-still] > .c-grid {
   grid-auto-rows: 1fr;
 }
 
+/* A preview list in a Grow takes its height from the cell (contain: size), never from its rows: it shows the whole
+   rows that fit and a more-row for the rest (TrackList preview). */
+html[data-skin="console"] .c-grow .c-tracklist-box[data-preview] {
+  flex: 1 1 0;
+  overflow: hidden;
+  contain: size;
+}
+
 /* A chart takes its card's height: the plot grows, the times stay under it; the readings in its place too. */
 html[data-skin="console"] .c-grow .c-chart {
   flex: 1 0 auto;
@@ -167,6 +175,11 @@ html[data-skin="console"] .c-grow .c-terminal {
 
 /* A phone stays stacked: the grow block still reaches the bottom, but grows with its content and the page scrolls. */
 @media (max-width: 759px) {
+  html[data-skin="console"] .c-grow .c-tracklist-box[data-preview] {
+    flex: none;
+    contain: none;
+  }
+
   html[data-skin="console"] .c-grow,
   html[data-skin="console"] .c-grow > * {
     flex: 1 0 auto;

@@ -5,16 +5,10 @@ html[data-skin="console"] .c-tracklist-box {
   container: c-tracklist / inline-size;
 }
 
-/* A fitting list takes its height from its cell (contain: size), never from its rows; it shows the rows that fit. */
-html[data-skin="console"] .c-tracklist-box[data-fit] {
-  flex: 1 1 0;
-  overflow: hidden;
-  contain: size;
-}
-
-/* Each row of a cut list takes an equal share of what is left, so the last row ends on the cell's bottom edge. */
-html[data-skin="console"] .c-tracklist-box[data-fit] .c-tracklist-row {
-  min-height: var(--c-fit-row, var(--c-gl-row));
+/* Each slot of a cut preview takes an equal share of what is left, so the last one, the more-row, ends on the cell's
+   bottom edge. Where a Grow limits it, page.css takes the box's height from the cell. */
+html[data-skin="console"] .c-tracklist-box[data-preview] .c-tracklist-row {
+  min-height: var(--c-preview-row, var(--c-gl-row));
 }
 
 html[data-skin="console"] .c-tracklist {

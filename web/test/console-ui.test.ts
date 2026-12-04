@@ -50,7 +50,7 @@ import { TabPanel, Tabs } from "../src/skins/console/ui/Tabs.tsx";
 import { Tick } from "../src/skins/console/ui/Tick.tsx";
 import { Tile, Tiles } from "../src/skins/console/ui/Tile.tsx";
 import { ChartSkeleton } from "../src/skins/console/ui/TimeSeriesChart.tsx";
-import { fitCount, fitStretch, TrackList, TrackTitle } from "../src/skins/console/ui/TrackList.tsx";
+import { previewCount, previewStretch, TrackList, TrackTitle } from "../src/skins/console/ui/TrackList.tsx";
 import { Choice, choiceKind, choiceMatches } from "../src/skins/console/ui/Choice.tsx";
 import { aGame, aShell, noop } from "./support/fixtures.ts";
 
@@ -294,18 +294,25 @@ test("dirty comes from the model's draft, so a change made only with buttons cou
   assert.doesNotMatch(panel(true), /c-dialog-ask/, "the question shows only after a press or Escape");
 });
 
-test("a fitting TrackList fills its cell: the rows that fit, at least its least, never more than it has (Cosmo 3)", () => {
-  assert.equal(fitCount(600, 0, 60, 3, 20), 10, "a tall cell shows ten rows");
-  assert.equal(fitCount(100, 0, 60, 3, 20), 3, "a short cell still shows three");
-  assert.equal(fitCount(2000, 40, 60, 3, 6), 6, "never more than the inbox has");
-  assert.equal(fitCount(0, 0, 0, 3, 20), 3, "before the first measure, the least");
-  assert.equal(fitStretch(214, 0, 60, 3, 20), 34 / 3, "a cut list shares its leftover: three rows of 60px in 214px each gain 34/3px");
-  assert.equal(fitStretch(600, 0, 60, 6, 6), 0, "a list that runs out of rows ends with its data");
+test("a preview TrackList shows whole rows only and names every row it leaves out in a more-row (owner rule)", () => {
+  assert.deepEqual(previewCount(600, 0, 60, 3, 20), { shown: 9, more: 11 }, "ten slots: nine rows and the more-row");
+  assert.deepEqual(previewCount(100, 0, 60, 3, 20), { shown: 2, more: 18 }, "a short cell still holds three slots");
+  assert.deepEqual(previewCount(2000, 40, 60, 3, 6), { shown: 6, more: 0 }, "a list that fits has no more-row");
+  assert.deepEqual(previewCount(180, 0, 60, 3, 3), { shown: 3, more: 0 }, "exactly full: every row, no more-row");
+  for (const total of [0, 1, 3, 4, 7, 20, 200]) {
+    for (const box of [0, 100, 180, 181, 600, 2000]) {
+      const { shown, more } = previewCount(box, 34, 52, 3, total);
+      assert.equal(shown + more, total, `every one of ${total} rows is shown or named (box ${box})`);
+      assert.ok(more === 0 || more >= 2, "a more-row never stands for one row that would fit in its place");
+    }
+  }
+  assert.equal(previewStretch(214, 0, 60, 3, true), 34 / 3, "a cut preview shares its leftover among its slots");
+  assert.equal(previewStretch(600, 0, 60, 6, false), 0, "a list that runs out of rows ends with its data");
   type Row = Readonly<{ id: string }>;
   const rows: Row[] = Array.from({ length: 8 }, (_, index) => ({ id: `n${index}` }));
-  const markup = html(createElement(TrackList<Row>, { label: "Notifications", rows, rowKey: (row) => row.id, fit: 3, header: false, tracks: [{ id: "t", header: "Title", width: "1fr", render: (row) => row.id }] }));
-  assert.match(markup, /<div class="c-tracklist-box" data-fit="">/);
-  assert.equal(markup.match(/class="c-tracklist-row/g)?.length, 3, "the first render holds the least, then the cell is measured");
+  const markup = html(createElement(TrackList<Row>, { label: "Notifications", rows, rowKey: (row) => row.id, preview: { href: "#/inbox" }, header: false, tracks: [{ id: "t", header: "Title", width: "1fr", render: (row) => row.id }] }));
+  assert.match(markup, /<div class="c-tracklist-box" data-preview="" data-total="8">/, "the box says its total, for the gate");
+  assert.equal(markup.match(/class="c-tracklist-row/g)?.length, 8, "until a Grow limits it, a preview shows every row");
 });
 
 test("Choice: the set's size picks the control, a segmented row, a list or a list with a filter (owner note)", () => {

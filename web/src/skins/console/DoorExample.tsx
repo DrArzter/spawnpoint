@@ -89,7 +89,7 @@ export function DoorExample() {
       </Card>
       <Grow>
         <Card body="flush" title={t("inbox.title")}>
-          <TrackList fit={3} header={false} label={t("inbox.title")} rowKey={(row) => row.id} rows={exampleInbox()} tracks={inboxTracks} />
+          <TrackList header={false} label={t("inbox.title")} rowKey={(row) => row.id} rows={exampleInbox()} tracks={inboxTracks} />
         </Card>
       </Grow>
     </Page>

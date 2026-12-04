@@ -9,6 +9,7 @@ import { rootHomeShows } from "../src/core/Console.tsx";
 import type { RootHomeModel } from "../src/core/models.ts";
 import { consoleSkin } from "../src/skins/console/index.ts";
 import { Meter } from "../src/skins/console/ui/Meter.tsx";
+import { aGame } from "./support/fixtures.ts";
 
 // Step 6: the root Home's cards, each by its own permission, and the Meter contract.
 
@@ -107,4 +108,21 @@ test("compact ByState: one row, the bar then each count beside its own state's m
   assert.match(markup, /^<span class="c-bystate c-bystate-compact"><span aria-label="[^"]+" class="c-bystate-bar"/);
   assert.match(markup, /<span aria-label="1 Online" class="c-bystate-count c-tone-ok" data-tip="Online" role="img" tabindex="0"><span aria-hidden="true" class="c-mark c-mark-fill"><\/span><b>1<\/b><\/span>/);
   assert.match(markup, /aria-label="2 Ready"[^>]*>.*c-mark-hollow/);
+});
+
+test("Worlds by game: the state names said once, as the bar column's key in its header; the total has its own header (Cosmo 4)", async () => {
+  const row = (kind: string, label: string) => ({ world: { id: `${label}${kind}` }, status: { kind, label } }) as never;
+  const model: RootHomeModel = {
+    status: "ready", running: [], hostCount: 0, hosts: null, requests: null, requestActions: () => null,
+    games: [{ game: aGame({ id: "minecraft", displayName: "Minecraft" }), href: "#/home/minecraft", list: "#/worlds/minecraft", rows: [row("ok", "Online"), row("ready", "Ready")] }],
+    notifications: { status: "ready", value: [] },
+    refresh: { id: "refresh", label: "Refresh", run: () => undefined },
+  };
+  const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
+  const head = markup.match(/aria-label="Worlds by game"[^>]*><div class="c-tracklist-head"[^>]*>(.*?)<\/div><div class="c-tracklist-row"/s)?.[1] ?? "";
+  assert.match(head, /<span class="c-sr">State<\/span><span aria-hidden="true" class="c-bystate-key">/, "the key, with the column's spoken name");
+  assert.match(head, /c-mark-fill"><\/span>Online<\/span>/);
+  assert.match(head, /role="columnheader">Worlds<\/span>$/, "the total column says Worlds");
+  const body = markup.slice(markup.indexOf("Worlds by game"));
+  assert.equal(body.match(/>Online</g)?.length, 1, "each name once, in the key");
 });

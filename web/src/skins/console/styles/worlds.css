@@ -74,21 +74,41 @@ html[data-skin="console"] .c-bystate-absent {
   background: repeating-linear-gradient(45deg, var(--c-line-2) 0 3px, transparent 3px 6px);
 }
 
-/* The table-row form: one fixed bar width, so a column of bars starts and ends on one edge, and its legend on the line. */
+/* The table-row form: the bar takes its column's width, so a column of bars starts and ends on one edge; the counts follow it on the line. */
 html[data-skin="console"] .c-bystate-compact {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  vertical-align: middle;
   gap: 12px;
+  width: 100%;
   min-width: 0;
 }
 
 html[data-skin="console"] .c-bystate-compact .c-bystate-bar {
-  flex: none;
-  width: var(--c-bystate-w);
+  flex: 1 1 auto;
+  min-width: 48px;
 }
 
-/* The counts share the row's centreline with the bar: each a state's mark and its number, in the state's tone. */
+/* The key, once in the column's header: each state's mark and name, in the state's tone, on one line. */
+html[data-skin="console"] .c-bystate-key {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+html[data-skin="console"] .c-bystate-keyitem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The counts share the row's centreline with the bar: each a state's mark and its number, in the state's tone. They
+   start at one width, so the bars of a column end on one edge. */
+html[data-skin="console"] .c-bystate-compact .c-bystate-counts {
+  flex: none;
+  min-width: 104px;
+}
+
 html[data-skin="console"] .c-bystate-counts {
   display: inline-flex;
   align-items: center;

@@ -19,6 +19,8 @@ export type TrackKind = "stack" | "num" | "end" | "optional" | "plain";
 export type Track<Row> = Readonly<{
   id: string;
   header: string;
+  /** What the header row shows in place of `header`, such as a key of state marks; `header` stays its spoken name. */
+  headerCell?: ReactNode;
   /** The track width at 1024px and up, as a grid track: `minmax(0, 1fr)`, `120px`, `auto`. */
   width: string;
   /** The width under 1024px; leave it out for a track that is hidden there (optional) or keeps its width. */
@@ -115,7 +117,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
           <div className={cx("c-tracklist-head", !tracks.some((track) => !track.quietHeader && track.kind !== "optional") && "c-tracklist-head-wide")} role="row">
             {tracks.map((track, index) => (
               <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="columnheader">
-                {track.quietHeader ? <span className="c-sr">{track.header}</span> : track.header}
+                {track.headerCell ? <><span className="c-sr">{track.header}</span>{track.headerCell}</> : track.quietHeader ? <span className="c-sr">{track.header}</span> : track.header}
               </span>
             ))}
           </div>

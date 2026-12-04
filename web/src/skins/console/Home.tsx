@@ -196,6 +196,15 @@ export function homeBands(shown: Readonly<{ builds: boolean }>): readonly (reado
 
 /** The game's worlds by state: one stacked bar and a legend spread across the row, each entry opening the list filtered by it. */
 /** The worlds by state. `compact` is the table-row form: a bar of one fixed width and its keys and counts on the same line. */
+/** The key to compact state bars, said once in their column's header: each state's mark and its name, on one line. */
+export function ByStateKey({ rows }: Readonly<{ rows: readonly WorldRow[] }>) {
+  return (
+    <span aria-hidden="true" className="c-bystate-key">
+      {statesOf(rows).map(({ status }) => <span className={`c-bystate-keyitem c-tone-${statusTone(status.kind)}`} key={status.label}><StatusMark kind={status.kind} />{status.label}</span>)}
+    </span>
+  );
+}
+
 export function ByState(props: Readonly<{ rows: readonly WorldRow[] } & ({ compact: true } | { compact?: false; list: string; onState: (label: string) => void })>) {
   const states = statesOf(props.rows);
   const said = states.map(({ status, count }) => `${count} ${status.label}`).join(", ");

@@ -4,7 +4,7 @@ import { providerIcon } from "./providers";
 import { Ago } from "./ui/Ago";
 import { Decision } from "./ui/Decision";
 import { Person } from "./ui/Person";
-import { ByState } from "./Home";
+import { ByState, ByStateKey } from "./Home";
 import { inboxTracks } from "./InboxPanel";
 import { HostingChip, Players, Uptime } from "./WorldFacts";
 import { Address } from "./ui/Address";
@@ -98,8 +98,9 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
                 rows={model.games}
                 tracks={[
                   { id: "game", header: t("common.game"), width: "minmax(160px, 1fr)", render: (row) => <GameName game={row.game} href={row.href} /> },
-                  { id: "states", header: t("common.worlds"), width: "minmax(0, 2fr)", kind: "optional", render: (row) => <ByState compact rows={row.rows} /> },
-                  { id: "count", header: t("common.worlds"), width: "80px", kind: "num", quietHeader: true, render: (row) => <Tick value={row.rows.length} /> },
+                  // The state names are said once, as the column's key; each row shows marks and counts.
+                  { id: "states", header: t("common.state"), headerCell: <ByStateKey rows={model.games.flatMap((row) => row.rows)} />, width: "minmax(0, 2fr)", kind: "optional", render: (row) => <ByState compact rows={row.rows} /> },
+                  { id: "count", header: t("common.worlds"), width: "80px", compactWidth: "auto", kind: "num", render: (row) => <Tick value={row.rows.length} /> },
                 ]}
               />
             </Card>

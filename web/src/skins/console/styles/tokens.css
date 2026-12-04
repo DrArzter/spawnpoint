@@ -98,7 +98,6 @@ html:is([data-skin="console"], [data-door]) {
   --c-mark-line: 1.5px;
   --c-mark-bar: 2px;
   /* A worlds-by-state bar in a table row, and a host meter's track. */
-  --c-bystate-w: 120px;
   --c-meter-w: 96px;
   --c-meter-h: 6px;
   /* How far an icon drops to sit on Plex's text centreline, which lies below its line box's centre. */

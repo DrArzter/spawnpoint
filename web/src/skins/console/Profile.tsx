@@ -17,7 +17,7 @@ import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
 import { Copy } from "./ui/Copy";
 import { LoadError } from "./ui/Empty";
-import { ColourInput, Field, TextInput } from "./ui/Fields";
+import { ColourInput, Field, FieldAction, TextInput } from "./ui/Fields";
 import { Grid } from "./ui/Grid";
 import { Indicator } from "./ui/Indicator";
 import { Notice } from "./ui/Notice";
@@ -134,12 +134,13 @@ function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel
           <Choice grows label={t("profile.palette")} name="palette" onChange={choosePalette} options={PALETTE_OPTIONS} value={model.palette} />
         </Setting>
         <Setting label={t("profile.accent")}>
-          <span className="c-profile-accent">
+          {/* The well, its hex and Reset are one FieldAction row: Reset at the well's height and line. */}
+          <FieldAction className="c-profile-accent">
             <ColourInput aria-label={t("profile.accent")} onChange={(event) => pick(event.target.value)} value={shown} />
             <span className="c-mono">{shown.toUpperCase()}</span>
             {/* Reset shows only while a picked colour overrides the palette's own accent. */}
-            {chosen && <ActionButton action={reset} size="sm" variant="ghost" />}
-          </span>
+            {chosen && <ActionButton action={reset} variant="ghost" />}
+          </FieldAction>
         </Setting>
       </div>
     </Card>

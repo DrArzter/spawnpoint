@@ -5,6 +5,7 @@ import { Icon, type IconName } from "../../../icons";
 import { IconText } from "./IconText";
 import { cx } from "../../../lib/cx";
 import { Avatar } from "./Avatar";
+import { FieldAction, SearchField } from "./Fields";
 import { Skeleton } from "./Skeleton";
 import { Status } from "./Status";
 import { t } from "../../../i18n";
@@ -33,13 +34,11 @@ export function ListColumn({ label, filter, end, chips = [], groups, empty }: Re
   return (
     <nav aria-label={label} className="c-lcol" ref={column}>
       <div className="c-lcol-head">
-        <div className="c-lcol-tools">
-          <label className="c-lcol-search">
-            <Icon name="search" size={20} />
-            <input aria-label={filter.placeholder} onChange={(event) => filter.set(event.target.value)} placeholder={filter.placeholder} type="search" value={filter.value} />
-          </label>
+        {/* The filter and the button beside it are one FieldAction row: the button takes the field's height and line. */}
+        <FieldAction>
+          <SearchField label={filter.placeholder} onChange={filter.set} placeholder={filter.placeholder} value={filter.value} />
           {end}
-        </div>
+        </FieldAction>
         {chips.length > 0 && (
           <div aria-label={t("ui.show")} className="c-lcol-chips" role="group" /* NOSONAR a labelled set of toggle buttons; <fieldset> adds a frame and a legend */>
             {chips.map((chip) => (

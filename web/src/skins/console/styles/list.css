@@ -22,43 +22,6 @@ html[data-skin="console"] .c-lcol-head {
   background: var(--c-surface);
 }
 
-html[data-skin="console"] .c-lcol-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 40px;
-}
-
-html[data-skin="console"] .c-lcol-search {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  height: var(--c-field);
-  padding: 0 12px;
-  border: 1px solid var(--c-line-2);
-  border-radius: var(--c-r-ctl);
-  background: var(--c-surface);
-  color: var(--c-ink-3);
-}
-
-html[data-skin="console"] .c-lcol-search:focus-within {
-  border-color: var(--c-accent);
-  box-shadow: 0 0 0 1px var(--c-accent);
-}
-
-html[data-skin="console"] .c-lcol-search input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  background: none;
-  color: var(--c-ink);
-  outline: 0;
-}
-
 html[data-skin="console"] .c-lcol-chips {
   display: flex;
   gap: 6px;
@@ -294,9 +257,6 @@ html[data-skin="console"] .c-listitem-account {
     grid-row: 4;
   }
 
-  html[data-skin="console"] .c-lcol-search {
-    height: var(--c-target);
-  }
 }
 
 html[data-skin="console"] .c-listitem-icon {

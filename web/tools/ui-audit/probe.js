@@ -1030,24 +1030,47 @@ function checkRowLinks(ctx) {
   }
 }
 
-// A button that acts on the field beside it has the input's height and sits
-// on the input box's line: its top and bottom within 0.5px of the input's.
+// A button beside a field has the field's height and sits on the field box's
+// line: its top and bottom within 0.5px of the box's. Keyed on the DOM, not on
+// a marker: every visible text input or select, on every route, state and open
+// surface, and every button that stands beside it in one row (it overlaps the
+// box's height and is no more than 24px from it across) within three levels up,
+// short of a table cell or a list row. A button inside the box (a token's
+// remove) is part of the field.
+const FIELD_INPUTS = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]), select';
+const BESIDE = "button, a.c-btn, .c-icon-btn";
+
 function checkFieldActions(ctx) {
+  const seen = new Set();
+  for (const input of document.querySelectorAll(FIELD_INPUTS)) {
+    if (!visible(ctx, input) || input.closest('[aria-hidden="true"], [role=listbox], .c-filter-menu')) continue;
+    const box = input.closest("[data-field-box], .c-select") ?? input;
+    const a = box.getBoundingClientRect();
+    if (a.width === 0 || a.height === 0) continue;
+    let level = box.parentElement;
+    for (let depth = 0; level && depth < 3; depth += 1, level = level.parentElement) {
+      if (level.matches("td, th, tr, [role=row], [role=cell], [role=gridcell], .c-tracklist-row, body, main, dialog, [popover]")) break;
+      for (const button of level.querySelectorAll(BESIDE)) {
+        if (seen.has(button) || box.contains(button) || button.contains(box) || !visible(ctx, button) || button.closest("[role=listbox], [role=menu]")) continue;
+        const b = button.getBoundingClientRect();
+        const across = Math.max(b.left - a.right, a.left - b.right);
+        if (across > 24 || b.top >= a.bottom || a.top >= b.bottom) continue;
+        seen.add(button);
+        const off = Math.max(Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom));
+        if (off > 0.5) finding(ctx, "fieldAction", button, { by: `${off.toFixed(1)}px off the field beside it` });
+      }
+    }
+  }
+  // From 760px a FieldAction's button stands beside its input, never under it.
+  if (ctx.width < 760) return;
   for (const row of marked(ctx, "field-action")) {
-    const input = row.querySelector("[data-field-box], input, textarea, .c-skeleton");
+    const input = row.querySelector("[data-field-box], input, select, .c-skeleton");
     if (!input) continue;
     const a = input.getBoundingClientRect();
-    // Every control of the row and of its end group stands on the field's box, top and bottom.
     for (const button of row.querySelectorAll(":scope > button, :scope > a, :scope > .c-field-action-end button")) {
-    if (!visible(ctx, button)) continue;
-    const b = button.getBoundingClientRect();
-    if (b.top >= a.bottom || a.top >= b.bottom) {
-      // From 760px the button stands beside its input, never under it.
-      if (ctx.width >= 760) finding(ctx, "fieldAction", button, { by: "under its input, not beside it" });
-      continue;
-    }
-    const off = Math.max(Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom));
-    if (off > 0.5) finding(ctx, "fieldAction", button, { by: `${off.toFixed(1)}px off its input` });
+      if (!visible(ctx, button)) continue;
+      const b = button.getBoundingClientRect();
+      if (b.top >= a.bottom || a.top >= b.bottom) finding(ctx, "fieldAction", button, { by: "under its input, not beside it" });
     }
   }
 }

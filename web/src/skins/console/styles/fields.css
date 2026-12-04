@@ -311,7 +311,6 @@ html[data-skin="console"] .c-radio-icon {
 @media (pointer: coarse) {
   html[data-skin="console"] .c-input,
   html[data-skin="console"] .c-textarea,
-  html[data-skin="console"] .c-lcol-search input,
   html[data-skin="console"] .c-filter-box input {
     font-size: 16px;
   }
@@ -325,7 +324,7 @@ html[data-skin="console"] .c-field-action {
   gap: 8px;
 }
 
-html[data-skin="console"] .c-field-action > :is(.c-field, .c-input, .c-filter),
+html[data-skin="console"] .c-field-action > :is(.c-field, .c-input, .c-filter, .c-search),
 html[data-skin="console"] .c-field-action > .c-skeleton-flow > .c-field {
   flex: 1 1 200px;
   min-width: 0;
@@ -333,6 +332,16 @@ html[data-skin="console"] .c-field-action > .c-skeleton-flow > .c-field {
 
 html[data-skin="console"] .c-field-action > .c-btn {
   height: var(--c-field);
+}
+
+/* A colour well keeps its own width; only a text field gives way. */
+html[data-skin="console"] .c-field-action > .c-input-colour {
+  flex: none;
+}
+
+/* An icon button beside a field is a square of the field's height. */
+html[data-skin="console"] .c-field-action > .c-btn-icon {
+  width: var(--c-field);
 }
 
 html[data-skin="console"] .c-field-action-end {
@@ -361,7 +370,7 @@ html[data-skin="console"] .c-field-action-sm :is(.c-input, .c-btn) {
     flex-wrap: nowrap;
   }
 
-  html[data-skin="console"] .c-field-action > :is(.c-field, .c-input, .c-filter),
+  html[data-skin="console"] .c-field-action > :is(.c-field, .c-input, .c-filter, .c-search),
   html[data-skin="console"] .c-field-action > .c-skeleton-flow > .c-field {
     flex: 1 1 auto;
   }

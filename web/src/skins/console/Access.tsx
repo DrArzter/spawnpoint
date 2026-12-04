@@ -295,11 +295,14 @@ function RequestPane({ row, roles, catalogue }: Readonly<{ row: CandidateRow; ro
   return (
     <Page>
       <PageHeader
-        actions={<>
-          <RoleSelect choice={row.role} label={t("access.roleApproval")} onChange={row.setRoleId} />
-          <ActionButton action={row.approve} variant="primary" />
-          <ActionButton action={row.dismiss} />
-        </>}
+        actions={(
+          // The role and the verbs that act with it are one FieldAction row: each button at the select's height and line.
+          <FieldAction>
+            <RoleSelect choice={row.role} label={t("access.roleApproval")} onChange={row.setRoleId} />
+            <ActionButton action={row.approve} variant="primary" />
+            <ActionButton action={row.dismiss} />
+          </FieldAction>
+        )}
         after={<Status status={{ kind: "pending", label: t("access.waiting") }} />}
         title={candidate.displayName}
         trail={[ACCESS, { label: t("access.requests"), href: groupHref("requests") }]}
@@ -321,11 +324,13 @@ function PersonPane({ row, roles, catalogue }: Readonly<{ row: MemberRow; roles:
   return (
     <Page>
       <PageHeader
-        actions={<>
-          <RoleSelect choice={row.role} label={t("access.role")} onChange={row.setRoleId} />
-          <ActionButton action={row.linkedAccounts} />
-          {row.remove && <ActionButton action={row.remove} />}
-        </>}
+        actions={(
+          <FieldAction>
+            <RoleSelect choice={row.role} label={t("access.role")} onChange={row.setRoleId} />
+            <ActionButton action={row.linkedAccounts} />
+            {row.remove && <ActionButton action={row.remove} />}
+          </FieldAction>
+        )}
         title={row.member.name}
         trail={[ACCESS, { label: t("access.people"), href: groupHref("people") }]}
       />

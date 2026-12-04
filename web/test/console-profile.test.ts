@@ -67,7 +67,8 @@ test("profile: the accent well, its hex in mono, and a worded ghost Reset only w
   assert.match(picked, /aria-label="Accent"[^>]*type="color"[^>]*value="#5747e0"|type="color"[^>]*value="#5747e0"/);
   assert.match(picked, /<span class="c-mono">#5747E0<\/span>/);
   const reset = picked.match(/<button[^>]*data-action="appearance\.accent\.reset"[^>]*>.*?<\/button>/s)?.[0] ?? "";
-  assert.match(reset, /class="c-btn c-btn-ghost c-btn-sm"/);
+  assert.match(reset, /class="c-btn c-btn-ghost"/, "Reset takes the well's height in its FieldAction row");
+  assert.match(picked, /<div class="c-field-action c-profile-accent" data-layout="field-action"><input[^>]*type="color"/, "the well, its hex and Reset are one FieldAction row");
   assert.doesNotMatch(reset, /<svg|aria-disabled/, "no icon on a worded button, and never shown refused");
   const plain = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, accent: "#1a73e8" } } }));
   assert.doesNotMatch(plain, /appearance\.accent\.reset/, "nothing to reset, no Reset");

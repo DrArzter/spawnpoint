@@ -883,3 +883,10 @@ test("TrackTitle: an icon sits whole before the words, which give way with an el
   assert.match(sheet, /\.c-track-title-text \{[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;/);
   assert.match(sheet, /@container c-tracklist \(max-width: 399px\)[^@]*\.c-track-optional,[^{]*\.c-tracklist-head-wide \{\s*display: none;/, "a narrow list drops its optional tracks");
 });
+
+test("ListColumn: its filter and the button beside it are one FieldAction row, the filter a SearchField (owner rule)", async () => {
+  const { ListColumn } = await import("../src/skins/console/ui/ListColumn.tsx");
+  const markup = html(createElement(ListColumn, { label: "Worlds", filter: { value: "", set: noop, placeholder: "Filter worlds" }, end: createElement("a", { className: "c-btn c-btn-default c-btn-sm c-btn-icon", href: "#/worlds" }, "T"), groups: [] }));
+  assert.match(markup, /<div class="c-field-action" data-layout="field-action"><label class="c-filter-box c-search" data-field-box=""><svg[^>]*>.*?<\/svg><input aria-label="Filter worlds"[^>]*type="search"[^>]*><\/label><a class="c-btn/);
+  assert.doesNotMatch(markup, /c-lcol-search|c-lcol-tools/, "no list-column filter of its own");
+});

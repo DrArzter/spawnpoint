@@ -208,6 +208,19 @@ export function FieldAction({ size = "md", className, onSubmit, children }: Read
     : <div className={classes} data-layout="field-action">{children}</div>;
 }
 
+/**
+ * A search field: the search glyph and a text input in one field box, the same box a FilterBar draws. In a
+ * FieldAction row the button beside it takes the box's height and line.
+ */
+export function SearchField({ label, value, onChange, placeholder }: Readonly<{ label: string; value: string; onChange: (value: string) => void; placeholder?: string }>) {
+  return (
+    <label className="c-filter-box c-search" data-field-box="">
+      <Icon name="search" size={20} />
+      <input aria-label={label} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} type="search" value={value} />
+    </label>
+  );
+}
+
 /** The end group of a FieldAction row (a match count, Clear, a pager, the table preferences): on the field's line, its controls at the field's height. */
 export function FieldActionEnd({ children }: Readonly<{ children: ReactNode }>) {
   return <div className="c-field-action-end">{children}</div>;

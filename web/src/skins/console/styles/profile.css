@@ -48,10 +48,9 @@ html[data-skin="console"] .c-profile-setting-control {
   }
 }
 
+/* FieldAction lays the row out; the hex stands on the well's line. */
 html[data-skin="console"] .c-profile-accent {
-  display: flex;
   align-items: center;
-  gap: 12px;
 }
 
 html[data-skin="console"] .c-profile-account {

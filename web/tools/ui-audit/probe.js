@@ -919,7 +919,8 @@ function checkSectionSteps(ctx) {
     if (!visible(ctx, page)) continue;
     const step = Number.parseFloat(style(ctx, page).rowGap);
     if (!(step > 0)) continue;
-    const parts = visibleChildren(ctx, page).filter((kid) => kid.getBoundingClientRect().height > 0);
+    // A side panel or a dialog drawn from inside the page floats over it: it is no section.
+    const parts = visibleChildren(ctx, page).filter((kid) => kid.getBoundingClientRect().height > 0 && !/fixed|absolute/.test(style(ctx, kid).position));
     for (let i = 1; i < parts.length; i += 1) {
       const by = leadTop(ctx, parts[i]) - parts[i - 1].getBoundingClientRect().bottom;
       if (Math.abs(by - step) > 1) finding(ctx, "sectionStep", parts[i], { by: `${Math.round(by)}px apart, step ${step}px` });

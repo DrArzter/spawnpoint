@@ -5,6 +5,7 @@ import type { AuthState } from "../api/contract";
 import { endSession } from "../api/end-session";
 import { Avatar } from "../components/Avatar";
 import { SignInMode, SignInPanel } from "../components/SignIn";
+import { DoorExample } from "../skins/console/DoorExample";
 import { Button, IconButton } from "../components/ui/Button";
 import { Chip } from "../components/ui/Chip";
 import { Menu } from "../components/ui/Menu";
@@ -21,7 +22,7 @@ const CONSOLE_HASH = CONSOLE_HOME_HASH;
 
 // The front door: the console's own chrome, the console itself as the proof.
 // Signing in lives in the app bar; a signed-in person sees their avatar there.
-// One place names the three modes; the dialog titles itself from it.
+// One place names the three modes; each page titles itself from it.
 // Sign-in, registration and the password reset are full pages of their own, each at its own address (step 7).
 const SIGN_IN_HASH: Record<SignInMode, string> = { "sign-in": "#/signin", register: "#/register", forgot: "#/reset" };
 
@@ -215,19 +216,21 @@ function ConsoleShot() {
 }
 
 /**
- * Sign-in, registration and the reset as one split page that fills the height (step 7): a band panel with the
- * brand, the title and the security note at its bottom edge, and a form panel no wider than 420px. A phone shows
- * the form panel only.
+ * Sign-in, registration and the reset as one split page that fills the height (step 7): a band with the brand and
+ * the console's own example of a world's life, its games and an inbox; and the form, no wider than 420px, under
+ * its title. A phone shows the form with the brand above it, which leads back to the front door.
  */
 function SignInPage({ mode, onChange, onModeChange }: Readonly<{ mode: SignInMode; onChange: (state: AuthState) => void; onModeChange: (mode: SignInMode | null) => void }>) {
   return (
     <main className="door-split" id="main">
       <section className="door-band">
         <a className="door-brand" href="#/"><SpawnpointMark size={32} /><strong>Spawnpoint</strong></a>
-        <h1 className="door-title">{SIGN_IN_TITLE[mode]}</h1>
+        <DoorExample />
       </section>
       <section aria-label={SIGN_IN_TITLE[mode]} className="door-form">
         <div className="door-form-inner">
+          <a className="door-brand door-brand-phone" href="#/"><SpawnpointMark size={32} /><strong>Spawnpoint</strong></a>
+          <h1 className="door-title">{SIGN_IN_TITLE[mode]}</h1>
           <SignInPanel initialMode={mode} onChange={(state) => { onChange(state); }} onModeChange={onModeChange} />
         </div>
       </section>

@@ -549,16 +549,19 @@ button.landing-link:hover {
   background: var(--c-bg);
 }
 
+/* The band is the raised surface beside the page ground; the console's example fills it under the brand. */
 .door-band {
   display: flex;
   flex-direction: column;
   gap: 24px;
   padding: 32px clamp(24px, 4vw, 56px);
-  background: var(--c-band);
-  color: var(--c-band-ink);
+  border-right: 1px solid var(--c-line);
+  background: var(--c-surface);
+  color: var(--c-ink);
 }
 
-.door-brand {
+/* The brand keeps the ink, not the console's link colour. */
+.door-split .door-brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -580,8 +583,16 @@ button.landing-link:hover {
 }
 
 .door-form-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
   width: 100%;
   max-width: 420px;
+}
+
+/* The brand above the form, which leads back to the front door, shows only where the band does not. */
+.door-split .door-brand-phone {
+  display: none;
 }
 
 @media (max-width: 759px) {
@@ -591,5 +602,9 @@ button.landing-link:hover {
 
   .door-band {
     display: none;
+  }
+
+  .door-split .door-brand-phone {
+    display: inline-flex;
   }
 }

@@ -323,3 +323,10 @@ html[data-skin="console"] .c-listitem-standalone {
     grid-template-columns: minmax(0, 1fr) 124px;
   }
 }
+
+/* The games the front door's example names: each mark and name, on one wrapping line. */
+html[data-skin="console"] .c-door-games {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}

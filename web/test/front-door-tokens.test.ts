@@ -7,10 +7,10 @@ import test from "node:test";
 
 // Step 7: the front door wears the console's tokens (data-door), so a palette, theme or accent reaches it too.
 
-test("the front door wears data-door and no skin; the console wears its skin and no door", () => {
+test("the front door wears data-door and the console's mark, so its examples draw as console primitives; the console wears its skin and no door", () => {
   const source = readFileSync(new URL("../src/skins/index.ts", import.meta.url), "utf8");
   const wear = source.slice(source.indexOf("export function wearOnDocument"), source.indexOf("\n}\n", source.indexOf("export function wearOnDocument")));
-  assert.match(wear, /if \(worn\) \{\s*root\.dataset\.skin = id;\s*delete root\.dataset\.door;\s*\} else \{\s*delete root\.dataset\.skin;\s*root\.dataset\.door = "";/);
+  assert.match(wear, /if \(worn\) \{\s*root\.dataset\.skin = id;\s*delete root\.dataset\.door;\s*\} else \{\s*root\.dataset\.skin = "console";\s*root\.dataset\.door = "";/);
 });
 
 test("the console's tokens apply to the front door, and the front door's names read them", () => {

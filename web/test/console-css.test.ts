@@ -94,3 +94,11 @@ test("an empty state fills its card body and centres its content, across and dow
   const empty = readFileSync(join(styles, "empty.css"), "utf8");
   assert.match(empty, /\.c-empty \{\s*display: flex;\s*flex: 1 1 auto;\s*flex-direction: column;\s*align-items: center;\s*justify-content: center;/);
 });
+
+test("a table header reads in one case and face: a sort button keeps the uppercase label, and only number cells are mono (Cosmo 1)", () => {
+  const table = readFileSync(join(styles, "table.css"), "utf8");
+  assert.match(table, /\.c-sort \{[^}]*letter-spacing: inherit;[^}]*text-transform: inherit;/);
+  const base = readFileSync(join(styles, "base.css"), "utf8");
+  assert.match(base, /\.c-table td\.c-col-num\) \{\s*font-family: var\(--c-font-mono\);/);
+  assert.doesNotMatch(base, /\.c-table \.c-col-num\)/, "a header cell of a number column stays in the text face");
+});

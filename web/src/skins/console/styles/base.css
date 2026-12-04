@@ -92,7 +92,7 @@ html[data-skin="console"] .c-spin {
 
 /* A8: a count that changed lifts once while it counts. */
 /* Numbers are read in Plex Mono (ADR-0115): counts, stat values, number cells. */
-html[data-skin="console"] :is(.c-tick, .c-stat-value, .c-tile-count, .c-tab-count, .c-table .c-col-num) {
+html[data-skin="console"] :is(.c-tick, .c-stat-value, .c-tile-count, .c-tab-count, .c-table td.c-col-num) {
   font-family: var(--c-font-mono);
   font-variant-numeric: tabular-nums;
 }

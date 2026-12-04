@@ -1,6 +1,7 @@
 import { forwardRef, type MouseEvent } from "react";
 
 import type { Action } from "../../../core/actions";
+import type { StatusDescriptor } from "../../../core/status";
 import { Icon, ProgressRing, type IconName } from "../../../icons";
 import { cx } from "../../../lib/cx";
 import { useToast } from "./Toast";
@@ -13,6 +14,14 @@ type Look = Readonly<{ variant?: ButtonVariant; size?: ButtonSize; className?: s
 
 function buttonClass({ variant = "default", size = "md", className }: Look, iconOnly: boolean): string {
   return cx("c-btn", `c-btn-${variant}`, size === "sm" && "c-btn-sm", iconOnly && "c-btn-icon", className);
+}
+
+/**
+ * A refused action whose reason a status beside it already says (Host in use) keeps no tooltip of its own, so the
+ * reason is said once; where the status has an id, the button points to it with `reasonOf`.
+ */
+export function withoutRepeatedReason(action: Action, status: StatusDescriptor): Action {
+  return action.disabled && status.reason ? { ...action, hint: undefined } : action;
 }
 
 /** The tooltip a control shows: why it is refused, else what it does when the label is hidden. */

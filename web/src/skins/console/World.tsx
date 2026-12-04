@@ -32,12 +32,12 @@ export function World({ model }: Readonly<{ model: WorldModel }>) {
       <PageHeader
         actions={(
           <>
-            <ActionButton action={model.session} variant={model.session.id === "session.start" ? "primary" : "default"} />
+            <ActionButton action={model.session} reasonOf={model.sessionStatus.reason ? "world-why" : undefined} variant={model.session.id === "session.start" ? "primary" : "default"} />
             {model.invite && <ActionButton action={model.invite} />}
             <Overflow groups={[{ actions: more.filter((item) => !item.danger) }, { actions: more.filter((item) => item.danger) }]} label={t("world.moreActions")} />
           </>
         )}
-        after={<Status status={model.sessionStatus} />}
+        after={<Status reasonId="world-why" status={model.sessionStatus} />}
         title={model.world.displayName}
         trail={[{ label: model.game.displayName, href: model.homeHref, game: true }, { label: t("common.worlds"), href: model.worldsHref }]}
       />

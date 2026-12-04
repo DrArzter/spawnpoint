@@ -192,3 +192,15 @@ test("a persistent world whose shared host another world holds is held, not read
   assert.notEqual(buildWorldRow(both, holder, options).status.kind, "held", "the world that holds the host is not held");
   assert.equal(buildWorldRow(both, vanilla, { ...options, sharedSession: { ...shared, state: "stopped" as const, activeWorld: null } }).status.kind, "ready", "a free host leaves it Ready");
 });
+
+test("a held world's own page says Host in use, as its list row does, and a free one says Stopped (owner note 2)", async () => {
+  const { worldPageStatus } = await import("../src/core/Console.tsx");
+  const vanilla: World = { ...spare, id: "vanilla", displayName: "Vanilla", placement: "configured", sessionControlAvailable: true };
+  const holder: World = { ...vanilla, id: "holder", displayName: "Holder" };
+  const both: Game = { ...game, worlds: [vanilla, holder] };
+  const shared = { state: "running" as const, activeGame: both, activeWorld: holder, operationRunning: false, recoveryPending: false };
+  const page = worldPageStatus(both, vanilla, { fleet: false, sharedSession: shared }, "stopped", null);
+  assert.equal(page.kind, "held");
+  assert.deepEqual(page, buildWorldRow(both, vanilla, { fleet: false, sharedSession: shared, granted: new Set(), pending: NO_PENDING, callbacks: {} as never }).status);
+  assert.equal(worldPageStatus(both, vanilla, { fleet: false, sharedSession: { ...shared, state: "stopped", activeWorld: null } }, "stopped", null).kind, "off");
+});

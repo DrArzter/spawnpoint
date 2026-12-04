@@ -8,7 +8,7 @@ import { Home, withIcon } from "./Home";
 import { HostingChip, HostingMark, Players, hostingLabel, releaseLine, statesOf, statusRank } from "./WorldFacts";
 import { formatUptime } from "../../lib/format";
 import { connectionLabel } from "../../core/worlds";
-import { ActionButton, LinkButton } from "./ui/ActionButton";
+import { ActionButton, withoutRepeatedReason, LinkButton } from "./ui/ActionButton";
 import { Address } from "./ui/Address";
 import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
@@ -224,7 +224,7 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
       id: "actions",
       header: t("common.actions"),
       kind: "act",
-      render: (row) => <span className="c-worlds-acts"><QuickLookButton onPeek={setPeekId} open={peekId === row.world.id} row={row} /><Overflow actions={row.sessionAction ? [row.sessionAction(), ...row.actions] : row.actions} label={t("common.moreLabel", { label: row.world.displayName })} size="sm" /></span>,
+      render: (row) => <span className="c-worlds-acts"><QuickLookButton onPeek={setPeekId} open={peekId === row.world.id} row={row} /><Overflow actions={row.sessionAction ? [withoutRepeatedReason(row.sessionAction(), row.status), ...row.actions] : row.actions} label={t("common.moreLabel", { label: row.world.displayName })} size="sm" /></span>,
     },
   ];
   const noMatches = <Empty action={action("worlds.filter.clear", t("common.clearFilters"), clear, { icon: "filter_alt_off" })} icon="filter_alt_off" title={t("common.noMatches")} />;
@@ -401,14 +401,14 @@ function QuickLook({ model, row, onClose }: Readonly<{ model: WorldsModel; row: 
       <aside aria-label={t("world.quickLookWorldDisplayName2", { worldDisplayName: row.world.displayName })} className="c-worlds-peek" ref={panel}>
         <Card
           actions={<>
-            <Status className="c-worlds-peek-status" status={row.status} />
+            <Status className="c-worlds-peek-status" reasonId={`peek-why-${row.world.id}`} status={row.status} />
             <IconButton className="c-worlds-peek-close" icon="close" label={t("world.closeQuickLook")} onClick={onClose} />
           </>}
           body="flush"
           title={row.world.displayName}
         >
           <div className="c-worlds-peek-acts">
-            {row.sessionAction && <ActionButton action={row.sessionAction()} size="sm" />}
+            {row.sessionAction && <ActionButton action={row.sessionAction()} reasonOf={row.status.reason ? `peek-why-${row.world.id}` : undefined} size="sm" />}
             <LinkButton href={row.href} icon="open_in_new" label={t("world.open")} size="sm" />
           </div>
           <DetailList columns="two" details={details} label={t("world.worldDisplayNameGlance", { worldDisplayName: row.world.displayName })} spans={{ address: "full", operation: "full" }} />

@@ -3,16 +3,16 @@ import { useEffect, useState } from "react";
 import type { ApiFailureKind, ConsoleEntry } from "../api/contract";
 import type { ActiveSession } from "../api/contract";
 import { useSnackbar } from "../components/ui/Snackbar";
-import type { Game, Preset, World, WorldTab } from "../model";
+import type { Game, Preset, ServerState, SessionStopFailure, World, WorldTab } from "../model";
 import { routeHash, type WorldsView } from "../routing";
-import { failedStop, operationsBlockingWorld, runningWorlds, worldSessionId, worldState } from "../session";
+import { failedStop, operationsBlockingWorld, runningWorlds, worldSessionId, worldState, type SharedHostSession } from "../session";
 import { pendingFor, pendingOf } from "../shell/actions";
 import type { Skin } from "../skins/skin";
 import { action, type Action } from "./actions";
 import { failureView } from "./failure";
 import { releaseBuildCopy } from "./release-builds";
 import { startableReleases } from "./presets";
-import { presetBuildStates, sessionStatus, worldStatus, type StatusDescriptor } from "./status";
+import { heldStatus, presetBuildStates, sessionStatus, worldStatus, type StatusDescriptor } from "./status";
 import { AVATAR_ACCEPT } from "./avatar-image";
 import { chooseFile } from "./choose-file";
 import { useConsole, type ConsoleController } from "./useConsole";
@@ -22,7 +22,7 @@ import { backupOverview } from "./world-overview";
 import { persistentHostNotice } from "./hosts";
 import { useConfirmationForm, useCreateWorldForm, useGameSettingsForm, useWorldSettingsForm } from "./forms";
 import type { AccessModel, ConsoleLine, ConsoleModel, HostLogRow, LookModel, Notice, OperationRow, ReleasesModel, ShellModel, WorldModel, WorldRow, WorldsModel } from "./models";
-import { addressFacts, buildSessionOverview, buildWorldRow, operationLabel, releaseRows, releaseSummary, sessionDetails, siblingRow, withReleasePacks, worldDetails, worldLaunchedAt, worldMoreActions, worldNotices, worldPlayers, worldSessionControl, worldTabs } from "./worlds";
+import { addressFacts, buildSessionOverview, buildWorldRow, heldReason, operationLabel, releaseRows, releaseSummary, sessionDetails, siblingRow, withReleasePacks, worldDetails, worldLaunchedAt, worldMoreActions, worldNotices, worldPlayers, worldSessionControl, worldTabs } from "./worlds";
 import { currentLocale, LOCALE_NAMES, LOCALES, speak, t } from "../i18n";
 
 /*
@@ -263,7 +263,8 @@ function WorldPage({ console, skin, game, world }: Controlled & Readonly<{ game:
     homeHref: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null, worldsView: "overview" }),
     worldsHref: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null }),
     availability: worldStatus(world),
-    sessionStatus: sessionStatus(state, stopFailure),
+    // A stopped world whose host another world holds says so, as its list row does (owner note 2).
+    sessionStatus: worldPageStatus(game, world, { fleet, sharedSession }, state, stopFailure),
     notices: worldNotices(world, stopFailure),
     tabs: shown.tabs,
     tab: route.worldTab,
@@ -497,4 +498,10 @@ function GameSettingsController({ console, skin, game, world }: Controlled & Rea
 function InvitationController({ console, skin, game, world }: Controlled & Readonly<{ game: Game; world: World }>) {
   const model = useInvitation(game, world, { onClose: console.closeInvite, notify: console.notify });
   return <skin.InvitationSheet model={model} />;
+}
+
+/** The world page's status: the session's, or Host in use when another world holds its persistent host. */
+export function worldPageStatus(game: Game, world: World, opts: Readonly<{ fleet: boolean; sharedSession: SharedHostSession }>, state: ServerState, stopFailure: SessionStopFailure | null): StatusDescriptor {
+  const held = state === "stopped" ? heldReason(game, world, opts, false) : null;
+  return held !== null ? heldStatus(held) : sessionStatus(state, stopFailure);
 }

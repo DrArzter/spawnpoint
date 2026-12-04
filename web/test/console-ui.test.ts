@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { action } from "../src/core/actions.ts";
 import { flashItems, pageKey, startsAtTop, transitionKind } from "../src/skins/console/Shell.tsx";
-import { ActionButton, LinkButton } from "../src/skins/console/ui/ActionButton.tsx";
+import { ActionButton, LinkButton, withoutRepeatedReason } from "../src/skins/console/ui/ActionButton.tsx";
 import { Address } from "../src/skins/console/ui/Address.tsx";
 import { relativeTime } from "../src/skins/console/ui/Ago.tsx";
 import { Card } from "../src/skins/console/ui/Card.tsx";
@@ -86,6 +86,12 @@ test("FieldAction: one row for a field and the button that acts on it, a form wh
   assert.match(html(createElement(FieldAction, { size: "sm" }, "x")), /^<div class="c-field-action c-field-action-sm" data-layout="field-action">/);
   const sheet = readFileSync(new URL("../src/skins/console/styles/fields.css", import.meta.url), "utf8");
   assert.match(sheet, /\.c-field-action > \.c-btn \{\s*height: var\(--c-field\);/, "the button takes the input's height");
+});
+
+test("withoutRepeatedReason: a refused action beside a status that says why keeps no tooltip of its own", () => {
+  const start = action("session.start", "Start", noop, { disabled: true, hint: "Holder is using the shared host." });
+  assert.equal(withoutRepeatedReason(start, { kind: "held", label: "Host in use", reason: "Holder is using the shared host." }).hint, undefined);
+  assert.equal(withoutRepeatedReason(start, { kind: "ready", label: "Ready" }).hint, "Holder is using the shared host.");
 });
 
 test("PageHeader: the actions row is tight only when its whole labels cannot fit, counting a cut label at its whole width", () => {

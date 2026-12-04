@@ -156,3 +156,15 @@ test("console world: Releases names the release once, in the Downloads head, and
   assert.match(none, /<h2[^>]*>Release<\/h2>/, "without downloads the Release card stands alone");
   assert.doesNotMatch(none, />Downloads</);
 });
+
+test("console world: a held world's refused Start points to the header's reason and repeats nothing (owner note 2)", () => {
+  const held = { kind: "held" as const, label: "Host in use", reason: "Holder (Minecraft) is using the shared host." };
+  const markup = render({ sessionStatus: held, session: { ...model.session, disabled: true, hint: held.reason } });
+  assert.match(markup, /<span class="c-sr" id="world-why">, Holder/);
+  const start = markup.match(/<button[^>]*data-action="session\.[a-z]+"[^>]*>/)?.[0] ?? "";
+  assert.match(start, /aria-describedby="world-why"/);
+  assert.doesNotMatch(start, /data-tip=/);
+  // Said once: the state carries it as its tooltip and its accessible text; nothing outside the state repeats it.
+  const outside = markup.replace(/<span class="c-status c-tone-off" data-status="held"[\s\S]*?<span class="c-sr" id="world-why">[^<]*<\/span><\/span>/, "");
+  assert.doesNotMatch(outside, /Holder \(Minecraft\) is using/, "the reason is said once, by the state");
+});

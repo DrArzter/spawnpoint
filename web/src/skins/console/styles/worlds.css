@@ -76,8 +76,9 @@ html[data-skin="console"] .c-bystate-absent {
 
 /* The table-row form: one fixed bar width, so a column of bars starts and ends on one edge, and its legend on the line. */
 html[data-skin="console"] .c-bystate-compact {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  vertical-align: middle;
   gap: 12px;
   min-width: 0;
 }
@@ -87,12 +88,21 @@ html[data-skin="console"] .c-bystate-compact .c-bystate-bar {
   width: var(--c-bystate-w);
 }
 
-html[data-skin="console"] .c-bystate-compact .c-bystate-legend {
-  gap: 10px;
-  flex-wrap: nowrap;
+/* The counts share the row's centreline with the bar: each a state's mark and its number, in the state's tone. */
+html[data-skin="console"] .c-bystate-counts {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
+}
+
+html[data-skin="console"] .c-bystate-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--c-font-mono);
 }
 
 html[data-skin="console"] .c-bystate-legend {

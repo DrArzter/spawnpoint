@@ -51,3 +51,12 @@ test("root Home: Hosts gives one row per host, so two worlds on the shared host 
   assert.deepEqual(rows.map((host) => [host.name, host.worlds, host.shape]), [["Shared game host", 2, "m7i-flex.large"], ["spare", 1, null]]);
   assert.equal(rows[0]!.cpu.value, 40, "one reading for the shared host");
 });
+
+test("compact ByState: one row, the bar then each count beside its own state's mark, the word in its tooltip (owner note)", async () => {
+  const { ByState } = await import("../src/skins/console/Home.tsx");
+  const row = (kind: string, label: string) => ({ world: { id: label }, status: { kind, label } }) as never;
+  const markup = renderToStaticMarkup(createElement(ByState, { compact: true, rows: [row("ok", "Online"), row("ready", "Ready"), row("ready", "Ready")] }));
+  assert.match(markup, /^<span class="c-bystate c-bystate-compact"><span aria-label="[^"]+" class="c-bystate-bar"/);
+  assert.match(markup, /<span aria-label="1 Online" class="c-bystate-count c-tone-ok" data-tip="Online" role="img" tabindex="0"><span aria-hidden="true" class="c-mark c-mark-fill"><\/span><b>1<\/b><\/span>/);
+  assert.match(markup, /aria-label="2 Ready"[^>]*>.*c-mark-hollow/);
+});

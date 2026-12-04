@@ -17,7 +17,7 @@ import { Grid } from "./ui/Grid";
 import { Notices } from "./ui/Notice";
 import { PageHeader } from "./ui/PageHeader";
 import { Person } from "./ui/Person";
-import { Status } from "./ui/Status";
+import { Status, StatusMark, statusTone } from "./ui/Status";
 import { Tick } from "./ui/Tick";
 import { TrackList, TrackTitle } from "./ui/TrackList";
 import { providerIcon } from "./providers";
@@ -205,8 +205,8 @@ export function ByState(props: Readonly<{ rows: readonly WorldRow[] } & ({ compa
         <span aria-label={said} className="c-bystate-bar" data-tip={said} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}>
           {states.map(({ status, count }) => <i className={`c-bystate-seg c-bystate-${status.kind}`} key={status.label} style={{ flexGrow: count }} />)}
         </span>
-        {/* Each state's key and count; its word is the bar's tooltip, so no word repeats down the column. */}
-        <span aria-hidden="true" className="c-bystate-legend">{states.map(({ status, count }) => <span key={status.label}><i className={`c-bystate-seg c-bystate-key c-bystate-${status.kind}`} /><b>{count}</b></span>)}</span>
+        {/* Each count stands beside its state's own mark, its word the tooltip, so a reader tells them apart. */}
+        <span className="c-bystate-counts">{states.map(({ status, count }) => <span aria-label={`${count} ${status.label}`} className={`c-bystate-count c-tone-${statusTone(status.kind)}`} data-tip={status.label} key={status.label} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}><StatusMark kind={status.kind} /><b>{count}</b></span>)}</span>
       </span>
     );
   }

@@ -124,8 +124,6 @@ function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel
             <ActionButton action={reset} size="sm" />
           </span>
         </Field>
-        {/* The game marks' licence asks for their source to be named (server/games/ICONS.md). */}
-        <p className="c-line">{t("profile.gameMarksCredit")}</p>
       </div>
     </Card>
   );

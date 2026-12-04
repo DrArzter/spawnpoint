@@ -2,8 +2,8 @@
 
 Each game's mark (`presentation.mark` in its `game.json`) is a symbol from [game-icons.net](https://game-icons.net),
 used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The background square is removed and the
-symbol is recoloured with `currentColor`; nothing else is changed. The panel names the source in Profile ›
-Appearance (`profile.gameMarksCredit`).
+symbol is recoloured with `currentColor`; nothing else is changed. The attribution lives in this file only; the
+panel shows no credit line.
 
 | Game | Icon | Author | Source |
 |---|---|---|---|

@@ -776,7 +776,6 @@ export const ru: Catalogue = {
   "operation.subStep": "Подшаг",
   "operation.takingLonger": "Дольше обычного",
   "operation.usuallyClockFrom": "Обычно {clock}{from}",
-  "profile.gameMarksCredit": "Значки игр с game-icons.net (Lorc, Delapouite, Skoll), лицензия CC BY 3.0",
   "profile.accent": "Акцент",
   "profile.accentColourHex": "Цвет акцента, hex",
   "profile.accentCouldNotSaved": "Не удалось сохранить акцент.",

@@ -8,9 +8,10 @@ import { t } from "../i18n";
  * picks the tone and glyph, the label is the text.
  */
 
-export type StatusKind = "ok" | "progress" | "off" | "unknown" | "ready" | "error" | "warning" | "info" | "archived" | "absent" | "pending";
+export type StatusKind = "ok" | "progress" | "off" | "unknown" | "ready" | "held" | "error" | "warning" | "info" | "archived" | "absent" | "pending";
 
-export type StatusDescriptor = { kind: StatusKind; label: string };
+/** `reason` says why, where the state alone does not (a host held by another world); a skin shows it once, as the state's tooltip. */
+export type StatusDescriptor = { kind: StatusKind; label: string; reason?: string };
 
 /** A session's state; a stop that failed and left it stopping is not progress (ADR-0111). */
 export function sessionStatus(state: ServerState, stopFailure: SessionStopFailure | null = null): StatusDescriptor {
@@ -47,6 +48,11 @@ export function worldStatus(world: World): StatusDescriptor {
   if (world.materialization === "not_created") return { kind: "absent", label: t("world.notCreated") };
   if (!world.sessionControlAvailable) return { kind: "warning", label: t("world.noSessionWorkflow") };
   return { kind: "ready", label: t("common.ready") };
+}
+
+/** A world that could start but whose persistent host another world holds: not Ready, and the reason is said once. */
+export function heldStatus(reason: string): StatusDescriptor {
+  return { kind: "held", label: t("world.hostInUse"), reason };
 }
 
 export function buildStatus(status: Preset["buildStatus"]): StatusDescriptor {

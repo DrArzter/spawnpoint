@@ -130,8 +130,8 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
               rows={startable}
               tracks={[
                 { id: "world", header: t("common.world"), width: "minmax(0, 1fr)", kind: "stack", render: ({ row }) => <TrackTitle href={row.href} line={<HostingChip row={row} />} title={row.world.displayName} /> },
-                { id: "state", header: t("common.state"), width: "auto", render: ({ row }) => <Status status={row.status} /> },
-                { id: "act", header: t("common.action"), width: "auto", kind: "end", quietHeader: true, render: ({ verb }) => <ActionButton action={verb} size="sm" /> },
+                { id: "state", header: t("common.state"), width: "auto", render: ({ row }) => <Status reasonId={`start-why-${row.world.id}`} status={row.status} /> },
+                { id: "act", header: t("common.action"), width: "auto", kind: "end", quietHeader: true, render: ({ row, verb }) => <ActionButton action={verb} reasonOf={row.status.reason ? `start-why-${row.world.id}` : undefined} size="sm" /> },
               ]}
             />
         </Card>

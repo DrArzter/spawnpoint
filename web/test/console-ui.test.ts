@@ -129,7 +129,7 @@ test("Status: a drawn mark and a word in the state's tone, never colour alone", 
 });
 
 test("Status and Indicator: every kind draws its own CSS shape and no svg (ADR-0115)", () => {
-  const kinds: StatusKind[] = ["ok", "ready", "progress", "pending", "off", "archived", "absent", "unknown", "warning", "error", "info"];
+  const kinds: StatusKind[] = ["ok", "ready", "held", "progress", "pending", "off", "archived", "absent", "unknown", "warning", "error", "info"];
   const shapes = new Set<string>();
   for (const kind of kinds) {
     const status = html(createElement(Status, { status: { kind, label: kind } }));
@@ -147,7 +147,7 @@ test("Status and Indicator: every kind draws its own CSS shape and no svg (ADR-0
 
 test("every status kind has its own segment rule in the worlds-by-state bar, off included", () => {
   const sheet = readFileSync(new URL("../src/skins/console/styles/worlds.css", import.meta.url), "utf8");
-  for (const kind of ["ok", "ready", "progress", "pending", "off", "archived", "absent", "unknown", "warning", "error", "info"]) {
+  for (const kind of ["ok", "ready", "held", "progress", "pending", "off", "archived", "absent", "unknown", "warning", "error", "info"]) {
     assert.match(sheet, new RegExp(`\\.c-bystate-${kind}\\b`), kind);
   }
 });

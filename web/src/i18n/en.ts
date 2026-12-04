@@ -1183,6 +1183,7 @@ export const en = {
   "world.hostStoppedWithoutBeing": "The host stopped without being asked. Spawnpoint is reconciling the session record.",
   "world.hostUpButNo": "The host is up, but no world claims the session",
   "world.hostUpSubject": "The host is up for {subject}",
+  "world.hostInUse": "Host in use",
   "world.hosting": "Hosting",
   "world.pricing": "Pricing",
   "world.hostingConnection": "Hosting & connection",

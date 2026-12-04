@@ -26,7 +26,7 @@ import { t } from "../../i18n";
 // --- marks and states --------------------------------------------------------
 
 export const MARKS: Readonly<Record<StatusKind, string>> = {
-  ok: "[*]", ready: "[>]", off: "[-]", pending: "[.]", unknown: "[?]", error: "[!]", warning: "[!]", info: "[i]", archived: "[x]", absent: "[+]", progress: "[~]",
+  ok: "[*]", ready: "[>]", held: "[=]", off: "[-]", pending: "[.]", unknown: "[?]", error: "[!]", warning: "[!]", info: "[i]", archived: "[x]", absent: "[+]", progress: "[~]",
 };
 
 export function Mark({ kind, className }: Readonly<{ kind: StatusKind; className?: string }>) {

@@ -49,6 +49,7 @@ html[data-skin="console"] .c-mark-gem {
 }
 
 html[data-skin="console"] .c-mark-hollow,
+html[data-skin="console"] .c-mark-held,
 html[data-skin="console"] .c-mark-half,
 html[data-skin="console"] .c-mark-slash,
 html[data-skin="console"] .c-mark-diamond,
@@ -70,6 +71,10 @@ html[data-skin="console"] .c-mark-spin {
   border-style: solid;
   border-color: currentColor transparent currentColor currentColor;
   animation: c-mark-turn var(--c-loop-spin) step-end infinite;
+}
+
+html[data-skin="console"] .c-mark-held {
+  background: linear-gradient(currentColor, currentColor) center / 100% var(--c-mark-line) no-repeat;
 }
 
 html[data-skin="console"] .c-mark-half {

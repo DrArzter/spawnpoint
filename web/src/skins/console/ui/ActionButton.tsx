@@ -31,8 +31,8 @@ export type MenuTrigger = Readonly<{ id: string; expanded: boolean }>;
  * is ambiguous ("Remove Mira" for a row's Remove); `menu` marks a button that
  * opens a menu.
  */
-export const ActionButton = forwardRef<HTMLButtonElement, Readonly<{ action: Action; iconOnly?: boolean; name?: string; menu?: MenuTrigger } & Look>>(
-  function ActionButton({ action, iconOnly = false, name, menu, ...look }, ref) {
+export const ActionButton = forwardRef<HTMLButtonElement, Readonly<{ action: Action; iconOnly?: boolean; name?: string; menu?: MenuTrigger; /** The id of the state that says why it is refused, so the reason is not repeated. */ reasonOf?: string } & Look>>(
+  function ActionButton({ action, iconOnly = false, name, menu, reasonOf, ...look }, ref) {
     const toast = useToast();
     const refused = action.disabled === true;
     const onClick = (event: MouseEvent<HTMLButtonElement>) => {
@@ -47,13 +47,14 @@ export const ActionButton = forwardRef<HTMLButtonElement, Readonly<{ action: Act
       <button
         aria-busy={action.busy || undefined}
         aria-controls={menu?.id}
+        aria-describedby={refused && reasonOf ? reasonOf : undefined}
         aria-disabled={refused || undefined}
         aria-expanded={menu ? menu.expanded : undefined}
         aria-haspopup={menu ? "menu" : undefined}
         aria-label={name ?? (iconOnly ? action.label : undefined)}
         className={buttonClass(look, iconOnly)}
         data-action={action.id}
-        data-tip={actionTip(action, iconOnly)}
+        data-tip={refused && reasonOf ? undefined : actionTip(action, iconOnly)}
         onClick={onClick}
         ref={ref}
         type="button"
@@ -62,7 +63,7 @@ export const ActionButton = forwardRef<HTMLButtonElement, Readonly<{ action: Act
         {action.busy ? <ProgressRing className="c-spin" size={18} /> : iconOnly && action.icon && <Icon name={action.icon} size={18} />}
         {!iconOnly && <span>{action.label}</span>}
         {menu && !iconOnly && <Icon className="c-btn-caret" name="expand_more" size={18} />}
-        {refused && action.hint && <span className="c-sr">{t("ui.unavailableBecause", { reason: action.hint })}</span>}
+        {refused && action.hint && !reasonOf && <span className="c-sr">{t("ui.unavailableBecause", { reason: action.hint })}</span>}
       </button>
     );
   },

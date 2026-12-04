@@ -178,3 +178,17 @@ test("a fleet world stuck in stopping offers Stop again; one whose stop still ru
   const waiting = sessionControlAvailability(stuck, withStuck, shared, true, false, true, [running]);
   assert.equal(waiting.disabled, true, "a stop in progress holds the world");
 });
+
+test("a persistent world whose shared host another world holds is held, not ready, and says why once (owner note 2)", () => {
+  const vanilla: World = { ...spare, id: "vanilla", displayName: "Vanilla", placement: "configured", sessionControlAvailable: true };
+  const holder: World = { ...vanilla, id: "holder", displayName: "Holder" };
+  const both: Game = { ...game, worlds: [vanilla, holder] };
+  const shared = { state: "running" as const, activeGame: both, activeWorld: holder, operationRunning: false, recoveryPending: false };
+  const options = { fleet: false, sharedSession: shared, granted: new Set(["session.start", "session.stop"]), pending: NO_PENDING, callbacks: {} as never };
+  const held = buildWorldRow(both, vanilla, options).status;
+  assert.equal(held.kind, "held");
+  assert.equal(held.label, "Host in use");
+  assert.match(held.reason ?? "", /Holder/);
+  assert.notEqual(buildWorldRow(both, holder, options).status.kind, "held", "the world that holds the host is not held");
+  assert.equal(buildWorldRow(both, vanilla, { ...options, sharedSession: { ...shared, state: "stopped" as const, activeWorld: null } }).status.kind, "ready", "a free host leaves it Ready");
+});

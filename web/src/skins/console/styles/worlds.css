@@ -54,6 +54,11 @@ html[data-skin="console"] .c-bystate-error {
   background: var(--c-err);
 }
 
+/* Held reads as ready that cannot start: the off tone, hatched across. */
+html[data-skin="console"] .c-bystate-held {
+  background: repeating-linear-gradient(0deg, var(--c-off) 0 2px, transparent 2px 4px);
+}
+
 /* Off is the base segment's ink-3, named so every kind has its own rule. */
 html[data-skin="console"] .c-bystate-off {
   background: var(--c-ink-3);

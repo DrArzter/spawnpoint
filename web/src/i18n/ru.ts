@@ -1184,6 +1184,7 @@ export const ru: Catalogue = {
   "world.hostStoppedWithoutBeing": "Хост остановился без запроса. Spawnpoint сверяет запись сессии.",
   "world.hostUpButNo": "Хост запущен, но ни один мир не занял сессию",
   "world.hostUpSubject": "Хост запущен для {subject}",
+  "world.hostInUse": "Хост занят",
   "world.hosting": "Хостинг",
   "world.pricing": "Тариф",
   "world.hostingConnection": "Хостинг и подключение",

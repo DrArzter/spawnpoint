@@ -70,8 +70,8 @@ test("a role's permissions read in catalogue order with the catalogue's words", 
 
 const candidate: CandidateRow = {
   id: "telegram:42",
-  candidate: { platform: "telegram", platformUserId: "42", displayName: "Nikita", username: "nikita", email: null, photoUrl: null, status: "REQUESTED", firstSeenAt: "2026-09-14T18:10:00Z", lastSeenAt: "2026-09-14T18:10:00Z", requestedAt: "2026-09-14T18:10:00Z" },
-  account: "@nikita",
+  candidate: { platform: "telegram", platformUserId: "42", displayName: "Jordan", username: "jordan", email: null, photoUrl: null, status: "REQUESTED", firstSeenAt: "2026-09-14T18:10:00Z", lastSeenAt: "2026-09-14T18:10:00Z", requestedAt: "2026-09-14T18:10:00Z" },
+  account: "@jordan",
   since: "Requested access Sep 14",
   role: roleChoice(roles, "role-open", false),
   setRoleId: noop,
@@ -113,7 +113,7 @@ const optionValues = (select: string) => [...select.matchAll(/<option[^>]*value=
 for (const skin of SKINS) {
   test(`${skin.name}: the role selects offer the assignable roles and lock a role the caller may not take away`, () => {
     const markup = renderToStaticMarkup(createElement(skin.Access, { model }));
-    assert.deepEqual(optionValues(selectOf(markup, "Role for Nikita")), ["role-open", "role-plain"], "the approval choice follows assignable");
+    assert.deepEqual(optionValues(selectOf(markup, "Role for Jordan")), ["role-open", "role-plain"], "the approval choice follows assignable");
     assert.deepEqual(optionValues(selectOf(markup, "Role for Deletable")), ["role-open", "role-plain"]);
     const locked = selectOf(markup, "Role for Kept");
     assert.deepEqual(optionValues(locked), ["role-closed"], "a role that is not assignable is shown alone");
@@ -165,7 +165,7 @@ test("every skin keys a waiting account by the row's id, so two platforms with o
   const terminalSkin = SKINS.find((skin) => skin.id === "terminal");
   if (terminalSkin) {
     const terminal = renderToStaticMarkup(createElement(terminalSkin.Access, { model: two }));
-    assert.match(terminal, /Nikita/);
+    assert.match(terminal, /Jordan/);
     assert.match(terminal, /Second/);
   }
 });

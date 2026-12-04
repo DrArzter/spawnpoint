@@ -72,8 +72,8 @@ test("Meter: role meter with its values and a spoken label; the value in mono at
 test("root Home: Hosts gives one row per host, so two worlds on the shared host share one row and one reading", async () => {
   const { hostRows } = await import("../src/core/Console.tsx");
   const row = (id: string, placement: "fleet" | "configured") => ({ world: { id, displayName: id, placement }, game: { id: "minecraft" } }) as never;
-  const meters = new Map([["rostik", { cpu: { value: 40, peak: 60 }, memory: { value: 50, peak: 55 } }]]);
-  const rows = hostRows([row("rostik", "configured"), row("vanilla", "configured"), row("spare", "fleet")], meters, { id: "host-game", name: "Shared game host", state: "running", provenance: "configured", instanceType: "m7i-flex.large" }, true);
+  const meters = new Map([["survival", { cpu: { value: 40, peak: 60 }, memory: { value: 50, peak: 55 } }]]);
+  const rows = hostRows([row("survival", "configured"), row("vanilla", "configured"), row("spare", "fleet")], meters, { id: "host-game", name: "Shared game host", state: "running", provenance: "configured", instanceType: "m7i-flex.large" }, true);
   assert.equal(rows.length, 2);
   assert.deepEqual(rows.map((host) => [host.name, host.worlds, host.shape]), [["Shared game host", 2, "m7i-flex.large"], ["spare", 1, null]]);
   assert.equal(rows[0]!.cpu.value, 40, "one reading for the shared host");

@@ -108,17 +108,17 @@ test("rule 1: header slots carry no explanatory paragraph", () => {
 });
 
 test("rule 6: the breadcrumb's last item is the one h1, and no crumb repeats it", () => {
-  const markup = html(createElement(PageHeader, { trail: [{ label: "Minecraft", href: "#/worlds/minecraft" }, { label: "Worlds", href: "#/worlds/minecraft" }], title: "Rostik" }));
+  const markup = html(createElement(PageHeader, { trail: [{ label: "Minecraft", href: "#/worlds/minecraft" }, { label: "Worlds", href: "#/worlds/minecraft" }], title: "Survival" }));
   assert.equal(markup.match(/<h1/g)?.length, 1);
-  assert.match(markup, /<nav[^>]*data-layout="crumbs">.*<h1[^>]*>Rostik<\/h1><\/nav>/);
-  assert.doesNotMatch(markup.slice(0, markup.indexOf("<h1")), />Rostik</);
+  assert.match(markup, /<nav[^>]*data-layout="crumbs">.*<h1[^>]*>Survival<\/h1><\/nav>/);
+  assert.doesNotMatch(markup.slice(0, markup.indexOf("<h1")), />Survival</);
 });
 
 test("rule 7: the top bar holds no theme control", () => {
   const model = aShell(aGame(), {
     navigation: [],
     page: "worlds",
-    viewer: { displayName: "DrArzter", inTelegram: false },
+    viewer: { displayName: "Demo owner", inTelegram: false },
     demo: true,
     observedAt: "Sep 23, 2026, 2:01 PM",
     openProfile: action("shell.profile", "Open my profile", noop),

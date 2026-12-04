@@ -172,11 +172,11 @@ function Fact({ icon, title, children }: Readonly<{ icon: IconName; title: strin
 
 // The example records in the still: names and addresses, which stay as they are in every language.
 const SHOT = {
-  owner: "DrArzter",
+  owner: "Demo owner",
   instanceType: "m7i-flex.large",
   address: "172.29.23.24:25565",
   worlds: [
-    { world: "Rostik", worldId: "minecraft-rostik-12345678", release: "Industrial 1.2" },
+    { world: "Survival", worldId: "minecraft-survival-12345678", release: "Industrial 1.2" },
     { world: "Vanilla", worldId: "vanilla", release: "Release 1.21" },
   ],
 } as const;

@@ -10,7 +10,7 @@ import type { Member } from "../src/model.ts";
 import { noop } from "./support/fixtures.ts";
 
 // The API decides who may be deleted and says so in `canDelete`; the web reads it and works out nothing.
-const owner: Member = { id: "identity-owner", name: "DrArzter", roleId: "role-a", links: [], canDelete: false };
+const owner: Member = { id: "identity-owner", name: "Demo owner", roleId: "role-a", links: [], canDelete: false };
 const viewer: Member = { id: "identity-mira", name: " Mira ", roleId: "role-b", links: [], canDelete: true };
 
 test("delete is offered where the API says canDelete, with the same verb on every row", () => {

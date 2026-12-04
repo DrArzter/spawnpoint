@@ -20,7 +20,7 @@ import { aGame, aWorld, noop, spy } from "./support/fixtures.ts";
 const count = (markup: string, pattern: RegExp) => markup.match(new RegExp(pattern.source, "g"))?.length ?? 0;
 
 const world = aWorld({
-  id: "rostik",
+  id: "survival",
   placement: "fleet",
   connectivity: "raw",
   wipes: [{ id: "wipe-1", number: 1, state: "current", createdAt: "2026-11-01T10:00:00Z", closedAt: null, originRelease: "1.2" }],
@@ -52,7 +52,7 @@ const model: WorldModel = {
     { key: "observed", label: "Last observed", value: { type: "time", at: "2026-11-21T10:00:00Z" } },
   ],
   worldDetails: [
-    { key: "world-id", label: "World ID", value: { type: "text", text: "rostik", mono: true }, copy: "rostik" },
+    { key: "world-id", label: "World ID", value: { type: "text", text: "survival", mono: true }, copy: "survival" },
     { key: "availability", label: "Availability", value: { type: "status", status: { kind: "ready", label: "Ready" } } },
     { key: "release", label: "Release", value: { type: "release", active: "1.2", desired: "1.3" } },
     { key: "address", label: "Address", value: { type: "address", address } },
@@ -71,7 +71,7 @@ const model: WorldModel = {
   console: null,
   metrics: null,
   siblings: [
-    { id: "rostik", name: "Rostik", href: "#/worlds/minecraft/rostik", status: { kind: "ok", label: "Online" }, releaseSummary: "1.2", wipe: 1, players: 3, placement: "fleet", address },
+    { id: "survival", name: "Survival", href: "#/worlds/minecraft/survival", status: { kind: "ok", label: "Online" }, releaseSummary: "1.2", wipe: 1, players: 3, placement: "fleet", address },
     { id: "cinder", name: "Cinder", href: "#/worlds/minecraft/cinder", status: { kind: "ready", label: "Ready" }, releaseSummary: "1.2", wipe: null, players: null, placement: "configured", address: null },
   ],
   glance: { live: true, players: 3, address, launchedAt: "2026-11-21T08:00:00Z", busy: false },
@@ -120,7 +120,7 @@ test("console world: the list column keeps the tab and marks the current world; 
   assert.match(markup, /class="c-split"[^>]*data-selected="true"/, "the page sits in the shared split, its pane chosen");
   assert.match(markup, /data-pane=""/);
   assert.doesNotMatch(render({ siblings: undefined }), /c-split/, "no list, no split");
-  assert.match(markup, /aria-current="true"[^>]*href="#\/worlds\/minecraft\/rostik\/wipes"/);
+  assert.match(markup, /aria-current="true"[^>]*href="#\/worlds\/minecraft\/survival\/wipes"/);
   assert.match(markup, /href="#\/worlds\/minecraft\/cinder\/wipes"/);
   const stopped = render({ glance: { live: false, players: null, address: null, launchedAt: null, busy: false } });
   assert.doesNotMatch(stopped, /Session at a glance/);

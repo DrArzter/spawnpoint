@@ -853,7 +853,7 @@ export function updateWhitelist(gameId: string, worldId: string, names: readonly
     const error = whitelistNameError(name, names.slice(0, index), game(gameId).playerName);
     if (error) throw new Error(`${name}: ${error}`);
   });
-  const kept = { names: [...names], updatedAt: iso(), updatedBy: "DrArzter" };
+  const kept = { names: [...names], updatedAt: iso(), updatedBy: "Demo owner" };
   state.whitelists[worldKey(gameId, worldId)] = kept;
   const running = heldSession(gameId, target)?.observedState === "ready";
   return { managed: true, ...kept, applied: running ? "reloading" : "next_start" };
@@ -940,7 +940,7 @@ export function saveConfigFile(gameId: string, worldId: string, path: string, te
   const releaseSha256 = released ? digest(released.text + released.path) : null;
   // The release's own text removes the edit.
   if (released?.text === text) delete edits[path];
-  else edits[path] = { text, base: releaseSha256, updatedAt: iso(), updatedBy: "DrArzter" };
+  else edits[path] = { text, base: releaseSha256, updatedAt: iso(), updatedBy: "Demo owner" };
   return { path, sha256: digest(text), updatedAt: iso() };
 }
 
@@ -1255,7 +1255,7 @@ export function runConsoleCommand(gameId: string, worldId: string, command: stri
   if (heldSession(gameId, world)?.observedState !== "ready") throw new Error("This world is not running. Start it first.");
   state.counter += 1;
   const key = worldKey(gameId, worldId);
-  const entry: ConsoleEntry = { id: `console-${state.counter + 100}`, at: iso(), identityId: "identity-owner", displayName: "DrArzter", agent: null, worldId, command: trimmed, status: "pending", output: null };
+  const entry: ConsoleEntry = { id: `console-${state.counter + 100}`, at: iso(), identityId: "identity-owner", displayName: "Demo owner", agent: null, worldId, command: trimmed, status: "pending", output: null };
   state.console[key] = [entry, ...(state.console[key] ?? [])].slice(0, 30);
   window.setTimeout(() => {
     const list = state.console[key];
@@ -1412,8 +1412,8 @@ seedOperation();
 function demoInbox(): InboxEntry[] {
   const minute = 60_000;
   const at = (minutes: number) => new Date(Date.now() - minutes * minute).toISOString();
-  const world = demoFixture() === "stress" ? "Rostik and the very long name of a world that keeps going past any column" : "Rostik";
-  const link = { gameId: "minecraft", worldId: "minecraft-rostik-12345678" };
+  const world = demoFixture() === "stress" ? "Survival and the very long name of a world that keeps going past any column" : "Survival";
+  const link = { gameId: "minecraft", worldId: "minecraft-survival-12345678" };
   const entry = (id: string, topic: string, severity: InboxEntry["severity"], message: string, args: Record<string, string>, minutes: number, read: boolean, linked = true): InboxEntry =>
     ({ id: `${at(minutes)}#${id}`, topic, severity, message, args, link: linked ? link : null, at: at(minutes), read });
   return [

@@ -109,9 +109,9 @@ test("MenuButton: a labelled menu is wrapped as c-menu-btn, so a header row shar
 });
 
 test("PageHeader: the breadcrumb is the title, with a back button for the phone", () => {
-  const markup = html(createElement(PageHeader, { trail: [{ label: "Minecraft", href: "#/home/minecraft", game: true }, { label: "Worlds", href: "#/worlds/minecraft" }], title: "Rostik", count: 3, actions: "acts" }));
+  const markup = html(createElement(PageHeader, { trail: [{ label: "Minecraft", href: "#/home/minecraft", game: true }, { label: "Worlds", href: "#/worlds/minecraft" }], title: "Survival", count: 3, actions: "acts" }));
   assert.match(markup, /<nav aria-label="Breadcrumb"/);
-  assert.match(markup, /<h1 aria-current="page" tabindex="-1" title="Rostik">Rostik<span class="c-count">3<\/span><\/h1>/);
+  assert.match(markup, /<h1 aria-current="page" tabindex="-1" title="Survival">Survival<span class="c-count">3<\/span><\/h1>/);
   assert.match(markup, /aria-label="Back to Worlds"/);
   assert.match(markup, /c-crumb c-crumb-game/);
   assert.equal((markup.match(/<h1/g) ?? []).length, 1);
@@ -216,7 +216,7 @@ test("Loading lists keep the geometry of loaded ones: same cells, classes, label
   assert.match(html(createElement(Card, { loading: true }, "x")), /<header class="c-card-head"><h2[^>]*><span aria-hidden="true" class="c-skeleton c-skeleton-text"/);
   assert.match(html(createElement(ListItemWorldSkeleton, { standalone: true })), /<div class="c-listitem-slot c-listitem-standalone"><div class="c-listitem c-listitem-world">/);
   const slots = (markup: string) => [...markup.matchAll(/<span class="(c-listitem-[a-z]+)"/g)].map((match) => match[1]);
-  const loaded = html(createElement(ListItemWorld, { href: "#/w", current: false, name: "Rostik", players: 3, hosting: "Fleet", status: { kind: "ok", label: "Online" }, line: "1.2", address: "a.example:25565" }));
+  const loaded = html(createElement(ListItemWorld, { href: "#/w", current: false, name: "Survival", players: 3, hosting: "Fleet", status: { kind: "ok", label: "Online" }, line: "1.2", address: "a.example:25565" }));
   assert.deepEqual(slots(html(createElement(ListItemWorldSkeleton))), slots(loaded), "the placeholder row has the loaded row's slots, in order");
 });
 
@@ -231,7 +231,7 @@ test("Skeleton: one announced region, placeholders hidden from assistive technol
 });
 
 test("Dialog and SidePanel: labelled modal surfaces whose Cancel runs the model's Action", () => {
-  const dialog = html(createElement(Dialog, { title: "Delete Rostik?", cancel: action("cancel", "Cancel", noop), actions: createElement(ActionButton, { action: action("confirm", "Delete", noop, { danger: true }), variant: "danger" }) }, "body"));
+  const dialog = html(createElement(Dialog, { title: "Delete Survival?", cancel: action("cancel", "Cancel", noop), actions: createElement(ActionButton, { action: action("confirm", "Delete", noop, { danger: true }), variant: "danger" }) }, "body"));
   assert.match(dialog, /<dialog aria-labelledby="[^"]+" class="c-dialog">/);
   assert.match(dialog, /data-action="cancel"/);
   assert.match(dialog, /data-action="confirm"/);
@@ -389,19 +389,19 @@ test("Frame: Home is current on the overview and Worlds is not; Access carries t
 });
 
 test("Shell helpers: a world's tab is not a page; operations and outcomes become flashbar items", () => {
-  assert.equal(pageKey("#/worlds/mc/rostik/metrics"), pageKey("#/worlds/mc/rostik"));
+  assert.equal(pageKey("#/worlds/mc/survival/metrics"), pageKey("#/worlds/mc/survival"));
   assert.notEqual(pageKey("#/worlds/mc"), pageKey("#/releases/mc"));
-  assert.equal(transitionKind("#/worlds/mc", "#/worlds/mc/rostik"), "page", "a world's page from the list is a page switch (A1)");
-  assert.equal(transitionKind("#/worlds/mc/rostik", "#/worlds/mc/cinder/metrics"), "pane", "another world beside the list column moves only the pane (A2)");
-  assert.equal(transitionKind("#/worlds/mc/rostik", "#/worlds/mc/rostik/metrics"), null, "a tab is not a page (A3 instead)");
+  assert.equal(transitionKind("#/worlds/mc", "#/worlds/mc/survival"), "page", "a world's page from the list is a page switch (A1)");
+  assert.equal(transitionKind("#/worlds/mc/survival", "#/worlds/mc/cinder/metrics"), "pane", "another world beside the list column moves only the pane (A2)");
+  assert.equal(transitionKind("#/worlds/mc/survival", "#/worlds/mc/survival/metrics"), null, "a tab is not a page (A3 instead)");
   assert.equal(transitionKind("#/access/users", "#/access/roles"), "pane");
   assert.equal(transitionKind("#/home/mc", "#/worlds/mc"), "page");
   assert.match(html(createElement(TabPanel, { prefix: "w", id: "wipes" }, "x")), /^<div class="c-settle"><div class="c-settle-body"><div aria-labelledby="w-tab-wipes"/, "the panel sits in a Settle box that eases its height");
-  const shell = aShell(aGame(), { flash: { operations: [{ id: "op1", label: "Starting session", worldName: "Rostik", worldId: "rostik", startedAt: "2026-11-21T10:00:00Z" }] } });
+  const shell = aShell(aGame(), { flash: { operations: [{ id: "op1", label: "Starting session", worldName: "Survival", worldId: "survival", startedAt: "2026-11-21T10:00:00Z" }] } });
   const items = flashItems(shell, { items: [{ id: 7, message: "Saved", tone: "error" }], dismiss: noop }, null);
-  assert.deepEqual(items.map((item) => [item.kind, item.message]), [["busy", "Starting session · Rostik"], ["err", "Saved"]]);
+  assert.deepEqual(items.map((item) => [item.kind, item.message]), [["busy", "Starting session · Survival"], ["err", "Saved"]]);
   assert.equal(items[0]!.since, "2026-11-21T10:00:00Z");
-  assert.equal(flashItems(shell, { items: [], dismiss: noop }, "rostik")[0]!.since, undefined, "the world's own page shows its elapsed time once, in the hero");
+  assert.equal(flashItems(shell, { items: [], dismiss: noop }, "survival")[0]!.since, undefined, "the world's own page shows its elapsed time once, in the hero");
   assert.equal(elapsed("2026-11-21T10:00:00Z", Date.parse("2026-11-21T10:01:05Z")), "1:05");
   assert.equal(relativeTime("2026-11-21T10:00:00Z", Date.parse("2026-11-21T10:08:00Z")), "8 min ago");
 });
@@ -409,7 +409,7 @@ test("Shell helpers: a world's tab is not a page; operations and outcomes become
 // --- S2 primitives ---------------------------------------------------------------
 
 type Row = Readonly<{ id: string; name: string; players: number; act: ReturnType<typeof action> }>;
-const tableRows: Row[] = [{ id: "a", name: "Rostik", players: 3, act: action("world.invite", "Invite", noop) }, { id: "b", name: "Cinder", players: 0, act: action("world.invite", "Invite", noop) }];
+const tableRows: Row[] = [{ id: "a", name: "Survival", players: 3, act: action("world.invite", "Invite", noop) }, { id: "b", name: "Cinder", players: 0, act: action("world.invite", "Invite", noop) }];
 
 test("Table: labels once in the header, one end-edge action column, records label their cells", () => {
   const markup = html(createElement(Table<Row>, {
@@ -449,7 +449,7 @@ test("a row's primary link is a real anchor whose hit area is the row, and inner
       { id: "actions", header: "Actions", kind: "act", render: (row) => createElement(ActionButton, { action: row.act, size: "sm" }) },
     ],
   }));
-  assert.match(markup, /<td class="c-col-lead" data-rail=""><a href="#\/a">Rostik<\/a><\/td>/, "the link is an anchor in the lead cell");
+  assert.match(markup, /<td class="c-col-lead" data-rail=""><a href="#\/a">Survival<\/a><\/td>/, "the link is an anchor in the lead cell");
   assert.match(markup, /<td class="c-col-act"[^>]*><button[^>]*data-action="world.invite"/, "the action is a button in its own cell, not inside the link");
   const table = readFileSync(new URL("../src/skins/console/styles/table.css", import.meta.url), "utf8");
   assert.match(table, /\.c-table \.c-col-lead a::after \{\s*position: absolute;\s*inset: 0;/, "the lead link covers the row at every width");
@@ -477,7 +477,7 @@ test("TrackList: one grid of shared tracks, the header once, rows as table rows"
   assert.equal((markup.match(/role="columnheader"/g) ?? []).length, 3);
   assert.equal((markup.match(/role="row"/g) ?? []).length, 3);
   assert.match(markup, /c-track c-track-optional/);
-  assert.match(markup, /<a class="c-track-title" href="#\/x">Rostik<\/a>/);
+  assert.match(markup, /<a class="c-track-title" href="#\/x">Survival<\/a>/);
 });
 
 test("Decision: every request row decides the same way, two named icon buttons of one style", () => {
@@ -529,8 +529,8 @@ test("ListColumn: a filter field, chips with counts, the current row marked", ()
     filter: { value: "", set: noop, placeholder: "Filter worlds" },
     chips: [{ id: "all", label: "All", count: 2, pressed: true, onPress: noop }],
     groups: [{ id: "g", items: [
-      createElement(ListItemWorld, { key: "a", href: "#/a", current: true, name: "Rostik", players: 3, hosting: "Fleet", status: { kind: "ok", label: "Online" }, line: "1.2 · wipe #2" }),
-      createElement(ListItemPerson, { key: "p", href: "#/p", current: false, name: "Nikita", meta: "Viewer", account: "@nikita", accountIcon: "send" }),
+      createElement(ListItemWorld, { key: "a", href: "#/a", current: true, name: "Survival", players: 3, hosting: "Fleet", status: { kind: "ok", label: "Online" }, line: "1.2 · wipe #2" }),
+      createElement(ListItemPerson, { key: "p", href: "#/p", current: false, name: "Jordan", meta: "Viewer", account: "@jordan", accountIcon: "send" }),
     ] }],
   }));
   assert.match(markup, /<nav aria-label="Worlds of Minecraft" class="c-lcol">/);
@@ -547,7 +547,7 @@ test("DetailList: every value kind, hints after the value, explanations as toolt
     details: [
       { key: "session", label: "Session", value: { type: "status", status: { kind: "ok", label: "Online" } }, explain: "One at a time" },
       { key: "observed", label: "Last observed", value: { type: "time", at: "2026-11-21T10:00:00Z" } },
-      { key: "world-id", label: "World ID", value: { type: "text", text: "rostik", mono: true }, copy: "rostik" },
+      { key: "world-id", label: "World ID", value: { type: "text", text: "survival", mono: true }, copy: "survival" },
       { key: "release", label: "Release", value: { type: "release", active: "1.2", desired: "1.3" } },
       { key: "address", label: "Address", value: { type: "address", address: { value: "1.2.3.4:25565", connectivity: "raw", network: "Public address." } } },
       { key: "preset", label: "Preset", value: { type: "preset", name: "Industrial", source: { commit: "abcdef0", short: "abcdef0", href: "https://x" } } },
@@ -573,8 +573,8 @@ test("Address, Copy, Person and Indicator: one line, names for every icon", () =
   assert.doesNotMatch(address, />ZeroTier network\.</, "the network is a tooltip, never a line");
   assert.match(address, /aria-label="Copy address"/);
   assert.match(html(createElement(Copy, { value: "x", what: "world ID" })), /data-tip="Copy"/);
-  const person = html(createElement(Person, { name: "Nikita Example", detail: "@nikita", detailIcon: "send" }));
-  assert.match(person, /<span aria-hidden="true" class="c-avatar c-avatar-sm">NE<\/span>/);
+  const person = html(createElement(Person, { name: "Jordan Example", detail: "@jordan", detailIcon: "send" }));
+  assert.match(person, /<span aria-hidden="true" class="c-avatar c-avatar-sm">JE<\/span>/);
   assert.match(person, /c-person-detail/);
   assert.match(html(createElement(Indicator, { status: { kind: "ok", label: "Granted" } })), /aria-label="Granted" class="c-indicator c-tone-ok" data-status="ok" data-tip="Granted" role="img"/);
 });
@@ -654,7 +654,7 @@ test("FilterBar: tokens with remove buttons, a combobox, matches only while filt
   assert.match(html(createElement(FilterBar, { ...props, tokens: [{ property: "hosting", value: "Fleet" }, { property: null, value: "pine" }] })), /data-action="filter.clear"/);
   assert.doesNotMatch(none, /<input[^>]* disabled/);
   assert.match(html(createElement(FilterBar, { ...props, tokens: [], disabled: true })), /<input[^>]* disabled/, "a bar over rows still loading is not typed into");
-  const rows = [{ name: "Hollow Pines", hosting: "Fleet" }, { name: "Rostik", hosting: "Persistent" }];
+  const rows = [{ name: "Hollow Pines", hosting: "Fleet" }, { name: "Survival", hosting: "Persistent" }];
   assert.deepEqual(applyFilter(rows, [{ property: "hosting", value: "Fleet" }, { property: null, value: "PINE" }], (row, id) => row[id as "hosting"], (row) => row.name).map((row) => row.name), ["Hollow Pines"]);
 });
 
@@ -755,9 +755,9 @@ test("A8 and A9 reach the counts and the rows: tiles and card counts tick, and a
   assert.match(html(createElement(Card, { title: "Online now", count: 1 }, "x")), /<span class="c-count"><span class="c-tick">1<\/span><\/span>/);
   const markup = html(createElement(Table<Row>, { label: "Worlds", rows: tableRows, rowKey: (row) => row.id, arrivals: new Set(["b"]), columns: [{ id: "n", header: "Name", render: (row) => row.name }] }));
   assert.match(markup, /<tr class="c-arrived"><td[^>]*>Cinder/, "the row the page says arrived is marked");
-  assert.doesNotMatch(markup, /<tr class="c-arrived"><td[^>]*>Rostik/);
+  assert.doesNotMatch(markup, /<tr class="c-arrived"><td[^>]*>Survival/);
   const list = html(createElement(TrackList<Row>, { label: "Ops", rows: tableRows, rowKey: (row) => row.id, arrivals: new Set(["a"]), tracks: [{ id: "n", header: "Name", width: "1fr", render: (row) => row.name }] }));
-  assert.match(list, /class="c-tracklist-row c-arrived" data-from="1024" data-layout="one-line" role="row"><span class="c-track" data-rail="" role="cell">Rostik/);
+  assert.match(list, /class="c-tracklist-row c-arrived" data-from="1024" data-layout="one-line" role="row"><span class="c-track" data-rail="" role="cell">Survival/);
 });
 
 test("a prose text area wraps in the body font and is spell-checked; a file's stays mono and unchecked", () => {
@@ -815,10 +815,10 @@ test("A table's remembered widths come back only for the same columns at the sam
 });
 
 test("SourceRef: the repository and short commit in mono, a link only when given one, cut to its cell", () => {
-  const plain = html(createElement(SourceRef, { repository: "https://github.com/DrArzter/presets", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5" }));
-  assert.match(plain, /^<span class="c-mono c-faint c-source" title="https:\/\/github.com\/DrArzter\/presets@7f3c19ab4d0e52b8916cfa07d5e483126bd90af5">DrArzter\/presets@7f3c19a<\/span>$/);
-  const linked = html(createElement(SourceRef, { commit: "7f3c19ab4d0e52b8", href: "https://github.com/DrArzter/presets/commit/7f3c19ab4d0e52b8" }));
-  assert.match(linked, /^<a class="c-mono c-source" href="https:\/\/github.com\/DrArzter\/presets\/commit\/7f3c19ab4d0e52b8" rel="noreferrer" target="_blank"[^>]*>@7f3c19a<\/a>$/);
+  const plain = html(createElement(SourceRef, { repository: "https://github.com/example/presets", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5" }));
+  assert.match(plain, /^<span class="c-mono c-faint c-source" title="https:\/\/github.com\/example\/presets@7f3c19ab4d0e52b8916cfa07d5e483126bd90af5">example\/presets@7f3c19a<\/span>$/);
+  const linked = html(createElement(SourceRef, { commit: "7f3c19ab4d0e52b8", href: "https://github.com/example/presets/commit/7f3c19ab4d0e52b8" }));
+  assert.match(linked, /^<a class="c-mono c-source" href="https:\/\/github.com\/example\/presets\/commit\/7f3c19ab4d0e52b8" rel="noreferrer" target="_blank"[^>]*>@7f3c19a<\/a>$/);
   const sheet = readFileSync(new URL("../src/skins/console/styles/source.css", import.meta.url), "utf8");
   assert.match(sheet, /\.c-source \{[^}]*max-width: 100%;[^}]*text-overflow: ellipsis;/);
   for (const screen of ["Releases.tsx", "tabs/Releases.tsx", "ui/DetailList.tsx"]) {

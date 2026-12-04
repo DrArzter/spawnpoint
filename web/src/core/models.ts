@@ -164,7 +164,7 @@ export type SessionOverview = Readonly<{
   fleet: boolean;
   state: ServerState;
   status: StatusDescriptor;
-  /** "Rostik online", the active world and its state. */
+  /** "Survival online", the active world and its state. */
   headline: string;
   reason: SessionReason;
   players: number | null;

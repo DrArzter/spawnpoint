@@ -17,7 +17,7 @@ export function aPreset(over: Partial<Preset> = {}): Preset {
   return {
     id: "industrial",
     displayName: "Industrial",
-    repository: "https://github.com/DrArzter/presets",
+    repository: "https://github.com/example/presets",
     commit: "0123456789abcdef",
     profileDigest: "sha256:0",
     releases: ["1.1", "1.2"],
@@ -29,8 +29,8 @@ export function aPreset(over: Partial<Preset> = {}): Preset {
 
 export function aWorld(over: Partial<World> = {}): World {
   return {
-    id: "minecraft-rostik-12345678",
-    displayName: "Rostik",
+    id: "minecraft-survival-12345678",
+    displayName: "Survival",
     profileId: "industrial",
     sessionControlAvailable: true,
     connectivity: "zerotier",
@@ -60,7 +60,7 @@ export function aShell(game: Game, over: Partial<ShellModel> = {}): ShellModel {
     navigation: [{ id: "worlds", label: "Worlds", href: "#/worlds/minecraft", current: true }, { id: "access", label: "Access", href: "#/access/users", current: false }],
     page: "worlds",
     scope: { game, games: [game], statusOf: () => ({ kind: "ok", label: "Online" }), noteOf: () => null, open: false, show: spy("scope.show", "Minecraft"), close: spy("scope.close", "Cancel"), select: noop },
-    viewer: { displayName: "DrArzter", inTelegram: false },
+    viewer: { displayName: "Demo owner", inTelegram: false },
     demo: true,
     observedAt: "Nov 21, 2026, 10:00 AM",
     openProfile: spy("shell.profile", "Open my profile"),

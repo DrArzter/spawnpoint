@@ -68,13 +68,13 @@ export type DemoState = {
 export const demoSession: ActiveSession = {
   state: "active",
   demo: true,
-  identity: { id: "identity-owner", displayName: "DrArzter", roleId: "owner", directGrants: [] },
+  identity: { id: "identity-owner", displayName: "Demo owner", roleId: "owner", directGrants: [] },
   // Demo capabilities include unfinished prototypes so their screens remain
   // explorable without advertising those destinations in production.
   capabilities: ["releaseBuilds", "releaseManifest", "hostMetrics", "worldMetrics", "consoleGateway", "invitations", "clientPacks", "backups", "worldLifecycle", "accessManagement", "accessInvitations", "gameSettings", "releaseFiles", "releaseDiff", "backupDownloads", "whitelist", "configFiles", "worldLog", "assistant", "releasePromotion", "operationProgress", "hostDeletion"],
   skins: null,
   role: { id: "owner", name: "Owner", description: "Full access to Spawnpoint, including access management.", protected: true, permissions: ["status.read", "connection.read", "session.start", "session.stop", "session.stop.force", "invitation.send", "metrics.read", "console.use", "whitelist.manage", "config.edit", "log.read", "assistant.use", "release.read", "release.build", "release.promote", "backup.read", "backup.download", "backup.restore", "world.manage", "host.manage", "access.read", "access.manage", "access.invite", "release.retire", "access.owner.grant"] },
-  profile: { provider: "telegram", platformUserId: "100000001", telegramId: "100000001", username: "drarzter", email: null, photoUrl: null },
+  profile: { provider: "telegram", platformUserId: "100000001", telegramId: "100000001", username: "demo_owner", email: null, photoUrl: null },
   bootstrap: { state: "claimed", ownerId: "identity-owner", telegramId: "100000001", claimedAt: "2026-08-28T18:24:00.000Z" },
 };
 
@@ -139,7 +139,7 @@ export function initialState(): DemoState {
   return {
     snapshot: {
       observedAt: new Date().toISOString(),
-      // Fleet by default (ADR-0062): a new world gets a host of its own. Rostik and
+      // Fleet by default (ADR-0062): a new world gets a host of its own. Survival and
       // Vanilla stay configured, so the demo still shows the one shared host.
       deployment: { placement: "fleet", launchEnabled: true, dnsAvailable: false },
       operations: [],
@@ -156,17 +156,17 @@ export function initialState(): DemoState {
           consoleSuggestions: ["list", "save-all", "say Server stops in 5 minutes"],
           presentation: { tint: "teal", scene: "creeper", mark: { viewBox: "0 0 512 512", d: "M256 24.585L51.47 118.989 256 213.394l204.53-94.405zM38.998 133.054v258.353L247 487.415V229.063zm434.004 0L265 229.062v258.353l208.002-96.008z" } },
           proven: true,
-          lifecycle: { serverId: "minecraft", desiredState: "running", observedState: "ready", activeSessionId: "session-42", activeWorldId: "minecraft-rostik-12345678", readyAtEpochSeconds: Math.floor(Date.now() / 1000) - 11_520, updatedAtEpochSeconds: Math.floor(Date.now() / 1000), idle: { playersOnline: 3, consecutiveEmpty: 0, lastObservedAtEpochSeconds: Math.floor(Date.now() / 1000) - 45, freshUntilEpochSeconds: Math.floor(Date.now() / 1000) + 2_055 } },
+          lifecycle: { serverId: "minecraft", desiredState: "running", observedState: "ready", activeSessionId: "session-42", activeWorldId: "minecraft-survival-12345678", readyAtEpochSeconds: Math.floor(Date.now() / 1000) - 11_520, updatedAtEpochSeconds: Math.floor(Date.now() / 1000), idle: { playersOnline: 3, consecutiveEmpty: 0, lastObservedAtEpochSeconds: Math.floor(Date.now() / 1000) - 45, freshUntilEpochSeconds: Math.floor(Date.now() / 1000) + 2_055 } },
           presets: [
-            { id: "industrial", displayName: "Industrial", repository: "https://github.com/DrArzter/my-docker-minecraft-server-config", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5", profileDigest: "41d9a8e0c73b5f26184ad0e9cb7f3520a6e81d4c95f27b03ea6d183c7b40f9e2", releases: ["1.1", "1.2", "1.3"], buildStatus: "ready", latestRelease: "1.3", buildAvailable: true },
-            { id: "skyblock", displayName: "Skyblock", repository: "https://github.com/DrArzter/my-docker-minecraft-server-config", commit: "2b8e04f7a1c63d95e0847bf21a5d3906c7e4128b", profileDigest: "9c1e57a30b8d426fa9e271c04b5f83da6017e94b2c85fd30a7b16e2f48c0d95a", releases: [], buildStatus: "failed", latestRelease: null, buildAvailable: true, build: { release: "1.0", attempt: 1, state: "failed", requestedAt: "2026-09-14T18:00:00Z", profileDigest: "9c1e57a30b8d426fa9e271c04b5f83da6017e94b2c85fd30a7b16e2f48c0d95a" } },
+            { id: "industrial", displayName: "Industrial", repository: "https://github.com/example/my-docker-minecraft-server-config", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5", profileDigest: "41d9a8e0c73b5f26184ad0e9cb7f3520a6e81d4c95f27b03ea6d183c7b40f9e2", releases: ["1.1", "1.2", "1.3"], buildStatus: "ready", latestRelease: "1.3", buildAvailable: true },
+            { id: "skyblock", displayName: "Skyblock", repository: "https://github.com/example/my-docker-minecraft-server-config", commit: "2b8e04f7a1c63d95e0847bf21a5d3906c7e4128b", profileDigest: "9c1e57a30b8d426fa9e271c04b5f83da6017e94b2c85fd30a7b16e2f48c0d95a", releases: [], buildStatus: "failed", latestRelease: null, buildAvailable: true, build: { release: "1.0", attempt: 1, state: "failed", requestedAt: "2026-09-14T18:00:00Z", profileDigest: "9c1e57a30b8d426fa9e271c04b5f83da6017e94b2c85fd30a7b16e2f48c0d95a" } },
             // The config was edited, the build of the new revision failed, and the release a world runs is still published (ADR-0042).
-            { id: "prominence", displayName: "Prominence II", repository: "https://github.com/DrArzter/my-docker-minecraft-server-config", commit: "185db5e3c94a07d2f6b81e4c5a90d37f2e61b8c4", profileDigest: "34cc6e0b92d7a15f38c40e9b7d2a61f85c03e9d47b1a6f28c5e03d97a4b8162f", releases: ["39127124115.1"], olderReleases: ["39127124115.1"], buildStatus: "failed", latestRelease: "39127124115.1", buildAvailable: true, build: { release: "45023300711.1", attempt: 1, state: "failed", requestedAt: "2026-11-22T09:00:00Z", profileDigest: "34cc6e0b92d7a15f38c40e9b7d2a61f85c03e9d47b1a6f28c5e03d97a4b8162f" } },
+            { id: "prominence", displayName: "Prominence II", repository: "https://github.com/example/my-docker-minecraft-server-config", commit: "185db5e3c94a07d2f6b81e4c5a90d37f2e61b8c4", profileDigest: "34cc6e0b92d7a15f38c40e9b7d2a61f85c03e9d47b1a6f28c5e03d97a4b8162f", releases: ["39127124115.1"], olderReleases: ["39127124115.1"], buildStatus: "failed", latestRelease: "39127124115.1", buildAvailable: true, build: { release: "45023300711.1", attempt: 1, state: "failed", requestedAt: "2026-11-22T09:00:00Z", profileDigest: "34cc6e0b92d7a15f38c40e9b7d2a61f85c03e9d47b1a6f28c5e03d97a4b8162f" } },
           ],
           worlds: [
             {
-              id: "minecraft-rostik-12345678",
-              displayName: "Rostik",
+              id: "minecraft-survival-12345678",
+              displayName: "Survival",
               profileId: "industrial",
               sessionControlAvailable: true,
               connectivity: "zerotier",
@@ -175,7 +175,7 @@ export function initialState(): DemoState {
               market: null,
               session: null,
               materialization: "existing",
-              preset: { id: "industrial", repository: "https://github.com/DrArzter/my-docker-minecraft-server-config", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5", profileDigest: "41d9a8e0c73b5f26184ad0e9cb7f3520a6e81d4c95f27b03ea6d183c7b40f9e2", releases: ["1.1", "1.2", "1.3"], buildStatus: "ready", latestRelease: "1.3" },
+              preset: { id: "industrial", repository: "https://github.com/example/my-docker-minecraft-server-config", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5", profileDigest: "41d9a8e0c73b5f26184ad0e9cb7f3520a6e81d4c95f27b03ea6d183c7b40f9e2", releases: ["1.1", "1.2", "1.3"], buildStatus: "ready", latestRelease: "1.3" },
               wipes: [
                 { id: "gen-4a1f7c02e89b5d3641ca0e7852bd93f0", number: 1, state: "closed", createdAt: "2026-04-01T12:00:00.000Z", closedAt: "2026-08-20T12:00:00.000Z", originRelease: "1.1" },
                 { id: "gen-c73b18ae5f0492d6817be30a4c95f2d1", number: 2, state: "current", createdAt: "2026-08-20T12:00:00.000Z", closedAt: null, originRelease: "1.2" },
@@ -212,7 +212,7 @@ export function initialState(): DemoState {
               auth: "game",
               market: "spot",
               materialization: "existing",
-              preset: { id: "industrial", repository: "https://github.com/DrArzter/my-docker-minecraft-server-config", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5", profileDigest: "41d9a8e0c73b5f26184ad0e9cb7f3520a6e81d4c95f27b03ea6d183c7b40f9e2", releases: ["1.1", "1.2", "1.3"], buildStatus: "ready", latestRelease: "1.3" },
+              preset: { id: "industrial", repository: "https://github.com/example/my-docker-minecraft-server-config", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5", profileDigest: "41d9a8e0c73b5f26184ad0e9cb7f3520a6e81d4c95f27b03ea6d183c7b40f9e2", releases: ["1.1", "1.2", "1.3"], buildStatus: "ready", latestRelease: "1.3" },
               wipes: [{ id: "gen-5e1c9a07d3b84f26a0c71e95b8f2d430", number: 1, state: "current", createdAt: "2026-10-02T12:00:00.000Z", closedAt: null, originRelease: "1.2" }],
               // A stopped fleet world has no host, so no address.
               connectionAddress: null,
@@ -232,7 +232,7 @@ export function initialState(): DemoState {
               auth: "game",
               market: "on-demand",
               materialization: "existing",
-              preset: { id: "industrial", repository: "https://github.com/DrArzter/my-docker-minecraft-server-config", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5", profileDigest: "41d9a8e0c73b5f26184ad0e9cb7f3520a6e81d4c95f27b03ea6d183c7b40f9e2", releases: ["1.1", "1.2", "1.3"], buildStatus: "ready", latestRelease: "1.3" },
+              preset: { id: "industrial", repository: "https://github.com/example/my-docker-minecraft-server-config", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5", profileDigest: "41d9a8e0c73b5f26184ad0e9cb7f3520a6e81d4c95f27b03ea6d183c7b40f9e2", releases: ["1.1", "1.2", "1.3"], buildStatus: "ready", latestRelease: "1.3" },
               wipes: [{ id: "gen-8d41f0b6a2c75e39b1046fd8c3e97a52", number: 1, state: "current", createdAt: "2026-11-21T12:00:00.000Z", closedAt: null, originRelease: "1.2" }],
               connectionAddress: null,
               release: { state: "available", generationId: "gen-8d41f0b6a2c75e39b1046fd8c3e97a52", activeRelease: null, desiredRelease: "1.2", runCount: 0 },
@@ -263,13 +263,13 @@ export function initialState(): DemoState {
     ],
     defaultRoleId: "viewer",
     identities: [
-      { id: "identity-owner", displayName: "DrArzter", roleId: "owner", directGrants: [], photoUrl: null, links: [{ platform: "telegram", value: "100000001", handle: "drarzter", verified: true }, { platform: "zerotier", value: "b9bc15e2cf", handle: null, verified: true }] },
+      { id: "identity-owner", displayName: "Demo owner", roleId: "owner", directGrants: [], photoUrl: null, links: [{ platform: "telegram", value: "100000001", handle: "demo_owner", verified: true }, { platform: "zerotier", value: "b9bc15e2cf", handle: null, verified: true }] },
       { id: "identity-alex", displayName: "Alex", roleId: "player", directGrants: [], photoUrl: null, links: [{ platform: "telegram", value: "128381920", handle: null, verified: true }] },
       { id: "identity-mira", displayName: "Mira", roleId: "viewer", directGrants: [], photoUrl: null, links: [{ platform: "telegram", value: "998120144", handle: null, verified: true }] },
       { id: "identity-kira", displayName: "Kira", roleId: "player", directGrants: [], photoUrl: null, links: [{ platform: "password", value: "5b1c6e0a-2d4f-4a8e-9c3b-7e6f5d4c3b2a", handle: "kira@example.com", verified: false }] },
     ],
     candidates: [
-      { platform: "telegram", platformUserId: "771246120", displayName: "Nikita", username: "nikita", email: null, photoUrl: null, status: "REQUESTED", firstSeenAt: "2026-09-14T17:20:00.000Z", lastSeenAt: "2026-09-14T18:10:00.000Z", requestedAt: "2026-09-14T18:10:00.000Z" },
+      { platform: "telegram", platformUserId: "771246120", displayName: "Jordan", username: "jordan", email: null, photoUrl: null, status: "REQUESTED", firstSeenAt: "2026-09-14T17:20:00.000Z", lastSeenAt: "2026-09-14T18:10:00.000Z", requestedAt: "2026-09-14T18:10:00.000Z" },
       { platform: "password", platformUserId: "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b", displayName: "Lena", username: null, email: "lena@example.com", photoUrl: null, status: "REQUESTED", firstSeenAt: "2026-09-15T20:05:00.000Z", lastSeenAt: "2026-09-15T20:06:00.000Z", requestedAt: "2026-09-15T20:06:00.000Z" },
       { platform: "telegram", platformUserId: "664120993", displayName: "Sasha", username: null, email: null, photoUrl: null, status: "OBSERVED", firstSeenAt: "2026-09-13T09:02:00.000Z", lastSeenAt: "2026-09-14T11:41:00.000Z", requestedAt: null },
     ],
@@ -281,37 +281,37 @@ export function initialState(): DemoState {
     // The demo account remembers what this browser chose; a ?palette= paints a visit without becoming the account's.
     appearance: { theme: "system", accent: DEFAULT_ACCENT, palette: rememberedPalette() },
     invitations: {
-      "minecraft/minecraft-rostik-12345678": [
+      "minecraft/minecraft-survival-12345678": [
         { id: "invite-1", audience: "broadcast", status: "DELIVERED", recipientCount: null, targetCount: 2, successCount: 2, failureCount: 0, createdAt: "2026-09-14T17:55:00.000Z" },
       ],
     },
     backups: {
-      "minecraft/minecraft-rostik-12345678": [
-        { key: "worlds/minecraft-rostik-12345678/archives/20260914T173200Z", archiveName: "minecraft-rostik-12345678-20260914T173200Z.tar.zst", checksum: "8b4e3a7d24c09ea61de95cdb613cfb9bea802cff4cb67f2ed0a910832d96f231", generationId: "gen-c73b18ae5f0492d6817be30a4c95f2d1", sizeBytes: 184549376, storedAt: "2026-09-14T17:32:00.000Z", release: "1.2", releaseSource: "recorded" },
-        { key: "worlds/minecraft-rostik-12345678/archives/20260912T221500Z", archiveName: "minecraft-rostik-12345678-20260912T221500Z.tar.zst", checksum: "294c47d3cbd1d52ed7117338b0e44a28d5ae53b9b0ad9f563172c8b4fbfd19cc", generationId: "gen-4a1f7c02e89b5d3641ca0e7852bd93f0", sizeBytes: 178257920, storedAt: "2026-09-12T22:15:00.000Z", release: "1.1", releaseSource: "ran" },
+      "minecraft/minecraft-survival-12345678": [
+        { key: "worlds/minecraft-survival-12345678/archives/20260914T173200Z", archiveName: "minecraft-survival-12345678-20260914T173200Z.tar.zst", checksum: "8b4e3a7d24c09ea61de95cdb613cfb9bea802cff4cb67f2ed0a910832d96f231", generationId: "gen-c73b18ae5f0492d6817be30a4c95f2d1", sizeBytes: 184549376, storedAt: "2026-09-14T17:32:00.000Z", release: "1.2", releaseSource: "recorded" },
+        { key: "worlds/minecraft-survival-12345678/archives/20260912T221500Z", archiveName: "minecraft-survival-12345678-20260912T221500Z.tar.zst", checksum: "294c47d3cbd1d52ed7117338b0e44a28d5ae53b9b0ad9f563172c8b4fbfd19cc", generationId: "gen-4a1f7c02e89b5d3641ca0e7852bd93f0", sizeBytes: 178257920, storedAt: "2026-09-12T22:15:00.000Z", release: "1.1", releaseSource: "ran" },
       ],
       "factorio/factorio": [
         { key: "worlds/factorio/archives/20260908T201100Z", archiveName: "factorio-20260908T201100Z.tar.zst", checksum: "5f2d0c7b9a1e4438ac6f05d2e7b3418c9d6a2f7e0b5c84913ad2e6f70b9c3d55", generationId: null, sizeBytes: 42991616, storedAt: "2026-09-08T20:11:00.000Z", release: null, releaseSource: null },
       ],
     },
     console: {
-      "minecraft/minecraft-rostik-12345678": [
-        { id: "console-2", at: "2026-09-14T18:41:12.000Z", identityId: "identity-alex", displayName: "Alex", agent: null, worldId: "minecraft-rostik-12345678", command: "time set day", status: "succeeded", output: "Set the time to 1000" },
-        { id: "console-1", at: "2026-09-14T18:40:03.000Z", identityId: "identity-owner", displayName: "DrArzter", agent: null, worldId: "minecraft-rostik-12345678", command: "list", status: "succeeded", output: "There are 3 of a max of 20 players online: Alex, Mira, Kira" },
+      "minecraft/minecraft-survival-12345678": [
+        { id: "console-2", at: "2026-09-14T18:41:12.000Z", identityId: "identity-alex", displayName: "Alex", agent: null, worldId: "minecraft-survival-12345678", command: "time set day", status: "succeeded", output: "Set the time to 1000" },
+        { id: "console-1", at: "2026-09-14T18:40:03.000Z", identityId: "identity-owner", displayName: "Demo owner", agent: null, worldId: "minecraft-survival-12345678", command: "list", status: "succeeded", output: "There are 3 of a max of 20 players online: Alex, Mira, Kira" },
       ],
     },
     whitelists: {
-      "minecraft/minecraft-rostik-12345678": { names: ["DrArzter", "Alex", "Mira", "Kira"], updatedAt: "2026-09-14T18:20:00.000Z", updatedBy: "DrArzter" },
+      "minecraft/minecraft-survival-12345678": { names: ["DemoOwner", "Alex", "Mira", "Kira"], updatedAt: "2026-09-14T18:20:00.000Z", updatedBy: "Demo owner" },
     },
     serverWhitelists: {
-      "minecraft/minecraft-creative-5e1c9a07": ["DrArzter", "Mira"],
+      "minecraft/minecraft-creative-5e1c9a07": ["DemoOwner", "Mira"],
     },
     worldLogs: {},
     conversations: {},
     configEdits: {
       // The release's claims.toml has changed since this edit started from it.
-      "minecraft/minecraft-rostik-12345678": {
-        "config/claims.toml": { text: "[claims]\nmax_chunks = 200\nallow_pvp = false\n", base: "a-release-digest-the-release-has-since-replaced", updatedAt: "2026-11-20T19:05:00.000Z", updatedBy: "DrArzter" },
+      "minecraft/minecraft-survival-12345678": {
+        "config/claims.toml": { text: "[claims]\nmax_chunks = 200\nallow_pvp = false\n", base: "a-release-digest-the-release-has-since-replaced", updatedAt: "2026-11-20T19:05:00.000Z", updatedBy: "Demo owner" },
       },
     },
     scheduled: [],

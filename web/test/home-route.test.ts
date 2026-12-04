@@ -29,7 +29,7 @@ test("every other worlds address is the list, and a world's page is never the ov
   assert.equal(at("#/overview/minecraft").worldsView, "list");
   assert.equal(at("#/releases/minecraft").worldsView, "list");
   assert.equal(routeHash({ page: "worlds", accessTab: "users", gameId: "minecraft", worldId: null }), "#/worlds/minecraft", "a link that names no view means the list");
-  assert.equal(routeHash({ page: "worlds", accessTab: "users", gameId: "minecraft", worldId: "rostik", worldsView: "overview" }), "#/worlds/minecraft/rostik", "opening a world from the overview leaves it");
+  assert.equal(routeHash({ page: "worlds", accessTab: "users", gameId: "minecraft", worldId: "survival", worldsView: "overview" }), "#/worlds/minecraft/survival", "opening a world from the overview leaves it");
   assert.equal(routeHash({ page: "worlds", accessTab: "users", gameId: null, worldId: null, worldsView: "overview" }), "#/home");
 });
 

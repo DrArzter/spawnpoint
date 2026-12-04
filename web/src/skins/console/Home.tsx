@@ -205,15 +205,21 @@ export function ByStateKey({ rows }: Readonly<{ rows: readonly WorldRow[] }>) {
   );
 }
 
+/**
+ * One segment of a state bar: its own tooltip, anchored over it, and its own spoken text, its state and its count
+ * ("Online 1"); a keyboard reaches each segment (owner rule).
+ */
+function Segment({ state: { status, count } }: Readonly<{ state: Readonly<{ status: Readonly<{ kind: string; label: string }>; count: number }> }>) {
+  const said = `${status.label} ${count}`;
+  return <span aria-label={said} className={`c-bystate-seg c-bystate-${status.kind}`} data-tip={said} role="img" style={{ flexGrow: count }} tabIndex={0 /* NOSONAR focusable tooltip trigger */} />;
+}
+
 export function ByState(props: Readonly<{ rows: readonly WorldRow[] } & ({ compact: true } | { compact?: false; list: string; onState: (label: string) => void })>) {
   const states = statesOf(props.rows);
-  const said = states.map(({ status, count }) => `${count} ${status.label}`).join(", ");
   if (props.compact) {
     return (
       <span className="c-bystate c-bystate-compact">
-        <span aria-label={said} className="c-bystate-bar" data-tip={said} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}>
-          {states.map(({ status, count }) => <i className={`c-bystate-seg c-bystate-${status.kind}`} key={status.label} style={{ flexGrow: count }} />)}
-        </span>
+        <span className="c-bystate-bar">{states.map((state) => <Segment key={state.status.label} state={state} />)}</span>
         {/* Each count stands beside its state's own mark, its word the tooltip, so a reader tells them apart. */}
         <span className="c-bystate-counts">{states.map(({ status, count }) => <span aria-label={`${count} ${status.label}`} className={`c-bystate-count c-tone-${statusTone(status.kind)}`} data-tip={status.label} key={status.label} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}><StatusMark kind={status.kind} /><b>{count}</b></span>)}</span>
       </span>
@@ -222,9 +228,7 @@ export function ByState(props: Readonly<{ rows: readonly WorldRow[] } & ({ compa
   const { list, onState } = props;
   return (
     <div className="c-bystate">
-      <div aria-label={states.map(({ status, count }) => `${count} ${status.label}`).join(", ")} className="c-bystate-bar" role="img">
-        {states.map(({ status, count }) => <i className={`c-bystate-seg c-bystate-${status.kind}`} key={status.label} style={{ flexGrow: count }} />)}
-      </div>
+      <div className="c-bystate-bar">{states.map((state) => <Segment key={state.status.label} state={state} />)}</div>
       <div className="c-bystate-legend">
         {states.map(({ status, count }) => (
           <a href={list} key={status.label} onClick={() => onState(status.label)}>

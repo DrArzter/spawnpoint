@@ -105,7 +105,10 @@ test("compact ByState: one row, the bar then each count beside its own state's m
   const { ByState } = await import("../src/skins/console/Home.tsx");
   const row = (kind: string, label: string) => ({ world: { id: label }, status: { kind, label } }) as never;
   const markup = renderToStaticMarkup(createElement(ByState, { compact: true, rows: [row("ok", "Online"), row("ready", "Ready"), row("ready", "Ready")] }));
-  assert.match(markup, /^<span class="c-bystate c-bystate-compact"><span aria-label="[^"]+" class="c-bystate-bar"/);
+  assert.match(markup, /^<span class="c-bystate c-bystate-compact"><span class="c-bystate-bar">/, "the bar carries no one tooltip for all its states");
+  // Each segment its own tooltip, anchored over it, and its own spoken text (owner rule).
+  assert.match(markup, /<span aria-label="Online 1" class="c-bystate-seg c-bystate-ok" data-tip="Online 1" role="img" style="flex-grow:1" tabindex="0"><\/span>/);
+  assert.match(markup, /<span aria-label="Ready 2" class="c-bystate-seg c-bystate-ready" data-tip="Ready 2" role="img" style="flex-grow:2" tabindex="0"><\/span>/);
   assert.match(markup, /<span aria-label="1 Online" class="c-bystate-count c-tone-ok" data-tip="Online" role="img" tabindex="0"><span aria-hidden="true" class="c-mark c-mark-fill"><\/span><b>1<\/b><\/span>/);
   assert.match(markup, /aria-label="2 Ready"[^>]*>.*c-mark-hollow/);
 });

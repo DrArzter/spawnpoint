@@ -303,7 +303,7 @@ function rowStatus(world: World, active: boolean, state: ServerState | null, sto
 
 // A persistent world whose shared host another world runs cannot start: why, or null when nothing holds it.
 export function heldReason(game: Game, world: World, opts: Readonly<{ fleet: boolean; sharedSession: SharedHostSession }>, active: boolean): string | null {
-  if (world.placement === "fleet" || opts.fleet || active || opts.sharedSession.state !== "running" || worldOwnsSharedSession(opts.sharedSession, game, world)) return null;
+  if (world.placement === "fleet" || active || opts.sharedSession.state !== "running" || worldOwnsSharedSession(opts.sharedSession, game, world)) return null;
   return sharedRefusal(opts.sharedSession, "start");
 }
 

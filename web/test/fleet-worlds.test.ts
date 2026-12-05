@@ -190,7 +190,8 @@ test("a persistent world whose shared host another world holds is held, not read
   assert.equal(held.label, "Host in use");
   assert.match(held.reason ?? "", /Holder/);
   assert.notEqual(buildWorldRow(both, holder, options).status.kind, "held", "the world that holds the host is not held");
-  assert.equal(buildWorldRow(both, vanilla, { ...options, sharedSession: { ...shared, state: "stopped" as const, activeWorld: null } }).status.kind, "ready", "a free host leaves it Ready");
+  assert.equal(buildWorldRow(both, vanilla, { ...options, sharedSession: { ...shared, state: "stopped" as const, activeWorld: null } }).status.kind, "ready", "a free host leaves it Ready");  // A running fleet world of the game takes nothing from the shared host: its sibling is still held (seen with the demo's fleet hosts).
+  assert.equal(buildWorldRow(both, vanilla, { ...options, fleet: true }).status.kind, "held", "held in the fleet overview too");
 });
 
 test("a held world's own page says Host in use, as its list row does, and a free one says Stopped (owner note 2)", async () => {

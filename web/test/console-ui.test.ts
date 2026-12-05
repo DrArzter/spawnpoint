@@ -522,7 +522,7 @@ test("Decision: every request row decides the same way, two named icon buttons o
   for (const [id, name] of [["access.approve", "Approve"], ["access.dismiss", "Dismiss"]]) {
     assert.match(markup, new RegExp(`<button[^>]*aria-label="${name}"[^>]*data-action="${id}"|<button[^>]*data-action="${id}"[^>]*aria-label="${name}"`), `${name} is a named icon button`);
   }
-  for (const screen of ["RootHome.tsx", "Access.tsx"]) {
+  for (const screen of ["Access.tsx"]) {
     const source = readFileSync(new URL(`../src/skins/console/${screen}`, import.meta.url), "utf8");
     assert.match(source, /<Decision approve=/, `${screen} draws its request rows' decision with Decision`);
   }

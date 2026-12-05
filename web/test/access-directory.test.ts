@@ -173,18 +173,13 @@ test("the roles are read once for every page, and the default role is the API's"
   assert.deepEqual(view(store).roles.permissions.map((entry) => entry.id), ["perm.one"]);
 });
 
-test("the game home's requests are the directory's candidates, under the same key", async () => {
+test("Needs attention's requests are the directory's candidates, under the same key", async () => {
   const { store } = fake();
   await store.readPeople(false);
   const read = view(store);
-  const decisions: string[] = [];
-  const directory = { ...read, setMembers: () => undefined, refresh: () => undefined, approve: async (candidate) => { decisions.push(`approve ${candidateKey(candidate)}`); }, dismiss: async (candidate) => { decisions.push(`dismiss ${candidateKey(candidate)}`); }, changeRole: async () => undefined } satisfies AccessDirectory;
-  const { requests, actions } = accessRequests(directory);
-  assert.equal(requests?.status, "ready");
-  const ids = requests?.status === "ready" ? requests.value.map((row) => row.id) : [];
+  const directory = { ...read, setMembers: () => undefined, refresh: () => undefined, approve: async () => undefined, dismiss: async () => undefined, changeRole: async () => undefined } satisfies AccessDirectory;
+  const requests = accessRequests(directory);
+  assert.equal(requests.status, "ready");
+  const ids = requests.status === "ready" ? requests.value.map((row) => row.id) : [];
   assert.deepEqual(ids, ["telegram:42", "discord:42", "telegram:77"], "the same ids as the Access page's rows");
-  actions("discord:42")?.approve.run();
-  actions("telegram:77")?.dismiss.run();
-  assert.deepEqual(decisions, ["approve discord:42", "dismiss telegram:77"]);
-  assert.equal(actions("none:0"), null);
 });

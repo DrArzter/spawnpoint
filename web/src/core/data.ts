@@ -577,30 +577,13 @@ export function bootstrapDescription(bootstrap: OwnerBootstrap): string | undefi
 }
 
 /**
- * The people waiting for access (asked, or signed in and not approved), for a page that shows them beside other
- * things (the console skin's game home). They are the directory's candidates, so the count and the Access page
- * agree. Approve sends no role, so the API gives the default one; the Access page is where another is chosen.
+ * The people waiting for access (asked, or signed in and not approved), for Needs attention's access row. They are
+ * the directory's candidates, so the count and the Access page agree.
  */
-export function accessRequests(directory: AccessDirectory): Readonly<{
-  requests: Loading<readonly RequestSummary[]> | null;
-  actions: (id: string) => Readonly<{ approve: Action; dismiss: Action }> | null;
-}> {
-  const { candidates, working } = directory;
-  const open = candidates.status === "ready" ? candidates.value : [];
-  return {
-    requests: candidates.status !== "ready" ? candidates : {
-      status: "ready",
-      value: open.map((candidate) => ({ id: candidateKey(candidate), displayName: candidate.displayName, platform: candidate.platform, account: candidateAccount(candidate), since: candidate.requestedAt ?? candidate.lastSeenAt, photoUrl: candidate.photoUrl })),
-    },
-    actions: (id) => {
-      const candidate = open.find((item) => candidateKey(item) === id);
-      if (!candidate) return null;
-      return {
-        approve: action("access.approve", t("access.approve"), () => void directory.approve(candidate), { icon: "check", disabled: working !== null, busy: working === id, hint: t("access.approveDefaultRole") }),
-        dismiss: action("access.dismiss", t("access.dismiss"), () => void directory.dismiss(candidate), { icon: "close", disabled: working !== null }),
-      };
-    },
-  };
+export function accessRequests(directory: AccessDirectory): Loading<readonly RequestSummary[]> {
+  const { candidates } = directory;
+  if (candidates.status !== "ready") return candidates;
+  return { status: "ready", value: candidates.value.map((candidate) => ({ id: candidateKey(candidate), displayName: candidate.displayName, platform: candidate.platform, account: candidateAccount(candidate), since: candidate.requestedAt ?? candidate.lastSeenAt, photoUrl: candidate.photoUrl })) };
 }
 
 /** Delete is reachable where the API says the caller may delete this identity. */

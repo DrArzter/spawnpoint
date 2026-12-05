@@ -14,15 +14,16 @@ import { aGame } from "./support/fixtures.ts";
 // Step 6: the root Home's cards, each by its own permission, and the Meter contract.
 
 test("root Home: each card shows by its own permission, never by another card's", () => {
-  assert.deepEqual(rootHomeShows(new Set()), { running: false, games: false, requests: false, hosts: false, notifications: true });
-  assert.deepEqual(rootHomeShows(new Set(["access.manage"])), { running: false, games: false, requests: true, hosts: false, notifications: true }, "requests without status.read");
-  assert.deepEqual(rootHomeShows(new Set(["status.read", "metrics.read"])), { running: true, games: true, requests: false, hosts: true, notifications: true });
+  assert.deepEqual(rootHomeShows(new Set()), { running: false, games: false, attention: false, hosts: false, notifications: true });
+  assert.deepEqual(rootHomeShows(new Set(["access.manage"])), { running: false, games: false, attention: true, hosts: false, notifications: true }, "the access row without status.read");
+  assert.deepEqual(rootHomeShows(new Set(["release.read"])), { running: false, games: false, attention: true, hosts: false, notifications: true }, "Needs attention with release.read (plan step 6)");
+  assert.deepEqual(rootHomeShows(new Set(["status.read", "metrics.read"])), { running: true, games: true, attention: false, hosts: true, notifications: true });
 });
 
 test("root Home: a person with access.manage alone still sees Needs attention", () => {
   const model: RootHomeModel = {
     status: "ready", running: null, games: null, hosts: null, hostCount: 0,
-    requests: { status: "ready", value: [] }, requestActions: () => null,
+    attention: { status: "ready", value: [] },
     notifications: { status: "ready", value: [] },
     refresh: { id: "refresh", label: "Refresh", run: () => undefined },
   };
@@ -36,7 +37,7 @@ test("root Home: Needs attention and Notifications take the free height, with or
   const model: RootHomeModel = {
     status: "ready", running: [], games: [], hostCount: 1,
     hosts: { status: "ready", value: [{ id: "shared", name: "Shared game host", worlds: 1, shape: null, cpu: { value: null, peak: null }, memory: { value: null, peak: null }, metrics: null, href: "#/worlds/g/w/metrics", world: { world: { id: "w" }, game: aGame({ id: "g" }), status: { kind: "ok", label: "Online" } } } as never] },
-    requests: null, requestActions: () => null,
+    attention: null,
     notifications: { status: "ready", value: [] },
     refresh: { id: "refresh", label: "Refresh", run: () => undefined },
   };
@@ -49,7 +50,7 @@ test("root Home: Needs attention and Notifications take the free height, with or
 test("root Home: no running host, no Hosts band, so Nothing online is said once (Cosmo 2)", () => {
   const model: RootHomeModel = {
     status: "ready", running: [], games: [], hostCount: 0, hosts: { status: "ready", value: [] },
-    requests: null, requestActions: () => null,
+    attention: null,
     notifications: { status: "ready", value: [] },
     refresh: { id: "refresh", label: "Refresh", run: () => undefined },
   };
@@ -101,7 +102,7 @@ test("root Home: Hosts is a preview, one row a running host that opens its own v
   const model: RootHomeModel = {
     status: "ready", running: [], games: [], hostCount: 2,
     hosts: { status: "ready", value: [host("survival", "Shared game host"), host("hardcore", "Hardcore host")] },
-    requests: null, requestActions: () => null,
+    attention: null,
     notifications: { status: "ready", value: [] },
     refresh: { id: "refresh", label: "Refresh", run: () => undefined },
   };
@@ -160,7 +161,7 @@ test("compact ByState: one row, the bar then each count beside its own state's m
 test("Worlds by game: the state names said once, as the bar column's key in its header; the total has its own header (Cosmo 4)", async () => {
   const row = (kind: string, label: string) => ({ world: { id: `${label}${kind}` }, status: { kind, label } }) as never;
   const model: RootHomeModel = {
-    status: "ready", running: [], hostCount: 0, hosts: null, requests: null, requestActions: () => null,
+    status: "ready", running: [], hostCount: 0, hosts: null, attention: null,
     games: [{ game: aGame({ id: "minecraft", displayName: "Minecraft" }), href: "#/home/minecraft", list: "#/worlds/minecraft", rows: [row("ok", "Online"), row("ready", "Ready")] }],
     notifications: { status: "ready", value: [] },
     refresh: { id: "refresh", label: "Refresh", run: () => undefined },
@@ -175,15 +176,20 @@ test("Worlds by game: the state names said once, as the bar column's key in its 
 });
 
 test("root Home: a row that leads somewhere is its link across the row; its buttons keep their own action (owner rule)", () => {
+  const retry = { id: "release.build", label: "Retry build", run: () => undefined };
   const model: RootHomeModel = {
     status: "ready", running: [], hostCount: 0, hosts: null,
     games: [{ game: aGame({ id: "minecraft", displayName: "Minecraft" }), href: "#/home/minecraft", list: "#/worlds/minecraft", rows: [] }],
-    requests: { status: "ready", value: [{ id: "telegram:42", displayName: "Jordan", platform: "telegram", account: "@jordan_example", since: "2026-11-21T09:00:00.000Z", photoUrl: null }] },
-    requestActions: () => null,
+    attention: { status: "ready", value: [
+      { id: "build:minecraft:skyblock", status: { kind: "error", label: "Build failed" }, subject: "Skyblock", game: aGame({ id: "minecraft", displayName: "Minecraft" }), reason: "Release 1.0", since: null, href: "#/releases/minecraft", action: retry },
+      { id: "access", status: { kind: "pending", label: "Access requests" }, subject: "1 access request", game: null, reason: null, since: "2026-11-21T09:00:00.000Z", href: "#/access/users/requests/telegram%3A42", action: null },
+    ] },
     notifications: { status: "ready", value: [] },
     refresh: { id: "refresh", label: "Refresh", run: () => undefined },
   };
   const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
   assert.match(markup, /<a class="c-track-title" href="#\/home\/minecraft"><span class="c-game-name">/, "the game's row opens its home, the name a real link");
-  assert.match(markup, /<a class="c-track-title" href="#\/access\/users\/requests\/telegram%3A42"><span class="c-person/, "a request's row opens it on Access");
+  assert.match(markup, /<a class="c-track-title" href="#\/access\/users\/requests\/telegram%3A42">1 access request<\/a>/, "the access row opens Access at the newest request");
+  assert.match(markup, /<a class="c-track-title" href="#\/releases\/minecraft">Skyblock<\/a>/, "a failed build's row opens Releases");
+  assert.match(markup, /data-action="release.build"/, "Retry keeps its own action");
 });

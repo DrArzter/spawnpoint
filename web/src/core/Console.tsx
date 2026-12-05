@@ -16,6 +16,7 @@ import { heldStatus, presetBuildStates, sessionStatus, worldStatus, type StatusD
 import { AVATAR_ACCEPT } from "./avatar-image";
 import { chooseFile } from "./choose-file";
 import { useConsole, type ConsoleController } from "./useConsole";
+import { attentionRows, attentionShown } from "./attention";
 import { type HostLoad, useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics } from "./data";
 import { newestRunning, progressModel, useOperationProgress } from "./operation-progress";
 import { backupOverview } from "./world-overview";
@@ -149,8 +150,8 @@ export function hostRows(running: readonly (WorldRow & Readonly<{ game: Game }>)
 }
 
 /** Which root Home cards a person sees: each by its own permission, never by another card's (step 6). */
-export function rootHomeShows(granted: ReadonlySet<string>): Readonly<{ running: boolean; games: boolean; requests: boolean; hosts: boolean; notifications: boolean }> {
-  return { running: granted.has("status.read"), games: granted.has("status.read"), requests: granted.has("access.manage"), hosts: granted.has("metrics.read"), notifications: true };
+export function rootHomeShows(granted: ReadonlySet<string>): Readonly<{ running: boolean; games: boolean; attention: boolean; hosts: boolean; notifications: boolean }> {
+  return { running: granted.has("status.read"), games: granted.has("status.read"), attention: attentionShown(granted), hosts: granted.has("metrics.read"), notifications: true };
 }
 
 // The root Home (step 6): every game at once. Each card shows only with its permission.
@@ -162,7 +163,7 @@ function RootHomePage({ console, skin }: Controlled) {
   const canRead = shows.running;
   const requests = accessRequests(console.directory);
   const { refresh: refreshAccess } = console.directory;
-  const showRequests = shows.requests;
+  const showRequests = granted.has("access.manage");
   useEffect(() => { if (showRequests) refreshAccess(); }, [showRequests, refreshAccess]);
   const inbox = console.shell.inbox?.rows ?? { status: "loading" as const };
   const running = games.flatMap((game) => rowsOf(game).filter((row) => row.status.kind === "ok").map((row) => ({ ...row, game })));
@@ -179,8 +180,7 @@ function RootHomePage({ console, skin }: Controlled) {
       list: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null }),
       rows: rowsOf(game),
     })) : null,
-    requests: showRequests ? requests.requests : null,
-    requestActions: requests.actions,
+    attention: attentionRows({ games, snapshot, granted, requests: showRequests ? requests : null, worldRow: (game, world) => buildWorldRow(game, world, { fleet: fleetOverview, sharedSession, granted, pending, callbacks: worldCallbacks, snapshot }), buildAction: (game, preset) => presetBuildAction(console, game, preset) }),
     notifications: inbox.status === "ready" ? { status: "ready", value: [...inbox.value.fresh, ...inbox.value.earlier] } : inbox,
     openInbox: console.shell.inbox?.open ?? null,
     refresh: refreshAction(console),
@@ -427,6 +427,17 @@ function useWorldConsole(game: Game, world: World, open: boolean, running: boole
   };
 }
 
+/** A preset's build (or Retry, or Resume), for whoever may build here: the Releases page and Needs attention share it. */
+function presetBuildAction(console: ConsoleController, game: Game, preset: Preset): Action | null {
+  const { granted, pending } = console;
+  if (!console.capabilities.has("releaseBuilds") || !granted.has("release.build")) return null;
+  return action("release.build", releaseBuildCopy(preset).label, () => console.requestBuild(game, preset), {
+    icon: "refresh", disabled: preset.buildAvailable !== true || buildRunning(preset) || pendingOf(pending, "build") !== null,
+    busy: pendingOf(pending, "build")?.presetId === preset.id,
+    hint: buildHint(preset),
+  });
+}
+
 function releasesModel(console: ConsoleController): ReleasesModel {
   const { game, granted, pending, listStatus } = console;
   const canManage = granted.has("world.manage");
@@ -441,11 +452,7 @@ function releasesModel(console: ConsoleController): ReleasesModel {
         disabled: !canManage || startableReleases(preset).length === 0 || pendingOf(pending, "create") !== null,
         hint: createWorldHint(canManage, startableReleases(preset).length > 0),
       }) : null,
-      build: game && console.capabilities.has("releaseBuilds") && granted.has("release.build") ? action("release.build", releaseBuildCopy(preset).label, () => console.requestBuild(game, preset), {
-        icon: "refresh", disabled: preset.buildAvailable !== true || buildRunning(preset) || pendingOf(pending, "build") !== null,
-        busy: pendingOf(pending, "build")?.presetId === preset.id,
-        hint: buildHint(preset),
-      }) : null,
+      build: game ? presetBuildAction(console, game, preset) : null,
     })),
     pointers: (game?.worlds ?? []).map((world) => ({
       world,

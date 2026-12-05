@@ -1,11 +1,8 @@
-import type { HostRow, RequestSummary, RootHomeModel } from "../../core/models";
-import { routeHash } from "../../routing";
-import { providerIcon } from "./providers";
+import type { HostRow, RootHomeModel } from "../../core/models";
 import { Ago } from "./ui/Ago";
-import { Decision } from "./ui/Decision";
-import { Person } from "./ui/Person";
+import { ActionButton } from "./ui/ActionButton";
+import { Indicator } from "./ui/Indicator";
 import { ByState, ByStateKey } from "./Home";
-import { itemHref } from "./Access";
 import { inboxTracks } from "./InboxPanel";
 import { HostingChip, Players, Uptime } from "./WorldFacts";
 import { Address } from "./ui/Address";
@@ -74,7 +71,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
         )}
     </Card>
   );
-  const attention = model.requests && <NeedsAttention model={model} requests={model.requests} />;
+  const attention = model.attention && <NeedsAttention attention={model.attention} />;
   const notifications = (
     <Card body="flush" count={model.notifications.status === "ready" ? model.notifications.value.length : undefined} title={t("inbox.title")}>
       {model.notifications.status === "error"
@@ -112,33 +109,28 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
   );
 }
 
-export function NeedsAttention({ model, requests }: Readonly<{ model: RootHomeModel; requests: NonNullable<RootHomeModel["requests"]> }>) {
-  const access = routeHash({ page: "access", accessTab: "users", gameId: null, worldId: null });
-  const verbs = (row: RequestSummary) => model.requestActions?.(row.id) ?? null;
+export function NeedsAttention({ attention }: Readonly<{ attention: NonNullable<RootHomeModel["attention"]> }>) {
   return (
-      <Card body="flush" titleHref={access} count={requests.status === "ready" ? requests.value.length : undefined} title={t("home.needsAttention")}>
-        {requests.status === "error" && <LoadError error={requests.error} kind={requests.kind} retry={requests.retry} size="sm" title={t("common.requestsCouldNotLoaded")} verb={t("common.readRequests")} />}
-        {requests.status !== "error" && (
-          <TrackList
-            arrivals
-            empty={<Empty icon="done_all" size="sm" title={t("home.nothingNeedsAttention")} />}
-            label={t("home.needsAttention")}
-            loading={requests.status === "loading"}
-            preview={{ href: access }}
-            rowKey={(row) => row.id}
-            rows={requests.status === "ready" ? requests.value : []}
-            tracks={[
-              // The whole row opens the request on Access; Approve and Dismiss keep their own action.
-              { id: "person", header: t("common.person"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={itemHref("requests", row.id)} title={<Person detail={row.account} detailIcon={providerIcon(row.platform)} name={row.displayName} photoUrl={row.photoUrl} tone="request" />} /> },
-              { id: "since", header: t("common.requested"), width: "auto", kind: "optional", render: (row) => <Ago at={row.since} /> },
-              { id: "decide", header: t("app.decision"), width: "auto", kind: "end", quietHeader: true, render: (row) => {
-                const pair = verbs(row);
-                return pair && <Decision approve={pair.approve} dismiss={pair.dismiss} />;
-              } },
-            ]}
-          />
-        )}
-      </Card>
+    <Card body="flush" count={attention.status === "ready" ? attention.value.length : undefined} title={t("home.needsAttention")}>
+      {attention.status === "error" && <LoadError error={attention.error} kind={attention.kind} retry={attention.retry} size="sm" title={t("common.requestsCouldNotLoaded")} verb={t("common.readRequests")} />}
+      {attention.status !== "error" && (
+        <TrackList
+          arrivals
+          empty={<Empty icon="done_all" size="sm" title={t("home.nothingNeedsAttention")} />}
+          label={t("home.needsAttention")}
+          loading={attention.status === "loading"}
+          rowKey={(row) => row.id}
+          rows={attention.status === "ready" ? attention.value : []}
+          tracks={[
+            { id: "mark", header: t("common.state"), width: "auto", quietHeader: true, render: (row) => <Indicator status={row.status} /> },
+            // The whole row opens where it is dealt with; the game is its second line.
+            { id: "subject", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.href} line={row.game ? <GameName game={row.game} /> : undefined} title={row.subject} /> },
+            { id: "reason", header: t("home.reason"), width: "minmax(0, 1fr)", kind: "optional", render: (row) => row.reason ?? (row.since ? <Ago at={row.since} /> : <span className="c-faint">—</span>) },
+            { id: "act", header: t("common.action"), width: "auto", kind: "end", quietHeader: true, blank: (row) => row.action === null, render: (row) => row.action && <ActionButton action={row.action} size="sm" /> },
+          ]}
+        />
+      )}
+    </Card>
   );
 }
 

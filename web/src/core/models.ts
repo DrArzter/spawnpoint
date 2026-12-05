@@ -198,7 +198,7 @@ export type WorldRow = Readonly<{
 /** One running operation of the game, named by the world it holds. */
 export type OperationRow = Readonly<{ operation: Operation; label: string; worldName: string; href: string }>;
 
-/** One person asking for access, as data (`since` is an ISO time); approve and dismiss come from `RootHomeModel.requestActions`. */
+/** One person asking for access, as data (`since` is an ISO time). */
 export type RequestSummary = Readonly<{ id: string; displayName: string; platform: AccessCandidate["platform"]; account: string; since: string; photoUrl: string | null }>;
 
 export type WorldsModel = Readonly<{
@@ -848,9 +848,8 @@ export type RootHomeModel = Readonly<{
   running: readonly (WorldRow & Readonly<{ game: Game }>)[] | null;
   /** One row per game with its worlds by state, linking to the game's home; null without status.read. */
   games: readonly Readonly<{ game: Game; href: string; list: string; rows: readonly WorldRow[] }>[] | null;
-  /** Access requests waiting, in Needs attention; null without access.manage. */
-  requests: Loading<readonly RequestSummary[]> | null;
-  requestActions: (id: string) => Readonly<{ approve: Action; dismiss: Action }> | null;
+  /** Needs attention: failed builds, unfinished stops, releases behind and the access requests waiting; null without release.read or access.manage. */
+  attention: Loading<readonly AttentionRow[]> | null;
   /** Each running world's host with its load; null without metrics.read. `shape` is the instance type, with access.manage. */
   hosts: Loading<readonly HostRow[]> | null;
   /** How many hosts run, known from the running worlds before their load arrives, so placeholders keep the loaded shape. */
@@ -860,6 +859,20 @@ export type RootHomeModel = Readonly<{
   /** Opens the inbox panel, the full list a Notifications preview leads to; null where the shell has no inbox. */
   openInbox: Action | null;
   refresh: Action;
+}>;
+
+/** One row of Needs attention: its mark, what it is about, why, and at most one action; the row opens `href`. */
+export type AttentionRow = Readonly<{
+  id: string;
+  status: StatusDescriptor;
+  subject: string;
+  /** The game it belongs to; null for the access requests. */
+  game: Game | null;
+  reason: string | null;
+  /** When it began (ISO), shown where there is no reason. */
+  since: string | null;
+  href: string;
+  action: Action | null;
 }>;
 
 /** A host on the root Home: what runs on it and its load (a percent, its 6-hour peak in the tooltip). */

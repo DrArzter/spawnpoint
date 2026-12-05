@@ -33,8 +33,7 @@ const game = aGame({ worlds: [world] });
 const session = spy("session.start", "Start", { icon: "play_arrow" });
 const refused = spy("session.stop", "Stop", { disabled: true, hint: "Players are online." });
 const invite = spy("world.invite", "Invite players");
-const approve = spy("access.approve", "Approve");
-const dismiss = spy("access.dismiss", "Dismiss");
+const retry = spy("release.build", "Retry build");
 const refresh = spy("refresh", "Refresh", { icon: "refresh" });
 
 const shell = aShell(game, {
@@ -59,8 +58,7 @@ const rootHome: RootHomeModel = {
   status: "ready",
   running: [],
   games: [],
-  requests: { status: "ready", value: [{ id: "telegram:42", displayName: "Jordan", platform: "telegram", account: "@jordan", since: "2026-11-21T09:00:00.000Z", photoUrl: null }] },
-  requestActions: (id) => id === "telegram:42" ? { approve, dismiss } : null,
+  attention: { status: "ready", value: [{ id: "build:minecraft:skyblock", status: { kind: "error", label: "Build failed" }, subject: "Skyblock", game, reason: "Release 1.0", since: null, href: "#/releases/minecraft", action: retry }] },
   hosts: null, hostCount: 0,
   notifications: { status: "ready", value: [] },
   refresh,
@@ -73,11 +71,10 @@ test("console: the top bar draws the refresh the shell asks for, and the request
   assert.doesNotMatch(markup, /theme/i, "no theme control in the frame (R7)");
 });
 
-test("console: the game home draws each world's start, and the root Home each request's approve and dismiss", () => {
+test("console: the game home draws each world's start, and the root Home each Needs attention action", () => {
   const markup = renderToStaticMarkup(createElement(consoleSkin.Worlds, { model: worlds }));
   drawn("Home", markup, [worlds.rows[0]!.sessionAction!()]);
-  const verbs = rootHome.requestActions("telegram:42")!;
-  drawn("Root Home", renderToStaticMarkup(createElement(consoleSkin.RootHome, { model: rootHome })), [verbs.approve, verbs.dismiss]);
+  drawn("Root Home", renderToStaticMarkup(createElement(consoleSkin.RootHome, { model: rootHome })), [retry]);
   drawn("Worlds list", renderToStaticMarkup(createElement(consoleSkin.Worlds, { model: { ...worlds, view: "list" } })), [worlds.rows[0]!.sessionAction!()]);
 });
 

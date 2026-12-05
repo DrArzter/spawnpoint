@@ -87,7 +87,7 @@ test("Meter trend: a 6-hour sparkline over the track, broken at a gap, and the c
   assert.equal(sparkPath([null, 50, null]), "", "one lone reading draws nothing");
   const markup = renderToStaticMarkup(createElement(Meter, { label: "CPU", value: 42, peak: 71, trend: [10, 20, 42] }));
   assert.match(markup, /class="c-meter c-meter-trend"/);
-  assert.match(markup, /<svg aria-hidden="true" class="c-meter-track" preserveAspectRatio="none" viewBox="0 0 2 100"><path class="c-meter-line" d="M0 90L1 80L2 58"/);
+  assert.match(markup, /<svg aria-hidden="true" class="c-meter-track c-meter-spark" preserveAspectRatio="none" viewBox="0 0 2 100"><path class="c-meter-line" d="M0 90L1 80L2 58"/);
   assert.match(markup, /aria-valuetext="42%"/);
   assert.doesNotMatch(markup, /c-meter-fill/, "no bar beside the line");
 });

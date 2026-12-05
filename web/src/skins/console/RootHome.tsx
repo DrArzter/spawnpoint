@@ -65,7 +65,8 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
               { id: "host", header: t("home.host"), width: "minmax(160px, 1fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle href={row.href} title={row.shared ? <WorldName icon="dns" label={t("home.sharedHost")} name={row.name} /> : <WorldName game={row.world.game} name={row.name} />} /> },
               // The instance type, with access.manage only; a track blank in every row is not drawn.
               { id: "shape", header: t("common.instanceType"), width: "auto", kind: "optional", blank: (row) => row.shape === null, render: (row) => <span className="c-mono">{row.shape}</span> },
-              { id: "worlds", header: t("common.worlds"), width: "80px", kind: "num", render: (row) => <Tick value={row.worlds} /> },
+              // On a phone the count drops, so the host's name keeps its line (Cosmo, pass 1).
+              { id: "worlds", header: t("common.worlds"), width: "80px", kind: "optional", render: (row) => <Tick value={row.worlds} /> },
               { id: "cpu", header: t("metrics.cpu"), width: "auto", placeholder: <MeterSkeleton />, render: (row) => <Meter label={t("metrics.cpu")} peak={row.cpu.peak} trend={trendOf(row, "cpu")} value={row.cpu.value} /> },
               { id: "memory", header: t("metrics.memory"), width: "auto", kind: "optional", placeholder: <MeterSkeleton />, render: (row) => <Meter label={t("metrics.memory")} peak={row.memory.peak} trend={trendOf(row, "memory")} value={row.memory.value} /> },
             ]}

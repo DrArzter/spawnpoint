@@ -38,7 +38,7 @@ export function Meter({ label, value, peak = null, trend }: Readonly<{ label: st
     <span aria-label={label} aria-valuemax={100} aria-valuemin={0} aria-valuenow={shown ?? undefined} aria-valuetext={shown === null ? t("common.unknown") : t("home.percent", { value: shown })} className={cx("c-meter", trend && "c-meter-trend", warn && "c-meter-warn")} data-tip={tip} role="meter" tabIndex={tip ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>
       {trend
         ? (
-          <svg aria-hidden="true" className="c-meter-track" preserveAspectRatio="none" viewBox={`0 0 ${Math.max(trend.length - 1, 1)} 100`}>
+          <svg aria-hidden="true" className="c-meter-track c-meter-spark" preserveAspectRatio="none" viewBox={`0 0 ${Math.max(trend.length - 1, 1)} 100`}>
             {line && <path className="c-meter-line" d={line} pathLength={1} vectorEffect="non-scaling-stroke" />}
           </svg>
         )
@@ -52,7 +52,7 @@ export function Meter({ label, value, peak = null, trend }: Readonly<{ label: st
 export function MeterSkeleton() {
   return (
     <span aria-hidden="true" className="c-meter c-meter-trend">
-      <Skeleton height="var(--c-spark-h)" width="var(--c-spark-w)" />
+      <Skeleton className="c-meter-spark" height="var(--c-spark-h)" width="var(--c-spark-w)" />
       <span className="c-meter-value"><Skeleton text width="4ch" /></span>
     </span>
   );

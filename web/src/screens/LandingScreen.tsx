@@ -127,25 +127,25 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
           <h2 id="what-the-console-does-title">{t("landing.whatConsoleDoes")}</h2>
           <dl className="landing-facts">
             <Fact icon="public" title={t("landing.gamesWorlds")}>
-              {t("landing.everyGameHasOwn")}
+              {t("landing.gamesBody")}
             </Fact>
-            <Fact icon="play_arrow" title={t("landing.hostPerWorld")}>
-              {t("landing.hostPerWorldBody")}
+            <Fact icon="play_arrow" title={t("landing.ownServer")}>
+              {t("landing.ownServerBody")}
             </Fact>
             <Fact icon="backup" title={t("landing.backupsWipesRestores")}>
-              {t("landing.everyStopLeavesVerified")}
+              {t("landing.backupsBody")}
             </Fact>
             <Fact icon="inventory" title={t("landing.buildsFromGit")}>
-              {t("landing.serverPresetsAuthoredGit")}
+              {t("landing.buildsBody")}
             </Fact>
             <Fact icon="download" title={t("landing.clientPacksMods")}>
-              {t("landing.downloadClientPackMatches")}
+              {t("landing.packsBody")}
             </Fact>
             <Fact icon="send" title={t("landing.invitations")}>
               {t("landing.inviteByLink")}
             </Fact>
             <Fact icon="terminal" title={t("landing.consoleMetrics")}>
-              {t("landing.rCONConsoleRecordsWho")}
+              {t("landing.consoleBody")}
             </Fact>
           </dl>
         </section>
@@ -153,7 +153,7 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
 
       <footer className="landing-footer">
         <span><SpawnpointMark size={20} /> Spawnpoint</span>
-        <span>{t("landing.controlPlane")}</span>
+        <span>{t("landing.footer")}</span>
       </footer>
     </div>
   );

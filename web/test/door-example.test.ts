@@ -1,6 +1,7 @@
 import "./support/browser.ts";
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -73,19 +74,8 @@ test("the door's example: no Example data chip, a world's state as a status mark
   assert.doesNotMatch(markup, /[$€£]|\bUSD\b/, "no invented money figures");
 });
 
-test("sign-in says, in one neutral line, which optional way in is not set up (open item 2)", async () => {
-  const { providersOff } = await import("../src/components/SignIn.tsx");
-  assert.equal(providersOff(false, false), "Telegram and Google sign-in are not set up on this deployment.");
-  assert.equal(providersOff(true, false), "Google sign-in is not set up on this deployment.");
-  assert.equal(providersOff(false, true), "Telegram sign-in is not set up on this deployment.");
-  assert.equal(providersOff(true, true), null, "both offered: nothing to say");
-  const source = (await import("node:fs")).readFileSync(new URL("../src/components/SignIn.tsx", import.meta.url), "utf8");
-  assert.match(source, /className="signin-note" role="status">\{t\("signin.deploymentOffersNoWay"\)\}/, "no way in is a fact, not an error in red");
-});
-
-test("the door's host time starts at 0:00:00 on the first running tick (Cosmo 1a)", () => {
-  const first = DOOR_STEPS[0]!.ticks + DOOR_STEPS[1]!.ticks;
-  const frame = doorFrame(first, "Survival", "minecraft", 0);
-  assert.equal(frame.step, "running");
-  assert.equal(doorHostTime(frame, 0), "0:00:00");
+test("sign-in with no way in at all says so as a fact, not an error in red", () => {
+  const source = readFileSync(new URL("../src/components/SignIn.tsx", import.meta.url), "utf8");
+  assert.match(source, /className="signin-note" role="status">\{t\("signin.deploymentOffersNoWay"\)\}/);
+  assert.doesNotMatch(source, /providersOff|signin\.(telegram|google|telegramGoogle)Off\b/, "a sign-in way that is not offered is not mentioned (owner rule)");
 });

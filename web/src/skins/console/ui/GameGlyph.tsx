@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Icon, type IconName } from "../../../icons";
 import type { GamePresentation } from "../../../model";
 import { cx } from "../../../lib/cx";
 
@@ -41,13 +42,19 @@ export function GameName({ game, href }: Readonly<{ game: GlyphGame & Readonly<{
 /**
  * A world, or another record of one game such as a preset, in a list across games (owner rule): its game's mark
  * before its name on one line, the game's name not written but said by the mark's tooltip and spoken text. It is the
- * row's one leading mark; the row says its state in words, by tone, never by a second mark.
+ * row's one leading mark; the row says its state in words, by tone, never by a second mark. A row about no game (the
+ * access requests) takes its own icon in the same box, so every name in the column starts on one edge.
  */
-export function WorldName({ game, name }: Readonly<{ game: GlyphGame & Readonly<{ displayName: string }>; name: ReactNode }>) {
+export function WorldName(props: Readonly<{ name: ReactNode } & ({ game: GlyphGame & Readonly<{ displayName: string }> } | { icon: IconName; label: string })>) {
+  const label = "game" in props ? props.game.displayName : props.label;
   return (
     <span className="c-game-name c-world-name">
-      <span aria-label={game.displayName} className="c-world-name-mark" data-tip={game.displayName} role="img"><GameGlyph game={game} size="sm" /></span>
-      <span className="c-game-name-text">{name}</span>
+      <span aria-label={label} className="c-world-name-mark" data-tip={label} role="img">
+        {"game" in props
+          ? <GameGlyph game={props.game} size="sm" />
+          : <span aria-hidden="true" className="c-glyph c-glyph-sm"><Icon name={props.icon} size={16} /></span>}
+      </span>
+      <span className="c-game-name-text">{props.name}</span>
     </span>
   );
 }

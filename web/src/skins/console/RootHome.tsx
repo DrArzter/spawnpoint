@@ -123,7 +123,7 @@ export function NeedsAttention({ attention }: Readonly<{ attention: NonNullable<
           tracks={[
             // The whole row opens where it is dealt with. Its one mark is the game's, before the subject (owner rule);
             // the reason says what is wrong in words, in its state's tone, and is the second line on a phone.
-            { id: "subject", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle compactLine={<Reason row={row} />} href={row.href} title={row.game ? <WorldName game={row.game} name={row.subject} /> : row.subject} /> },
+            { id: "subject", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle compactLine={<Reason row={row} />} href={row.href} title={row.game ? <WorldName game={row.game} name={row.subject} /> : <WorldName icon="group" label={t("common.accessRequests")} name={row.subject} />} /> },
             { id: "reason", header: t("home.reason"), width: "minmax(0, 1.4fr)", kind: "optional", render: (row) => <Reason row={row} /> },
             { id: "act", header: t("common.action"), width: "auto", kind: "end", quietHeader: true, blank: (row) => row.action === null, render: (row) => row.action && <ActionButton action={row.action} size="sm" /> },
           ]}

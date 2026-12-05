@@ -218,3 +218,8 @@ html[data-skin="console"] .c-tracklist-row :is(button:not(.c-track-title), .c-se
     padding-left: 14px;
   }
 }
+
+/* Words that take a tone inside a title (a notification) leave no box of their own, so the title's ellipsis holds them. */
+html[data-skin="console"] .c-track-words {
+  display: contents;
+}

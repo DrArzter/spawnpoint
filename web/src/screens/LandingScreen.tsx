@@ -3,20 +3,17 @@ import { useEffect, useState } from "react";
 import { useApi, useSignInConfig } from "../api/context";
 import type { AuthState } from "../api/contract";
 import { endSession } from "../api/end-session";
-import { Avatar } from "../components/Avatar";
 import { SignInMode, SignInPanel } from "../components/SignIn";
 import { DoorExample } from "../skins/console/DoorExample";
 import { Button, IconButton } from "../components/ui/Button";
-import { Chip } from "../components/ui/Chip";
 import { Menu } from "../components/ui/Menu";
-import { Status } from "../components/ui/Status";
 import { Banner } from "../components/ui/Surfaces";
 import { demoUrl } from "../demo";
 import { CONSOLE_HOME_HASH } from "../routing";
 import { Icon, IconName } from "../icons";
 import { DemoBadge, SpawnpointMark } from "../shell/AppBar";
 import { useAppearance } from "../shell/hooks";
-import { rich, t } from "../i18n";
+import { t } from "../i18n";
 
 const CONSOLE_HASH = CONSOLE_HOME_HASH;
 
@@ -112,7 +109,7 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
           <div className="landing-copy">
             <h1>{t("landing.gameServersRunOnly")}</h1>
             <p className="landing-lead">
-              {t("landing.spawnpointKeepsGroupsGame")}
+              {t("landing.lead")}
             </p>
             <div className="landing-links">
               {session && <a className="landing-link" href={CONSOLE_HASH}>{t("landing.openConsole")}<Icon name="chevron_right" size={18} /></a>}
@@ -122,7 +119,8 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
             </div>
             {auth.status === "error" && <Banner actions={<Button onClick={() => onChange({ status: "signed-out" })} variant="text">{t("common.dismiss")}</Button>} description={auth.message} title={t("landing.signInDidNotComplete")} tone="error" />}
           </div>
-          <ConsoleShot />
+          {/* The console's own example, the same one the sign-in pages play, as the landing's preview. */}
+          <div className="landing-preview"><DoorExample /></div>
         </section>
 
         <section aria-labelledby="what-the-console-does-title" className="landing-section" id="what-the-console-does">
@@ -131,8 +129,8 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
             <Fact icon="public" title={t("landing.gamesWorlds")}>
               {t("landing.everyGameHasOwn")}
             </Fact>
-            <Fact icon="play_arrow" title={t("landing.oneHostStartedDemand")}>
-              {t("landing.oneSharedAWSHost")}
+            <Fact icon="play_arrow" title={t("landing.hostPerWorld")}>
+              {t("landing.hostPerWorldBody")}
             </Fact>
             <Fact icon="backup" title={t("landing.backupsWipesRestores")}>
               {t("landing.everyStopLeavesVerified")}
@@ -143,8 +141,8 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
             <Fact icon="download" title={t("landing.clientPacksMods")}>
               {t("landing.downloadClientPackMatches")}
             </Fact>
-            <Fact icon="send" title={t("landing.invitationsTelegram")}>
-              {t("landing.inviteWholeGroupChat")}
+            <Fact icon="send" title={t("landing.invitations")}>
+              {t("landing.inviteByLink")}
             </Fact>
             <Fact icon="terminal" title={t("landing.consoleMetrics")}>
               {t("landing.rCONConsoleRecordsWho")}
@@ -155,7 +153,7 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
 
       <footer className="landing-footer">
         <span><SpawnpointMark size={20} /> Spawnpoint</span>
-        <span>{t("landing.aWSControlPlanePrivate")}</span>
+        <span>{t("landing.controlPlane")}</span>
       </footer>
     </div>
   );
@@ -167,51 +165,6 @@ function Fact({ icon, title, children }: Readonly<{ icon: IconName; title: strin
       <dt><Icon name={icon} size={20} />{title}</dt>
       <dd>{children}</dd>
     </div>
-  );
-}
-
-// The example records in the still: names and addresses, which stay as they are in every language.
-const SHOT = {
-  owner: "Demo owner",
-  instanceType: "m7i-flex.large",
-  address: "172.29.23.24:25565",
-  worlds: [
-    { world: "Survival", worldId: "minecraft-survival-12345678", release: "Industrial 1.2" },
-    { world: "Vanilla", worldId: "vanilla", release: "Release 1.21" },
-  ],
-} as const;
-
-// A still of the console built from its own components with example records;
-// no control inside it works, and the caption says so.
-function ConsoleShot() {
-  return (
-    <figure aria-label={t("landing.exampleConsoleMinecraftOnline")} className="shot">
-      <div aria-hidden="true" className="shot-frame">
-        <div className="shot-bar">
-          <span className="shot-mark"><SpawnpointMark size={22} /></span>
-          <span className="shot-scope"><Icon name="sports_esports" size={16} />Minecraft<Icon name="unfold_more" size={16} /></span>
-          <Avatar className="shot-avatar" name={SHOT.owner} size="small" />
-        </div>
-        <div className="shot-body">
-          <div className="shot-title">{t("common.worlds")}</div>
-          <div className="card shot-session">
-            <div className="shot-session-state">
-              <Status kind="ok" label={t("landing.minecraftOnline")} size="large" />
-              <span className="shot-pair">{rich("landing.shotDesired", { state: <strong>{t("landing.shotRunning")}</strong> })}<Icon name="chevron_right" size={16} />{rich("world.observedAt", { time: <strong>{t("landing.shotReady")}</strong> })}</span>
-            </div>
-            <dl className="shot-facts">
-              <div><dt>{t("common.computeHost")}</dt><dd><Status kind="ok" label={t("landing.sharedGameHost")} /></dd></div>
-              <div><dt>{t("common.instanceType")}</dt><dd><code>{SHOT.instanceType}</code></dd></div>
-            </dl>
-          </div>
-          <div className="card shot-table">
-            <div className="shot-row shot-head"><span>{t("common.status")}</span><span>{t("common.name")}</span><span>{t("common.release")}</span><span>{t("common.address")}</span><span /></div>
-            {SHOT.worlds.map((row) => <div className="shot-row" key={row.worldId}><Status kind="ready" label={t("common.ready")} /><span><strong>{row.world}</strong><small>{row.worldId}</small></span><span>{row.release}</span><code>{SHOT.address}</code><span className="shot-action"><Icon name="stop" size={16} />{t("common.stop")}</span></div>)}
-          </div>
-        </div>
-      </div>
-      <figcaption><Chip tone="tonal">{t("landing.exampleData")}</Chip><span>{t("landing.worldsPageAsPlayer")}</span></figcaption>
-    </figure>
   );
 }
 

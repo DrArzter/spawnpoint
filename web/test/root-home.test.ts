@@ -189,7 +189,8 @@ test("root Home: a row that leads somewhere is its link across the row; its butt
   };
   const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
   assert.match(markup, /<a class="c-track-title" href="#\/home\/minecraft"><span class="c-game-name">/, "the game's row opens its home, the name a real link");
-  assert.match(markup, /<a class="c-track-title" href="#\/access\/users\/requests\/telegram%3A42">1 access request<\/a>/, "the access row opens Access at the newest request");
+  assert.match(markup, /<a class="c-track-title" href="#\/access\/users\/requests\/telegram%3A42"><span class="c-game-name c-world-name"><span aria-label="Access requests" class="c-world-name-mark" data-tip="Access requests" role="img">/, "the access row opens Access at the newest request, its own mark in the game mark's box");
+  assert.match(markup, /c-game-name-text">1 access request<\/span>/);
   assert.match(markup, /<a class="c-track-title" href="#\/releases\/minecraft"><span class="c-game-name c-world-name"><span aria-label="Minecraft" class="c-world-name-mark" data-tip="Minecraft" role="img">/, "a failed build's row opens Releases, its game's mark before the name (owner rule)");
   assert.match(markup, />Skyblock<\/span><\/span><\/a>/);
   const attention = markup.slice(markup.indexOf('aria-label="Needs attention"'));

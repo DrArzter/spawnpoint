@@ -122,8 +122,6 @@ function reportToGrow(box: HTMLElement, need: PreviewNeed | null) {
  */
 function usePreview(preview: PreviewMore | undefined, total: number) {
   const box = useRef<HTMLDivElement>(null);
-  // The share each slot was given last time, so a row's own height is measured without it.
-  const given = useRef(0);
   const [fitted, setFitted] = useState<Readonly<{ slots: number; least: number; row: number }> | null>(null);
   useLayoutEffect(() => {
     const element = box.current;
@@ -131,8 +129,13 @@ function usePreview(preview: PreviewMore | undefined, total: number) {
     const measure = () => {
       const limited = getComputedStyle(element).contain.includes("size");
       const head = element.querySelector<HTMLElement>(".c-tracklist-head")?.offsetHeight ?? 0;
-      // Fractional heights: offsetHeight rounds a 60.4px row down, and six of them would overflow the box.
-      const heights = Array.from(element.querySelectorAll<HTMLElement>(".c-tracklist-row"), (row) => row.getBoundingClientRect().height - given.current);
+      // Each row's own height, read with the slot height cleared: a row the content made taller than its slot (after
+      // a resize) must not read as a stretched one. Fractional: offsetHeight rounds a 60.4px row down, and six of them
+      // would overflow the box.
+      const slot = element.style.getPropertyValue("--c-preview-row");
+      element.style.setProperty("--c-preview-row", "0px");
+      const heights = Array.from(element.querySelectorAll<HTMLElement>(".c-tracklist-row"), (row) => row.getBoundingClientRect().height);
+      if (slot) element.style.setProperty("--c-preview-row", slot); else element.style.removeProperty("--c-preview-row");
       // Whole pixels: a slot rounded up and a share rounded down, so sub-pixel rows never add up past the box.
       const natural = Math.ceil(Math.max(0, ...heights));
       // The box's own fractional height: clientHeight rounds, and a rounded-up box would let the last row overflow it.
@@ -140,7 +143,6 @@ function usePreview(preview: PreviewMore | undefined, total: number) {
       const slots = previewSlots(limited ? height : null, head, natural, PREVIEW_LEAST, PREVIEW_CAP);
       const cut = limited && total > slots;
       const extra = limited ? Math.floor(previewStretch(height, head, natural, Math.min(slots, total), cut)) : 0;
-      given.current = extra;
       const card = element.closest<HTMLElement>(".c-card");
       if (limited && card) {
         // The Grow around the box (the band's rules, the card's head above, the body's end below) plus the box with every

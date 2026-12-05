@@ -83,12 +83,10 @@ html[data-skin="console"] .c-grow > * {
   min-height: 0;
 }
 
-/* From 1200px a Grow of one band of lists takes its height from them (TrackList hands it --c-grow-fit and
-   --c-grow-cap): at least its tallest complete list, so a preview beside it ends level with it, and at most its tallest
-   cell's content, so a capped preview never stretches its rows. Without them --c-grow-min holds. */
+/* From 1200px a Grow of one band of previews stops at its tallest cell's content (TrackList hands it --c-grow-cap),
+   so a capped preview never stretches its rows; a still list is a band of its own above it, never in it. */
 @media (min-width: 1200px) {
   html[data-skin="console"] .c-grow {
-    min-height: var(--c-grow-fit, var(--c-grow-min));
     max-height: var(--c-grow-cap, none);
   }
 }

@@ -19,8 +19,8 @@ import { TrackList, TrackTitle } from "./ui/TrackList";
 import { t } from "../../i18n";
 
 /**
- * The root Home (step 6): every game at once, in one ruled panel of bands, each as tall as its content; Needs
- * attention and Notifications take the free height. Hosts, one row a running host with its 6-hour sparklines, show
+ * The root Home (step 6): every game at once, in one ruled panel of bands, each as tall as its content;
+ * Notifications, the one list that can grow, takes the free height up to its preview's content. Hosts, one row a running host with its 6-hour sparklines, show
  * only while a host runs: Running now already says when nothing does. A card shows only with its permission.
  */
 export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
@@ -83,7 +83,9 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
     <Page>
       <PageHeader title={t("shell.home")} />
       {running && <Grid kind="band">{running}</Grid>}
-      <Grow><Grid kind="band">{attention}{notifications}</Grid></Grow>
+      {/* Needs attention is a still list, a band at its content; Notifications can grow, so it alone is the Grow. */}
+      {attention && <Grid kind="band">{attention}</Grid>}
+      <Grow><Grid kind="band">{notifications}</Grid></Grow>
       {model.games && (
         <Grid kind="band">
           <Card body="flush" count={model.games.length} title={t("home.worldsByGame")}>

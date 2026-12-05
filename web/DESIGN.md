@@ -252,14 +252,19 @@ fill rule (`styles/page.css`; `test/console-css.test.ts` refuses one anywhere el
 at least the screen high; the main area, a split page and its pane hand that height to the page. A `Page` is its
 `PageHeader` as the first child, then a column of blocks parted by `--c-sec`; layers (dialogs, side panels) go outside
 it. Exactly one block is wrapped in `Grow`: it takes the height that is left, keeps at least `--c-grow-min`, and its
-card bodies scroll inside it; two lists that both grow (Releases) share one `Grow`. A world's tab panel carries the
+card bodies scroll inside it; two lists that both grow (Releases) share one `Grow`. A `Grow` holds only blocks
+that can grow: a still list (Needs attention, Release builds, People) is a full-width band at its content above it.
+A preview list tells its `Grow` how tall it may be: `TrackList` writes `--c-grow-cap` (its card with every row, or
+the cap's slots), and from 1200px a `Grow` of one band of previews stops there, so a capped preview never stretches
+its rows. A world's tab panel carries the
 column on, and each tab holds its own `Grow`. A `Grow` that holds only empty states is as tall as its marks at least,
 so an empty list never cuts its mark and never makes the page scroll. A page where nothing can grow says so with `Grow still` on its last block:
 that block is as tall as its content and the page ends under it; no card stretches past its facts (the gate fails a
 still card with more than one empty row). Every other block is as tall as its content; short facts
 are full-width bands. A phone stays stacked: the `Grow` still reaches the bottom, but grows with its content and the
 page scrolls. The gate's `pageLayout` checks one page with one `Grow` on every route and state, `pageFill` that the
-page reaches its bottom from 760px, and `tallCell` that no other card stands taller than its content.
+page reaches its bottom from 760px, `tallCell` that no other card stands taller than its content, and `listGap`
+that no complete list or table in a `Grow` stands taller than its rows beside another cell.
 
 ### Breakpoints
 

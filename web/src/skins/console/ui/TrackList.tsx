@@ -82,37 +82,28 @@ export function previewStretch(box: number, head: number, row: number, slots: nu
   return left > 0 && left < row ? left / slots : 0;
 }
 
-/** What a preview's card needs in its Grow: its height with every row (or the cap's slots), and with its least slots. */
-type PreviewNeed = Readonly<{ complete: boolean; content: number; least: number }>;
-
 /**
- * The height a Grow of one band of lists takes from its lists (owner rule: no gap under a list beside a preview):
- * at least its tallest complete list, so that list is never cut and a preview beside it ends level with it, and at
- * most its tallest cell's content, so a capped preview never stretches its rows. Null where the band holds anything
- * else, or where no list is complete (then --c-grow-min holds).
+ * The most height a Grow of one band of previews takes (owner rule: a preview never stretches its rows): its tallest
+ * cell's content, every row or the cap's slots. Null where the band holds anything else.
  */
-export function growFromLists(needs: readonly PreviewNeed[], allLists: boolean): Readonly<{ fit: number | null; cap: number | null }> {
-  if (!allLists || needs.length === 0) return { fit: null, cap: null };
-  const complete = needs.filter((need) => need.complete);
-  const fit = complete.length === 0 ? null : Math.max(...complete.map((need) => need.content), ...needs.filter((need) => !need.complete).map((need) => need.least));
-  return { fit, cap: Math.max(...needs.map((need) => need.content), fit ?? 0) };
+export function growCap(contents: readonly number[], allLists: boolean): number | null {
+  return allLists && contents.length > 0 ? Math.max(...contents) : null;
 }
 
-const growNeeds = new WeakMap<HTMLElement, Map<HTMLElement, PreviewNeed>>();
+const growNeeds = new WeakMap<HTMLElement, Map<HTMLElement, number>>();
 
-// Hands a Grow its least and most height from the previews in it (page.css reads them from 1200px up).
-function reportToGrow(box: HTMLElement, need: PreviewNeed | null) {
+// Hands a Grow the most height its previews take (page.css reads it from 1200px up): `content` is the box's card with
+// every row or the cap's slots; null when the box leaves.
+function reportToGrow(box: HTMLElement, content: number | null) {
   const grow = box.closest<HTMLElement>(".c-grow");
   if (!grow) return;
-  const needs = growNeeds.get(grow) ?? new Map<HTMLElement, PreviewNeed>();
+  const needs = growNeeds.get(grow) ?? new Map<HTMLElement, number>();
   growNeeds.set(grow, needs);
-  if (need) needs.set(box, need); else needs.delete(box);
+  if (content === null) needs.delete(box); else needs.set(box, content);
   const bodies = Array.from(grow.querySelectorAll(".c-card-body"));
   const allLists = grow.children.length === 1 && grow.firstElementChild?.matches(".c-grid-band") === true && bodies.length === needs.size && bodies.every((body) => body.querySelector(".c-tracklist-box[data-preview]"));
-  const { fit, cap } = growFromLists([...needs.values()], allLists);
-  for (const [name, value] of [["--c-grow-fit", fit], ["--c-grow-cap", cap]] as const) {
-    if (value === null) grow.style.removeProperty(name); else grow.style.setProperty(name, `${Math.ceil(value)}px`);
-  }
+  const cap = growCap([...needs.values()], allLists);
+  if (cap === null) grow.style.removeProperty("--c-grow-cap"); else grow.style.setProperty("--c-grow-cap", `${Math.ceil(cap)}px`);
 }
 
 /**
@@ -152,7 +143,7 @@ function usePreview(preview: PreviewMore | undefined, total: number) {
         const frame = (element.closest<HTMLElement>(".c-grow") ?? card).getBoundingClientRect();
         const below = frame.bottom - body.getBoundingClientRect().bottom + Number.parseFloat(getComputedStyle(body).paddingBottom || "0");
         const chrome = element.getBoundingClientRect().top + body.scrollTop - frame.top + below;
-        reportToGrow(element, { complete: total <= PREVIEW_CAP, content: chrome + head + Math.min(total, PREVIEW_CAP) * natural, least: chrome + head + PREVIEW_LEAST * natural });
+        reportToGrow(element, chrome + head + Math.min(total, PREVIEW_CAP) * natural);
       } else reportToGrow(element, null);
       const next = { slots, least: limited ? head + PREVIEW_LEAST * natural : 0, row: natural + extra };
       setFitted((now) => (now?.slots === next.slots && now.least === next.least && Math.abs(now.row - next.row) < 0.5 ? now : next));

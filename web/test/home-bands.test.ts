@@ -12,11 +12,8 @@ import { Grid } from "../src/skins/console/ui/Grid.tsx";
 // R14 and D10: the game home's cards under the lists sit in bands of at most two, each card once, for every role
 // and game; a band with one card gives it the whole row.
 for (const builds of [true, false]) {
-  test(`the home bands hold each card once, two at most (builds: ${builds}); access requests live on the root Home`, () => {
-    const bands = homeBands({ builds });
-    const cards = bands.flat();
-    assert.deepEqual(cards, ["operations", ...(builds ? ["builds"] : [])]);
-    for (const band of bands) assert.ok(band.length >= 1 && band.length <= 2);
+  test(`the home bands give each card a band; Release builds stands still above Operations, the Grow (builds: ${builds})`, () => {
+    assert.deepEqual(homeBands({ builds }), [...(builds ? [["builds"]] : []), ["operations"]], "a still list never shares the Grow (Cosmo 1)");
   });
 }
 

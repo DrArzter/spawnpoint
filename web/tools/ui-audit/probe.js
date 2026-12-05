@@ -909,31 +909,23 @@ function checkPageLayout(ctx) {
   }
 }
 
-// Owner rule (no empty space): from 1200px, in a Grow's band of lists, a complete list (every row shown) never ends
-// above a preview beside it that is cut below its cap. The Grow takes the complete list's height, so the preview
-// ends level with it; only a preview the cap stopped may stand taller, as its Grow ends at its content.
+// Owner rule (no empty space): from 1200px a Grow holds only blocks that can grow. A complete list (a TrackList with
+// no more-row) or a table in a Grow beside another card never stands more than 8px taller than its rows: a still
+// list is a band of its own above the Grow. A Grow of one card is the page's growing block and may hold room under it.
 function checkListGap(ctx) {
   if (window.innerWidth < 1200) return;
-  for (const band of document.querySelectorAll(".c-grow > .c-grid-band")) {
-    if (!visible(ctx, band) || !inScope(ctx, band)) continue;
-    const boxes = Array.from(band.querySelectorAll(".c-tracklist-box[data-preview][data-total]"));
-    const lastBottom = (box) => {
-      const rows = box.querySelectorAll(".c-tracklist-row");
-      return rows.length ? rows[rows.length - 1].getBoundingClientRect().bottom : null;
-    };
-    const cut = boxes.filter((box) => {
-      const cap = Number(box.getAttribute("data-cap") ?? Infinity);
-      return box.querySelector(".c-tracklist-more") && box.querySelectorAll(".c-tracklist-row").length < cap;
-    });
-    for (const box of boxes) {
-      if (box.querySelector(".c-tracklist-more")) continue;
-      const end = lastBottom(box);
-      if (end === null) continue;
-      for (const other of cut) {
-        const top = Math.abs(other.getBoundingClientRect().top - box.getBoundingClientRect().top);
-        const otherEnd = lastBottom(other);
-        if (top < 2 && otherEnd !== null && otherEnd - end > 8) finding(ctx, "listGap", box, { by: `${Math.round(otherEnd - end)}px under its last row beside a cut preview` });
-      }
+  for (const grow of document.querySelectorAll(".c-grow:not([data-still])")) {
+    if (!visible(ctx, grow) || !inScope(ctx, grow)) continue;
+    const cards = Array.from(grow.querySelectorAll(".c-card")).filter((card) => visible(ctx, card));
+    if (cards.length < 2) continue;
+    for (const card of cards) {
+      const list = card.querySelector(".c-tracklist-box:not(:has(.c-tracklist-more)), .c-table");
+      if (!list) continue;
+      const rows = list.querySelectorAll(".c-tracklist-row, tbody tr");
+      if (rows.length === 0) continue;
+      const end = rows[rows.length - 1].getBoundingClientRect().bottom;
+      const body = (card.querySelector(".c-card-body") ?? card).getBoundingClientRect().bottom;
+      if (body - end > 8) finding(ctx, "listGap", list, { by: `${Math.round(body - end)}px under its last row in a Grow beside another card` });
     }
   }
 }

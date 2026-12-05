@@ -187,15 +187,11 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
 
 export type HomeBandCard = "operations" | "builds";
 
-/**
- * The game home's bands under the lists, for the cards this role and game have: two cards to a band, and a card
- * left alone takes its band's whole row (Grid kind="band"), so no row leaves a hole.
- */
+/** The game home's bands under the lists, for the cards this role and game have, each card a band of its own. */
 export function homeBands(shown: Readonly<{ builds: boolean }>): readonly (readonly HomeBandCard[])[] {
-  const cards: HomeBandCard[] = ["operations", ...(shown.builds ? ["builds" as const] : [])];
-  const bands: HomeBandCard[][] = [];
-  for (let at = 0; at < cards.length; at += 2) bands.push(cards.slice(at, at + 2));
-  return bands;
+  // Release builds is a still list (one row a preset), a band at its content; Operations can grow, so it is the last
+  // band, the page's Grow, alone (a Grow holds only blocks that can grow).
+  return [...(shown.builds ? [["builds" as const]] : []), ["operations" as const]];
 }
 
 /** The game's worlds by state: one stacked bar and a legend spread across the row, each entry opening the list filtered by it. */

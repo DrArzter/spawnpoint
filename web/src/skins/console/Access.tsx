@@ -192,14 +192,24 @@ function UsersPane({ model }: Readonly<{ model: UsersModel }>) {
               : <Table arrivals columns={requestColumns} label={t("access.requests")} loading={candidates.status === "loading"} rowKey={(row) => row.id} rows={candidates.status === "ready" ? candidates.value : []} />}
           </Card>
         )}
-        <Grow>
-          <Card body="flush" count={model.members.length} title={t("access.people")}>
-            <Table arrivals columns={peopleColumns} empty={<Empty icon="group" size="sm" title={t("access.noPeople")} />} label={t("access.people")} rowKey={(row) => row.member.id} rows={model.members} />
-          </Card>
-        </Grow>
-        {model.invitations && <InviteCard model={model.invitations} />}
-        {model.invitations && <InvitationsCard model={model.invitations} />}
+        {/* People is a still block at its content; the invitations, which can grow, are the Grow. Without them nothing
+            grows, and a still Grow ends the page. */}
+        {model.invitations ? (
+          <>
+            <PeopleCard columns={peopleColumns} members={model.members} />
+            <InviteCard model={model.invitations} />
+            <Grow><InvitationsCard model={model.invitations} /></Grow>
+          </>
+        ) : <Grow still><PeopleCard columns={peopleColumns} members={model.members} /></Grow>}
     </Page>
+  );
+}
+
+function PeopleCard({ columns, members }: Readonly<{ columns: Column<MemberRow>[]; members: readonly MemberRow[] }>) {
+  return (
+    <Card body="flush" count={members.length} title={t("access.people")}>
+      <Table arrivals columns={columns} empty={<Empty icon="group" size="sm" title={t("access.noPeople")} />} label={t("access.people")} rowKey={(row) => row.member.id} rows={members} />
+    </Card>
   );
 }
 

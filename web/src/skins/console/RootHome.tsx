@@ -12,7 +12,7 @@ import { Address } from "./ui/Address";
 import { Card } from "./ui/Card";
 import { Empty, LoadError } from "./ui/Empty";
 import { GameName } from "./ui/GameGlyph";
-import { Meter } from "./ui/Meter";
+import { Meter, MeterSkeleton } from "./ui/Meter";
 import { Grid } from "./ui/Grid";
 import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
@@ -67,8 +67,8 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
               { id: "host", header: t("home.host"), width: "minmax(160px, 1fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.href} line={row.shape ? <span className="c-mono">{row.shape}</span> : <HostingChip row={row.world} />} title={row.name} /> },
               { id: "game", header: t("common.game"), width: "minmax(120px, auto)", kind: "optional", render: (row) => <GameName game={row.world.game} /> },
               { id: "worlds", header: t("common.worlds"), width: "80px", kind: "num", render: (row) => <Tick value={row.worlds} /> },
-              { id: "cpu", header: t("metrics.cpu"), width: "auto", render: (row) => <Meter label={t("metrics.cpu")} peak={row.cpu.peak} trend={trendOf(row, "cpu")} value={row.cpu.value} /> },
-              { id: "memory", header: t("metrics.memory"), width: "auto", kind: "optional", render: (row) => <Meter label={t("metrics.memory")} peak={row.memory.peak} trend={trendOf(row, "memory")} value={row.memory.value} /> },
+              { id: "cpu", header: t("metrics.cpu"), width: "auto", placeholder: <MeterSkeleton />, render: (row) => <Meter label={t("metrics.cpu")} peak={row.cpu.peak} trend={trendOf(row, "cpu")} value={row.cpu.value} /> },
+              { id: "memory", header: t("metrics.memory"), width: "auto", kind: "optional", placeholder: <MeterSkeleton />, render: (row) => <Meter label={t("metrics.memory")} peak={row.memory.peak} trend={trendOf(row, "memory")} value={row.memory.value} /> },
             ]}
           />
         )}
@@ -142,7 +142,13 @@ export function NeedsAttention({ model, requests }: Readonly<{ model: RootHomeMo
   );
 }
 
-/** A host's last 6 hours of one series, in percent, for its row's sparkline; none when it reported nothing. */
-export function trendOf(host: HostRow, id: "cpu" | "memory"): readonly (number | null)[] | undefined {
-  return host.metrics?.series.find((series) => series.id === id)?.points.map((point) => point.value);
+/**
+ * A host's last 6 hours of one series, in percent, for its row's sparkline: only its current session, so a fleet
+ * world's earlier session on another host is not drawn as this host's load. Empty when it reported nothing, so the
+ * column keeps one meter variant.
+ */
+export function trendOf(host: HostRow, id: "cpu" | "memory"): readonly (number | null)[] {
+  const since = host.world.launchedAt ? Date.parse(host.world.launchedAt) : null;
+  const points = host.metrics?.series.find((series) => series.id === id)?.points ?? [];
+  return points.map((point) => since !== null && Date.parse(point.at) < since ? null : point.value);
 }

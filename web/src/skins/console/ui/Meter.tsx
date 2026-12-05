@@ -1,4 +1,5 @@
 import { cx } from "../../../lib/cx";
+import { Skeleton } from "./Skeleton";
 import { StatusMark } from "./Status";
 import { t } from "../../../i18n";
 
@@ -24,9 +25,9 @@ export function sparkPath(trend: readonly (number | null)[]): string {
 /**
  * A share of a whole and its value: a host's CPU or memory. The value is mono at a fixed width, so a column of
  * meters starts on one edge; from 85% the fill is the warn tone and the value carries the warning mark. The 6-hour
- * peak is the tooltip. Without a trend the share is a bar; with one (the last 6 hours, in percent) it is a sparkline
- * over the same track, so a row reads the load's shape and its current value. Both draw in once (A6), not under
- * reduced motion.
+ * peak is the tooltip. Without a trend the share is a bar; with one (the last 6 hours, in percent, empty when the host
+ * reported nothing) it is a sparkline on a baseline, so a row reads the load's shape and its current value. The bar's
+ * fill and the line draw in once (A6), not under reduced motion; the baseline is drawn at once.
  */
 export function Meter({ label, value, peak = null, trend }: Readonly<{ label: string; value: number | null; peak?: number | null; trend?: readonly (number | null)[] }>) {
   const shown = value === null ? null : Math.max(0, Math.min(100, Math.round(value)));
@@ -38,11 +39,21 @@ export function Meter({ label, value, peak = null, trend }: Readonly<{ label: st
       {trend
         ? (
           <svg aria-hidden="true" className="c-meter-track" preserveAspectRatio="none" viewBox={`0 0 ${Math.max(trend.length - 1, 1)} 100`}>
-            {line && <path className="c-meter-line" d={line} vectorEffect="non-scaling-stroke" />}
+            {line && <path className="c-meter-line" d={line} pathLength={1} vectorEffect="non-scaling-stroke" />}
           </svg>
         )
         : <span className="c-meter-track"><span className="c-meter-fill" style={{ width: `${shown ?? 0}%` }} /></span>}
       <span className="c-meter-value">{warn && <StatusMark kind="warning" />}{shown === null ? "—" : t("home.percent", { value: shown })}</span>
+    </span>
+  );
+}
+
+/** A trend Meter's placeholder at its loaded size: the sparkline's box and the value's width. */
+export function MeterSkeleton() {
+  return (
+    <span aria-hidden="true" className="c-meter c-meter-trend">
+      <Skeleton height="var(--c-spark-h)" width="var(--c-spark-w)" />
+      <span className="c-meter-value"><Skeleton text width="4ch" /></span>
     </span>
   );
 }

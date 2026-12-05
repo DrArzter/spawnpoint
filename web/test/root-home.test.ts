@@ -113,6 +113,38 @@ test("root Home: Hosts is a preview, one row a running host that opens its own v
   assert.doesNotMatch(markup, /c-grid-metrics|class="c-chart"/, "the large charts are gone from Home");
 });
 
+test("host trend: one meter variant a column, and a host's line only from its current session (review items 3 and 4)", async () => {
+  const { trendOf } = await import("../src/skins/console/RootHome.tsx");
+  const { sparkPath } = await import("../src/skins/console/ui/Meter.tsx");
+  const quiet = { metrics: null, world: { launchedAt: null } } as never;
+  assert.deepEqual(trendOf(quiet, "cpu"), [], "no metrics, an empty trend, not the bar");
+  const markup = renderToStaticMarkup(createElement(Meter, { label: "CPU", value: null, trend: trendOf(quiet, "cpu") }));
+  assert.match(markup, /class="c-meter c-meter-trend"/);
+  assert.doesNotMatch(markup, /c-meter-fill|<path/);
+  assert.match(markup, /c-meter-value">—</);
+
+  // Every running host the demo serves draws at least two joined points, none before its session became ready.
+  const store = await import("../src/demo/store.ts");
+  const snapshot = store.snapshot();
+  const running = snapshot.games.flatMap((game) => game.worlds.flatMap((world) => {
+    const session = world.placement === "fleet" ? world.session : game.lifecycle?.activeWorldId === world.id ? game.lifecycle : null;
+    return session?.observedState === "ready" && session.readyAtEpochSeconds ? [{ game: game.id, world: world.id, since: new Date(session.readyAtEpochSeconds * 1000).toISOString() }] : [];
+  }));
+  assert.equal(running.length, 4, "the demo runs four hosts");
+  for (const host of running) {
+    const metrics = store.worldMetrics(host.game, host.world, "6h");
+    const row = { metrics, world: { launchedAt: host.since } } as never;
+    for (const id of ["cpu", "memory"] as const) {
+      const trend = trendOf(row, id);
+      assert.ok((sparkPath(trend).match(/L/g)?.length ?? 0) >= 1, `${host.world} ${id} draws a line`);
+      const points = metrics!.series.find((series) => series.id === id)!.points;
+      trend.forEach((value, index) => { if (value !== null) assert.ok(Date.parse(points[index]!.at) >= Date.parse(host.since), `${host.world} ${id} starts with its session`); });
+      const first = trend.findIndex((value) => value !== null);
+      assert.ok(Date.parse(points[first]!.at) <= Date.parse(host.since) + 15 * 60_000, `${host.world} ${id}: the demo's session starts at its uptime`);
+    }
+  }
+});
+
 test("compact ByState: one row, the bar then each count beside its own state's mark, the word in its tooltip (owner note)", async () => {
   const { ByState } = await import("../src/skins/console/Home.tsx");
   const row = (kind: string, label: string) => ({ world: { id: label }, status: { kind, label } }) as never;

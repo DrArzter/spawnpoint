@@ -80,6 +80,7 @@ html[data-skin="console"] .c-spin {
 @keyframes c-ring { 0% { box-shadow: 0 0 0 0 currentColor; } 100% { box-shadow: 0 0 0 7px transparent; } }
 @keyframes c-indet { from { transform: translateX(-100%); } to { transform: translateX(330%); } }
 @keyframes c-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes c-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes c-shimmer { to { opacity: .55; } }
 @keyframes c-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @keyframes c-fade-out { to { opacity: 0; } }

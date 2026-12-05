@@ -32,6 +32,8 @@ export type Track<Row> = Readonly<{
   quietHeader?: boolean;
   /** How many lines a stack cell holds, so its placeholder keeps the row's height; two by default. */
   lines?: 1 | 2;
+  /** The cell's placeholder while the list loads, at the loaded cell's size, where a text line would not keep it (a Meter). */
+  placeholder?: ReactNode;
   /** The cell says nothing for this row; a track blank in every row is not drawn. */
   blank?: (row: Row) => boolean;
 }>;
@@ -194,11 +196,12 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
 }
 
 /**
- * A cell's placeholder: a title and its line for a stack, a small block at the
+ * A cell's placeholder: the track's own where it names one, a title and its line for a stack, a small block at the
  * end edge, else one line. A one-line stack in a list with optional tracks
  * also holds the second line those tracks move to under 1024px, as its rows do.
  */
 function placeholder<Row>(track: Track<Row>, optional: boolean) {
+  if (track.placeholder !== undefined) return track.placeholder;
   if (track.kind === "stack") {
     return (
       <span className="c-track-stack-body">

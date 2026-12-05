@@ -22,14 +22,13 @@ html[data-skin="console"] .c-meter-fill {
   animation: c-reveal var(--c-d4) var(--c-ease);
 }
 
-/* The trend variant: a sparkline over a taller track, the line drawn in once from the left. */
+/* The trend variant: a sparkline on a baseline drawn at once; only the line draws in, from its start. */
 html[data-skin="console"] .c-meter-trend .c-meter-track {
   width: var(--c-spark-w);
   height: var(--c-spark-h);
   overflow: visible;
   background: none;
   border-bottom: var(--c-rule) solid var(--c-line);
-  animation: c-reveal var(--c-d4) var(--c-ease) both;
 }
 
 html[data-skin="console"] .c-meter-line {
@@ -37,6 +36,8 @@ html[data-skin="console"] .c-meter-line {
   stroke: var(--c-accent);
   stroke-width: var(--c-spark-line);
   stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: c-draw var(--c-d4) var(--c-ease) both;
 }
 
 html[data-skin="console"] .c-meter-warn .c-meter-line {

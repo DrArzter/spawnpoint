@@ -657,8 +657,16 @@ export function worldMetrics(gameId: string, worldId: string, range: MetricRange
   const live = !!session && session.observedState !== "stopped";
   // Each world's own phase, so the hosts on the root Home do not draw one curve.
   const phase = [...worldId].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 40;
-  if (target.placement === "fleet") return worldMetricsOf(range, [{ from: 0.1, to: 0.38 }, { from: 0.55, to: live ? 2 : 0.8 }], live, phase);
-  return live ? worldMetricsOf(range, [{ from: 0.34, to: 2 }], true) : null;
+  // A running session starts in the window where its uptime starts, so a host row's trend begins with its session.
+  const { hours } = RANGE[range];
+  const readyAt = live ? session.readyAtEpochSeconds : undefined;
+  const from = readyAt == null ? null : Math.max(0, 1 - (Date.now() / 1000 - readyAt) / (hours * 3600));
+  if (target.placement === "fleet") {
+    const current = from === null ? { from: 0.55, to: live ? 2 : 0.8 } : { from, to: 2 };
+    const earlier = { from: 0.1, to: Math.min(0.38, current.from - 0.1) };
+    return worldMetricsOf(range, earlier.to > earlier.from ? [earlier, current] : [current], live, phase);
+  }
+  return live ? worldMetricsOf(range, [{ from: from ?? 0.34, to: 2 }], true) : null;
 }
 
 // The real console signs a short-lived S3 link; the demo runs in memory, so a

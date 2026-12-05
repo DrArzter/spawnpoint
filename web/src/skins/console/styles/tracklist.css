@@ -219,7 +219,8 @@ html[data-skin="console"] .c-tracklist-row :is(button:not(.c-track-title), .c-se
   }
 }
 
-/* Words that take a tone inside a title (a notification) leave no box of their own, so the title's ellipsis holds them. */
+/* Words that take a tone in a title or a line (a notification, a reason) leave no box of their own, so the title's or
+   line's ellipsis holds them. */
 html[data-skin="console"] .c-track-words {
   display: contents;
 }

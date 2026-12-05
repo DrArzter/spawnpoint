@@ -1,4 +1,5 @@
 import type { AttentionRow, HostRow, RootHomeModel } from "../../core/models";
+import { cx } from "../../lib/cx";
 import { ActionButton } from "./ui/ActionButton";
 import { ByState, ByStateKey } from "./Home";
 import { inboxTracks } from "./InboxPanel";
@@ -135,7 +136,7 @@ export function NeedsAttention({ attention }: Readonly<{ attention: NonNullable<
 
 /** Why a Needs attention row is there, in words, toned where it warns. */
 function Reason({ row }: Readonly<{ row: AttentionRow }>) {
-  return <span className={wordTone(row.status.kind)}>{row.reason}</span>;
+  return <span className={cx("c-track-words", wordTone(row.status.kind))}>{row.reason}</span>;
 }
 
 /**

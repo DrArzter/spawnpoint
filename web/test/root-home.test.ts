@@ -195,7 +195,7 @@ test("root Home: a row that leads somewhere is its link across the row; its butt
   assert.match(markup, />Skyblock<\/span><\/span><\/a>/);
   const attention = markup.slice(markup.indexOf('aria-label="Needs attention"'));
   assert.doesNotMatch(attention.slice(0, attention.indexOf("Notifications")), /c-mark|c-indicator/, "no leading state mark: the reason says it in words (owner rule)");
-  assert.match(attention, /<span class="c-tone-err">Build of 1.0 failed<\/span>/, "the reason in its state's tone");
+  assert.match(attention, /<span class="c-track-words c-tone-err">Build of 1.0 failed<\/span>/, "the reason in its state's tone");
   assert.match(markup, /data-action="release.build"/, "Retry keeps its own action");
 });
 

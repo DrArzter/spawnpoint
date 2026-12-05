@@ -1,7 +1,6 @@
 /* Field and its controls: label above, one error line under, 16px text on a coarse pointer. */
 
-html[data-skin="console"] .c-field,
-html[data-skin="console"] .c-radios {
+html[data-skin="console"] .c-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -225,87 +224,6 @@ html[data-skin="console"] .c-checkbox input {
   margin: 0;
   accent-color: var(--c-ink);
   cursor: pointer;
-}
-
-html[data-skin="console"] .c-radios-row {
-  display: grid;
-  grid-template-columns: repeat(var(--c-radio-count, 2), minmax(0, 1fr));
-  gap: 10px;
-}
-
-html[data-skin="console"] .c-radio {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--c-line-2);
-  border-radius: var(--c-r-ctl);
-  font-weight: var(--c-fw-strong);
-  cursor: pointer;
-  transition: border-color var(--c-d1), background var(--c-d1);
-}
-
-@media (hover: hover) {
-  html[data-skin="console"] .c-radio:hover {
-    border-color: var(--c-ink-3);
-  }
-}
-
-html[data-skin="console"] .c-radio:has(input:checked) {
-  border-color: var(--c-ink-2);
-  background: var(--c-surface-2);
-}
-
-html[data-skin="console"] .c-radio:has(input:focus-visible) {
-  outline: 2px solid var(--c-accent);
-  outline-offset: 2px;
-}
-
-html[data-skin="console"] .c-radio input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  border: 1.5px solid var(--c-ink-3);
-  border-radius: var(--c-r-ctl);
-  background: transparent;
-  appearance: none;
-  cursor: pointer;
-}
-
-html[data-skin="console"] .c-radio input:checked {
-  border-color: var(--c-ink);
-  background: var(--c-ink);
-  box-shadow: inset 0 0 0 3px var(--c-surface);
-}
-
-html[data-skin="console"] .c-radio input:focus-visible {
-  outline: none;
-}
-
-html[data-skin="console"] .c-radio-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-html[data-skin="console"] .c-radio-disabled {
-  cursor: not-allowed;
-  opacity: .55;
-}
-
-html[data-skin="console"] .c-radio-icon {
-  margin-left: auto;
-  color: var(--c-ink-3);
-}
-
-@media (max-width: 479px) {
-  html[data-skin="console"] .c-radios-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (pointer: coarse) {

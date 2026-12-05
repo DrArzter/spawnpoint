@@ -121,8 +121,8 @@ test("a Choice fills its row on a phone, its segments sharing the width; setting
   assert.match(choice, /@media \(max-width: 599px\) \{\s*html\[data-skin="console"\] \.c-choice,\s*html\[data-skin="console"\] \.c-choice-trigger \{\s*width: 100%;/);
   assert.match(choice, /\.c-choice > \.c-segmented > \.c-segment \{\s*flex: 1 1 0;/);
   assert.match(choice, /\.c-choice-swatch > i \{[^}]*background: var\(--c-preview-ground\);/, "a preview's colours come from tokens.css");
-  const profile = readFileSync(join(styles, "profile.css"), "utf8");
-  assert.match(profile, /\.c-profile-setting \{[^}]*padding: 12px var\(--c-card-x\);/, "the row keeps the card's inset inside a flush body");
+  const settings = readFileSync(join(styles, "settings.css"), "utf8");
+  assert.match(settings, /\.c-setting \{[^}]*padding: 12px var\(--c-card-x\);/, "the row keeps the card's inset inside a flush body");
 });
 
 test("one sheet gives a page its height (R14): no fill rule outside page.css", () => {

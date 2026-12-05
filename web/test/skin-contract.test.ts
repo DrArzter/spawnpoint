@@ -536,9 +536,9 @@ for (const skin of SKINS) {
     const settings = renderToStaticMarkup(createElement(skin.WorldSettingsSheet, { model: worldSettings }));
     checkSurface("WorldSettings", settings, worldSettings);
     // ADR-0102: the pricing choice is one named control with both markets, the saved one chosen.
-    assert.equal(settings.match(/Pricing/g)?.length, 1, "the choice is named once");
-    assert.match(settings, /value="spot"/);
-    assert.match(settings, /name="market" checked="" value="on-demand"|value="on-demand" selected=""/, "the saved market is the chosen one");
+    assert.equal(settings.match(/>Pricing</g)?.length, 1, "the choice is named once");
+    assert.match(settings, /data-choice="market"/);
+    assert.match(settings, /data-choice="market">(?:(?!data-choice).)*aria-checked="true"[^>]*>(?:<svg.*?<\/svg>)?<span>On-Demand<\/span>/s, "the saved market is the chosen one");
     const noChoice = renderToStaticMarkup(createElement(skin.WorldSettingsSheet, { model: { ...worldSettings, market: null } }));
     assert.doesNotMatch(noChoice, /Pricing|value="on-demand"/, "a world with no choice shows none");
     checkSurface("Invitation", renderToStaticMarkup(createElement(skin.InvitationSheet, { model: invitation })), invitation);

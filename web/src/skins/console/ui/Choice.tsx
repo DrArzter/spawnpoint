@@ -17,6 +17,10 @@ export type ChoiceOption<Value extends string> = Readonly<{
   palette?: string;
   /** The id of the Action that choosing it runs, as the option's data-action (the skin contract). */
   action?: string;
+  /** Refused: it says why (`hint`) and cannot be chosen. */
+  disabled?: boolean;
+  /** Why a refused option cannot be chosen, or what an option means, as its tooltip. */
+  hint?: string;
 }>;
 
 export type ChoiceKind = "segmented" | "list" | "filter";
@@ -167,12 +171,14 @@ function ChoiceList<Value extends string>({ name, label, options, value, onChang
         <div aria-activedescendant={!filter && shown.length > 0 ? optionId(active) : undefined} aria-label={label} className="c-choice-list" id={`${id}-list`} role="listbox" tabIndex={filter ? -1 : 0}>
           {shown.map((option, index) => (
             <div
+              aria-disabled={(option.disabled === true && option.value !== value) || undefined}
               aria-selected={option.value === value}
               className={cx("c-choice-option", index === active && "c-choice-active")}
               data-action={option.action}
+              data-tip={option.hint}
               id={optionId(index)}
               key={option.value}
-              onClick={() => pick(option.value)}
+              onClick={() => { if (!option.disabled || option.value === value) pick(option.value); }}
               onPointerMove={() => setActive(index)}
               role="option"
             >

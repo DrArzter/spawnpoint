@@ -50,7 +50,7 @@ test("profile: the name is the title, the role chip follows it at the start, and
 
 test("profile: Appearance is one row a setting, each a Choice; the theme a segmented row with icons, the look a list whose options carry their Actions", () => {
   const markup = renderToStaticMarkup(createElement(Profile, { model: profile }));
-  assert.equal(markup.match(/class="c-profile-setting"/g)?.length, 5, "theme, look, language, palette and accent");
+  assert.equal(markup.match(/class="c-setting"/g)?.length, 5, "theme, look, language, palette and accent");
   const theme = markup.match(/data-choice="theme">.*?<\/div><\/span>/s)?.[0] ?? "";
   assert.equal(theme.match(/role="radio"/g)?.length, 3);
   assert.match(theme, /aria-checked="true"[^>]*><svg[^>]*>.*?<\/svg><span>Dark<\/span>/s, "the current theme is checked and shows its icon");
@@ -59,7 +59,7 @@ test("profile: Appearance is one row a setting, each a Choice; the theme a segme
   assert.match(markup, /data-action="language\.ru"[^>]*role="option"/);
   const single = renderToStaticMarkup(createElement(Profile, { model: { ...profile, look: null } }));
   assert.doesNotMatch(single, /data-choice="look"/, "with one face switched on there is no look to choose");
-  assert.equal(single.match(/class="c-profile-setting"/g)?.length, 4);
+  assert.equal(single.match(/class="c-setting"/g)?.length, 4);
 });
 
 test("profile: the accent well, its hex in mono, and a worded ghost Reset only while a picked colour overrides the palette", () => {
@@ -117,26 +117,31 @@ test("connection fields: a fleet world cannot pick ZeroTier; a persistent one ma
   const settings = (connection: ConnectionFieldsModel): WorldSettingsModel => ({ game, world, stopped: true, connection, market: null, valid: true, save: spy("world.settings.save", "Save settings"), cancel: spy("sheet.close", "Cancel") });
   const onFleet = renderToStaticMarkup(createElement(WorldSettingsSheet, { model: settings(fleet) }));
   assert.match(onFleet, /The game port is public\.<\/strong><span aria-label="Set the game[^"]*" class="c-notice-more"/, "the details live in a tooltip, not on the line");
-  assert.match(onFleet, /aria-disabled="true"[^>]*value="zerotier"/);
+  // A refused option says why, as its tooltip (open item 3).
+  assert.match(onFleet, /data-choice="connection">(?:(?!data-choice).)*aria-disabled="true" class="c-segment" data-tip="[^"]+"/s);
+  assert.doesNotMatch(onFleet, /data-action="world\.connection\.private"/, "no way out the fleet world cannot take");
   const onPersistent = renderToStaticMarkup(createElement(WorldSettingsSheet, { model: settings(persistent) }));
   assert.doesNotMatch(onPersistent, /The game port is public/);
-  assert.doesNotMatch(onPersistent, /aria-disabled="true"/, "the persistent host offers every connection");
+  assert.doesNotMatch(onPersistent, /aria-disabled="true" class="c-segment"/, "the persistent host offers every connection");
   const persistentPublic = renderToStaticMarkup(createElement(WorldSettingsSheet, { model: settings({ ...persistent, connectivity: "route53" }) }));
   assert.match(persistentPublic, /The game port is public\./, "a public world on the persistent host warns as a fleet one does");
+  assert.match(persistentPublic, /data-action="world\.connection\.private"/, "the one line carries its way out: the private network");
 });
 
-test("pricing: Spot and On-Demand are radio cards beside hosting and connection, and choosing one sets it", () => {
+test("hosting & connection: one row a setting on Choice, pricing with the host before the connection, in a dialog sized to its rows (open item 3)", () => {
   const chosen: string[] = [];
-  const model: WorldSettingsModel = { game, world, stopped: true, connection: fleet, market: { value: "spot", set: (market) => chosen.push(market) }, valid: true, save: spy("world.settings.save", "Save settings"), cancel: spy("sheet.close", "Cancel") };
+  const model: WorldSettingsModel = { game, world, stopped: true, connection: fleet, market: { value: "spot", set: (market) => chosen.push(market) }, valid: true, dirty: false, save: spy("world.settings.save", "Save settings", { disabled: true, hint: "Nothing has changed." }), cancel: spy("sheet.close", "Cancel") };
   const markup = renderToStaticMarkup(createElement(WorldSettingsSheet, { model }));
-  assert.equal(markup.match(/<fieldset class="c-radios">/g)?.length, 3, "hosting, connection and pricing share one primitive");
-  assert.match(markup, /<legend class="c-field-label">Pricing<\/legend>/);
-  assert.match(markup, /name="market" checked="" value="spot"/);
-  assert.match(markup, /Hosting<\/legend>.*Pricing<\/legend>.*Connection<\/legend>/, "pricing sits with the host, before the connection");
-  assert.match(markup, /name="market"[^>]*value="on-demand"/);
-  assert.doesNotMatch(markup, /name="market"[^>]*aria-disabled/, "neither market is refused");
+  assert.match(markup, /^<dialog[^>]*class="c-dialog"/, "a short form is a dialog, not a side panel");
+  assert.equal(markup.match(/class="c-setting"/g)?.length, 3, "hosting, pricing and connection, one row each");
+  assert.match(markup, /data-choice="hosting".*data-choice="market".*data-choice="connection"/s, "pricing sits with the host, before the connection");
+  assert.doesNotMatch(markup, /c-radios/, "the radio cards are gone");
+  assert.doesNotMatch(markup, /data-cancel=""/, "nothing to discard: no Cancel; the close button is the way out");
+  assert.match(markup, /data-action="sheet\.close"/, "the close button carries the cancel");
   model.market?.set("on-demand");
   assert.deepEqual(chosen, ["on-demand"]);
+  const dirty = renderToStaticMarkup(createElement(WorldSettingsSheet, { model: { ...model, dirty: true } }));
+  assert.match(dirty, /data-cancel=""/, "with something to discard, Cancel shows");
 });
 
 test("create world: with no ready preset the preset row points to Releases", () => {

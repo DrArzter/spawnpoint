@@ -96,6 +96,7 @@ export function useWorldSettingsForm(game: Game, world: World, deployment: Deplo
   const marketShown = world.market !== null && connection.placement === "fleet";
   // Only this world's own session holds its hosting back (ADR-0062).
   const stopped = !worldSessionActive(game, world);
+  const dirty = connection.placement !== (world.placement ?? (world.connectivity === "zerotier" ? "configured" : "fleet")) || connection.connectivity !== world.connectivity || (marketShown && market !== (world.market ?? "spot"));
   return {
     game,
     world,
@@ -103,8 +104,13 @@ export function useWorldSettingsForm(game: Game, world: World, deployment: Deplo
     connection,
     market: marketShown ? { value: market, set: setMarket } : null,
     valid: connection.valid,
-    dirty: connection.placement !== (world.placement ?? (world.connectivity === "zerotier" ? "configured" : "fleet")) || connection.connectivity !== world.connectivity || (marketShown && market !== (world.market ?? "spot")),
-    save: action("world.settings.save", t("world.saveSettings"), () => opts.onSave(connection.placement, connection.connectivity, connection.auth, marketShown ? market : undefined), { disabled: !connection.valid || !stopped || opts.busy, busy: opts.busy, hint: stopped ? undefined : t("world.stopWorldsSessionBefore") }),
+    dirty,
+    // Save is refused, and says why, while the world runs or nothing has changed (open item 3).
+    save: action("world.settings.save", t("world.saveSettings"), () => opts.onSave(connection.placement, connection.connectivity, connection.auth, marketShown ? market : undefined), {
+      disabled: !connection.valid || !stopped || !dirty || opts.busy,
+      busy: opts.busy,
+      hint: !stopped ? t("world.stopWorldsSessionBefore") : dirty ? undefined : t("world.nothingHasChanged"),
+    }),
     cancel: action("sheet.close", t("common.cancel"), opts.onClose, { disabled: opts.busy }),
   };
 }

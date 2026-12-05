@@ -115,6 +115,11 @@ type Surface = Readonly<{
    * Escape asks before the draft goes. The close button and Cancel close.
    */
   dirty?: boolean;
+  /**
+   * A settings form (open item 3): its footer shows Cancel only while there is something to discard (`dirty`); with
+   * nothing changed, the head's close button is the way out.
+   */
+  form?: boolean;
   children?: ReactNode;
 }>;
 
@@ -123,7 +128,7 @@ const parts = {
   panel: { root: "c-panel", head: "c-panel-head", foot: "c-panel-foot" },
 } as const;
 
-export function DialogFrame({ kind, title, cancel, actions, start, dirty = false, children, className, resize }: Surface & Readonly<{
+export function DialogFrame({ kind, title, cancel, actions, start, dirty = false, form = false, children, className, resize }: Surface & Readonly<{
   kind: keyof typeof parts;
   className?: string;
   /** The name a panel's dragged width is kept under; a panel always has one, a dialog never. */
@@ -140,6 +145,8 @@ export function DialogFrame({ kind, title, cancel, actions, start, dirty = false
   const resizable = kind === "panel" && resize !== undefined;
   const style = width.width === null ? undefined : ({ "--c-panel-width": `${width.width}px` } as CSSProperties);
   const footer = Boolean(actions ?? start);
+  // The footer's Cancel: always on a confirmation; on a form only with something to discard.
+  const cancels = footer && (!form || dirty);
   const closes = dimCloses(kind, footer);
   const downOnDim = useRef(false);
   const pressed = (event: PointerEvent<HTMLDialogElement>) => event.target === ref.current && onDim({ x: event.clientX, y: event.clientY }, ref.current!.getBoundingClientRect());
@@ -171,7 +178,7 @@ export function DialogFrame({ kind, title, cancel, actions, start, dirty = false
       <div className={part.head}>
         <h2 id={titleId} title={title}>{title}</h2>
         {/* One word for each control on every surface: the head's button closes, the footer's cancels. */}
-        <IconButton data-action={footer ? undefined : cancel.id} disabled={cancel.disabled} icon="close" label={t("common.close")} onClick={close} />
+        <IconButton data-action={cancels ? undefined : cancel.id} disabled={cancel.disabled} icon="close" label={t("common.close")} onClick={close} />
       </div>
       {asking && (
         <div className="c-dialog-ask" role="alert">
@@ -184,7 +191,7 @@ export function DialogFrame({ kind, title, cancel, actions, start, dirty = false
       {footer && (
         <div className={part.foot}>
           {start && <span className="c-dialog-start">{start}</span>}
-          <span data-cancel="" className="c-dialog-cancel"><ActionButton action={cancel} /></span>
+          {cancels && <span data-cancel="" className="c-dialog-cancel"><ActionButton action={cancel} /></span>}
           {actions}
         </div>
       )}

@@ -12,6 +12,7 @@ import type { ThemePreference } from "../../telegram";
 import type { IconName } from "../../icons";
 import { PALETTE_ACCENT } from "./ui/accent";
 import { Choice, type ChoiceOption } from "./ui/Choice";
+import { Setting, Settings } from "./ui/Setting";
 import { ActionButton } from "./ui/ActionButton";
 import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
@@ -85,15 +86,6 @@ const PALETTE_LABEL: Readonly<Record<Palette, string>> = {
 const PALETTE_OPTIONS: readonly ChoiceOption<Palette>[] = PALETTES.map((palette) => ({ value: palette, label: PALETTE_LABEL[palette], palette }));
 
 /** One setting: its name at the start, its control at the end, on the rows' shared tracks (a phone stacks them). */
-function Setting({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
-  return (
-    <div className="c-profile-setting">
-      <span className="c-profile-setting-label">{label}</span>
-      <span className="c-profile-setting-control">{children}</span>
-    </div>
-  );
-}
-
 function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel; look: LookModel | null; language: LookModel }>) {
   const toast = useToast();
   const choosePalette = (next: Palette) => {
@@ -118,7 +110,7 @@ function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel
   const optionsOf = (options: readonly Readonly<{ id: string; name: string; choose: Action }>[]) => options.map((option) => ({ value: option.id, label: option.name, action: option.choose.id }));
   return (
     <Card body="flush" title={t("profile.appearance")}>
-      <div className="c-profile-settings">
+      <Settings>
         <Setting label={t("profile.theme")}>
           <Choice label={t("profile.theme")} name="theme" onChange={choose} options={THEMES} value={model.preference} />
         </Setting>
@@ -142,7 +134,7 @@ function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel
             {chosen && <ActionButton action={reset} variant="ghost" />}
           </FieldAction>
         </Setting>
-      </div>
+      </Settings>
     </Card>
   );
 }

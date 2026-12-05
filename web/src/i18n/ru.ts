@@ -1397,6 +1397,7 @@ export const ru: Catalogue = {
   "world.updateWorldDisplayNameAnotherRelease": "Обновить {worldDisplayName} до другого релиза?",
   "world.updatingWorld": "Обновление мира",
   "world.verifiedBackupsWorldName": "Проверенные бэкапы мира {worldName}",
+  "world.usePrivateNetwork": "Использовать частную сеть",
   "world.versionLatest": "{version} · последний",
   "world.viewDetails": "Показать подробности",
   "world.whatPlayersInstall": "Что устанавливают игроки",

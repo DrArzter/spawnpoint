@@ -1396,6 +1396,7 @@ export const en = {
   "world.updateWorldDisplayNameAnotherRelease": "Update {worldDisplayName} to another release?",
   "world.updatingWorld": "Updating world",
   "world.verifiedBackupsWorldName": "Verified backups of {worldName}",
+  "world.usePrivateNetwork": "Use the private network",
   "world.versionLatest": "{version} · latest",
   "world.viewDetails": "View details",
   "world.whatPlayersInstall": "What players install",

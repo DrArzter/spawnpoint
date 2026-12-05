@@ -136,3 +136,9 @@ html[data-skin="console"] .c-choice {
   display: inline-flex;
   min-width: 0;
 }
+
+/* A refused option in the list: faint ink; its reason is its tooltip. */
+html[data-skin="console"] .c-choice-option[aria-disabled="true"] {
+  color: var(--c-ink-3);
+  cursor: not-allowed;
+}

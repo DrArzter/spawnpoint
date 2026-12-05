@@ -19,7 +19,7 @@ import { Decision } from "../src/skins/console/ui/Decision.tsx";
 import { Dialog, dimCloses, dimPress, escapeOutcome, FIRST_FOCUS, firstFocus, onDim, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
 import { invitationDirty } from "../src/core/data.ts";
 import { Empty, LoadError } from "../src/skins/console/ui/Empty.tsx";
-import { Checkbox, Field, FieldAction, RadioCards, Select, TextArea, TextInput, Toggle } from "../src/skins/console/ui/Fields.tsx";
+import { Checkbox, Field, FieldAction, Select, TextArea, TextInput, Toggle } from "../src/skins/console/ui/Fields.tsx";
 import { applyFilter, FilterBar } from "../src/skins/console/ui/FilterBar.tsx";
 import { elapsed } from "../src/skins/console/ui/Flashbar.tsx";
 import { frameItems } from "../src/skins/console/ui/Frame.tsx";
@@ -675,7 +675,6 @@ test("Fields: a label tied to its control, an error tied with aria-describedby",
   const toggle = html(createElement(Toggle, { action: action("game-settings.pvp", "PvP", noop, { disabled: true, hint: "Saving" }), checked: true }));
   assert.match(toggle, /aria-disabled="true" aria-label="PvP" data-action="game-settings.pvp" role="switch" type="checkbox" checked=""/);
   assert.match(toggle, /data-tip="Saving"/);
-  assert.match(html(createElement(RadioCards<"fleet" | "configured">, { legend: "Hosting", name: "hosting", options: [{ value: "fleet", label: "Fleet" }, { value: "configured", label: "Persistent", disabled: true, hint: "Stop it first" }], value: "fleet", onChange: noop })), /<fieldset class="c-radios"><legend class="c-field-label">Hosting/);
   assert.match(html(createElement(Checkbox, { checked: "mixed", onChange: noop, label: "Select all", labelHidden: true })), /aria-checked="mixed" aria-label="Select all"/);
 });
 
@@ -726,19 +725,6 @@ test("MenuButton and ActionButton: a trigger says it opens a menu in the static 
   assert.match(html(createElement(LinkButton, { href: "#/worlds/mc", label: "Table view", icon: "table_rows", iconOnly: true })), /aria-label="Table view" class="c-btn c-btn-default c-btn-icon" data-tip="Table view"/);
 });
 
-test("RadioCards: a card can choose by a model Action, and the current one reads checked, not refused", () => {
-  const markup = html(createElement(RadioCards<"console" | "terminal">, {
-    legend: "Look", name: "look", value: "console", onChange: noop,
-    options: [
-      { value: "console", label: "Cloud console", action: action("look.console", "Cloud console", noop, { disabled: true, hint: "The face the console wears now" }) },
-      { value: "terminal", label: "Terminal", action: action("look.terminal", "Terminal", noop) },
-    ],
-  }));
-  assert.match(markup, /checked="" data-action="look.console"|data-action="look.console"[^>]*checked=""/);
-  assert.match(markup, /data-action="look.terminal"/);
-  assert.doesNotMatch(markup, /c-radio-disabled/, "the current look is not drawn as refused");
-  assert.match(markup, /--c-radio-count:2/, "cards share one row in equal columns");
-});
 
 test("SplitPage, list items with icons and the compact-only track line", () => {
   const split = html(createElement(SplitPage, { list: "list", selected: true }, "pane"));
@@ -933,4 +919,18 @@ test("TrackList preview whole: an illustration's list shows whole rows only, nev
   assert.equal(markup.match(/class="c-tracklist-row"/g)?.length, 9, "before it is measured, every row; once measured, the whole rows its box holds");
   assert.equal(previewSlots(400, 0, 44, 2, 9), 9, "no 6-slot cap: as many whole rows as the box holds");
   assert.equal(previewSlots(200, 0, 44, 2, 9), 4, "never a cut row");
+});
+
+test("Segmented: a refused option stays focusable, says why in its tooltip, cannot be chosen, and the arrow keys step over it (open item 3)", async () => {
+  const { Segmented } = await import("../src/skins/console/ui/Segmented.tsx");
+  const picked: string[] = [];
+  const markup = html(createElement(Segmented<"a" | "b" | "c">, { label: "Hosting", value: "a", onChange: (value) => picked.push(value), options: [{ value: "a", label: "Persistent" }, { value: "b", label: "Fleet", disabled: true, hint: "Fleet hosting is off in this deployment" }, { value: "c", label: "Other" }] }));
+  assert.match(markup, /<button aria-checked="false" aria-disabled="true" class="c-segment" data-tip="Fleet hosting is off in this deployment"/);
+  assert.doesNotMatch(markup, /\sdisabled=""/, "focusable, so a keyboard reaches its reason");
+});
+
+test("Settings: one row a setting, its name then its control, on the shared tracks (open item 3)", async () => {
+  const { Setting, Settings } = await import("../src/skins/console/ui/Setting.tsx");
+  const markup = html(createElement(Settings, null, createElement(Setting, { label: "Hosting" }, "control")));
+  assert.equal(markup, '<div class="c-settings"><div class="c-setting"><span class="c-setting-label">Hosting</span><span class="c-setting-control">control</span></div></div>');
 });

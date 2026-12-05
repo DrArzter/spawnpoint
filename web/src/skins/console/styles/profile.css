@@ -1,53 +1,5 @@
 /* Profile (S7): sign-in method rows, the Appearance settings. */
 
-/* Appearance: one row per setting on shared tracks, its name at the start and its control at the end edge, ruled
-   from edge to edge as the Sign-in methods rows are (a flush body, the row keeps the card's inset). */
-html[data-skin="console"] .c-profile-settings {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-html[data-skin="console"] .c-profile-setting {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-  gap: 16px;
-  min-height: calc(var(--c-ctl) + 24px);
-  padding: 12px var(--c-card-x);
-  border-bottom: 1px solid var(--c-line);
-}
-
-html[data-skin="console"] .c-profile-setting:last-child {
-  border-bottom: 0;
-}
-
-html[data-skin="console"] .c-profile-setting-label {
-  color: var(--c-ink-2);
-  font-weight: var(--c-fw-strong);
-}
-
-html[data-skin="console"] .c-profile-setting-control {
-  display: flex;
-  justify-content: flex-end;
-  min-width: 0;
-}
-
-/* A phone stacks each setting: its name, then its control at the start edge. */
-@media (max-width: 599px) {
-  html[data-skin="console"] .c-profile-settings {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  html[data-skin="console"] .c-profile-setting {
-    gap: 8px;
-  }
-
-  html[data-skin="console"] .c-profile-setting-control {
-    justify-content: flex-start;
-  }
-}
-
 /* FieldAction lays the row out; the hex stands on the well's line. */
 html[data-skin="console"] .c-profile-accent {
   align-items: center;

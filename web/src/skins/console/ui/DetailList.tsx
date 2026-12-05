@@ -7,6 +7,7 @@ import { Ago, instantMs } from "./Ago";
 import { SourceRef } from "./SourceRef";
 import { Chip } from "./Chip";
 import { Copy } from "./Copy";
+import { Meter } from "./Meter";
 import { Skeleton } from "./Skeleton";
 import { Status } from "./Status";
 import { intlLocale, t } from "../../../i18n";
@@ -27,6 +28,7 @@ export function DetailValueView({ value }: Readonly<{ value: DetailValue }>) {
     case "loading": return <span className="c-detail-text"><Skeleton text width="9em" /><span className="c-sr">{t("common.loading")}</span></span>;
     case "status": return <Status status={value.status} />;
     case "number": return <span>{value.value}</span>;
+    case "meter": return <Meter label={value.label} value={value.value} />;
     case "time": {
       const text = shortDateTime(value.at);
       if (text === null) return <span className="c-faint">—</span>;

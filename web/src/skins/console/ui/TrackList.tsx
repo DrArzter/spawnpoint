@@ -46,8 +46,9 @@ export type Track<Row> = Readonly<{
  * own width (a card in a row of three).
  */
 /**
- * Where a preview's more-row leads: the full list's page, or the panel that holds it. `whole` is an illustration's
- * list (the front door's example): whole rows only and no more-row, as its left-out rows are no data a person needs.
+ * Where a preview's more-row leads: the full list's page, or the panel that holds it. `whole` is only for an
+ * illustration's list (the front door's example): the whole rows its box holds, with no cap and no more-row, as its
+ * left-out rows are no data a person needs.
  */
 export type PreviewMore = Readonly<{ href: string }> | Readonly<{ action: Action }> | Readonly<{ whole: true }>;
 
@@ -134,7 +135,9 @@ function usePreview(preview: PreviewMore | undefined, total: number) {
       const natural = Math.ceil(Math.max(0, ...heights));
       // The box's own fractional height: clientHeight rounds, and a rounded-up box would let the last row overflow it.
       const height = element.getBoundingClientRect().height;
-      const slots = previewSlots(limited ? height : null, head, natural, PREVIEW_LEAST, PREVIEW_CAP);
+      // An illustration's list fills the whole rows its box holds; every other preview stops at the cap.
+      const cap = preview !== undefined && "whole" in preview ? Math.max(total, PREVIEW_LEAST) : PREVIEW_CAP;
+      const slots = previewSlots(limited ? height : null, head, natural, PREVIEW_LEAST, cap);
       const cut = limited && total > slots;
       const extra = limited ? Math.floor(previewStretch(height, head, natural, Math.min(slots, total), cut)) : 0;
       const card = element.closest<HTMLElement>(".c-card");
@@ -146,7 +149,7 @@ function usePreview(preview: PreviewMore | undefined, total: number) {
         const frame = (element.closest<HTMLElement>(".c-grow") ?? card).getBoundingClientRect();
         const below = frame.bottom - body.getBoundingClientRect().bottom + Number.parseFloat(getComputedStyle(body).paddingBottom || "0");
         const chrome = element.getBoundingClientRect().top + body.scrollTop - frame.top + below;
-        reportToGrow(element, chrome + head + Math.min(total, PREVIEW_CAP) * natural);
+        reportToGrow(element, chrome + head + Math.min(total, cap) * natural);
       } else reportToGrow(element, null);
       const next = { slots, least: limited ? head + PREVIEW_LEAST * natural : 0, row: natural + extra };
       setFitted((now) => (now?.slots === next.slots && now.least === next.least && Math.abs(now.row - next.row) < 0.5 ? now : next));
@@ -161,7 +164,7 @@ function usePreview(preview: PreviewMore | undefined, total: number) {
   }, [preview, total]);
   const counted = preview === undefined ? { shown: total, more: 0 } : previewCount(fitted?.slots ?? PREVIEW_CAP, total);
   // An illustration's list fills its slots with rows, with no more-row in the last.
-  const { shown, more } = preview !== undefined && "whole" in preview ? { shown: Math.min(total, fitted?.slots ?? PREVIEW_CAP), more: 0 } : counted;
+  const { shown, more } = preview !== undefined && "whole" in preview ? { shown: Math.min(total, fitted?.slots ?? total), more: 0 } : counted;
   const style = fitted ? ({ minHeight: fitted.least ? `${fitted.least}px` : undefined, "--c-preview-row": `${fitted.row}px` } as CSSProperties) : undefined;
   return { box, shown, more, style };
 }
@@ -204,7 +207,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
   if (!loading && every.length === 0 && empty !== undefined) return <>{empty}</>;
   // The box measures the list's own width, so a narrow card drops optional tracks as a narrow window does.
   return (
-    <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-cap={preview === undefined ? undefined : PREVIEW_CAP} data-total={preview === undefined || "whole" in preview || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>
+    <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-cap={preview === undefined || "whole" in preview ? undefined : PREVIEW_CAP} data-total={preview === undefined || "whole" in preview || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>
       <div aria-busy={loading || undefined} aria-label={label} className={cx("c-tracklist", className)} data-layout="rows" role="table" style={style}>
         {header && tracks.some((track) => !track.quietHeader) && (
           <div className={cx("c-tracklist-head", !tracks.some((track) => !track.quietHeader && track.kind !== "optional") && "c-tracklist-head-wide")} role="row">

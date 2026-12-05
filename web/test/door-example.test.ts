@@ -5,7 +5,8 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { DOOR_STEPS, DOOR_STILL_TICK, DOOR_TICKS, doorFrame } from "../src/core/door-timeline.ts";
+import { DOOR_STEPS, DOOR_STILL_TICK, DOOR_TICKS, doorFrame, doorHostTime } from "../src/core/door-timeline.ts";
+import { relativeTime } from "../src/skins/console/ui/Ago.tsx";
 import { DoorExample } from "../src/skins/console/DoorExample.tsx";
 
 // Step 7, open item 2: the sign-in pages' band is the console's own example, one timeline driving every part.
@@ -32,6 +33,15 @@ test("the door's timeline: state, host, host time, budget and inbox agree at eve
     const started = run.find((entry) => entry.topic === "worlds.started");
     if (started && frame.step === "running") assert.equal(now - Date.parse(started.at), frame.hostSeconds * 1000, `tick ${tick}: "is up" is as old as the host time`);
     for (const [index, entry] of run.entries()) if (index > 0) assert.ok(Date.parse(entry.at) <= Date.parse(run[index - 1]!.at), `tick ${tick}: newest first`);
+    // Host running shows a time from 0:00:00 whenever the host runs, a dash otherwise (Cosmo 1a).
+    assert.equal(doorHostTime(frame, now) === "—", frame.hostState !== "running", `tick ${tick}: Host running follows the host's state`);
+    // No age reads more than the host time beside it (Cosmo 1b): "is up" is floored to the minutes the host has run.
+    if (started && frame.hostState === "running") {
+      const shown = relativeTime(started.at, now);
+      const minutes = Math.floor(frame.hostSeconds / 60);
+      const expected = minutes < 1 ? "just now" : minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`;
+      assert.equal(shown, expected, `tick ${tick}: "is up" ${shown} beside ${doorHostTime(frame, now)}`);
+    }
   }
   assert.equal(doorFrame(DOOR_STILL_TICK, "Survival", "minecraft").step, "running", "under reduced motion the example holds a running frame");
 });
@@ -71,4 +81,11 @@ test("sign-in says, in one neutral line, which optional way in is not set up (op
   assert.equal(providersOff(true, true), null, "both offered: nothing to say");
   const source = (await import("node:fs")).readFileSync(new URL("../src/components/SignIn.tsx", import.meta.url), "utf8");
   assert.match(source, /className="signin-note" role="status">\{t\("signin.deploymentOffersNoWay"\)\}/, "no way in is a fact, not an error in red");
+});
+
+test("the door's host time starts at 0:00:00 on the first running tick (Cosmo 1a)", () => {
+  const first = DOOR_STEPS[0]!.ticks + DOOR_STEPS[1]!.ticks;
+  const frame = doorFrame(first, "Survival", "minecraft", 0);
+  assert.equal(frame.step, "running");
+  assert.equal(doorHostTime(frame, 0), "0:00:00");
 });

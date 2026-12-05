@@ -237,6 +237,8 @@ export type DetailValue =
   | Readonly<{ type: "status"; status: StatusDescriptor }>
   | Readonly<{ type: "time"; at: string | number | null | undefined }>
   | Readonly<{ type: "number"; value: number }>
+  /** A share of a whole in percent, drawn as a Meter with its spoken label. */
+  | Readonly<{ type: "meter"; value: number; label: string }>
   | Readonly<{ type: "release"; active: string | null; desired: string | null }>
   | Readonly<{ type: "address"; address: AddressFacts }>
   /** A preset's name and, when it was built from Git, the commit it came from. */

@@ -98,6 +98,7 @@ function detailValue(value: DetailValue): ReactNode {
       <span>{value.name}</span>
       {value.source && <a className="t-source" href={value.source.href} rel="noreferrer" target="_blank" title={value.source.commit}><code>{value.source.short}</code><Icon name="open_in_new" size={16} /></a>}
     </span>;
+    case "meter": return <span>{t("home.percent", { value: Math.round(value.value) })}</span>;
     default: return <Address connectivity={value.address.connectivity} network={value.address.network} value={value.address.value} />;
   }
 }

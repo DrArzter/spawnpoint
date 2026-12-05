@@ -1,5 +1,6 @@
 import type { InboxEntry } from "../api/contract";
 import { hostStatus, type StatusDescriptor } from "./status";
+import { formatUptime } from "../lib/format";
 import { t } from "../i18n";
 
 /*
@@ -73,6 +74,12 @@ const STATUS: Readonly<Record<DoorStep, () => StatusDescriptor>> = {
 
 const HOST: Readonly<Record<DoorStep, DoorFrame["hostState"]>> = { cold: "stopped", starting: "starting", running: "running", stopped: "stopped" };
 
+/** What Host running shows: the host's time from 0:00:00 while it runs, else a dash; read from the host's state. */
+export function doorHostTime(frame: DoorFrame, now: number = Date.now()): string {
+  if (frame.hostState !== "running") return "—";
+  return formatUptime(new Date(now - frame.hostSeconds * 1000).toISOString(), now) ?? "—";
+}
+
 /** One frame of the example at a tick: every part read from the same step and the same clock. */
 export function doorFrame(tick: number, world: string, game: string, now: number = Date.now()): DoorFrame {
   const { step, minutes, began } = clockAt(tick);
@@ -96,6 +103,11 @@ export function doorFrame(tick: number, world: string, game: string, now: number
     entry("o3", "releases.promoted", "success", "notification.releasesPromoted", { release: "1.2" }, 60 * 72),
     entry("o4", "worlds.stopped_idle", "info", "notification.worldsStoppedIdle", { game, world }, 60 * 74),
     entry("o5", "releases.promoted", "success", "notification.releasesPromoted", { release: "1.1" }, 60 * 160),
+    entry("o6", "worlds.started", "success", "notification.worldsStarted", { game, world, address: "play.example.test" }, 60 * 170),
+    entry("o7", "worlds.stopped_idle", "info", "notification.worldsStoppedIdle", { game, world }, 60 * 174),
+    entry("o8", "worlds.started", "success", "notification.worldsStarted", { game, world, address: "play.example.test" }, 60 * 220),
+    entry("o9", "worlds.stopped_idle", "info", "notification.worldsStoppedIdle", { game, world }, 60 * 226),
+    entry("o10", "releases.promoted", "success", "notification.releasesPromoted", { release: "1.0" }, 60 * 300),
   ];
   return {
     step,

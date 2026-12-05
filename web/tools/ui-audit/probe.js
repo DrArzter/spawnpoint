@@ -990,7 +990,8 @@ function checkCutRows(ctx) {
 }
 
 // Rule 14: a card that cannot grow is as tall as its content. From 760px a
-// grid row whose every card stands more than 24px under its content fails,
+// grid row whose every card stands more than 24px under its content fails (in
+// the front door's example band, any one card that does),
 // unless the row is in the page's Grow and a list in it overflows, or the row
 // is the last of a still Grow (a page where nothing can grow).
 function overflows(card) {
@@ -1011,6 +1012,8 @@ function checkTallCells(ctx) {
       if (grow?.hasAttribute("data-still") && index === rows.length - 1) return;
       const least = Math.min(...row.map(slackOf));
       if (least > 24) finding(ctx, "tallCell", row[0], { by: `${Math.round(least)}px under its content` });
+      // The front door's example is a picture of the console: no card in it stands under its content beside a taller one.
+      else if (grid.closest(".door-band")) for (const card of row) if (slackOf(card) > 24) finding(ctx, "tallCell", card, { by: `${Math.round(slackOf(card))}px under its content beside a taller card` });
     });
   }
 }

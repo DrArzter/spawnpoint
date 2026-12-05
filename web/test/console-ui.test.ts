@@ -432,6 +432,13 @@ test("Shell helpers: a world's tab is not a page; operations and outcomes become
   assert.equal(flashItems(shell, { items: [], dismiss: noop }, "survival")[0]!.since, undefined, "the world's own page shows its elapsed time once, in the hero");
   assert.equal(elapsed("2026-11-21T10:00:00Z", Date.parse("2026-11-21T10:01:05Z")), "1:05");
   assert.equal(relativeTime("2026-11-21T10:00:00Z", Date.parse("2026-11-21T10:08:00Z")), "8 min ago");
+  // Floored, so an age never reads more than the time that has passed (Cosmo 1b).
+  const ago = (seconds: number) => relativeTime(0, seconds * 1000);
+  assert.equal(ago(59), "just now");
+  assert.equal(ago(89), "1 min ago");
+  assert.equal(ago(90 * 60), "1 h ago");
+  assert.equal(ago(47 * 3600), "47 h ago");
+  assert.equal(ago(71 * 3600), "2 d ago");
 });
 
 // --- S2 primitives ---------------------------------------------------------------
@@ -915,4 +922,15 @@ test("ListColumn: its filter and the button beside it are one FieldAction row, t
   const markup = html(createElement(ListColumn, { label: "Worlds", filter: { value: "", set: noop, placeholder: "Filter worlds" }, end: createElement("a", { className: "c-btn c-btn-default c-btn-sm c-btn-icon", href: "#/worlds" }, "T"), groups: [] }));
   assert.match(markup, /<div class="c-field-action" data-layout="field-action"><label class="c-filter-box c-search" data-field-box=""><svg[^>]*>.*?<\/svg><input aria-label="Filter worlds"[^>]*type="search"[^>]*><\/label><a class="c-btn/);
   assert.doesNotMatch(markup, /c-lcol-search|c-lcol-tools/, "no list-column filter of its own");
+});
+
+test("TrackList preview whole: an illustration's list shows whole rows only, never a more-row, with no cap and nothing for the gate to count", () => {
+  type Line = Readonly<{ id: string }>;
+  const rows: Line[] = Array.from({ length: 9 }, (_, index) => ({ id: `n${index}` }));
+  const markup = html(createElement(TrackList<Line>, { label: "Example", rows, rowKey: (row) => row.id, preview: { whole: true }, header: false, tracks: [{ id: "t", header: "Title", width: "1fr", render: (row) => row.id }] }));
+  assert.match(markup, /<div class="c-tracklist-box" data-preview="">/, "no data-cap or data-total: the gate's previewMore count does not apply");
+  assert.doesNotMatch(markup, /c-tracklist-more/, "never a more-row");
+  assert.equal(markup.match(/class="c-tracklist-row"/g)?.length, 9, "before it is measured, every row; once measured, the whole rows its box holds");
+  assert.equal(previewSlots(400, 0, 44, 2, 9), 9, "no 6-slot cap: as many whole rows as the box holds");
+  assert.equal(previewSlots(200, 0, 44, 2, 9), 4, "never a cut row");
 });

@@ -1,4 +1,5 @@
 import type { ConfirmationModel, ConnectionFieldsModel, CreateWorldModel, GameSettingField, GameSettingsModel, InvitationModel, MarketFieldModel, WorldMarket, WorldPlacement, WorldSettingsModel } from "../../core/models";
+import { action } from "../../core/actions";
 import { startableLatest, startableReleases } from "../../core/presets";
 import { connectionLabel } from "../../core/worlds";
 import type { World } from "../../model";
@@ -7,12 +8,14 @@ import { ActionButton } from "./ui/ActionButton";
 import { Ago } from "./ui/Ago";
 import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
+import { Choice, type ChoiceOption } from "./ui/Choice";
 import { Dialog } from "./ui/Dialog";
 import { Empty, LoadError } from "./ui/Empty";
-import { Checkbox, Field, NumberInput, RadioCards, Select, TextInput, Toggle, type RadioCardOption, type SelectOption } from "./ui/Fields";
+import { Checkbox, Field, NumberInput, Select, TextInput, Toggle, type SelectOption } from "./ui/Fields";
 import { Indicator } from "./ui/Indicator";
 import { Notice } from "./ui/Notice";
 import { Person } from "./ui/Person";
+import { Setting, Settings } from "./ui/Setting";
 import { Segmented } from "./ui/Segmented";
 import { SidePanel } from "./ui/SidePanel";
 import { Status } from "./ui/Status";
@@ -52,26 +55,31 @@ export function ConfirmationDialog({ model }: Readonly<{ model: ConfirmationMode
 
 const CONNECTION_ICONS = { zerotier: "hub", raw: "public", route53: "language" } as const;
 
-function MarketField({ model }: Readonly<{ model: MarketFieldModel }>) {
-  const options: readonly RadioCardOption<WorldMarket>[] = [
+/**
+ * Where a world runs and how players reach it: one row a setting, each a Choice (open item 3). A refused option says
+ * why in its tooltip. A public game port is one line, with the private network as its way out where it is offered.
+ */
+function ConnectionRows({ model, market = null }: Readonly<{ model: ConnectionFieldsModel; market?: MarketFieldModel | null }>) {
+  const hosting: readonly ChoiceOption<WorldPlacement>[] = [
+    { value: "configured", label: t("world.persistent"), icon: "dns" },
+    { value: "fleet", label: t("world.fleet"), icon: "bolt", disabled: !model.fleetAvailable, hint: model.fleetAvailable ? undefined : t("world.fleetHostingOffDeployment") },
+  ];
+  const markets: readonly ChoiceOption<WorldMarket>[] = [
     { value: "spot", label: t("host.marketSpot"), icon: "sync" },
     { value: "on-demand", label: t("world.marketOnDemand"), icon: "lock" },
   ];
-  return <RadioCards legend={t("world.pricing")} name="market" onChange={model.set} options={options} value={model.value} />;
-}
-
-function ConnectionFields({ model, market = null }: Readonly<{ model: ConnectionFieldsModel; market?: MarketFieldModel | null }>) {
-  const fleet = model.placement === "fleet";
-  const hosting: readonly RadioCardOption<WorldPlacement>[] = [
-    { value: "configured", label: t("world.persistent"), icon: "dns" },
-    { value: "fleet", label: t("world.fleet"), icon: "bolt", disabled: !model.fleetAvailable, hint: t("world.fleetHostingOffDeployment") },
-  ];
-  const connection: readonly RadioCardOption<World["connectivity"]>[] = model.connections.map((option) => ({ ...option, icon: CONNECTION_ICONS[option.value] }));
+  const connection: readonly ChoiceOption<World["connectivity"]>[] = model.connections.map((option) => ({ value: option.value, label: option.label, icon: CONNECTION_ICONS[option.value], disabled: option.disabled, hint: option.hint }));
+  const privateNetwork = model.connections.find((option) => option.value === "zerotier" && !option.disabled);
   return <>
-    <RadioCards legend={t("world.hosting")} name="hosting" onChange={model.setPlacement} options={hosting} value={model.placement} />
-    {market && <MarketField model={market} />}
-    <RadioCards legend={t("world.connection")} name="connection" onChange={model.setConnectivity} options={connection} value={model.connectivity} />
-    {model.connectivity !== "zerotier" && <Notice detail="tooltip" notice={{ id: "public-port", tone: "warning", title: t("world.gamePortPublic"), description: t("world.setGamesPasswordAllowlist") }} />}
+    <Setting label={t("world.hosting")}><Choice label={t("world.hosting")} name="hosting" onChange={model.setPlacement} options={hosting} value={model.placement} /></Setting>
+    {market && <Setting label={t("world.pricing")}><Choice label={t("world.pricing")} name="market" onChange={market.set} options={markets} value={market.value} /></Setting>}
+    <Setting label={t("world.connection")}><Choice label={t("world.connection")} name="connection" onChange={model.setConnectivity} options={connection} value={model.connectivity} /></Setting>
+    {model.connectivity !== "zerotier" && (
+      <Notice detail="tooltip" notice={{
+        id: "public-port", tone: "warning", title: t("world.gamePortPublic"), description: t("world.setGamesPasswordAllowlist"),
+        ...(privateNetwork ? { action: action("world.connection.private", t("world.usePrivateNetwork"), () => model.setConnectivity("zerotier")) } : {}),
+      }} />
+    )}
   </>;
 }
 
@@ -83,37 +91,35 @@ export function CreateWorldSheet({ model }: Readonly<{ model: CreateWorldModel }
     ...[...(model.preset ? startableReleases(model.preset) : [])].reverse().map((version) => ({ value: version, label: version === (model.preset && startableLatest(model.preset)) ? t("world.versionLatest", { version }) : version })),
   ];
   const releasesHref = routeHash({ page: "releases", accessTab: "users", gameId: model.game.id, worldId: null });
+  // A short form: a dialog sized to its rows, not a side panel.
   return (
-    <SidePanel actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} title={t("common.createWorld")}>
-      <Field label={t("common.name")}>
-        <TextInput autoComplete="off" maxLength={80} onChange={(event) => model.setName(event.target.value)} value={model.name} />
-      </Field>
-      {ready
-        ? (
-          <Field label={t("common.preset")}>
-            <Select onChange={(event) => model.setPresetId(event.target.value)} options={presets} value={model.presetId} />
-          </Field>
-        )
-        : (
-          <Field end={<a href={releasesHref}>{t("common.releases")}</a>} label={t("common.preset")}>
-            <Select disabled options={[{ value: "", label: t("world.noReadyPreset") }]} value="" />
-          </Field>
+    <Dialog actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("common.createWorld")}>
+      <Settings>
+        <Setting label={t("common.name")}>
+          <TextInput aria-label={t("common.name")} autoComplete="off" maxLength={80} onChange={(event) => model.setName(event.target.value)} value={model.name} />
+        </Setting>
+        <Setting label={t("common.preset")}>
+          {ready
+            ? <Select aria-label={t("common.preset")} onChange={(event) => model.setPresetId(event.target.value)} options={presets} value={model.presetId} />
+            : <a href={releasesHref}>{t("world.noReadyPreset")}</a>}
+        </Setting>
+        {ready && (
+          <Setting label={t("common.release")}>
+            <Select aria-label={t("common.release")} disabled={!model.preset} onChange={(event) => model.setRelease(event.target.value)} options={releases} value={model.release} />
+          </Setting>
         )}
-      {ready && (
-        <Field label={t("common.release")}>
-          <Select disabled={!model.preset} onChange={(event) => model.setRelease(event.target.value)} options={releases} value={model.release} />
-        </Field>
-      )}
-      <ConnectionFields model={model.connection} />
-    </SidePanel>
+        <ConnectionRows model={model.connection} />
+      </Settings>
+    </Dialog>
   );
 }
 
 export function WorldSettingsSheet({ model }: Readonly<{ model: WorldSettingsModel }>) {
+  // A short form: a dialog sized to its rows, not a side panel.
   return (
-    <SidePanel actions={<ActionButton action={model.save} variant="primary" />} cancel={model.cancel} title={t("world.hostingConnection")}>
-      <ConnectionFields market={model.market} model={model.connection} />
-    </SidePanel>
+    <Dialog actions={<ActionButton action={model.save} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("world.hostingConnection")}>
+      <Settings><ConnectionRows market={model.market} model={model.connection} /></Settings>
+    </Dialog>
   );
 }
 
@@ -152,6 +158,8 @@ export function GameSettingsSheet({ model }: Readonly<{ model: GameSettingsModel
     <SidePanel
       actions={<ActionButton action={model.save} variant="primary" />}
       cancel={model.cancel}
+      dirty={model.dirty}
+      form
       start={<ActionButton action={model.restoreDefaults} variant="ghost" />}
       title={t("world.gameSettings")}
     >
@@ -180,7 +188,7 @@ export function InvitationSheet({ model }: Readonly<{ model: InvitationModel }>)
   const { recipients, history } = model;
   const searching = model.query.trim() !== "";
   return (
-    <SidePanel actions={<ActionButton action={model.send} variant="primary" />} cancel={model.close} title={t("world.invitePlayersWorldDisplayName", { worldDisplayName: model.world.displayName })}>
+    <SidePanel actions={<ActionButton action={model.send} variant="primary" />} cancel={model.close} dirty={model.dirty} title={t("world.invitePlayersWorldDisplayName", { worldDisplayName: model.world.displayName })}>
       <Segmented
         label={t("world.audience")}
         onChange={model.setAudience}

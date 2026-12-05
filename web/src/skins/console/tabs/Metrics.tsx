@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 
-import type { HostMetrics, HostMetricSeries, MetricRange } from "../../../api/contract";
+import type { HostMetrics } from "../../../api/contract";
 import type { MetricsModel } from "../../../core/models";
-import { metricScale, seriesLabel, type MetricScale } from "../../../lib/metrics";
+import { metricScale, seriesLabel } from "../../../lib/metrics";
 import { Card } from "../ui/Card";
 import { shortDateTime } from "../ui/DetailList";
 import { Empty, LoadError } from "../ui/Empty";
@@ -10,24 +10,13 @@ import { Grid } from "../ui/Grid";
 import { Segmented } from "../ui/Segmented";
 import { Skeleton, SkeletonGroup } from "../ui/Skeleton";
 import { StatCard, StatSkeleton } from "../ui/StatCard";
-import { ChartSkeleton, chartSummary, TimeSeriesChart } from "../ui/TimeSeriesChart";
-import { intlLocale, t } from "../../../i18n";
+import { ChartSkeleton, chartSummary } from "../ui/TimeSeriesChart";
+import { MetricChart, metricTime, metricTimeTick, type SeriesView } from "../ui/MetricChart";
+import { Grow } from "../ui/Page";
+import { t } from "../../../i18n";
 
 // A5: the charts draw in on the first view of a world's metrics in this session.
 const seen = new Set<string>();
-
-const clock = new Intl.DateTimeFormat(intlLocale(), { hour: "2-digit", minute: "2-digit" });
-const day = new Intl.DateTimeFormat(intlLocale(), { day: "numeric", month: "short" });
-
-/** A reading's time: the clock within a day, the date as well over a week. */
-export function metricTime(range: MetricRange): (at: string) => string {
-  return (at) => range === "7d" ? shortDateTime(at) ?? at : clock.format(Date.parse(at));
-}
-
-/** A time label under a chart: the clock within a day, the day alone over a week, so three fit a phone. */
-export function metricTimeTick(range: MetricRange): (at: string) => string {
-  return (at) => (range === "7d" ? day : clock).format(Date.parse(at));
-}
 
 /**
  * Whether a host ran at each reading: any series reported a value then. Memory
@@ -98,12 +87,12 @@ export function MetricsTab({ model, worldId }: Readonly<{ model: MetricsModel; w
         <SkeletonGroup flow>
           <StripCard axis={<><Skeleton text width="6em" /><Skeleton text width="2.5em" /></>} share={<Skeleton text width="3ch" />} track={<div className="c-strip-track"><Skeleton height="100%" /></div>} />
           <Grid kind="stat">{SERIES.map((cell) => <StatSkeleton key={cell} />)}</Grid>
-          {/* The same filling grid as the loaded charts, so each placeholder has the loaded plot's height. */}
-          <Grid fill kind="metrics">{SERIES.map((cell) => <Card key={cell} loading><ChartSkeleton /></Card>)}</Grid>
+          {/* The same Grow as the loaded charts, so each placeholder has the loaded plot's height. */}
+          <Grow><Grid kind="metrics">{SERIES.map((cell) => <Card key={cell} loading><ChartSkeleton /></Card>)}</Grid></Grow>
         </SkeletonGroup>
       )}
-      {metrics.status === "error" && <Card fill label={t("common.metrics")}><LoadError error={metrics.error} kind={metrics.kind} retry={metrics.retry} title={t("metrics.metricsCouldNotLoaded")} verb={t("metrics.readMetrics")} /></Card>}
-      {metrics.status === "ready" && value === null && <Card fill label={t("common.metrics")}><Empty icon="monitoring" title={t("metrics.noSessionWindow")} /></Card>}
+      {metrics.status === "error" && <Grow><Card label={t("common.metrics")}><LoadError error={metrics.error} kind={metrics.kind} retry={metrics.retry} title={t("metrics.metricsCouldNotLoaded")} verb={t("metrics.readMetrics")} /></Card></Grow>}
+      {metrics.status === "ready" && value === null && <Grow><Card label={t("common.metrics")}><Empty icon="monitoring" title={t("metrics.noSessionWindow")} /></Card></Grow>}
       {value && <Readings metrics={value} range={rangeLabel} reveal={reveal} />}
     </>
   );
@@ -119,14 +108,15 @@ function Readings({ metrics, range, reveal }: Readonly<{ metrics: HostMetrics; r
       <Grid kind="stat" label={t("metrics.latestReadings")}>
         {series.map((item) => <Stat key={item.series.id} label={item.label} scale={item.scale} series={item.series} time={time} />)}
       </Grid>
-      <Grid fill kind="metrics">
-        {series.map((item) => <Chart key={item.series.id} label={item.label} range={range} reveal={reveal} scale={item.scale} series={item.series} time={time} timeTick={timeTick} />)}
-      </Grid>
+      <Grow>
+        <Grid kind="metrics">
+          {series.map((item) => <MetricChart key={item.series.id} label={item.label} range={range} reveal={reveal} scale={item.scale} series={item.series} time={time} timeTick={timeTick} />)}
+        </Grid>
+      </Grow>
     </>
   );
 }
 
-type SeriesView = Readonly<{ series: HostMetricSeries; label: string; scale: MetricScale; time: (at: string) => string }>;
 
 function Stat({ series, label, scale, time }: SeriesView) {
   const summary = chartSummary(scale.points);
@@ -143,17 +133,6 @@ function Stat({ series, label, scale, time }: SeriesView) {
       unit={reading.unit}
       value={reading.value}
     />
-  );
-}
-
-function Chart({ series, label, scale, range, reveal, time, timeTick }: SeriesView & Readonly<{ range: string; reveal: boolean; timeTick: (at: string) => string }>) {
-  const known = scale.points.some((point) => point.value !== null);
-  return (
-    <Card title={label}>
-      {known
-        ? <TimeSeriesChart aside={scale.share} ceiling={scale.ceiling} format={scale.text} label={label} pendingFrom={series.pendingFrom} points={scale.points} range={range} reveal={reveal} tick={scale.tick} time={time} timeTick={timeTick} />
-        : <Empty icon="monitoring" size="sm" title={t("metrics.hostReportedNothingWindow")} />}
-    </Card>
   );
 }
 

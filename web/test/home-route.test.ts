@@ -29,7 +29,7 @@ test("every other worlds address is the list, and a world's page is never the ov
   assert.equal(at("#/overview/minecraft").worldsView, "list");
   assert.equal(at("#/releases/minecraft").worldsView, "list");
   assert.equal(routeHash({ page: "worlds", accessTab: "users", gameId: "minecraft", worldId: null }), "#/worlds/minecraft", "a link that names no view means the list");
-  assert.equal(routeHash({ page: "worlds", accessTab: "users", gameId: "minecraft", worldId: "rostik", worldsView: "overview" }), "#/worlds/minecraft/rostik", "opening a world from the overview leaves it");
+  assert.equal(routeHash({ page: "worlds", accessTab: "users", gameId: "minecraft", worldId: "survival", worldsView: "overview" }), "#/worlds/minecraft/survival", "opening a world from the overview leaves it");
   assert.equal(routeHash({ page: "worlds", accessTab: "users", gameId: null, worldId: null, worldsView: "overview" }), "#/home");
 });
 
@@ -62,4 +62,13 @@ test("no way into the console names the Worlds list instead of Home", () => {
     assert.doesNotMatch(source, /["'`]#\/(?:worlds|overview)["'`]/, file);
     assert.doesNotMatch(source, /\?demo#\/worlds/, file);
   }
+});
+
+test("a bare #/home is the root Home: the worlds overview with no game, and every way in lands there", () => {
+  const route = at("#/home");
+  assert.equal(route.page, "worlds");
+  assert.equal(route.worldsView, "overview");
+  assert.equal(route.gameId, null, "the root Home keeps no game");
+  assert.equal(routeHash(route), CONSOLE_HOME_HASH);
+  assert.equal(at("#/").gameId, null, "the bare root is the root Home too");
 });

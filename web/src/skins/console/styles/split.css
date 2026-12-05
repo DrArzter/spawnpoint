@@ -6,7 +6,6 @@ html[data-skin="console"] .c-main:has(.c-split) {
 
 html[data-skin="console"] .c-split {
   display: grid;
-  flex: 1 0 auto;
   grid-template-columns: var(--c-lcol) minmax(0, 1fr);
 }
 
@@ -15,23 +14,16 @@ html[data-skin="console"] .c-split-list {
 }
 
 html[data-skin="console"] .c-split-pane {
-  display: flex;
-  flex-direction: column;
-  gap: var(--c-gap);
   min-width: 0;
-  padding: 20px var(--c-pad) 48px;
+  padding: var(--c-page-y) var(--c-pad);
   background: var(--c-bg);
 }
 
 @media (max-width: 1023px) {
-  /* One column; the pane still takes the screen's height and hands it on (fill). */
+  /* One column, one side at a time. */
   html[data-skin="console"] .c-split {
     display: flex;
     flex-direction: column;
-  }
-
-  html[data-skin="console"] .c-split > .c-split-pane {
-    flex: 1 0 auto;
   }
 
   html[data-skin="console"] .c-split[data-selected] > .c-split-list,

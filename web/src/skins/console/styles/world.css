@@ -1,8 +1,23 @@
 /* The world page: the hero and the parts its tabs own. SplitPage owns the list column beside it. */
 
+/* The hero's top rule is its game's tint (ADR-0115), drawn inside the frame so no width changes. */
 html[data-skin="console"] .c-hero {
+  --c-hero-tint: var(--c-tint-neutral);
   position: relative;
   overflow: hidden;
+  box-shadow: inset 0 var(--c-tint-rule) 0 var(--c-hero-tint);
+}
+
+html[data-skin="console"] .c-hero-tint-teal {
+  --c-hero-tint: var(--c-tint-teal);
+}
+
+html[data-skin="console"] .c-hero-tint-amber {
+  --c-hero-tint: var(--c-tint-amber);
+}
+
+html[data-skin="console"] .c-hero-tint-rose {
+  --c-hero-tint: var(--c-tint-rose);
 }
 
 html[data-skin="console"] .c-hero-busy {
@@ -38,7 +53,7 @@ html[data-skin="console"] .c-hero-fact:first-child {
 html[data-skin="console"] .c-hero-fact dt {
   color: var(--c-ink-2);
   font-size: var(--c-fs-s);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-hero-fact dd {
@@ -47,12 +62,12 @@ html[data-skin="console"] .c-hero-fact dd {
   min-width: 0;
   min-height: 34px;
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-hero-big {
   font-size: var(--c-fs-stat);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   letter-spacing: -.02em;
   line-height: 1;
 }
@@ -70,22 +85,10 @@ html[data-skin="console"] .c-card-foot {
   font-size: var(--c-fs-s);
 }
 
+/* The add form's place in the card head; FieldAction owns its alignment. */
 html[data-skin="console"] .c-wl-form {
-  display: flex;
   flex: 1 1 auto;
-  justify-content: flex-end;
-  gap: 8px;
   max-width: 520px;
-}
-
-html[data-skin="console"] .c-wl-form .c-input {
-  flex: 1 1 160px;
-  min-width: 0;
-  height: var(--c-ctl-sm);
-}
-
-html[data-skin="console"] .c-wl-names {
-  padding: var(--c-card-y) var(--c-card-x);
 }
 
 html[data-skin="console"] .c-wl-name {
@@ -95,10 +98,8 @@ html[data-skin="console"] .c-wl-name {
   gap: 8px;
   min-width: 0;
   min-height: 44px;
-  padding: 2px 2px 2px 14px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--c-r-ctl);
-  font-weight: 700;
+  padding: 2px 6px 2px var(--c-card-x);
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-wl-name > .c-mono {
@@ -115,15 +116,8 @@ html[data-skin="console"] .c-console-quick {
 }
 
 html[data-skin="console"] .c-console-line {
-  display: flex;
-  gap: 10px;
   padding: 14px var(--c-card-x);
   border-top: 1px solid var(--c-line);
-}
-
-html[data-skin="console"] .c-console-line .c-input {
-  flex: 1 1 200px;
-  min-width: 0;
 }
 
 html[data-skin="console"] .c-metrics-bar {
@@ -138,7 +132,7 @@ html[data-skin="console"] .c-metrics-bar {
 html[data-skin="console"] .c-metrics-window {
   color: var(--c-ink-2);
   font-size: var(--c-fs-s);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
   white-space: nowrap;
 }
 
@@ -154,7 +148,7 @@ html[data-skin="console"] .c-strip-label {
   gap: 8px;
   color: var(--c-ink-2);
   font-size: var(--c-fs-s);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
 }
 
 /* An empty placeholder has no baseline to hang the label on; it centres on the line instead. */
@@ -165,14 +159,14 @@ html[data-skin="console"] .c-strip-label:has(.c-skeleton) {
 html[data-skin="console"] .c-strip-label strong {
   color: var(--c-ink);
   font-size: var(--c-fs-m);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
 }
 
 html[data-skin="console"] .c-strip-track {
   display: flex;
   height: 10px;
   overflow: hidden;
-  border-radius: 5px;
+  border-radius: var(--c-r-sm);
   background: var(--c-surface-3);
 }
 

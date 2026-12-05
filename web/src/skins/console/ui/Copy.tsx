@@ -18,7 +18,7 @@ export function Copy({ value, what, className }: Readonly<{ value: string; /** W
   };
   return (
     <button aria-label={t("ui.copyWhat", { what })} className={cx("c-copy", done && "c-copy-done", className)} data-tip={done ? t("ui.copied") : t("ui.copy")} onClick={copy} type="button">
-      <Icon name={done ? "check" : "content_copy"} size={17} />
+      <Icon name={done ? "check" : "content_copy"} size={16} />
       <span aria-live="polite" className="c-sr">{done ? t("ui.copied") : ""}</span>
     </button>
   );

@@ -3,26 +3,27 @@ import { useEffect, useState } from "react";
 import type { ApiFailureKind, ConsoleEntry } from "../api/contract";
 import type { ActiveSession } from "../api/contract";
 import { useSnackbar } from "../components/ui/Snackbar";
-import type { Game, Preset, World, WorldTab } from "../model";
+import type { Game, Host, Preset, ServerState, SessionStopFailure, World, WorldTab } from "../model";
 import { routeHash, type WorldsView } from "../routing";
-import { failedStop, operationsBlockingWorld, runningWorlds, worldSessionId, worldState } from "../session";
+import { configuredHosts, failedStop, operationsBlockingWorld, runningWorlds, worldSessionId, worldState, type SharedHostSession } from "../session";
 import { pendingFor, pendingOf } from "../shell/actions";
 import type { Skin } from "../skins/skin";
 import { action, type Action } from "./actions";
 import { failureView } from "./failure";
 import { releaseBuildCopy } from "./release-builds";
 import { startableReleases } from "./presets";
-import { presetBuildStates, sessionStatus, worldStatus, type StatusDescriptor } from "./status";
+import { heldStatus, presetBuildStates, sessionStatus, worldStatus, type StatusDescriptor } from "./status";
 import { AVATAR_ACCEPT } from "./avatar-image";
 import { chooseFile } from "./choose-file";
 import { useConsole, type ConsoleController } from "./useConsole";
-import { accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics } from "./data";
+import { attentionRows, attentionShown } from "./attention";
+import { type HostLoad, useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics } from "./data";
 import { newestRunning, progressModel, useOperationProgress } from "./operation-progress";
 import { backupOverview } from "./world-overview";
 import { persistentHostNotice } from "./hosts";
 import { useConfirmationForm, useCreateWorldForm, useGameSettingsForm, useWorldSettingsForm } from "./forms";
-import type { AccessModel, ConsoleLine, ConsoleModel, HostLogRow, LookModel, Notice, OperationRow, ReleasesModel, ShellModel, WorldModel, WorldRow, WorldsModel } from "./models";
-import { addressFacts, buildSessionOverview, buildWorldRow, operationLabel, releaseRows, releaseSummary, sessionDetails, siblingRow, withReleasePacks, worldDetails, worldLaunchedAt, worldMoreActions, worldNotices, worldPlayers, worldSessionControl, worldTabs } from "./worlds";
+import type { AccessModel, ConsoleLine, ConsoleModel, HostLogRow, LookModel, Notice, OperationRow, ReleasesModel, ShellModel, WorldModel, WorldRow, HostRow, RootHomeModel, WorldsModel } from "./models";
+import { addressFacts, buildSessionOverview, buildWorldRow, heldReason, operationLabel, releaseRows, releaseSummary, sessionDetails, siblingRow, withReleasePacks, worldDetails, worldLaunchedAt, worldMoreActions, worldNotices, worldPlayers, worldSessionControl, worldTabs } from "./worlds";
 import { currentLocale, LOCALE_NAMES, LOCALES, speak, t } from "../i18n";
 
 /*
@@ -55,6 +56,7 @@ type Controlled = Readonly<{ console: ConsoleController; skin: Skin }>;
 function CurrentPage({ console, skin, looks }: Controlled & Readonly<{ looks: LookChoices }>) {
   const { page, game, world } = console;
   if (page === "worlds" && game && world) return <WorldPage console={console} game={game} skin={skin} world={world} />;
+  if (page === "worlds" && console.route.worldsView === "overview" && console.route.gameId === null) return <RootHomePage console={console} skin={skin} />;
   if (page === "worlds") return <WorldsPage console={console} skin={skin} />;
   if (page === "releases") return <skin.Releases model={releasesModel(console)} />;
   if (page === "access") return <AccessPage console={console} skin={skin} />;
@@ -120,16 +122,79 @@ function stateNotice(kind: ApiFailureKind, error: string, retry: () => void): No
   return { id: "load", tone: view.kind === "forbidden" ? "warning" : "error", title: view.title, ...(view.message === null ? {} : { description: view.message }), ...(view.retry ? { action: action("refresh", t("common.tryAgain"), retry) } : {}) };
 }
 
+/**
+ * One row per host, not per world: a fleet world has a host of its own, and every configured world runs on the
+ * one shared host. A host's load is read once, through the first running world on it.
+ */
+export function hostRows(running: readonly (WorldRow & Readonly<{ game: Game }>)[], meters: ReadonlyMap<string, HostLoad>, shared: Host | undefined, showShape: boolean): readonly HostRow[] {
+  const groups = new Map<string, (WorldRow & Readonly<{ game: Game }>)[]>();
+  for (const row of running) {
+    const key = row.world.placement === "fleet" ? `fleet:${row.world.id}` : "shared";
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  return [...groups].map(([key, rows]) => {
+    const first = rows[0]!;
+    const reading = meters.get(first.world.id);
+    return {
+      id: key,
+      shared: key === "shared",
+      name: key === "shared" ? shared?.name ?? first.world.displayName : first.world.displayName,
+      world: first,
+      href: routeHash({ page: "worlds", accessTab: "users", gameId: first.game.id, worldId: first.world.id, worldTab: "metrics" }),
+      worlds: rows.length,
+      shape: showShape && key === "shared" ? shared?.instanceType ?? null : null,
+      cpu: reading?.cpu ?? { value: null, peak: null },
+      memory: reading?.memory ?? { value: null, peak: null },
+      metrics: reading?.metrics ?? null,
+    };
+  });
+}
+
+/** Which root Home cards a person sees: each by its own permission, never by another card's (step 6). */
+export function rootHomeShows(granted: ReadonlySet<string>): Readonly<{ running: boolean; games: boolean; attention: boolean; hosts: boolean; notifications: boolean }> {
+  return { running: granted.has("status.read"), games: granted.has("status.read"), attention: attentionShown(granted), hosts: granted.has("metrics.read"), notifications: true };
+}
+
+// The root Home (step 6): every game at once. Each card shows only with its permission.
+function RootHomePage({ console, skin }: Controlled) {
+  const { snapshot, listStatus, granted, pending, sharedSession, fleetOverview, worldCallbacks } = console;
+  const games = snapshot?.games ?? [];
+  const rowsOf = (game: Game) => game.worlds.map((world) => buildWorldRow(game, world, { fleet: fleetOverview, sharedSession, granted, pending, callbacks: worldCallbacks, snapshot }));
+  const shows = rootHomeShows(granted);
+  const canRead = shows.running;
+  const requests = accessRequests(console.directory);
+  const { refresh: refreshAccess } = console.directory;
+  const showRequests = granted.has("access.manage");
+  useEffect(() => { if (showRequests) refreshAccess(); }, [showRequests, refreshAccess]);
+  const inbox = console.shell.inbox?.rows ?? { status: "loading" as const };
+  const running = games.flatMap((game) => rowsOf(game).filter((row) => row.status.kind === "ok").map((row) => ({ ...row, game })));
+  const meters = useHostMeters(shows.hosts ? running.map((row) => ({ gameId: row.game.id, worldId: row.world.id })) : null);
+  const shared = configuredHosts(snapshot)[0];
+  const model: RootHomeModel = {
+    status: listStatus,
+    running: canRead ? running : null,
+    hosts: !shows.hosts ? null : meters.status !== "ready" ? meters : { status: "ready", value: hostRows(running, meters.value, shared, granted.has("access.manage")) },
+    hostCount: hostRows(running, new Map(), shared, false).length,
+    games: shows.games ? games.map((game) => ({
+      game,
+      href: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null, worldsView: "overview" }),
+      list: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null }),
+      rows: rowsOf(game),
+    })) : null,
+    attention: attentionRows({ games, snapshot, granted, requests: showRequests ? requests : null, worldRow: (game, world) => buildWorldRow(game, world, { fleet: fleetOverview, sharedSession, granted, pending, callbacks: worldCallbacks, snapshot }), buildAction: (game, preset) => presetBuildAction(console, game, preset) }),
+    notifications: inbox.status === "ready" ? { status: "ready", value: [...inbox.value.fresh, ...inbox.value.earlier] } : inbox,
+    openInbox: console.shell.inbox?.open ?? null,
+    refresh: refreshAction(console),
+  };
+  return <skin.RootHome model={model} />;
+}
+
 function WorldsPage({ console, skin }: Controlled) {
-  const { game, snapshot, listStatus, error, errorKind, granted, sharedSession, serverState, fleetOverview, route, directory } = console;
+  const { game, snapshot, listStatus, error, errorKind, granted, sharedSession, serverState, fleetOverview, route } = console;
   const loading = listStatus === "loading";
   const canManage = granted.has("world.manage");
   const readyPreset = game?.presets.some((preset) => startableReleases(preset).length > 0) ?? false;
   const view = route.worldsView;
-  const requests = accessRequests(directory);
-  const { refresh: refreshAccess } = directory;
-  const showRequests = view === "overview" && granted.has("access.manage");
-  useEffect(() => { if (showRequests) refreshAccess(); }, [showRequests, refreshAccess]);
   const viewHref = (worldsView: WorldsView) => routeHash({ page: "worlds", accessTab: "users", gameId: game?.id ?? null, worldId: null, worldsView });
   const model: WorldsModel = {
     status: listStatus,
@@ -149,8 +214,6 @@ function WorldsPage({ console, skin }: Controlled) {
     views: { overview: viewHref("overview"), list: viewHref("list") },
     operations: gameOperationRows(game, snapshot),
     builds: (game?.presets ?? []).map((preset) => ({ preset, ...presetBuildStates(preset) })),
-    requests: showRequests ? requests.requests : null,
-    requestActions: requests.actions,
   };
   return <skin.Worlds model={model} />;
 }
@@ -263,7 +326,8 @@ function WorldPage({ console, skin, game, world }: Controlled & Readonly<{ game:
     homeHref: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null, worldsView: "overview" }),
     worldsHref: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null }),
     availability: worldStatus(world),
-    sessionStatus: sessionStatus(state, stopFailure),
+    // A stopped world whose host another world holds says so, as its list row does (owner note 2).
+    sessionStatus: worldPageStatus(game, world, { fleet, sharedSession }, state, stopFailure),
     notices: worldNotices(world, stopFailure),
     tabs: shown.tabs,
     tab: route.worldTab,
@@ -364,6 +428,17 @@ function useWorldConsole(game: Game, world: World, open: boolean, running: boole
   };
 }
 
+/** A preset's build (or Retry, or Resume), for whoever may build here: the Releases page and Needs attention share it. */
+function presetBuildAction(console: ConsoleController, game: Game, preset: Preset): Action | null {
+  const { granted, pending } = console;
+  if (!console.capabilities.has("releaseBuilds") || !granted.has("release.build")) return null;
+  return action("release.build", releaseBuildCopy(preset).label, () => console.requestBuild(game, preset), {
+    icon: "refresh", disabled: preset.buildAvailable !== true || buildRunning(preset) || pendingOf(pending, "build") !== null,
+    busy: pendingOf(pending, "build")?.presetId === preset.id,
+    hint: buildHint(preset),
+  });
+}
+
 function releasesModel(console: ConsoleController): ReleasesModel {
   const { game, granted, pending, listStatus } = console;
   const canManage = granted.has("world.manage");
@@ -378,11 +453,7 @@ function releasesModel(console: ConsoleController): ReleasesModel {
         disabled: !canManage || startableReleases(preset).length === 0 || pendingOf(pending, "create") !== null,
         hint: createWorldHint(canManage, startableReleases(preset).length > 0),
       }) : null,
-      build: game && console.capabilities.has("releaseBuilds") && granted.has("release.build") ? action("release.build", releaseBuildCopy(preset).label, () => console.requestBuild(game, preset), {
-        icon: "refresh", disabled: preset.buildAvailable !== true || buildRunning(preset) || pendingOf(pending, "build") !== null,
-        busy: pendingOf(pending, "build")?.presetId === preset.id,
-        hint: buildHint(preset),
-      }) : null,
+      build: game ? presetBuildAction(console, game, preset) : null,
     })),
     pointers: (game?.worlds ?? []).map((world) => ({
       world,
@@ -497,4 +568,10 @@ function GameSettingsController({ console, skin, game, world }: Controlled & Rea
 function InvitationController({ console, skin, game, world }: Controlled & Readonly<{ game: Game; world: World }>) {
   const model = useInvitation(game, world, { onClose: console.closeInvite, notify: console.notify });
   return <skin.InvitationSheet model={model} />;
+}
+
+/** The world page's status: the session's, or Host in use when another world holds its persistent host. */
+export function worldPageStatus(game: Game, world: World, opts: Readonly<{ fleet: boolean; sharedSession: SharedHostSession }>, state: ServerState, stopFailure: SessionStopFailure | null): StatusDescriptor {
+  const held = state === "stopped" ? heldReason(game, world, opts, false) : null;
+  return held !== null ? heldStatus(held) : sessionStatus(state, stopFailure);
 }

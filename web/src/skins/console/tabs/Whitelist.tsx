@@ -6,11 +6,12 @@ import { ActionButton } from "../ui/ActionButton";
 import { Card } from "../ui/Card";
 import { shortDateTime } from "../ui/DetailList";
 import { Empty, LoadError } from "../ui/Empty";
-import { TextInput } from "../ui/Fields";
+import { FieldAction, TextInput } from "../ui/Fields";
 import { Grid } from "../ui/Grid";
 import { Skeleton, SkeletonGroup } from "../ui/Skeleton";
 import { useSkeletonRows } from "../ui/rows";
 import { ARRIVED, useArrivals } from "../ui/Tick";
+import { Grow } from "../ui/Page";
 import { t } from "../../../i18n";
 
 export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
@@ -24,7 +25,7 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
     if (!model.add.disabled && !model.add.busy) model.add.run();
   };
   const form = (
-    <form className="c-wl-form" onSubmit={submit}>
+    <FieldAction className="c-wl-form" onSubmit={submit} size="sm">
       <TextInput
         aria-invalid={model.draftError ? true : undefined}
         aria-label={t("whitelist.playerName")}
@@ -36,14 +37,15 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
         value={model.draft}
       />
       <ActionButton action={model.add} size="sm" />
-    </form>
+    </FieldAction>
   );
   return (
-    <Card actions={form} body="flush" fill count={ready?.rows.length} title={t("common.whitelist")} titleTip={changed}>
+    <Grow>
+    <Card actions={form} body="flush" count={ready?.rows.length} title={t("common.whitelist")} titleTip={changed}>
       {list.status === "error" && <LoadError error={list.error} kind={list.kind} retry={list.retry} title={t("whitelist.whitelistCouldNotLoaded")} verb={t("whitelist.readWhitelist")} />}
       {list.status === "loading" && (
         <SkeletonGroup>
-          <Grid className="c-wl-names" kind="name">
+          <Grid kind="name">
             {Array.from({ length: placeholders }, (_, cell) => (
               <div className="c-wl-name" key={cell}><Skeleton text width="45%" /><Skeleton height="var(--c-ctl-sm)" width="var(--c-ctl-sm)" /></div>
             ))}
@@ -52,7 +54,7 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
       )}
       {ready?.rows.length === 0 && <Empty icon="verified_user" title={ready.managed ? t("whitelist.nobodyCanJoin") : t("whitelist.noNames")} />}
       {ready && ready.rows.length > 0 && (
-        <Grid className="c-wl-names" kind="name" label={t("common.players")}>
+        <Grid kind="name" label={t("common.players")}>
           {ready.rows.map((row) => (
             <div className={cx("c-wl-name", fresh.has(row.name) && ARRIVED)} key={row.name}>
               <span className="c-mono" title={row.name}>{row.name}</span>
@@ -62,5 +64,6 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
         </Grid>
       )}
     </Card>
+    </Grow>
   );
 }

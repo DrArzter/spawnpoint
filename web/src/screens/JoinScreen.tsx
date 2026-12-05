@@ -14,6 +14,7 @@ export function JoinScreen({ auth, onAuth, token, proof }: Readonly<{ auth: Auth
   const api = useApi();
   const [validity, setValidity] = useState<"checking" | "valid" | "invalid" | "error">("checking");
   const [invitedEmail, setInvitedEmail] = useState<string | null>(null);
+  const [invite, setInvite] = useState<Readonly<{ inviterName: string | null; roleName: string | null }>>({ inviterName: null, roleName: null });
   const [accepting, setAccepting] = useState(false);
   const [proofSent, setProofSent] = useState(false);
   const [error, setError] = useState("");
@@ -22,7 +23,7 @@ export function JoinScreen({ auth, onAuth, token, proof }: Readonly<{ auth: Auth
     let active = true;
     if (token) window.sessionStorage.setItem(pendingInvitationKey, token);
     void api.checkAccessInvitation(token)
-      .then((result) => { if (active) { setValidity(result.valid ? "valid" : "invalid"); setInvitedEmail(result.email); } })
+      .then((result) => { if (active) { setValidity(result.valid ? "valid" : "invalid"); setInvitedEmail(result.email); setInvite(result); } })
       .catch(() => { if (active) setValidity("error"); });
     return () => { active = false; };
   }, [token]);
@@ -79,7 +80,8 @@ export function JoinScreen({ auth, onAuth, token, proof }: Readonly<{ auth: Auth
         {validity === "checking" && <p>{t("join.checkingInvitation")}</p>}
         {validity === "invalid" && <p className="boot-error" role="alert">{t("join.invitationHasExpiredHas")}</p>}
         {validity === "error" && <p className="boot-error" role="alert">{t("join.invitationCouldNotChecked")}</p>}
-        {validity === "valid" && !member && <p>{invitedEmail ? t("join.invitationInvitedEmailChooseHow", { invitedEmail }) : t("join.chooseHowSignUse")} {t("join.startsWithViewer")}</p>}
+        {validity === "valid" && !member && joinLine(invite) && <p>{joinLine(invite)}</p>}
+        {validity === "valid" && !member && invitedEmail && <p>{t("join.invitationInvitedEmailChooseHow", { invitedEmail })}</p>}
         {validity === "valid" && member && <p>{t("join.accountAlreadyHasAccess")}</p>}
         {emailMismatch && <p className="boot-error" role="alert">{t("join.emailMismatch", { email: invitedEmail ?? "" })}</p>}
         {proofSent && <p>{t("join.confirmationSent", { email: invitedEmail ?? "" })}</p>}
@@ -93,7 +95,15 @@ export function JoinScreen({ auth, onAuth, token, proof }: Readonly<{ auth: Auth
       {validity === "valid" && member && <Button onClick={() => { window.location.hash = CONSOLE_HOME_HASH; }} variant="filled">{t("join.openDashboard")}</Button>}
       {validity === "valid" && (member || emailMismatch) && <Button loading={accepting} onClick={() => void useDifferentAccount()} variant="text">{t("join.useDifferentAccount")}</Button>}
       {error && <p className="boot-error" role="alert">{error}</p>}
-      {validity === "error" && <Button onClick={() => { setValidity("checking"); void api.checkAccessInvitation(token).then((result) => { setValidity(result.valid ? "valid" : "invalid"); setInvitedEmail(result.email); }).catch(() => setValidity("error")); }} variant="outlined">{t("common.tryAgain")}</Button>}
+      {validity === "error" && <Button onClick={() => { setValidity("checking"); void api.checkAccessInvitation(token).then((result) => { setValidity(result.valid ? "valid" : "invalid"); setInvitedEmail(result.email); setInvite(result); }).catch(() => setValidity("error")); }} variant="outlined">{t("common.tryAgain")}</Button>}
     </section>
   </main>;
+}
+
+/** Who sent the link and the role it gives, as one line; nothing when the link names neither. */
+export function joinLine(invite: Readonly<{ inviterName: string | null; roleName: string | null }>): string | null {
+  if (invite.inviterName && invite.roleName) return t("join.invitedYouAs", { inviter: invite.inviterName, role: invite.roleName });
+  if (invite.roleName) return t("join.givesRole", { role: invite.roleName });
+  if (invite.inviterName) return t("join.invitedYou", { inviter: invite.inviterName });
+  return null;
 }

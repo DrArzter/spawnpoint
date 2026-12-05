@@ -65,6 +65,13 @@ const FAILURE_BOX = { console: ".c-empty", terminal: ".t-notice" };
 const ROUTES = [
   ["landing", "/#/"],
   ["landing-signed-in", "/?demo&latency=0#/"],
+  ["landing-signin", "/#/signin"],
+  ["landing-register", "/#/register"],
+  // Join, signed out in the demo: who sent the link and the role it gives, then the ways to sign in.
+  ["landing-join", "/?demo&latency=0&session=out#/join?token=demo-token"],
+  ["root-home", "/?demo&latency=0#/home"],
+  // Nothing runs and nobody asks for access: every list card shows its empty state, and the page still fills.
+  ["root-home-idle", "/?demo&latency=0&fixture=idle#/home"],
   ["home", "/?demo&latency=0#/home/minecraft"],
   // A game with no release builds: the home grid's second row has one card fewer.
   ["home-no-builds", "/?demo&latency=0#/home/zomboid"],
@@ -155,6 +162,23 @@ const KINDS = {
   crumbRepeat: "title said twice",
   gridEdge: "grid short of its edge",
   cardHeights: "cards of one row differ in height",
+  tallFacts: "card of facts taller than its facts",
+  pageFill: "page short of its height",
+  pageLayout: "page not one column with one Grow",
+  cutRow: "row cut by its cell",
+  previewMore: "preview hides rows silently",
+  listGap: "complete list in a Grow taller than its rows",
+  worldLine: "line under a world's name in a list across games",
+  fillInk: "filled button's words not the accent ink",
+  moreTracks: "more-row moves the list's tracks",
+  tallCell: "card taller than its content",
+  headLine: "heads or header rows off one line",
+  fieldAction: "button off its input",
+  sectionStep: "sections not one step apart",
+  emptyCentre: "empty state off its cell's centre",
+  rowLink: "row link not across the row",
+  dimOpen: "dim press left the surface open",
+  dimShut: "dim press closed a confirmation",
   stateTwice: "state said twice",
   covered: "floating layer under a dialog",
   error: "probe or state failed",
@@ -271,7 +295,7 @@ const SETTLE = `(async (quiet) => {
 const SURFACES = `(() => {
   const open = [];
   const shown = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && !el.closest("[hidden]"); };
-  for (const el of document.querySelectorAll("dialog[open], [role=dialog], [role=alertdialog], [role=menu], [role=tooltip], #c-tip, .c-toast, .snackbar")) if (shown(el)) open.push(el);
+  for (const el of document.querySelectorAll("dialog[open], [role=dialog], [role=alertdialog], [role=menu], [role=listbox], [role=tooltip], #c-tip, .c-toast, .snackbar")) if (shown(el)) open.push(el);
   return open;
 })()`;
 
@@ -477,7 +501,33 @@ async function runState(tab, job) {
     if (!snapshot.result) return { error: "the paint order could not be read" };
     found.covered = coveredBy(snapshot.result);
   }
+  // Last, as it closes the surface the checks above read.
+  Object.assign(found, await pressDim(tab));
   return { found };
+}
+
+// Every dialog a state opens is pressed on its dim area with a real mouse,
+// down and up outside its box. One marked data-dim="close" (every side panel,
+// a dialog with nothing to confirm) must be gone; any other (a confirmation)
+// must still be open. A surface that covers the screen has no dim area.
+async function pressDim(tab) {
+  const at = await tab.evaluate(`(() => {
+    const root = document.querySelector("dialog[data-audit-root][open]");
+    if (!root) return null;
+    const r = root.getBoundingClientRect();
+    const midX = (r.left + r.right) / 2, midY = (r.top + r.bottom) / 2;
+    const room = [[r.left > 40, r.left - 20, midY], [innerWidth - r.right > 40, r.right + 20, midY], [r.top > 40, midX, r.top - 20], [innerHeight - r.bottom > 40, midX, r.bottom + 20]].find((side) => side[0]);
+    return room ? { x: room[1], y: room[2], sel: root.className, closes: root.dataset.dim === "close" } : null;
+  })()`);
+  if (at === null) return { dimOpen: [], dimShut: [] };
+  for (const type of ["mousePressed", "mouseReleased"]) await tab.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", clickCount: 1 }); // NOSONAR one press, in order
+  await settle(tab);
+  const open = await tab.evaluate(`Boolean(document.querySelector("dialog[data-audit-root]")?.open)`);
+  const box = { x: Math.round(at.x), y: Math.round(at.y), w: 0, h: 0 };
+  return {
+    dimOpen: at.closes && open ? [{ key: "dialog[data-dim=close]", sel: `dialog.${at.sel}`, box, by: "still open after a press on the dim" }] : [],
+    dimShut: !at.closes && !open ? [{ key: "dialog:not([data-dim])", sel: `dialog.${at.sel}`, box, by: "a confirmation closed on a press on the dim" }] : [],
+  };
 }
 
 // One record per probe: what it measured and where.

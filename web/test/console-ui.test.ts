@@ -8,17 +8,18 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { action } from "../src/core/actions.ts";
 import { flashItems, pageKey, startsAtTop, transitionKind } from "../src/skins/console/Shell.tsx";
-import { ActionButton, LinkButton } from "../src/skins/console/ui/ActionButton.tsx";
+import { ActionButton, LinkButton, withoutRepeatedReason } from "../src/skins/console/ui/ActionButton.tsx";
 import { Address } from "../src/skins/console/ui/Address.tsx";
 import { relativeTime } from "../src/skins/console/ui/Ago.tsx";
 import { Card } from "../src/skins/console/ui/Card.tsx";
 import { Copy } from "../src/skins/console/ui/Copy.tsx";
 import { GameGlyph } from "../src/skins/console/ui/GameGlyph.tsx";
-import { DetailList, pairedSpans } from "../src/skins/console/ui/DetailList.tsx";
+import { DetailList } from "../src/skins/console/ui/DetailList.tsx";
 import { Decision } from "../src/skins/console/ui/Decision.tsx";
-import { Dialog, FIRST_FOCUS, firstFocus, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
+import { Dialog, dimCloses, dimPress, escapeOutcome, FIRST_FOCUS, firstFocus, onDim, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
+import { invitationDirty } from "../src/core/data.ts";
 import { Empty, LoadError } from "../src/skins/console/ui/Empty.tsx";
-import { Checkbox, Field, RadioCards, Select, TextArea, TextInput, Toggle } from "../src/skins/console/ui/Fields.tsx";
+import { Checkbox, Field, FieldAction, Select, TextArea, TextInput, Toggle } from "../src/skins/console/ui/Fields.tsx";
 import { applyFilter, FilterBar } from "../src/skins/console/ui/FilterBar.tsx";
 import { elapsed } from "../src/skins/console/ui/Flashbar.tsx";
 import { frameItems } from "../src/skins/console/ui/Frame.tsx";
@@ -42,13 +43,15 @@ import { clampPanelWidth, PANEL_MIN_WIDTH, PANEL_PAGE_STRIP } from "../src/skins
 import { Skeleton, SkeletonGroup } from "../src/skins/console/ui/Skeleton.tsx";
 import { SplitPage } from "../src/skins/console/ui/SplitPage.tsx";
 import { StatCard, StatSkeleton } from "../src/skins/console/ui/StatCard.tsx";
-import { Status } from "../src/skins/console/ui/Status.tsx";
+import { markShape, Status } from "../src/skins/console/ui/Status.tsx";
+import type { StatusKind } from "../src/core/status.ts";
 import { nextSort, Table } from "../src/skins/console/ui/Table.tsx";
-import { stripIsCompact, TabPanel, Tabs } from "../src/skins/console/ui/Tabs.tsx";
+import { TabPanel, Tabs } from "../src/skins/console/ui/Tabs.tsx";
 import { Tick } from "../src/skins/console/ui/Tick.tsx";
 import { Tile, Tiles } from "../src/skins/console/ui/Tile.tsx";
 import { ChartSkeleton } from "../src/skins/console/ui/TimeSeriesChart.tsx";
-import { TrackList, TrackTitle } from "../src/skins/console/ui/TrackList.tsx";
+import { growCap, previewCount, previewSlots, previewStretch, TrackList, TrackTitle } from "../src/skins/console/ui/TrackList.tsx";
+import { Choice, choiceKind, choiceMatches } from "../src/skins/console/ui/Choice.tsx";
 import { aGame, aShell, noop } from "./support/fixtures.ts";
 
 // The console primitives' contracts: semantic markup, accessible names, stable
@@ -71,6 +74,28 @@ test("ActionButton: a refused action stays focusable, says why, and keeps its id
   assert.match(html(createElement(LinkButton, { href: "#/worlds", label: "All worlds" })), /<a class="c-btn c-btn-default" href="#\/worlds">/);
 });
 
+test("ActionButton and LinkButton: a worded button draws no icon unless it is busy (ADR-0115)", () => {
+  assert.doesNotMatch(html(createElement(ActionButton, { action: action("session.stop", "Stop", noop, { icon: "stop" }) })), /<svg/);
+  assert.match(html(createElement(ActionButton, { action: action("session.stop", "Stop", noop, { icon: "stop", busy: true }) })), /<svg[^>]*class="[^"]*c-spin/);
+  assert.match(html(createElement(ActionButton, { action: action("refresh", "Refresh", noop, { icon: "refresh" }), iconOnly: true })), /<svg/);
+  assert.doesNotMatch(html(createElement(LinkButton, { href: "#/worlds", label: "All worlds", icon: "public" })), /<svg/);
+  assert.match(html(createElement(LinkButton, { href: "#/worlds", label: "All worlds", icon: "public", iconOnly: true })), /<svg/);
+});
+
+test("FieldAction: one row for a field and the button that acts on it, a form when it submits (owner rule)", () => {
+  const form = html(createElement(FieldAction, { onSubmit: noop }, createElement(TextInput, { "aria-label": "Email" }), createElement(ActionButton, { action: action("invite", "Create invitation", noop) })));
+  assert.match(form, /^<form class="c-field-action" data-layout="field-action"><input[^>]*class="c-input"[^>]*><button[^>]*class="c-btn c-btn-default"/);
+  assert.match(html(createElement(FieldAction, { size: "sm" }, "x")), /^<div class="c-field-action c-field-action-sm" data-layout="field-action">/);
+  const sheet = readFileSync(new URL("../src/skins/console/styles/fields.css", import.meta.url), "utf8");
+  assert.match(sheet, /\.c-field-action > \.c-btn \{\s*height: var\(--c-field\);/, "the button takes the input's height");
+});
+
+test("withoutRepeatedReason: a refused action beside a status that says why keeps no tooltip of its own", () => {
+  const start = action("session.start", "Start", noop, { disabled: true, hint: "Holder is using the shared host." });
+  assert.equal(withoutRepeatedReason(start, { kind: "held", label: "Host in use", reason: "Holder is using the shared host." }).hint, undefined);
+  assert.equal(withoutRepeatedReason(start, { kind: "ready", label: "Ready" }).hint, "Holder is using the shared host.");
+});
+
 test("PageHeader: the actions row is tight only when its whole labels cannot fit, counting a cut label at its whole width", () => {
   const items = [{ width: 98, cut: 0 }, { width: 161, cut: 0 }, { width: 44, cut: 0 }];
   assert.equal(rowIsTight({ width: 328, gap: 8, items }), false, "English at 360: 319px of labels in a 328px row");
@@ -84,9 +109,9 @@ test("MenuButton: a labelled menu is wrapped as c-menu-btn, so a header row shar
 });
 
 test("PageHeader: the breadcrumb is the title, with a back button for the phone", () => {
-  const markup = html(createElement(PageHeader, { trail: [{ label: "Minecraft", href: "#/home/minecraft", game: true }, { label: "Worlds", href: "#/worlds/minecraft" }], title: "Rostik", count: 3, actions: "acts" }));
+  const markup = html(createElement(PageHeader, { trail: [{ label: "Minecraft", href: "#/home/minecraft", game: true }, { label: "Worlds", href: "#/worlds/minecraft" }], title: "Survival", count: 3, actions: "acts" }));
   assert.match(markup, /<nav aria-label="Breadcrumb"/);
-  assert.match(markup, /<h1 aria-current="page" tabindex="-1" title="Rostik">Rostik<span class="c-count">3<\/span><\/h1>/);
+  assert.match(markup, /<h1 aria-current="page" tabindex="-1" title="Survival">Survival<span class="c-count">3<\/span><\/h1>/);
   assert.match(markup, /aria-label="Back to Worlds"/);
   assert.match(markup, /c-crumb c-crumb-game/);
   assert.equal((markup.match(/<h1/g) ?? []).length, 1);
@@ -95,20 +120,44 @@ test("PageHeader: the breadcrumb is the title, with a back button for the phone"
 
 test("Card and Grid: the title at the start, actions at the end, a grid that stretches", () => {
   const card = html(createElement(Card, { title: "Session", count: 2, actions: "a", body: "flush" }, "body"));
-  assert.match(card, /<section class="c-card" data-layout="rail" data-scope=""><header class="c-card-head" data-layout="spread"><h2 data-rail="">Session<span class="c-count"><span class="c-tick">2<\/span><\/span><\/h2><div class="c-card-actions">a<\/div>/);
+  assert.match(card, /<section class="c-card c-card-panel" data-layout="rail" data-scope=""><header class="c-card-head" data-layout="spread"><h2 data-rail="">Session<span class="c-count"><span class="c-tick">2<\/span><\/span><\/h2><div class="c-card-actions">a<\/div>/);
   assert.match(card, /c-card-body c-card-body-flush/);
-  assert.match(html(createElement(Card, { label: "Hero" }, "x")), /<section aria-label="Hero" class="c-card" data-layout="rail" data-scope="">/);
+  assert.match(html(createElement(Card, { label: "Hero" }, "x")), /<section aria-label="Hero" class="c-card c-card-panel" data-layout="rail" data-scope="">/);
   assert.match(html(createElement(Grid, { kind: "stat" }, "x")), /class="c-grid c-grid-stat"/);
 });
 
-test("Status: an icon and a word in the state's tone, never colour alone", () => {
-  assert.match(html(createElement(Status, { status: { kind: "ok", label: "Online" } })), /c-status c-status-text c-tone-ok.*Online/);
-  assert.match(html(createElement(Status, { status: { kind: "progress", label: "Starting" }, variant: "pill" })), /c-status-pill c-tone-busy.*c-spin.*Starting/);
+test("Status: a drawn mark and a word in the state's tone, never colour alone", () => {
+  assert.match(html(createElement(Status, { status: { kind: "ok", label: "Online" } })), /c-status c-tone-ok.*c-mark c-mark-fill.*Online/);
+  assert.match(html(createElement(Status, { status: { kind: "progress", label: "Starting" } })), /c-status c-tone-busy.*c-mark-spin.*Starting/);
   assert.match(html(createElement(Status, { status: { kind: "archived", label: "Archived" } })), /c-tone-off/);
   const ready = html(createElement(Status, { status: { kind: "ready", label: "Ready" } }));
   assert.match(ready, /c-tone-off[^"]*" data-status="ready"/, "a world that can start is not drawn as Online");
-  assert.match(ready, /M16\.59 7\.58/, "its mark is the hollow check");
+  assert.match(ready, /c-mark-hollow/, "its mark is the hollow square");
   assert.match(html(createElement(Status, { status: { kind: "unknown", label: "Unknown" } })), /c-tone-warn/);
+});
+
+test("Status and Indicator: every kind draws its own CSS shape and no svg (ADR-0115)", () => {
+  const kinds: StatusKind[] = ["ok", "ready", "held", "progress", "pending", "off", "archived", "absent", "unknown", "warning", "error", "info"];
+  const shapes = new Set<string>();
+  for (const kind of kinds) {
+    const status = html(createElement(Status, { status: { kind, label: kind } }));
+    const shape = status.match(/c-mark c-mark-([a-z]+)/)?.[1];
+    assert.ok(shape, `${kind} draws a mark`);
+    assert.equal(shape, markShape(kind));
+    shapes.add(shape);
+    assert.doesNotMatch(status, /<svg/, `${kind} draws no icon`);
+    const indicator = html(createElement(Indicator, { status: { kind, label: kind } }));
+    assert.match(indicator, new RegExp(`c-mark-${shape}`));
+    assert.doesNotMatch(indicator, /<svg/);
+  }
+  assert.equal(shapes.size, kinds.length, "no two kinds share a shape");
+});
+
+test("every status kind has its own segment rule in the worlds-by-state bar, off included", () => {
+  const sheet = readFileSync(new URL("../src/skins/console/styles/worlds.css", import.meta.url), "utf8");
+  for (const kind of ["ok", "ready", "held", "progress", "pending", "off", "archived", "absent", "unknown", "warning", "error", "info"]) {
+    assert.match(sheet, new RegExp(`\\.c-bystate-${kind}\\b`), kind);
+  }
 });
 
 test("Notice, Empty and LoadError: one line, one title, at most one Action", () => {
@@ -162,12 +211,12 @@ test("Loading lists keep the geometry of loaded ones: same cells, classes, label
   assert.equal((list.match(/class="c-tracklist-row"/g) ?? []).length, 3);
   assert.match(list, /c-track c-track-optional/, "an optional track keeps hiding where the loaded one does");
   assert.doesNotMatch(list, /<a /, "a placeholder row links nowhere");
-  assert.match(html(createElement(StatSkeleton)), /<section class="c-card c-stat">/);
+  assert.match(html(createElement(StatSkeleton)), /<section class="c-card c-card-(cell|panel) c-stat"/);
   assert.match(html(createElement(ChartSkeleton)), /c-chart-plot[\s\S]*c-chart-area[\s\S]*c-chart-foot/);
   assert.match(html(createElement(Card, { loading: true }, "x")), /<header class="c-card-head"><h2[^>]*><span aria-hidden="true" class="c-skeleton c-skeleton-text"/);
   assert.match(html(createElement(ListItemWorldSkeleton, { standalone: true })), /<div class="c-listitem-slot c-listitem-standalone"><div class="c-listitem c-listitem-world">/);
   const slots = (markup: string) => [...markup.matchAll(/<span class="(c-listitem-[a-z]+)"/g)].map((match) => match[1]);
-  const loaded = html(createElement(ListItemWorld, { href: "#/w", current: false, name: "Rostik", players: 3, hosting: "Fleet", status: { kind: "ok", label: "Online" }, line: "1.2", address: "a.example:25565" }));
+  const loaded = html(createElement(ListItemWorld, { href: "#/w", current: false, name: "Survival", players: 3, hosting: "Fleet", status: { kind: "ok", label: "Online" }, line: "1.2", address: "a.example:25565" }));
   assert.deepEqual(slots(html(createElement(ListItemWorldSkeleton))), slots(loaded), "the placeholder row has the loaded row's slots, in order");
 });
 
@@ -182,7 +231,7 @@ test("Skeleton: one announced region, placeholders hidden from assistive technol
 });
 
 test("Dialog and SidePanel: labelled modal surfaces whose Cancel runs the model's Action", () => {
-  const dialog = html(createElement(Dialog, { title: "Delete Rostik?", cancel: action("cancel", "Cancel", noop), actions: createElement(ActionButton, { action: action("confirm", "Delete", noop, { danger: true }), variant: "danger" }) }, "body"));
+  const dialog = html(createElement(Dialog, { title: "Delete Survival?", cancel: action("cancel", "Cancel", noop), actions: createElement(ActionButton, { action: action("confirm", "Delete", noop, { danger: true }), variant: "danger" }) }, "body"));
   assert.match(dialog, /<dialog aria-labelledby="[^"]+" class="c-dialog">/);
   assert.match(dialog, /data-action="cancel"/);
   assert.match(dialog, /data-action="confirm"/);
@@ -205,6 +254,116 @@ test("SidePanel: every drawer carries a labelled, focusable separator; one witho
   assert.match(form, /class="c-panel-grip"/, "a form drawer is resized the same way");
   assert.match(form, /c-panel-foot/);
   assert.doesNotMatch(html(createElement(Dialog, { title: "Delete?", cancel: action("cancel", "Cancel", noop) })), /c-panel-grip/, "a centred dialog is not a drawer");
+});
+
+test("the dim area: every side panel and a dialog with nothing to confirm close on it; a confirmation does not (owner rule)", () => {
+  assert.equal(dimCloses("panel", true), true, "a form drawer");
+  assert.equal(dimCloses("panel", false), true, "a reading drawer");
+  assert.equal(dimCloses("dialog", false), true, "a dialog with nothing to confirm");
+  assert.equal(dimCloses("dialog", true), false, "a confirmation closes only by its buttons, X and Escape");
+  const drawer = html(createElement(SidePanel, { title: "Inbox", cancel: action("inbox.close", "Close", noop) }, "body"));
+  assert.match(drawer, /<dialog[^>]* data-dim="close"/, "the gate finds every surface the dim closes");
+  const confirm = html(createElement(Dialog, { title: "Delete?", cancel: action("cancel", "Cancel", noop), actions: createElement(ActionButton, { action: action("confirm", "Delete", noop) }) }));
+  assert.doesNotMatch(confirm, /data-dim/);
+  assert.match(html(createElement(Dialog, { title: "Keyboard shortcuts", cancel: action("shortcuts.close", "Close", noop) })), /data-dim="close"/);
+});
+
+test("the dim area: only a press that goes down and comes up on it counts, and typed input asks first (owner rule)", () => {
+  const box = { left: 800, top: 0, right: 1440, bottom: 900 };
+  assert.equal(onDim({ x: 400, y: 300 }, box), true);
+  assert.equal(onDim({ x: 900, y: 300 }, box), false);
+  assert.equal(dimPress(true, true, true, false), "close");
+  assert.equal(dimPress(true, false, true, false), "none", "a drag or selection that starts inside and ends on the dim");
+  assert.equal(dimPress(true, true, false, false), "none", "a press that ends inside");
+  assert.equal(dimPress(true, true, true, true), "ask", "unsaved input is not lost without a question");
+  assert.equal(dimPress(false, true, true, false), "none", "a confirmation ignores the dim");
+});
+
+test("a dirty surface asks on Escape as on the dim; a clean one closes (owner rule)", () => {
+  assert.equal(escapeOutcome(true), "ask");
+  assert.equal(escapeOutcome(false), "close");
+});
+
+test("dirty comes from the model's draft, so a change made only with buttons counts (review item 2)", () => {
+  assert.equal(invitationDirty("broadcast", "", 0), false, "nothing changed");
+  assert.equal(invitationDirty("direct", "", 0), true, "a Segmented pick alone fires no input event and still counts");
+  assert.equal(invitationDirty("broadcast", "", 2), true, "a recipient picked by a checkbox");
+  assert.equal(dimPress(true, true, true, invitationDirty("direct", "", 0)), "ask");
+  const panel = (dirty: boolean) => html(createElement(SidePanel, { title: "Invite players", cancel: action("invite.close", "Cancel", noop), dirty, actions: createElement(ActionButton, { action: action("invite.send", "Send", noop) }) }));
+  assert.match(panel(true), /data-dim="close"/, "a dirty panel still answers the dim, by asking");
+  assert.doesNotMatch(panel(true), /c-dialog-ask/, "the question shows only after a press or Escape");
+});
+
+test("a preview TrackList is always limited: whole rows only, and a more-row that names every row it leaves out (owner rule)", () => {
+  assert.equal(previewSlots(null, 0, 60, 3, 6), 6, "an unlimited box, a phone included, holds the cap");
+  assert.equal(previewSlots(600, 0, 60, 3, 6), 6, "a tall cell holds no more than the cap");
+  assert.equal(previewSlots(250, 34, 60, 3, 6), 3, "a cell holds the whole rows that fit");
+  assert.equal(previewSlots(100, 0, 60, 2, 6), 2, "a short cell still holds two slots: one whole row and the more-row");
+  assert.deepEqual(previewCount(6, 20), { shown: 5, more: 15 }, "five rows and the more-row");
+  assert.deepEqual(previewCount(6, 6), { shown: 6, more: 0 }, "exactly full: every row, no more-row");
+  assert.deepEqual(previewCount(3, 2), { shown: 2, more: 0 });
+  for (const total of [0, 1, 3, 4, 6, 7, 20, 200]) {
+    for (const box of [null, 0, 100, 180, 181, 600, 2000]) {
+      const slots = previewSlots(box, 34, 52, 2, 6);
+      const { shown, more } = previewCount(slots, total);
+      assert.equal(shown + more, total, `every one of ${total} rows is shown or named (box ${box})`);
+      assert.ok(shown + (more > 0 ? 1 : 0) <= 6, "never over the cap");
+      assert.ok(more === 0 || more >= 2, "a more-row never stands for one row that would fit in its place");
+      if (total >= 1) assert.ok(shown >= 1, `a preview with entries shows at least one of them (${total} rows, box ${box})`);
+    }
+  }
+  assert.equal(previewStretch(214, 0, 60, 3, true), 34 / 3, "a cut preview shares its leftover among its slots");
+  assert.equal(previewStretch(600, 0, 60, 6, false), 0, "a list that runs out of rows ends with its data");
+  // At the cap a slot grows only by a leftover smaller than one slot (review item 2: 975px box, 162px rows before).
+  assert.equal(previewStretch(975, 40, 75, 6, true), 0, "a capped preview keeps its rows; its Grow ends at its content");
+  assert.equal(previewStretch(500, 40, 75, 6, true), 10 / 6, "a leftover under one slot is still shared");
+  // A Grow of one band of previews stops at its tallest cell's content; anything else in it keeps the plain Grow.
+  assert.equal(growCap([270, 407], true), 407);
+  assert.equal(growCap([270, 407], false), null, "a band that holds anything else keeps the plain Grow");
+  assert.equal(growCap([], true), null);
+  type Row = Readonly<{ id: string }>;
+  const rows: Row[] = Array.from({ length: 8 }, (_, index) => ({ id: `n${index}` }));
+  const markup = html(createElement(TrackList<Row>, { label: "Notifications", rows, rowKey: (row) => row.id, preview: { href: "#/inbox" }, header: false, tracks: [{ id: "t", header: "Title", width: "1fr", render: (row) => row.id }] }));
+  assert.match(markup, /<div class="c-tracklist-box" data-preview="" data-cap="6" data-total="8">/, "the box says its cap and total, for the gate");
+  assert.equal(markup.match(/class="c-tracklist-row"/g)?.length, 5, "five whole rows");
+  assert.match(markup, /<div class="c-tracklist-row c-tracklist-more"[^>]*data-more="3" role="row"><span class="c-track c-track-span" data-rail="" role="cell"><span class="c-track-stack-body"><a class="c-track-title" href="#\/inbox">3 more<\/a>/, "the sixth slot names the other three and opens the full list");
+  const short = html(createElement(TrackList<Row>, { label: "Notifications", rows: rows.slice(0, 4), rowKey: (row) => row.id, preview: { href: "#/inbox" }, header: false, tracks: [{ id: "t", header: "Title", width: "1fr", render: (row) => row.id }] }));
+  assert.doesNotMatch(short, /c-tracklist-more/, "a list that fits has no more-row");
+  const tracksOf = (text: string) => text.match(/style="(--c-tracks:[^"]*)"/)?.[1];
+  assert.equal(tracksOf(markup), tracksOf(short), "the more-row leaves the list's tracks as they are");
+  assert.equal(markup.match(/c-tracklist-more[^]*?<\/div>/)?.[0].match(/role="cell"/g)?.length, 1, "the more-row is one cell across the row, never a cell in a track");
+});
+
+test("Choice: the set's size picks the control, a segmented row, a list or a list with a filter (owner note)", () => {
+  const set = (count: number, word = "Light") => Array.from({ length: count }, (_, index) => ({ label: `${word}${index}` }));
+  assert.equal(choiceKind(set(3), false), "segmented", "up to 4 short options");
+  assert.equal(choiceKind(set(4), false), "segmented");
+  assert.equal(choiceKind(set(5), false), "list", "more than 4");
+  assert.equal(choiceKind(set(2), true), "list", "a set that can grow, as languages");
+  assert.equal(choiceKind(set(3, "A very long option name"), false), "list", "a long word does not fit a segment");
+  assert.equal(choiceKind(set(8), false), "filter", "from 8 options a filter field");
+  assert.deepEqual(choiceMatches([{ label: "Autumn" }, { label: "Summer" }, { label: "Iris" }], " um ").map((option) => option.label), ["Autumn", "Summer"]);
+});
+
+test("Choice: a segmented option may carry its icon; a worded ActionButton still may not (ADR-0115 amendment)", () => {
+  const theme = html(createElement(Choice<"light" | "dark">, { name: "theme", label: "Theme", value: "light", onChange: noop, options: [{ value: "light", label: "Light", icon: "light_mode" }, { value: "dark", label: "Dark", icon: "dark_mode" }] }));
+  assert.match(theme, /<span class="c-choice" data-choice="theme"><div aria-label="Theme" class="c-segmented"[^>]*role="radiogroup">/);
+  assert.equal(theme.match(/class="c-segment"[^>]*><svg/g)?.length, 2, "each option shows its icon");
+  assert.doesNotMatch(html(createElement(ActionButton, { action: action("x", "Save", noop, { icon: "save" }) })), /<svg/, "a worded button draws no icon");
+});
+
+test("Choice: a list shows the chosen option with its preview, and a listbox whose options say which is chosen", () => {
+  const options = (["iris", "autumn", "winter", "spring", "summer"] as const).map((value) => ({ value, label: value, palette: value }));
+  const list = html(createElement(Choice<(typeof options)[number]["value"]>, { name: "palette", label: "Palette", value: "autumn", onChange: noop, options }));
+  assert.match(list, /data-choice="palette"/);
+  assert.match(list, /<button aria-controls="[^"]+" aria-expanded="false" aria-haspopup="listbox" aria-labelledby="[^"]+ [^"]+" class="c-choice-trigger"/);
+  assert.match(list, /class="c-choice-face"[^>]*><span aria-hidden="true" class="c-choice-swatch" data-palette="autumn"><i><\/i><i><\/i><i><\/i><\/span>/, "the trigger shows the chosen palette's preview, its colours from tokens.css");
+  assert.match(list, /role="listbox"/);
+  assert.equal(list.match(/role="option"/g)?.length, 5);
+  assert.equal(list.match(/aria-selected="true"/g)?.length, 1);
+  assert.doesNotMatch(list, /c-choice-filter/, "five options need no filter");
+  const many = Array.from({ length: 9 }, (_, index) => ({ value: `l${index}`, label: `Language ${index}` }));
+  assert.match(html(createElement(Choice<string>, { name: "language", label: "Language", value: "l0", onChange: noop, options: many, grows: true })), /class="c-choice-filter"[^>]*role="combobox"/);
 });
 
 test("a dragged panel width stays between the narrowest panel and the screen less its strip", () => {
@@ -258,27 +417,34 @@ test("Frame: Home is current on the overview and Worlds is not; Access carries t
 });
 
 test("Shell helpers: a world's tab is not a page; operations and outcomes become flashbar items", () => {
-  assert.equal(pageKey("#/worlds/mc/rostik/metrics"), pageKey("#/worlds/mc/rostik"));
+  assert.equal(pageKey("#/worlds/mc/survival/metrics"), pageKey("#/worlds/mc/survival"));
   assert.notEqual(pageKey("#/worlds/mc"), pageKey("#/releases/mc"));
-  assert.equal(transitionKind("#/worlds/mc", "#/worlds/mc/rostik"), "page", "a world's page from the list is a page switch (A1)");
-  assert.equal(transitionKind("#/worlds/mc/rostik", "#/worlds/mc/cinder/metrics"), "pane", "another world beside the list column moves only the pane (A2)");
-  assert.equal(transitionKind("#/worlds/mc/rostik", "#/worlds/mc/rostik/metrics"), null, "a tab is not a page (A3 instead)");
+  assert.equal(transitionKind("#/worlds/mc", "#/worlds/mc/survival"), "page", "a world's page from the list is a page switch (A1)");
+  assert.equal(transitionKind("#/worlds/mc/survival", "#/worlds/mc/cinder/metrics"), "pane", "another world beside the list column moves only the pane (A2)");
+  assert.equal(transitionKind("#/worlds/mc/survival", "#/worlds/mc/survival/metrics"), null, "a tab is not a page (A3 instead)");
   assert.equal(transitionKind("#/access/users", "#/access/roles"), "pane");
   assert.equal(transitionKind("#/home/mc", "#/worlds/mc"), "page");
   assert.match(html(createElement(TabPanel, { prefix: "w", id: "wipes" }, "x")), /^<div class="c-settle"><div class="c-settle-body"><div aria-labelledby="w-tab-wipes"/, "the panel sits in a Settle box that eases its height");
-  const shell = aShell(aGame(), { flash: { operations: [{ id: "op1", label: "Starting session", worldName: "Rostik", worldId: "rostik", startedAt: "2026-11-21T10:00:00Z" }] } });
+  const shell = aShell(aGame(), { flash: { operations: [{ id: "op1", label: "Starting session", worldName: "Survival", worldId: "survival", startedAt: "2026-11-21T10:00:00Z" }] } });
   const items = flashItems(shell, { items: [{ id: 7, message: "Saved", tone: "error" }], dismiss: noop }, null);
-  assert.deepEqual(items.map((item) => [item.kind, item.message]), [["busy", "Starting session · Rostik"], ["err", "Saved"]]);
+  assert.deepEqual(items.map((item) => [item.kind, item.message]), [["busy", "Starting session · Survival"], ["err", "Saved"]]);
   assert.equal(items[0]!.since, "2026-11-21T10:00:00Z");
-  assert.equal(flashItems(shell, { items: [], dismiss: noop }, "rostik")[0]!.since, undefined, "the world's own page shows its elapsed time once, in the hero");
+  assert.equal(flashItems(shell, { items: [], dismiss: noop }, "survival")[0]!.since, undefined, "the world's own page shows its elapsed time once, in the hero");
   assert.equal(elapsed("2026-11-21T10:00:00Z", Date.parse("2026-11-21T10:01:05Z")), "1:05");
   assert.equal(relativeTime("2026-11-21T10:00:00Z", Date.parse("2026-11-21T10:08:00Z")), "8 min ago");
+  // Floored, so an age never reads more than the time that has passed (Cosmo 1b).
+  const ago = (seconds: number) => relativeTime(0, seconds * 1000);
+  assert.equal(ago(59), "just now");
+  assert.equal(ago(89), "1 min ago");
+  assert.equal(ago(90 * 60), "1 h ago");
+  assert.equal(ago(47 * 3600), "47 h ago");
+  assert.equal(ago(71 * 3600), "2 d ago");
 });
 
 // --- S2 primitives ---------------------------------------------------------------
 
 type Row = Readonly<{ id: string; name: string; players: number; act: ReturnType<typeof action> }>;
-const tableRows: Row[] = [{ id: "a", name: "Rostik", players: 3, act: action("world.invite", "Invite", noop) }, { id: "b", name: "Cinder", players: 0, act: action("world.invite", "Invite", noop) }];
+const tableRows: Row[] = [{ id: "a", name: "Survival", players: 3, act: action("world.invite", "Invite", noop) }, { id: "b", name: "Cinder", players: 0, act: action("world.invite", "Invite", noop) }];
 
 test("Table: labels once in the header, one end-edge action column, records label their cells", () => {
   const markup = html(createElement(Table<Row>, {
@@ -301,7 +467,8 @@ test("Table: labels once in the header, one end-edge action column, records labe
   assert.match(markup, /<tr class="c-row-selected">/);
   assert.equal((markup.match(/data-action="world.invite"/g) ?? []).length, 2);
   const empty = html(createElement(Table<Row>, { label: "Worlds", rows: [], rowKey: (row) => row.id, columns: [{ id: "n", header: "Name", render: (row) => row.name }], empty: createElement(Empty, { icon: "public", title: "No worlds", size: "sm" }) }));
-  assert.match(empty, /<tr class="c-table-empty"><td colSpan="1">/i);
+  assert.match(empty, /<\/table><div class="c-table-empty"><div class="c-empty c-empty-sm" data-layout="centred">/, "the empty state stands under the header, in the box that fills the card (owner rule)");
+  assert.doesNotMatch(empty, /<tr class="c-table-empty"/);
   assert.match(html(createElement(Table<Row>, { label: "Worlds", rows: [], loading: true, rowKey: (row) => row.id, columns: [{ id: "n", header: "Name", render: (row) => row.name }] })), /<tbody aria-busy="true"/);
   assert.equal(nextSort("ascending"), "descending");
   assert.equal(nextSort(null), "ascending");
@@ -317,16 +484,18 @@ test("a row's primary link is a real anchor whose hit area is the row, and inner
       { id: "actions", header: "Actions", kind: "act", render: (row) => createElement(ActionButton, { action: row.act, size: "sm" }) },
     ],
   }));
-  assert.match(markup, /<td class="c-col-lead" data-rail=""><a href="#\/a">Rostik<\/a><\/td>/, "the link is an anchor in the lead cell");
+  assert.match(markup, /<td class="c-col-lead" data-rail=""><a href="#\/a">Survival<\/a><\/td>/, "the link is an anchor in the lead cell");
   assert.match(markup, /<td class="c-col-act"[^>]*><button[^>]*data-action="world.invite"/, "the action is a button in its own cell, not inside the link");
   const table = readFileSync(new URL("../src/skins/console/styles/table.css", import.meta.url), "utf8");
   assert.match(table, /\.c-table \.c-col-lead a::after \{\s*position: absolute;\s*inset: 0;/, "the lead link covers the row at every width");
   assert.match(table, /\.c-table tr \{\s*position: relative;/, "the row is the containing block");
-  assert.match(table, /\.c-table :is\(button, \.c-select, label, input, \[data-tip\], \.c-copy, a\.c-btn\)[^{]*\{\s*position: relative;\s*z-index: 1;/, "controls stay above the row link");
+  assert.match(table, /\.c-table :is\(button, \.c-select, label, input, \[data-tip\]:not\(\[data-through\]\), \.c-copy, a\.c-btn\)[^{]*\{\s*position: relative;\s*z-index: 1;/, "controls stay above the row link; a mark marked data-through lets a press reach the row");
   const tracks = readFileSync(new URL("../src/skins/console/styles/tracklist.css", import.meta.url), "utf8");
   // A track title is the row's link or, opening its row in place, its button (ADR-0096).
   assert.match(tracks, /\.c-tracklist-row :is\(a, button\)\.c-track-title::after \{\s*position: absolute;\s*inset: 0;/);
-  assert.match(tracks, /\.c-tracklist-row :is\(button:not\(\.c-track-title\), \.c-select, label, input, \[data-tip\], \.c-copy, a\.c-btn, a:not\(\.c-track-title\)\) \{\s*position: relative;\s*z-index: 1;/);
+  assert.match(tracks, /\.c-tracklist-row :is\(button:not\(\.c-track-title\), \.c-select, label, input, \[data-tip\]:not\(\[data-through\]\), \.c-copy, a\.c-btn, a:not\(\.c-track-title\)\) \{\s*position: relative;\s*z-index: 1;/);
+  // The address glyph only names its network, so a press on it opens the row; its copy button keeps its own action.
+  assert.match(html(createElement(Address, { address: { value: "1.2.3.4:25565", connectivity: "zerotier", network: "ZeroTier network." }, copy: true })), /class="c-address-glyph" data-through=""/);
 });
 
 test("TrackList: one grid of shared tracks, the header once, rows as table rows", () => {
@@ -345,7 +514,7 @@ test("TrackList: one grid of shared tracks, the header once, rows as table rows"
   assert.equal((markup.match(/role="columnheader"/g) ?? []).length, 3);
   assert.equal((markup.match(/role="row"/g) ?? []).length, 3);
   assert.match(markup, /c-track c-track-optional/);
-  assert.match(markup, /<a class="c-track-title" href="#\/x">Rostik<\/a>/);
+  assert.match(markup, /<a class="c-track-title" href="#\/x">Survival<\/a>/);
 });
 
 test("Decision: every request row decides the same way, two named icon buttons of one style", () => {
@@ -357,7 +526,7 @@ test("Decision: every request row decides the same way, two named icon buttons o
   for (const [id, name] of [["access.approve", "Approve"], ["access.dismiss", "Dismiss"]]) {
     assert.match(markup, new RegExp(`<button[^>]*aria-label="${name}"[^>]*data-action="${id}"|<button[^>]*data-action="${id}"[^>]*aria-label="${name}"`), `${name} is a named icon button`);
   }
-  for (const screen of ["Home.tsx", "Access.tsx"]) {
+  for (const screen of ["Access.tsx"]) {
     const source = readFileSync(new URL(`../src/skins/console/${screen}`, import.meta.url), "utf8");
     assert.match(source, /<Decision approve=/, `${screen} draws its request rows' decision with Decision`);
   }
@@ -397,8 +566,8 @@ test("ListColumn: a filter field, chips with counts, the current row marked", ()
     filter: { value: "", set: noop, placeholder: "Filter worlds" },
     chips: [{ id: "all", label: "All", count: 2, pressed: true, onPress: noop }],
     groups: [{ id: "g", items: [
-      createElement(ListItemWorld, { key: "a", href: "#/a", current: true, name: "Rostik", players: 3, hosting: "Fleet", status: { kind: "ok", label: "Online" }, line: "1.2 · wipe #2" }),
-      createElement(ListItemPerson, { key: "p", href: "#/p", current: false, name: "Nikita", meta: "Viewer", account: "@nikita", accountIcon: "send" }),
+      createElement(ListItemWorld, { key: "a", href: "#/a", current: true, name: "Survival", players: 3, hosting: "Fleet", status: { kind: "ok", label: "Online" }, line: "1.2 · wipe #2" }),
+      createElement(ListItemPerson, { key: "p", href: "#/p", current: false, name: "Jordan", meta: "Viewer", account: "@jordan", accountIcon: "send" }),
     ] }],
   }));
   assert.match(markup, /<nav aria-label="Worlds of Minecraft" class="c-lcol">/);
@@ -415,7 +584,7 @@ test("DetailList: every value kind, hints after the value, explanations as toolt
     details: [
       { key: "session", label: "Session", value: { type: "status", status: { kind: "ok", label: "Online" } }, explain: "One at a time" },
       { key: "observed", label: "Last observed", value: { type: "time", at: "2026-11-21T10:00:00Z" } },
-      { key: "world-id", label: "World ID", value: { type: "text", text: "rostik", mono: true }, copy: "rostik" },
+      { key: "world-id", label: "World ID", value: { type: "text", text: "survival", mono: true }, copy: "survival" },
       { key: "release", label: "Release", value: { type: "release", active: "1.2", desired: "1.3" } },
       { key: "address", label: "Address", value: { type: "address", address: { value: "1.2.3.4:25565", connectivity: "raw", network: "Public address." } } },
       { key: "preset", label: "Preset", value: { type: "preset", name: "Industrial", source: { commit: "abcdef0", short: "abcdef0", href: "https://x" } } },
@@ -441,8 +610,8 @@ test("Address, Copy, Person and Indicator: one line, names for every icon", () =
   assert.doesNotMatch(address, />ZeroTier network\.</, "the network is a tooltip, never a line");
   assert.match(address, /aria-label="Copy address"/);
   assert.match(html(createElement(Copy, { value: "x", what: "world ID" })), /data-tip="Copy"/);
-  const person = html(createElement(Person, { name: "Nikita Example", detail: "@nikita", detailIcon: "send" }));
-  assert.match(person, /<span aria-hidden="true" class="c-avatar c-avatar-sm">NE<\/span>/);
+  const person = html(createElement(Person, { name: "Jordan Example", detail: "@jordan", detailIcon: "send" }));
+  assert.match(person, /<span aria-hidden="true" class="c-avatar c-avatar-sm">JE<\/span>/);
   assert.match(person, /c-person-detail/);
   assert.match(html(createElement(Indicator, { status: { kind: "ok", label: "Granted" } })), /aria-label="Granted" class="c-indicator c-tone-ok" data-status="ok" data-tip="Granted" role="img"/);
 });
@@ -479,20 +648,10 @@ test("Segmented and Tabs: one value chosen, tied to its panel", () => {
   assert.match(html(createElement(TabPanel, { prefix: "w", id: "wipes" }, "x")), /aria-labelledby="w-tab-wipes" class="c-tabpanel" id="w-panel-wipes" role="tabpanel"/);
 });
 
-test("Tabs: a strip drops its icons only when that makes every tab fit, and never flips back and forth", () => {
-  const strip = { icons: 8, iconSpace: 26 };
-  // Overflows by 17px with icons (999 in 982), fits without them: compact, and stays compact once drawn so.
-  assert.equal(stripIsCompact({ ...strip, tabsWidth: 999, clientWidth: 982, compact: false }), true);
-  assert.equal(stripIsCompact({ ...strip, tabsWidth: 999 - 8 * 26, clientWidth: 982, compact: true }), true);
-  // Fits with icons: keeps them. Overflows even without them (a phone): keeps them and scrolls.
-  assert.equal(stripIsCompact({ ...strip, tabsWidth: 900, clientWidth: 982, compact: false }), false);
-  assert.equal(stripIsCompact({ ...strip, tabsWidth: 999, clientWidth: 360, compact: false }), false);
-  assert.equal(stripIsCompact({ ...strip, icons: 0, tabsWidth: 999, clientWidth: 982, compact: false }), false);
-  // A drawn strip keeps every tab tied to its panel, with its icon until it is compact.
-  const tabs = html(createElement(Tabs<"details" | "metrics">, { label: "World sections", prefix: "w", tabs: [{ id: "details", label: "Details", icon: "info" }, { id: "metrics", label: "Metrics", icon: "monitoring" }], value: "details", onChange: noop }));
+test("Tabs: a tab is a word and its count, with no icon (ADR-0115)", () => {
+  const tabs = html(createElement(Tabs<"details" | "metrics">, { label: "World sections", prefix: "w", tabs: [{ id: "details", label: "Details" }, { id: "metrics", label: "Metrics", count: 3 }], value: "details", onChange: noop }));
   assert.equal(tabs.match(/aria-controls="w-panel-/g)?.length, 2);
-  assert.equal(tabs.match(/<svg/g)?.length, 2);
-  assert.doesNotMatch(tabs, /data-compact/);
+  assert.doesNotMatch(tabs, /<svg/);
 });
 
 test("TextArea: a monospaced block that never wraps, tied to its Field like any control", () => {
@@ -516,7 +675,6 @@ test("Fields: a label tied to its control, an error tied with aria-describedby",
   const toggle = html(createElement(Toggle, { action: action("game-settings.pvp", "PvP", noop, { disabled: true, hint: "Saving" }), checked: true }));
   assert.match(toggle, /aria-disabled="true" aria-label="PvP" data-action="game-settings.pvp" role="switch" type="checkbox" checked=""/);
   assert.match(toggle, /data-tip="Saving"/);
-  assert.match(html(createElement(RadioCards<"fleet" | "configured">, { legend: "Hosting", name: "hosting", options: [{ value: "fleet", label: "Fleet" }, { value: "configured", label: "Persistent", disabled: true, hint: "Stop it first" }], value: "fleet", onChange: noop })), /<fieldset class="c-radios"><legend class="c-field-label">Hosting/);
   assert.match(html(createElement(Checkbox, { checked: "mixed", onChange: noop, label: "Select all", labelHidden: true })), /aria-checked="mixed" aria-label="Select all"/);
 });
 
@@ -532,7 +690,7 @@ test("FilterBar: tokens with remove buttons, a combobox, matches only while filt
   assert.match(html(createElement(FilterBar, { ...props, tokens: [{ property: "hosting", value: "Fleet" }, { property: null, value: "pine" }] })), /data-action="filter.clear"/);
   assert.doesNotMatch(none, /<input[^>]* disabled/);
   assert.match(html(createElement(FilterBar, { ...props, tokens: [], disabled: true })), /<input[^>]* disabled/, "a bar over rows still loading is not typed into");
-  const rows = [{ name: "Hollow Pines", hosting: "Fleet" }, { name: "Rostik", hosting: "Persistent" }];
+  const rows = [{ name: "Hollow Pines", hosting: "Fleet" }, { name: "Survival", hosting: "Persistent" }];
   assert.deepEqual(applyFilter(rows, [{ property: "hosting", value: "Fleet" }, { property: null, value: "PINE" }], (row, id) => row[id as "hosting"], (row) => row.name).map((row) => row.name), ["Hollow Pines"]);
 });
 
@@ -553,7 +711,7 @@ test("Tiles, Pager, preferences, skeleton rows and the stat card", () => {
   assert.match(prefs, /aria-checked="true"[^>]*data-action="table.page-size.25"/);
   assert.doesNotMatch(prefs, /c-prefs/);
   const stat = html(createElement(StatCard, { label: "CPU", value: null }));
-  assert.match(stat, /<section aria-label="CPU" class="c-card c-stat">/);
+  assert.match(stat, /<section aria-label="CPU" class="c-card c-card-(cell|panel) c-stat"/);
   assert.match(stat, /—/);
 });
 
@@ -563,23 +721,10 @@ test("MenuButton and ActionButton: a trigger says it opens a menu in the static 
   const markup = html(createElement(MenuButton, { id: "worlds.bulk", label: "Actions", groups: [{ actions: [action("session.start", "Start", noop)] }] }));
   assert.match(markup, /aria-controls="[^"]+" aria-expanded="false" aria-haspopup="menu"[^>]*data-action="worlds.bulk"/);
   assert.match(markup, /data-action="session.start"/, "the menu's Actions are in the markup while it is closed");
-  assert.match(html(createElement(ActionButton, { action: action("whitelist.remove.Mira", "Remove", noop, { icon: "close" }), iconOnly: true, name: "Remove Mira" })), /aria-label="Remove Mira"/);
+  assert.match(html(createElement(ActionButton, { action: action("whitelist.remove.Taylor", "Remove", noop, { icon: "close" }), iconOnly: true, name: "Remove Taylor" })), /aria-label="Remove Taylor"/);
   assert.match(html(createElement(LinkButton, { href: "#/worlds/mc", label: "Table view", icon: "table_rows", iconOnly: true })), /aria-label="Table view" class="c-btn c-btn-default c-btn-icon" data-tip="Table view"/);
 });
 
-test("RadioCards: a card can choose by a model Action, and the current one reads checked, not refused", () => {
-  const markup = html(createElement(RadioCards<"console" | "terminal">, {
-    legend: "Look", name: "look", value: "console", onChange: noop,
-    options: [
-      { value: "console", label: "Cloud console", action: action("look.console", "Cloud console", noop, { disabled: true, hint: "The face the console wears now" }) },
-      { value: "terminal", label: "Terminal", action: action("look.terminal", "Terminal", noop) },
-    ],
-  }));
-  assert.match(markup, /checked="" data-action="look.console"|data-action="look.console"[^>]*checked=""/);
-  assert.match(markup, /data-action="look.terminal"/);
-  assert.doesNotMatch(markup, /c-radio-disabled/, "the current look is not drawn as refused");
-  assert.match(markup, /--c-radio-count:2/, "cards share one row in equal columns");
-});
 
 test("SplitPage, list items with icons and the compact-only track line", () => {
   const split = html(createElement(SplitPage, { list: "list", selected: true }, "pane"));
@@ -604,13 +749,16 @@ test("Notice detail as a tooltip, the dialog footer start, a card's meta, an ico
   assert.match(html(createElement(Tick, { value: null })), /—/);
 });
 
-test("DetailList: two columns leave no cell empty: a fact alone in its row takes it", () => {
-  const half = (key: "players" | "launched" | "hosting" | "release" | "wipe") => ({ key, label: key, value: { type: "text" as const, text: "x" } });
-  const full = (key: "operation" | "address") => ({ key, label: key, value: { type: "text" as const, text: "x" } });
-  assert.deepEqual(pairedSpans([half("players"), half("launched"), half("hosting"), half("release"), half("wipe"), full("address")], { address: "full" }), [undefined, undefined, undefined, undefined, "full", "full"], "the fifth fact before the full-width address");
-  assert.deepEqual(pairedSpans([half("players"), half("launched"), half("wipe"), full("operation"), full("address")], { operation: "full", address: "full" }), ["", "", "full", "full", "full"].map((span) => span || undefined));
-  assert.deepEqual(pairedSpans([half("players"), half("launched"), half("wipe")], {}), [undefined, undefined, "full"], "the last of an odd count");
-  assert.deepEqual(pairedSpans([half("players"), half("launched")], {}), [undefined, undefined]);
+test("DetailList: facts that wrap leave no cell empty, by one rule for two, fit and band", () => {
+  // Every row reaches the end edge because each fact grows; a lone fact takes its row by the same rule.
+  const sheet = readFileSync(new URL("../src/skins/console/styles/detail.css", import.meta.url), "utf8").replace(/\s+/g, " ");
+  const rule = (selector: string) => sheet.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`))?.[1] ?? "";
+  assert.match(sheet, /\.c-detail-two, html\[data-skin="console"\] \.c-detail-fit, html\[data-skin="console"\] \.c-detail-band \{ display: flex; flex-wrap: wrap; \}/);
+  for (const [kind, basis] of [["two", "calc((100% - var(--c-detail-gap-x)) / 2)"], ["fit", "220px"], ["band", "200px"]]) {
+    assert.match(rule(`.c-detail-${kind} > .c-detail-item`), new RegExp(`flex: 1 1 ${basis.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")};`), `${kind}: its facts grow from ${basis}`);
+  }
+  assert.match(rule(":is(.c-detail-two, .c-detail-fit, .c-detail-band) > :is(.c-span-w2, .c-span-full)"), /flex-basis: 100%;/, "a wide fact starts at the whole row");
+  assert.doesNotMatch(sheet, /nth-child\(odd\)/, "no position-counted odd-last rule is left");
 });
 
 test("DetailList: a hint is its own faint line, and a span is named by key, never by a label", () => {
@@ -630,9 +778,9 @@ test("A8 and A9 reach the counts and the rows: tiles and card counts tick, and a
   assert.match(html(createElement(Card, { title: "Online now", count: 1 }, "x")), /<span class="c-count"><span class="c-tick">1<\/span><\/span>/);
   const markup = html(createElement(Table<Row>, { label: "Worlds", rows: tableRows, rowKey: (row) => row.id, arrivals: new Set(["b"]), columns: [{ id: "n", header: "Name", render: (row) => row.name }] }));
   assert.match(markup, /<tr class="c-arrived"><td[^>]*>Cinder/, "the row the page says arrived is marked");
-  assert.doesNotMatch(markup, /<tr class="c-arrived"><td[^>]*>Rostik/);
+  assert.doesNotMatch(markup, /<tr class="c-arrived"><td[^>]*>Survival/);
   const list = html(createElement(TrackList<Row>, { label: "Ops", rows: tableRows, rowKey: (row) => row.id, arrivals: new Set(["a"]), tracks: [{ id: "n", header: "Name", width: "1fr", render: (row) => row.name }] }));
-  assert.match(list, /class="c-tracklist-row c-arrived" data-from="1024" data-layout="one-line" role="row"><span class="c-track" data-rail="" role="cell">Rostik/);
+  assert.match(list, /class="c-tracklist-row c-arrived" data-from="1024" data-layout="one-line" role="row"><span class="c-track" data-rail="" role="cell">Survival/);
 });
 
 test("a prose text area wraps in the body font and is spell-checked; a file's stays mono and unchecked", () => {
@@ -645,12 +793,12 @@ test("a track title that opens its row in place is a button, marked when its row
   assert.match(markup, /<button aria-current="true" class="c-track-title" data-action="assistant\.open\.c1" type="button">Why the lag\?<\/button>/);
 });
 
-test("GameGlyph: the tint and glyph its game names, hidden from assistive technology, the code's letter otherwise", () => {
-  const drawn = renderToStaticMarkup(createElement(GameGlyph, { game: { code: "GA", presentation: { tint: "teal", glyph: "gear", scene: null } } }));
+test("GameGlyph: the tint it names and the mark its game draws, hidden from assistive technology, the code's letter otherwise", () => {
+  const drawn = renderToStaticMarkup(createElement(GameGlyph, { game: { code: "GA", presentation: { tint: "teal", scene: null, mark: { viewBox: "0 0 512 512", d: "M12 8.5h1" } } } }));
   assert.match(drawn, /aria-hidden="true"/);
   assert.match(drawn, /class="c-glyph c-glyph-md c-glyph-tint-teal"/);
   assert.match(drawn, /<svg[^>]*><path d="M12 8\.5/);
-  const unknown = renderToStaticMarkup(createElement(GameGlyph, { game: { code: "GB", presentation: { tint: "plum", glyph: "star", scene: null } } }));
+  const unknown = renderToStaticMarkup(createElement(GameGlyph, { game: { code: "GB", presentation: { tint: "plum", scene: null } } }));
   assert.match(unknown, /class="c-glyph c-glyph-md"/, "a tint this skin does not know stays neutral");
   assert.match(unknown, /<span class="c-glyph-letter">G<\/span>/);
   assert.doesNotMatch(unknown, /<svg/);
@@ -690,10 +838,10 @@ test("A table's remembered widths come back only for the same columns at the sam
 });
 
 test("SourceRef: the repository and short commit in mono, a link only when given one, cut to its cell", () => {
-  const plain = html(createElement(SourceRef, { repository: "https://github.com/DrArzter/presets", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5" }));
-  assert.match(plain, /^<span class="c-mono c-faint c-source" title="https:\/\/github.com\/DrArzter\/presets@7f3c19ab4d0e52b8916cfa07d5e483126bd90af5">DrArzter\/presets@7f3c19a<\/span>$/);
-  const linked = html(createElement(SourceRef, { commit: "7f3c19ab4d0e52b8", href: "https://github.com/DrArzter/presets/commit/7f3c19ab4d0e52b8" }));
-  assert.match(linked, /^<a class="c-mono c-source" href="https:\/\/github.com\/DrArzter\/presets\/commit\/7f3c19ab4d0e52b8" rel="noreferrer" target="_blank"[^>]*>@7f3c19a<\/a>$/);
+  const plain = html(createElement(SourceRef, { repository: "https://github.com/example/presets", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5" }));
+  assert.match(plain, /^<span class="c-mono c-faint c-source" title="https:\/\/github.com\/example\/presets@7f3c19ab4d0e52b8916cfa07d5e483126bd90af5">example\/presets@7f3c19a<\/span>$/);
+  const linked = html(createElement(SourceRef, { commit: "7f3c19ab4d0e52b8", href: "https://github.com/example/presets/commit/7f3c19ab4d0e52b8" }));
+  assert.match(linked, /^<a class="c-mono c-source" href="https:\/\/github.com\/example\/presets\/commit\/7f3c19ab4d0e52b8" rel="noreferrer" target="_blank"[^>]*>@7f3c19a<\/a>$/);
   const sheet = readFileSync(new URL("../src/skins/console/styles/source.css", import.meta.url), "utf8");
   assert.match(sheet, /\.c-source \{[^}]*max-width: 100%;[^}]*text-overflow: ellipsis;/);
   for (const screen of ["Releases.tsx", "tabs/Releases.tsx", "ui/DetailList.tsx"]) {
@@ -753,4 +901,36 @@ test("TrackTitle: an icon sits whole before the words, which give way with an el
   const sheet = readFileSync(new URL("../src/skins/console/styles/tracklist.css", import.meta.url), "utf8");
   assert.match(sheet, /\.c-track-title-text \{[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;/);
   assert.match(sheet, /@container c-tracklist \(max-width: 399px\)[^@]*\.c-track-optional,[^{]*\.c-tracklist-head-wide \{\s*display: none;/, "a narrow list drops its optional tracks");
+});
+
+test("ListColumn: its filter and the button beside it are one FieldAction row, the filter a SearchField (owner rule)", async () => {
+  const { ListColumn } = await import("../src/skins/console/ui/ListColumn.tsx");
+  const markup = html(createElement(ListColumn, { label: "Worlds", filter: { value: "", set: noop, placeholder: "Filter worlds" }, end: createElement("a", { className: "c-btn c-btn-default c-btn-sm c-btn-icon", href: "#/worlds" }, "T"), groups: [] }));
+  assert.match(markup, /<div class="c-field-action" data-layout="field-action"><label class="c-filter-box c-search" data-field-box=""><svg[^>]*>.*?<\/svg><input aria-label="Filter worlds"[^>]*type="search"[^>]*><\/label><a class="c-btn/);
+  assert.doesNotMatch(markup, /c-lcol-search|c-lcol-tools/, "no list-column filter of its own");
+});
+
+test("TrackList preview whole: an illustration's list shows whole rows only, never a more-row, with no cap and nothing for the gate to count", () => {
+  type Line = Readonly<{ id: string }>;
+  const rows: Line[] = Array.from({ length: 9 }, (_, index) => ({ id: `n${index}` }));
+  const markup = html(createElement(TrackList<Line>, { label: "Example", rows, rowKey: (row) => row.id, preview: { whole: true }, header: false, tracks: [{ id: "t", header: "Title", width: "1fr", render: (row) => row.id }] }));
+  assert.match(markup, /<div class="c-tracklist-box" data-preview="">/, "no data-cap or data-total: the gate's previewMore count does not apply");
+  assert.doesNotMatch(markup, /c-tracklist-more/, "never a more-row");
+  assert.equal(markup.match(/class="c-tracklist-row"/g)?.length, 9, "before it is measured, every row; once measured, the whole rows its box holds");
+  assert.equal(previewSlots(400, 0, 44, 2, 9), 9, "no 6-slot cap: as many whole rows as the box holds");
+  assert.equal(previewSlots(200, 0, 44, 2, 9), 4, "never a cut row");
+});
+
+test("Segmented: a refused option stays focusable, says why in its tooltip, cannot be chosen, and the arrow keys step over it (open item 3)", async () => {
+  const { Segmented } = await import("../src/skins/console/ui/Segmented.tsx");
+  const picked: string[] = [];
+  const markup = html(createElement(Segmented<"a" | "b" | "c">, { label: "Hosting", value: "a", onChange: (value) => picked.push(value), options: [{ value: "a", label: "Persistent" }, { value: "b", label: "Fleet", disabled: true, hint: "Fleet hosting is off in this deployment" }, { value: "c", label: "Other" }] }));
+  assert.match(markup, /<button aria-checked="false" aria-disabled="true" class="c-segment" data-tip="Fleet hosting is off in this deployment"/);
+  assert.doesNotMatch(markup, /\sdisabled=""/, "focusable, so a keyboard reaches its reason");
+});
+
+test("Settings: one row a setting, its name then its control, on the shared tracks (open item 3)", async () => {
+  const { Setting, Settings } = await import("../src/skins/console/ui/Setting.tsx");
+  const markup = html(createElement(Settings, null, createElement(Setting, { label: "Hosting" }, "control")));
+  assert.equal(markup, '<div class="c-settings"><div class="c-setting"><span class="c-setting-label">Hosting</span><span class="c-setting-control">control</span></div></div>');
 });

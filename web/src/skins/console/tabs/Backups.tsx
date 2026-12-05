@@ -8,6 +8,7 @@ import { shortDateTime } from "../ui/DetailList";
 import { Empty, LoadError } from "../ui/Empty";
 import { Segmented } from "../ui/Segmented";
 import { Table, type Column } from "../ui/Table";
+import { Grow } from "../ui/Page";
 import { t } from "../../../i18n";
 
 const ALL = "all";
@@ -25,9 +26,11 @@ export function BackupsTab({ model }: Readonly<{ model: BackupsModel }>) {
     <Segmented label={t("common.wipe")} onChange={(value) => model.setFilter(value === ALL ? null : value)} options={options} value={model.filter ?? ALL} />
   );
   return (
-    <Card actions={model.canRead ? filter : undefined} body="flush" fill count={model.canRead && model.inventory.status === "ready" ? model.inventory.value.entries.length : undefined} title={t("common.backups")}>
+    <Grow>
+    <Card actions={model.canRead ? filter : undefined} body="flush" count={model.canRead && model.inventory.status === "ready" ? model.inventory.value.entries.length : undefined} title={t("common.backups")}>
       <Body model={model} />
     </Card>
+    </Grow>
   );
 }
 
@@ -39,7 +42,7 @@ function Body({ model }: Readonly<{ model: BackupsModel }>) {
   if (ready?.entries.length === 0) return <Empty icon="cloud_off" title={t("backups.noBackups")} />;
   const download = model.download;
   const columns: Column<BackupEntry>[] = [
-    { id: "time", header: t("common.time"), kind: "lead", render: (entry) => <strong>{shortDateTime(entry.storedAt) ?? entry.storedAt}</strong> },
+    { id: "time", header: t("common.time"), kind: "lead", render: (entry) => shortDateTime(entry.storedAt) ?? entry.storedAt },
     ...(model.filter === null ? [{ id: "wipe", header: t("common.wipe"), render: (entry: BackupEntry) => {
       const number = model.wipeNumber(entry.generationId);
       return number === undefined ? <span className="c-faint">—</span> : `#${number}`;

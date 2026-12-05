@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  background: var(--canvas);
+  background: var(--c-bg);
 }
 
 .landing-bar {
@@ -15,7 +15,7 @@
 }
 
 .landing-avatar-pending {
-  background: var(--surface-variant);
+  background: var(--c-surface-3);
   animation: shimmer 1.4s linear infinite;
 }
 
@@ -49,7 +49,7 @@
 
 .landing-lead {
   max-width: 52ch;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 16px;
   line-height: 24px;
 }
@@ -68,13 +68,13 @@
   gap: 2px;
   height: 40px;
   padding: 0 8px 0 12px;
-  border-radius: var(--radius-control);
-  color: var(--primary-ink);
+  border-radius: var(--c-r-ctl);
+  color: var(--c-accent-text);
   font-weight: 500;
 }
 
 .landing-link:hover {
-  background: var(--primary-state);
+  background: var(--c-accent-soft);
   text-decoration: none;
 }
 
@@ -87,234 +87,7 @@ button.landing-link {
 }
 
 button.landing-link:hover {
-  background: var(--primary-state);
-}
-
-/* Product shot */
-.shot {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-
-.shot-frame {
-  overflow: hidden;
-  border: 1px solid var(--outline);
-  border-radius: var(--radius-card);
-  background: var(--canvas);
-  animation: shot-frame var(--dur) var(--ease) both;
-}
-
-.shot-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 44px;
-  padding: 0 12px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--outline);
-}
-
-.shot-mark {
-  display: inline-flex;
-}
-
-.shot-scope {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--outline);
-  border-radius: var(--radius-control);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-}
-
-.shot-scope .icon {
-  color: var(--ink-secondary);
-}
-
-.shot-avatar {
-  margin-left: auto;
-}
-
-.shot-body {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-}
-
-.shot-title {
-  font-family: var(--font-title);
-  font-size: 18px;
-  line-height: 24px;
-}
-
-.shot-session {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 12px 20px;
-  padding: 14px 16px;
-  animation: shot-register 400ms var(--ease) 80ms both;
-}
-
-.shot-session-state {
-  display: grid;
-  gap: 6px;
-}
-
-.shot-session-state .status-large {
-  font-size: 18px;
-  line-height: 24px;
-}
-
-.shot-session-state .status-large .icon {
-  width: 24px;
-  height: 24px;
-}
-
-.shot-pair {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  color: var(--ink-secondary);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.shot-pair strong {
-  color: var(--ink);
-  font-weight: 500;
-}
-
-.shot-pair .icon {
-  color: var(--ink-secondary);
-}
-
-.shot-facts {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.shot-facts dt {
-  color: var(--ink-secondary);
-}
-
-.shot-facts dd {
-  margin-top: 2px;
-}
-
-.shot-facts .status {
-  font-size: 13px;
-  line-height: 18px;
-}
-
-.shot-facts code {
-  font-size: 12px;
-}
-
-.shot-facts .status .icon {
-  width: 16px;
-  height: 16px;
-}
-
-.shot-table {
-  overflow: hidden;
-  font-size: 12px;
-  line-height: 16px;
-  animation: shot-register 400ms var(--ease) 160ms both;
-}
-
-.shot-row {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) 64px;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 6px 14px;
-  border-bottom: 1px solid var(--outline);
-}
-
-.shot-row:last-child {
-  border-bottom: 0;
-}
-
-.shot-head {
-  min-height: 36px;
-  color: var(--ink-secondary);
-  font-weight: 500;
-}
-
-.shot-row .status {
-  font-size: 12px;
-  gap: 6px;
-}
-
-.shot-row .status .icon {
-  width: 16px;
-  height: 16px;
-}
-
-.shot-row strong {
-  display: block;
-  color: var(--primary-ink);
-  font-weight: 500;
-}
-
-.shot-row small {
-  display: block;
-  overflow: hidden;
-  color: var(--ink-secondary);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The address keeps one line inside its column and ends in an ellipsis rather than running under Stop (UI gate, 960px). */
-.shot-row code {
-  overflow: hidden;
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.shot-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  color: var(--error-ink);
-  font-weight: 500;
-}
-
-.shot figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding: 0 4px;
-  color: var(--ink-secondary);
-  font-size: 13px;
-}
-
-@keyframes shot-frame {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes shot-register {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+  background: var(--c-accent-soft);
 }
 
 /* Sections */
@@ -322,7 +95,7 @@ button.landing-link:hover {
   display: grid;
   gap: 24px;
   padding-top: 40px;
-  border-top: 1px solid var(--outline);
+  border-top: 1px solid var(--c-line);
 }
 
 .landing-section h2 {
@@ -333,9 +106,9 @@ button.landing-link:hover {
 .landing-facts {
   display: grid;
   gap: 0;
-  border: 1px solid var(--outline);
-  border-radius: var(--radius-card);
-  background: var(--surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--c-r);
+  background: var(--c-surface);
 }
 
 .landing-facts > div {
@@ -343,7 +116,7 @@ button.landing-link:hover {
   grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
   gap: 8px 32px;
   padding: 20px 24px;
-  border-bottom: 1px solid var(--outline);
+  border-bottom: 1px solid var(--c-line);
 }
 
 .landing-facts > div:last-child {
@@ -359,14 +132,16 @@ button.landing-link:hover {
   line-height: 24px;
 }
 
+/* Plex sits its text a pixel low: the icon drops with it, as the console's IconText does. */
 .landing-facts dt .icon {
   flex: none;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
+  translate: 0 var(--c-icon-drop);
 }
 
 .landing-facts dd {
   max-width: 64ch;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 14px;
   line-height: 22px;
 }
@@ -379,8 +154,8 @@ button.landing-link:hover {
   width: min(1120px, 100% - 2 * var(--gutter));
   margin: auto auto 0;
   padding: 20px 0 32px;
-  border-top: 1px solid var(--outline);
-  color: var(--ink-secondary);
+  border-top: 1px solid var(--c-line);
+  color: var(--c-ink-2);
   font-size: 13px;
   line-height: 18px;
 }
@@ -389,8 +164,8 @@ button.landing-link:hover {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--ink);
-  font-family: var(--font-title);
+  color: var(--c-ink);
+  font-family: var(--c-font);
   font-size: 16px;
   font-weight: 500;
   line-height: 24px;
@@ -427,33 +202,11 @@ button.landing-link:hover {
     gap: 6px;
     padding: 16px;
   }
-
-  .shot-row {
-    grid-template-columns: 72px minmax(0, 1.2fr) minmax(0, 1fr) 56px;
-  }
-
-  .shot-row > code,
-  .shot-head > span:nth-child(4) {
-    display: none;
-  }
 }
 
 @media (max-width: 599px) {
   .landing-bar .btn {
     padding: 0 12px;
-  }
-
-  .shot-session {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shot-frame,
-  .shot-session,
-  .shot-table,
-  .landing-avatar-pending {
-    animation: none;
   }
 }
 
@@ -468,7 +221,7 @@ button.landing-link:hover {
   align-items: center;
   justify-content: center;
   gap: 16px;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 .connect-client-mark {
@@ -476,15 +229,15 @@ button.landing-link:hover {
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: var(--radius-card);
-  background: var(--ink);
-  color: var(--surface);
-  font: 500 22px/1 var(--font-display);
+  border-radius: var(--c-r);
+  background: var(--c-ink);
+  color: var(--c-surface);
+  font: 500 22px/1 var(--c-font);
 }
 
 .connect-origin {
-  color: var(--ink-secondary);
-  font-family: var(--font-mono);
+  color: var(--c-ink-2);
+  font-family: var(--c-font-mono);
   font-size: 12px;
   line-height: 16px;
 }
@@ -494,7 +247,7 @@ button.landing-link:hover {
   gap: 12px;
   margin: 0;
   padding: 16px 0;
-  border-block: 1px solid var(--outline);
+  border-block: 1px solid var(--c-line);
   list-style: none;
 }
 
@@ -503,13 +256,13 @@ button.landing-link:hover {
   grid-template-columns: 20px minmax(0, 1fr);
   gap: 12px;
   align-items: start;
-  color: var(--ink);
+  color: var(--c-ink);
   font-size: 14px;
   line-height: 20px;
 }
 
 .connect-scopes .icon {
-  color: var(--success);
+  color: var(--c-ok);
 }
 
 /* The demo badge in the front door bar */
@@ -519,9 +272,9 @@ button.landing-link:hover {
   gap: 6px;
   height: 28px;
   padding: 0 8px;
-  border-radius: var(--radius-control);
-  background: var(--warning-container);
-  color: var(--warning-ink);
+  border-radius: var(--c-r-ctl);
+  background: var(--c-warn-bg);
+  color: var(--c-warn);
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
@@ -536,4 +289,79 @@ button.landing-link:hover {
   .demo-badge {
     padding: 0 6px;
   }
+}
+
+/* Sign-in, registration and the reset (step 7): one split page that fills the height, on the console's tokens. */
+.door-split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  min-height: 100svh;
+  background: var(--c-bg);
+}
+
+/* The band is the raised surface beside the page ground; the console's example fills it under the brand. */
+.door-band {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px clamp(24px, 4vw, 56px);
+  border-right: 1px solid var(--c-line);
+  background: var(--c-surface);
+  color: var(--c-ink);
+}
+
+/* The brand keeps the ink, not the console's link colour. */
+.door-split .door-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  font-weight: 600;
+}
+
+.door-title {
+  margin: 0;
+  font-size: var(--c-fs-h1);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.door-form {
+  display: grid;
+  place-items: center;
+  padding: 32px 24px;
+}
+
+.door-form-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 420px;
+}
+
+/* The brand above the form, which leads back to the front door, shows only where the band does not. */
+.door-split .door-brand-phone {
+  display: none;
+}
+
+@media (max-width: 759px) {
+  .door-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .door-band {
+    display: none;
+  }
+
+  .door-split .door-brand-phone {
+    display: inline-flex;
+  }
+}
+
+/* The landing's preview: the console's own example, a page of its own at a fixed height beside the copy. */
+.landing-preview {
+  display: flex;
+  flex-direction: column;
+  min-height: 560px;
 }

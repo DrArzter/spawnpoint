@@ -7,6 +7,7 @@ import { Ago, instantMs } from "./Ago";
 import { SourceRef } from "./SourceRef";
 import { Chip } from "./Chip";
 import { Copy } from "./Copy";
+import { Meter } from "./Meter";
 import { Skeleton } from "./Skeleton";
 import { Status } from "./Status";
 import { intlLocale, t } from "../../../i18n";
@@ -27,6 +28,7 @@ export function DetailValueView({ value }: Readonly<{ value: DetailValue }>) {
     case "loading": return <span className="c-detail-text"><Skeleton text width="9em" /><span className="c-sr">{t("common.loading")}</span></span>;
     case "status": return <Status status={value.status} />;
     case "number": return <span>{value.value}</span>;
+    case "meter": return <Meter label={value.label} value={value.value} />;
     case "time": {
       const text = shortDateTime(value.at);
       if (text === null) return <span className="c-faint">—</span>;
@@ -51,31 +53,13 @@ export function DetailValueView({ value }: Readonly<{ value: DetailValue }>) {
   }
 }
 
-export type DetailColumns = "four" | "two" | "fit";
+export type DetailColumns = "four" | "two" | "fit" | "band";
 export type DetailSpan = "w2" | "full";
 
 /**
- * The spans of two columns: a fact that would sit alone in its row (before a
- * full-width one, or last) takes the whole row, so no cell is left empty.
- */
-export function pairedSpans(details: readonly Detail[], spans: Readonly<Partial<Record<DetailKey, DetailSpan>>>): (DetailSpan | undefined)[] {
-  const given = details.map((detail) => (detail.key ? spans[detail.key] : undefined));
-  let column = 0;
-  return given.map((span, index) => {
-    if (span) {
-      column = 0;
-      return span;
-    }
-    const next = given[index + 1];
-    const alone = column === 0 && (index === given.length - 1 || next === "full" || next === "w2");
-    column = alone ? 0 : (column + 1) % 2;
-    return alone ? "full" : undefined;
-  });
-}
-
-/**
- * Key-value facts in equal columns: four (two under 1200px), always two, or
- * as many 220px columns as fit. A label sits above its value; a hint is a
+ * Key-value facts in equal columns: four (two under 1200px), always two, as
+ * many 220px columns as fit, or a band: the facts of a full-width card
+ * across its row from 760px (as many 200px columns as fit), two on a phone. A label sits above its value; a hint is a
  * faint line under the value, cut with an ellipsis and whole in its tooltip;
  * an explanation is the tooltip of an info mark.
  */
@@ -89,16 +73,15 @@ export function DetailList({ details, columns = "four", omit = [], spans = {}, l
   label?: string;
 }>) {
   const shown = details.filter((detail) => detail.key === undefined || !omit.includes(detail.key));
-  const placed = columns === "two" ? pairedSpans(shown, spans) : shown.map((detail) => (detail.key ? spans[detail.key] : undefined));
   return (
     <dl aria-label={label} className={cx("c-detail", `c-detail-${columns}`)}>
-      {shown.map((detail, index) => {
-        const span = placed[index];
+      {shown.map((detail) => {
+        const span = detail.key ? spans[detail.key] : undefined;
         return (
           <div className={cx("c-detail-item", span && `c-span-${span}`)} data-layout="pair" key={detail.key ?? detail.label}>
             <dt>
               <span>{detail.label}</span>
-              {detail.explain && <span aria-label={detail.explain} className="c-detail-explain" data-tip={detail.explain} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}><Icon name="info" size={15} /></span>}
+              {detail.explain && <span aria-label={detail.explain} className="c-detail-explain" data-tip={detail.explain} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}><Icon name="info" size={16} /></span>}
             </dt>
             <dd>
               <span className="c-detail-value">
@@ -107,7 +90,7 @@ export function DetailList({ details, columns = "four", omit = [], spans = {}, l
               </span>
               {(detail.hint || (detail.hintTime !== undefined && detail.hintTime !== null)) && (
                 <span className={cx("c-detail-hint", detail.hintAttention && "c-tone-warn")} data-tip={detail.hint} tabIndex={detail.hint ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>
-                  {detail.hintAttention && <Icon name="warning" size={15} />}
+                  {detail.hintAttention && <Icon name="warning" size={16} />}
                   <span className="c-detail-hint-text">
                     {detail.hint}
                     {detail.hint && detail.hintTime !== undefined && detail.hintTime !== null && " "}

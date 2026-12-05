@@ -40,11 +40,11 @@ export function AuthScreen({ auth, onChange }: Readonly<{ auth: AuthState; onCha
       <section aria-busy={auth.status === "loading"} className="boot-card">
         <div className="boot-brand"><SpawnpointMark size={48} /><strong>Spawnpoint</strong></div>
         {auth.status === "loading" && <>
-          <div className="boot-copy"><h1>{t("common.checkingSession")}</h1><p>{t("common.confirmingWhoAccessAPI")}</p></div>
+          <div className="boot-copy"><h1>{t("common.checkingSession")}</h1></div>
           <div aria-hidden="true" className="boot-progress" />
         </>}
         {auth.status === "signed-out" && <>
-          <div className="boot-copy"><h1>{t("common.sign")}</h1><p>{t("signin.spawnpointHoldsNoAWS")}</p></div>
+          <div className="boot-copy"><h1>{t("common.sign")}</h1></div>
           <SignInPanel onChange={onChange} />
         </>}
         {auth.status === "unconfigured" && <div className="boot-copy"><h1>{t("signin.signInNotConfigured")}</h1><p>{t("signin.deploymentMissingAccessAPI")}</p></div>}

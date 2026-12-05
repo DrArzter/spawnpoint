@@ -12,7 +12,7 @@ import { formatUptime as uptime } from "../src/lib/format.ts";
 import { aGame, aWorld, noop, spy } from "./support/fixtures.ts";
 
 /*
- * The console world page (skin-spec §6.3): the header pill is the one state
+ * The console world page (skin-spec §6.3): the header status is the one state
  * mark (R3), facts shown in the hero or the top bar are not repeated in the
  * cards, and the World card owns the hosting and game settings verbs.
  */
@@ -20,7 +20,7 @@ import { aGame, aWorld, noop, spy } from "./support/fixtures.ts";
 const count = (markup: string, pattern: RegExp) => markup.match(new RegExp(pattern.source, "g"))?.length ?? 0;
 
 const world = aWorld({
-  id: "rostik",
+  id: "survival",
   placement: "fleet",
   connectivity: "raw",
   wipes: [{ id: "wipe-1", number: 1, state: "current", createdAt: "2026-11-01T10:00:00Z", closedAt: null, originRelease: "1.2" }],
@@ -52,7 +52,7 @@ const model: WorldModel = {
     { key: "observed", label: "Last observed", value: { type: "time", at: "2026-11-21T10:00:00Z" } },
   ],
   worldDetails: [
-    { key: "world-id", label: "World ID", value: { type: "text", text: "rostik", mono: true }, copy: "rostik" },
+    { key: "world-id", label: "World ID", value: { type: "text", text: "survival", mono: true }, copy: "survival" },
     { key: "availability", label: "Availability", value: { type: "status", status: { kind: "ready", label: "Ready" } } },
     { key: "release", label: "Release", value: { type: "release", active: "1.2", desired: "1.3" } },
     { key: "address", label: "Address", value: { type: "address", address } },
@@ -71,7 +71,7 @@ const model: WorldModel = {
   console: null,
   metrics: null,
   siblings: [
-    { id: "rostik", name: "Rostik", href: "#/worlds/minecraft/rostik", status: { kind: "ok", label: "Online" }, releaseSummary: "1.2", wipe: 1, players: 3, placement: "fleet", address },
+    { id: "survival", name: "Survival", href: "#/worlds/minecraft/survival", status: { kind: "ok", label: "Online" }, releaseSummary: "1.2", wipe: 1, players: 3, placement: "fleet", address },
     { id: "cinder", name: "Cinder", href: "#/worlds/minecraft/cinder", status: { kind: "ready", label: "Ready" }, releaseSummary: "1.2", wipe: null, players: null, placement: "configured", address: null },
   ],
   glance: { live: true, players: 3, address, launchedAt: "2026-11-21T08:00:00Z", busy: false },
@@ -79,14 +79,24 @@ const model: WorldModel = {
 
 const render = (patch: Partial<WorldModel> = {}) => renderToStaticMarkup(createElement(consoleSkin.World, { model: { ...model, ...patch } }));
 
+test("console world: Details is a column of fact bands, and only Activity is the tab's Grow (R14)", () => {
+  const markup = render();
+  assert.equal(markup.match(/data-layout="page"/g)?.length, 1, "the world renders through Page");
+  assert.equal(markup.match(/data-layout="grow"/g)?.length, 1, "one Grow");
+  assert.equal(markup.match(/c-detail-band/g)?.length, markup.match(/c-card-body-kv/g)?.length, "every fact card lays its facts across the row");
+  const filling = [...markup.matchAll(/<div class="c-grow" data-layout="grow"><section[^>]*>.*?<h2[^>]*>([^<]+)/g)].map((match) => match[1]);
+  assert.deepEqual(filling, ["Activity"]);
+});
+
 test("console world: the game's crumb leads to the game's home and Worlds to the list, as on every other page", () => {
   const crumbs = [...render().matchAll(/<span class="c-crumb[^"]*"><a href="([^"]+)">([^<]+)<\/a>/g)].map((match) => [match[1], match[2]]);
   assert.deepEqual(crumbs, [["#/home/minecraft", model.game.displayName], ["#/worlds/minecraft", "Worlds"]]);
 });
 
-test("console world: the header pill is the only state mark and the hero holds the live facts", () => {
+test("console world: the header status is the only state mark and the hero holds the live facts", () => {
   const markup = render();
-  assert.equal(count(markup, /c-status-pill/), 1, "one pill: the header's");
+  // The header's, and one per world in the list column; no card repeats the session state (R3).
+  assert.equal(count(markup, /<span class="c-status c-tone-[a-z]+" data-status=/), 1 + model.siblings!.length, "one status in the page: the header's");
   assert.match(markup, /aria-label="Session at a glance"/);
   assert.doesNotMatch(markup, /Last observed/, "the top bar shows the observed time (R3)");
   assert.doesNotMatch(markup, /<dt><span>Players online/, "the hero shows the players");
@@ -111,7 +121,7 @@ test("console world: the list column keeps the tab and marks the current world; 
   assert.match(markup, /class="c-split"[^>]*data-selected="true"/, "the page sits in the shared split, its pane chosen");
   assert.match(markup, /data-pane=""/);
   assert.doesNotMatch(render({ siblings: undefined }), /c-split/, "no list, no split");
-  assert.match(markup, /aria-current="true"[^>]*href="#\/worlds\/minecraft\/rostik\/wipes"/);
+  assert.match(markup, /aria-current="true"[^>]*href="#\/worlds\/minecraft\/survival\/wipes"/);
   assert.match(markup, /href="#\/worlds\/minecraft\/cinder\/wipes"/);
   const stopped = render({ glance: { live: false, players: null, address: null, launchedAt: null, busy: false } });
   assert.doesNotMatch(stopped, /Session at a glance/);
@@ -139,11 +149,23 @@ test("console world: Releases names the release once, in the Downloads head, and
   assert.match(ready, /<h2[^>]*>Downloads<\/h2><div class="c-card-actions">.*Desired 1\.3.*Release 1\.2/, "the head names the desired and the active release");
   const list = ready.slice(ready.indexOf('aria-label="Downloads"'));
   assert.doesNotMatch(list.slice(0, list.indexOf("</section>")), /role="columnheader"|>1\.2</, "a row repeats neither the active release nor an empty source column");
-  assert.match(ready, /data-fill="true"[^>]*><header[^>]*><h2[^>]*>Downloads/, "the last card fills the tab");
+  assert.match(ready, /<div class="c-grow" data-layout="grow"><section[^>]*><header[^>]*><h2[^>]*>Downloads/, "the last card is the tab's Grow");
   const pending = releases([{ ...row, packsPending: true }]);
   assert.match(pending, /data-action="world.pack"/, "the client pack stays offered");
   assert.equal(count(pending, /class="c-skeleton"/), 2, "the server and full packs hold their place");
   const none = releases([{ ...row, downloadable: false, downloads: [] }]);
   assert.match(none, /<h2[^>]*>Release<\/h2>/, "without downloads the Release card stands alone");
   assert.doesNotMatch(none, />Downloads</);
+});
+
+test("console world: a held world's refused Start points to the header's reason and repeats nothing (owner note 2)", () => {
+  const held = { kind: "held" as const, label: "Host in use", reason: "Holder (Minecraft) is using the shared host." };
+  const markup = render({ sessionStatus: held, session: { ...model.session, disabled: true, hint: held.reason } });
+  assert.match(markup, /<span class="c-sr" id="world-why">, Holder/);
+  const start = markup.match(/<button[^>]*data-action="session\.[a-z]+"[^>]*>/)?.[0] ?? "";
+  assert.match(start, /aria-describedby="world-why"/);
+  assert.doesNotMatch(start, /data-tip=/);
+  // Said once: the state carries it as its tooltip and its accessible text; nothing outside the state repeats it.
+  const outside = markup.replace(/<span class="c-status c-tone-off" data-status="held"[\s\S]*?<span class="c-sr" id="world-why">[^<]*<\/span><\/span>/, "");
+  assert.doesNotMatch(outside, /Holder \(Minecraft\) is using/, "the reason is said once, by the state");
 });

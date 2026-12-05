@@ -8,7 +8,7 @@ import { changedSettings, settingsAvailable } from "./settings";
 import { controlPending, pendingFor } from "../shell/actions";
 import { action, type Action } from "./actions";
 import { promotableReleases, startableLatest, startableReleases } from "./presets";
-import { buildStatus, hostStatus, sessionStatus, stopFailureText, worldStatus, type StatusDescriptor } from "./status";
+import { buildStatus, heldStatus, hostStatus, sessionStatus, stopFailureText, worldStatus, type StatusDescriptor } from "./status";
 import type { AddressFacts, Detail, Notice, SessionOverview, SiblingRow, WorldRow } from "./models";
 import { t } from "../i18n";
 
@@ -294,10 +294,17 @@ function worldRunning(game: Game, world: World, opts: Readonly<{ fleet: boolean;
   return worldOwnsSharedSession(opts.sharedSession, game, world) && opts.sharedSession.state === "running";
 }
 
-function rowStatus(world: World, active: boolean, state: ServerState | null, stopFailure: SessionStopFailure | null): StatusDescriptor {
+function rowStatus(world: World, active: boolean, state: ServerState | null, stopFailure: SessionStopFailure | null, held: string | null): StatusDescriptor {
   if (active) return sessionStatus("running");
   if (state === "starting" || state === "stopping" || state === "moving") return sessionStatus(state, stopFailure);
-  return worldStatus(world);
+  const base = worldStatus(world);
+  return base.kind === "ready" && held !== null ? heldStatus(held) : base;
+}
+
+// A persistent world whose shared host another world runs cannot start: why, or null when nothing holds it.
+export function heldReason(game: Game, world: World, opts: Readonly<{ fleet: boolean; sharedSession: SharedHostSession }>, active: boolean): string | null {
+  if (world.placement === "fleet" || active || opts.sharedSession.state !== "running" || worldOwnsSharedSession(opts.sharedSession, game, world)) return null;
+  return sharedRefusal(opts.sharedSession, "start");
 }
 
 /**
@@ -337,7 +344,7 @@ export function buildWorldRow(game: Game, world: World, opts: Readonly<{ fleet: 
   return {
     world,
     href: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: world.id }),
-    status: rowStatus(world, active, state, failedStop(game, world, operationsBlockingWorld(opts.snapshot ?? null, world))),
+    status: rowStatus(world, active, state, failedStop(game, world, operationsBlockingWorld(opts.snapshot ?? null, world)), heldReason(game, world, opts, active)),
     presetName: presetOf(game, world)?.displayName ?? world.profileId,
     releaseSummary: releaseSummary(world),
     wipe: wipe ? { number: wipe.number } : null,

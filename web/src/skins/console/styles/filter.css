@@ -1,18 +1,13 @@
 /* FilterBar: tokens and a combobox; matches, Clear and the gear at the end edge. */
 
+/* Its place above the table; FieldAction owns the row's layout and the end group's height. */
 html[data-skin="console"] .c-filterbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
   padding: 12px 14px;
   border-bottom: 1px solid var(--c-line);
 }
 
 html[data-skin="console"] .c-filter {
   position: relative;
-  flex: 1 1 320px;
-  min-width: 0;
 }
 
 html[data-skin="console"] .c-filter-box {
@@ -36,7 +31,8 @@ html[data-skin="console"] .c-filter-box:focus-within {
 html[data-skin="console"] .c-filter-box input {
   flex: 1;
   min-width: 160px;
-  height: 32px;
+  /* The box is the field's height: its 1px frame and 4px inset round the input. */
+  height: calc(var(--c-field) - 10px);
   border: 0;
   background: none;
   color: var(--c-ink);
@@ -50,17 +46,17 @@ html[data-skin="console"] .c-filter-token {
   gap: 4px;
   height: 30px;
   padding: 0 4px 0 11px;
-  border: 1px solid var(--c-accent-line);
-  border-radius: var(--c-r-pill);
-  background: var(--c-accent-soft);
-  color: var(--c-accent-text);
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--c-r-ctl);
+  background: var(--c-surface-3);
+  color: var(--c-ink);
   font-size: var(--c-fs-s);
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
   white-space: nowrap;
 }
 
 html[data-skin="console"] .c-filter-token-key {
-  font-weight: 500;
+  font-weight: var(--c-fw-strong);
   opacity: .8;
 }
 
@@ -75,7 +71,7 @@ html[data-skin="console"] .c-filter-token button {
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-ctl);
   background: none;
   color: inherit;
   cursor: pointer;
@@ -112,7 +108,7 @@ html[data-skin="console"] .c-filter-menu-label {
   padding: 8px 10px 4px;
   color: var(--c-ink-3);
   font-size: var(--c-fs-xs);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   letter-spacing: .05em;
   text-transform: uppercase;
 }
@@ -129,20 +125,13 @@ html[data-skin="console"] .c-filter-option {
 }
 
 html[data-skin="console"] .c-filter-option[aria-selected="true"] {
-  background: var(--c-accent-soft);
+  background: var(--c-surface-3);
 }
 
 html[data-skin="console"] .c-filter-option-count {
   margin-left: auto;
   color: var(--c-ink-3);
   font-size: var(--c-fs-s);
-}
-
-html[data-skin="console"] .c-filterbar-end {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
 }
 
 html[data-skin="console"] .c-filter-matches {
@@ -154,20 +143,15 @@ html[data-skin="console"] .c-filter-matches {
 /* On a phone the field and the end group share a line; the group wraps under
    the field only when a match count makes it too wide. */
 @media (max-width: 759px) {
-  html[data-skin="console"] .c-filter {
-    flex-basis: 160px;
-  }
-
   html[data-skin="console"] .c-filter-box {
     flex-wrap: nowrap;
-    min-height: var(--c-target);
     overflow-x: auto;
   }
 
   html[data-skin="console"] .c-filter-box input {
     flex: 1 1 auto;
     min-width: 100px;
-    height: 42px;
+    height: calc(var(--c-field) - 10px);
   }
 
   html[data-skin="console"] .c-filter-token button {

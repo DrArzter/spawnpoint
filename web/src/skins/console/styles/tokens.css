@@ -1,115 +1,150 @@
 /*
- * The console skin's tokens (C+A). Every colour, size and motion value the
+ * The console's tokens (C+A, drawn as direction B, ADR-0115), worn by the console skin and by the front door
+ * (data-door), so a palette, theme or accent picked in Profile reaches both. Every colour, size and motion value the
  * skin's CSS reads is defined here and nowhere else; component sheets read
  * only these. The theme block is written once: the app always stamps the
  * resolved theme on data-theme, System included.
  */
 
-html[data-skin="console"] {
+html:is([data-skin="console"], [data-door]) {
   color-scheme: light;
-  --c-bg: #F2F3F3;
-  --c-surface: #FFFFFF;
-  --c-surface-2: #F4F5F6;
-  --c-surface-3: #E7EAED;
+  --c-bg: #EFEDE8;
+  --c-surface: #FBFAF7;
+  --c-surface-2: #F4F2ED;
+  --c-surface-3: #E7E4DD;
   --c-surface-pop: #FFFFFF;
   /* A hovered or focused item on a popover surface: one step above it in both themes. */
   --c-pop-hover: var(--c-surface-2);
-  --c-line: #E3E6E9;
-  --c-line-2: #C6CBD1;
-  --c-ink: #0F141A;
-  --c-ink-2: #56626F;
-  --c-ink-3: #6B7684;
-  --c-accent: #5B47D6;
+  --c-line: #DCD8CF;
+  --c-line-2: #BAB5AA;
+  --c-ink: #18171A;
+  --c-ink-2: #4C4A50;
+  --c-ink-3: #66636A;
+  --c-accent: #5747E0;
   --c-accent-ink: #FFFFFF;
-  --c-accent-soft: #EFECFC;
-  --c-accent-text: #4936BE;
-  --c-accent-line: #C9BFF7;
-  --c-band: #161D26;
-  --c-band-2: #232D3A;
-  --c-band-3: #313D4C;
-  --c-band-ink: #FFFFFF;
-  --c-band-ink-2: #B6BEC9;
+  --c-accent-soft: #ECE9FB;
+  --c-accent-text: #4636C4;
+  --c-accent-line: #C5BDF6;
+  --c-band: #23212B;
+  --c-band-2: #2F2C38;
+  --c-band-3: #433F4E;
+  --c-band-ink: #F6F4FA;
+  --c-band-ink-2: #BDB8CA;
   --c-band-focus: #C9BFFF;
   --c-ok: #1D7A35;
-  --c-ok-bg: #E6F4EA;
+  --c-ok-bg: #E3F1E6;
   --c-warn: #8A5A00;
   --c-warn-bg: #FDF3DC;
-  --c-err: #C3361B;
+  --c-err: #B9321A;
   --c-err-bg: #FCEBE7;
   --c-err-ink: #FFFFFF;
-  --c-busy: #1C68C4;
+  --c-busy: #176DB6;
   --c-busy-bg: #E5EFFB;
-  --c-off: #56626F;
-  --c-off-bg: #EDEFF1;
+  --c-off: #5E5D58;
+  --c-off-bg: #E8E6E0;
   --c-run: color-mix(in srgb, var(--c-ok) 62%, var(--c-surface));
-  --c-flash-busy: #1C68C4;
+  --c-flash-busy: #176DB6;
   --c-flash-ok: #1D7A35;
   --c-flash-err: #C3361B;
   --c-flash-ink: #FFFFFF;
   --c-flash-line: rgb(255 255 255 / .75);
   --c-flash-hover: rgb(255 255 255 / .15);
-  --c-tip: #161D26;
+  --c-tip: #23212B;
   --c-tip-ink: #FFFFFF;
-  --c-scrim: rgb(10 15 21 / .55);
-  --c-shadow: 0 1px 2px rgb(30 20 50 / .06), 0 1px 1px rgb(30 20 50 / .04);
+  --c-scrim: rgb(20 18 16 / .45);
+  --c-shadow: none;
   --c-shadow-pop: 0 12px 32px rgb(30 20 50 / .18), 0 2px 6px rgb(30 20 50 / .08);
-  --c-mark-from: #8F7BFF;
-  --c-mark-to: #5B47D6;
-  --c-avatar: #6E57EB;
-  --c-avatar-ink: #FFFFFF;
   --c-tint-teal: #17917A;
   --c-tint-amber: #C9701C;
   --c-tint-rose: #A8385A;
   --c-tint-neutral: #56626F;
   --c-tint-ink: #FFFFFF;
 
-  --c-font: Manrope, system-ui, sans-serif;
-  --c-font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --c-fs-xs: 12px;
-  --c-fs-s: 13px;
-  --c-fs-m: 14px;
-  --c-fs-body: 15px;
-  --c-fs-h2: 16px;
-  --c-fs-empty: 17px;
-  --c-fs-dialog: 19px;
-  --c-fs-crumb: 22px;
-  --c-fs-h1: 28px;
-  --c-fs-stat: 26px;
+  --c-font: "IBM Plex Sans", system-ui, sans-serif;
+  --c-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --c-fs-xs: 11px;
+  --c-fs-s: 12.5px;
+  --c-fs-m: 13.5px;
+  --c-fs-body: 14px;
+  --c-fs-h2: 11px;
+  --c-fs-empty: 16px;
+  --c-fs-dialog: 18px;
+  --c-fs-crumb: 18px;
+  --c-fs-h1: 26px;
+  --c-fs-stat: 30px;
 
-  --c-pad: clamp(16px, 2vw, 40px);
-  --c-gap: 16px;
-  --c-card-x: 18px;
-  --c-card-y: 16px;
-  --c-r: 12px;
-  --c-r-ctl: 10px;
-  --c-r-sm: 8px;
-  --c-r-dlg: 18px;
-  --c-r-pill: 999px;
-  --c-bar: 56px;
-  --c-rail: 80px;
+  --c-track-label: .08em;
+  /* One head height for every card, link, count or none (a small control, 4px above and below, the 1px rule), so heads and header rows of one panel row line up. */
+  --c-card-head: calc(var(--c-ctl-sm) + 9px);
+  --c-fw-body: 400;
+  --c-fw-strong: 500;
+  --c-fw-title: 600;
+
+  --c-pad: clamp(16px, 2vw, 32px);
+  /* The page's top and bottom inset, one value, so no blank band sits under the last panel (the phone adds the bottom bar's clearance). */
+  --c-page-y: 18px;
+  /* The section step (between header, hero, tabs and bands) is bigger than the group step inside them (S7). */
+  /* The section step: clearly larger than any spacing inside a section, so groups read apart at a glance. */
+  --c-sec: 40px;
+  --c-gap: 12px;
+  /* The least height a page's grow block keeps when the blocks above it take the screen; it then scrolls inside. */
+  /* It holds a stacked band's empty card and a preview's two slots (a row and its more-row) under their heads. */
+  --c-grow-min: 320px;
+  /* The least a chart's plot, its readings, a whole host log and the console's log keep inside a Grow. */
+  --c-plot-area-min: 200px;
+  --c-plot-min: calc(206px + 1.2 * var(--c-fs-xs));
+  --c-log-min: 320px;
+  --c-terminal-min: 360px;
+  --c-card-x: 16px;
+  --c-card-y: 14px;
+  /* One radius family, square and small; no pill (ADR-0115). */
+  --c-r: 2px;
+  --c-r-ctl: 3px;
+  --c-r-sm: 2px;
+  --c-r-dlg: 4px;
+  --c-r-mark: 1px;
+  --c-mark: 9px;
+  --c-mark-line: 1.5px;
+  --c-mark-bar: 2px;
+  /* A worlds-by-state bar in a table row, and a host meter's track. */
+  --c-meter-w: 96px;
+  --c-meter-h: 6px;
+  /* A host meter's 6-hour sparkline: its track and its line. */
+  --c-spark-w: 120px;
+  --c-spark-h: 24px;
+  --c-spark-line: 1.5px;
+  /* How far an icon drops to sit on Plex's text centreline, which lies below its line box's centre. */
+  --c-icon-drop: 1px;
+  --c-sel-edge: 3px;
+  /* The ruled panel's line, and the game tint's rules: 3px on the world hero, 2px under the current game. */
+  --c-rule: 1px;
+  --c-tint-rule: 3px;
+  --c-tint-line: 2px;
+  --c-bar: 52px;
+  --c-rail: 76px;
   --c-bottom: 60px;
   --c-lcol: clamp(320px, 21vw, 400px);
-  --c-row: 52px;
-  --c-row-h: 42px;
-  --c-gl-row: 60px;
+  --c-row: 44px;
+  --c-row-h: 34px;
+  --c-gl-row: 52px;
   --c-tile: 52px;
-  --c-ctl: 40px;
-  --c-ctl-sm: 34px;
-  --c-field: 42px;
+  --c-ctl: 34px;
+  --c-ctl-sm: 30px;
+  --c-field: 38px;
   --c-target: 44px;
-  --c-icon-btn: 40px;
+  --c-icon-btn: 34px;
 
   --c-d1: 140ms;
   --c-d2: 240ms;
   --c-d3: 420ms;
   --c-d4: 900ms;
-  --c-ease: cubic-bezier(.22, 1, .36, 1);
-  --c-ease-spring: cubic-bezier(.34, 1.45, .64, 1);
+  /* One curve; nothing overshoots (ADR-0115). */
+  --c-ease: cubic-bezier(.2, .8, .2, 1);
   /* A view change (A1–A3): the old view leaves in --c-out, the new one starts
      after --c-handover and travels --c-travel (a page) or --c-travel-pane. */
   --c-out: 100ms;
   --c-handover: 20ms;
-  --c-travel: 32px;
+  --c-travel: 24px;
   --c-travel-pane: 12px;
   --c-d-tick: 660ms;
   --c-loop-bar: 1.6s;
@@ -126,55 +161,57 @@ html[data-skin="console"] {
   --c-instant: .001ms;
 }
 
-html[data-skin="console"][data-theme="dark"] {
+html:is([data-skin="console"], [data-door])[data-theme="dark"] {
   color-scheme: dark;
-  --c-bg: #0E1319;
-  --c-surface: #161D26;
-  --c-surface-2: #1C2430;
-  --c-surface-3: #28323F;
-  --c-surface-pop: #202A37;
+  --c-bg: #1C1D24;
+  --c-surface: #24252E;
+  --c-surface-2: #2A2B35;
+  --c-surface-3: #353642;
+  --c-surface-pop: #2D2E39;
   --c-pop-hover: var(--c-surface-3);
-  --c-line: #26303D;
-  --c-line-2: #3A4655;
-  --c-ink: #E8ECF0;
-  --c-ink-2: #AEB8C4;
-  --c-ink-3: #8B96A4;
-  --c-accent: #A897FF;
-  --c-accent-ink: #1A1235;
-  --c-accent-soft: #2A2450;
-  --c-accent-text: #C2B7FF;
-  --c-accent-line: #4C4190;
-  --c-band: #0A0F15;
-  --c-band-2: #1A222D;
-  --c-band-3: #2A3442;
-  --c-band-ink-2: #A9B3BF;
-  --c-ok: #4CC47A;
-  --c-ok-bg: #12301E;
-  --c-warn: #F0C45A;
+  --c-line: #363744;
+  --c-line-2: #4A4B5A;
+  --c-ink: #ECEBF2;
+  --c-ink-2: #B3B2C0;
+  --c-ink-3: #9897A7;
+  --c-accent: #8F84FF;
+  --c-accent-ink: #15122E;
+  --c-accent-soft: #312D57;
+  --c-accent-text: #B6AEFF;
+  --c-accent-line: #5A51A8;
+  --c-band: #15161C;
+  --c-band-2: #22232C;
+  --c-band-3: #343540;
+  --c-band-ink: #F2F1F7;
+  --c-band-ink-2: #ABAABA;
+  --c-ok: #5ACB85;
+  --c-ok-bg: #1B3527;
+  --c-warn: #F2C55E;
   --c-warn-bg: #352A0E;
-  --c-err: #FF7A66;
+  --c-err: #FF8470;
   --c-err-bg: #3A1913;
   --c-err-ink: #2A0A06;
-  --c-busy: #6AB0FF;
-  --c-busy-bg: #13283F;
-  --c-off: #AEB8C4;
-  --c-off-bg: #222B36;
-  --c-tip: #2A3442;
-  --c-shadow: 0 1px 2px rgb(0 0 0 / .3);
+  --c-busy: #74B5FF;
+  --c-busy-bg: #1C2F45;
+  --c-off: #B3B2C0;
+  --c-off-bg: #353642;
+  --c-tip: #353642;
+  --c-scrim: rgb(0 0 0 / .55);
+  --c-shadow: none;
   --c-shadow-pop: 0 16px 40px rgb(0 0 0 / .5), 0 2px 6px rgb(0 0 0 / .3);
   --c-tint-teal: #35C3A6;
   --c-tint-amber: #F0A04B;
   --c-tint-rose: #E06C8E;
   --c-tint-neutral: #AEB8C4;
-  --c-tint-ink: #0E1319;
+  --c-tint-ink: #15161C;
 }
 
 @media (max-width: 759px) {
-  html[data-skin="console"] {
-    --c-gap: 12px;
+  html:is([data-skin="console"], [data-door]) {
+    --c-sec: 24px;
     --c-card-x: 14px;
-    --c-fs-h1: 24px;
-    --c-fs-stat: 22px;
+    --c-fs-h1: 22px;
+    --c-fs-stat: 24px;
     --c-ctl: 44px;
     --c-ctl-sm: 44px;
     --c-field: 44px;
@@ -184,7 +221,7 @@ html[data-skin="console"][data-theme="dark"] {
 }
 
 @media (pointer: coarse) {
-  html[data-skin="console"] {
+  html:is([data-skin="console"], [data-door]) {
     --c-ctl: 44px;
     --c-ctl-sm: 44px;
     --c-field: 44px;
@@ -192,10 +229,10 @@ html[data-skin="console"][data-theme="dark"] {
   }
 }
 
-html[data-skin="console"][data-density="compact"] {
-  --c-row: 40px;
-  --c-row-h: 36px;
-  --c-gl-row: 46px;
+html:is([data-skin="console"], [data-door])[data-density="compact"] {
+  --c-row: 38px;
+  --c-row-h: 32px;
+  --c-gl-row: 44px;
   --c-tile: 44px;
 }
 
@@ -210,7 +247,7 @@ html[data-skin="console"][data-density="compact"] {
 /* Autumn, taken from the "Autumn" vessel: its signal crimson is the accent; the rest is the ship's neutral side,
    gunmetal, graphite, stone and sand. Crimson is the accent, so an error turns burnt orange and keeps its icon
    and word. */
-html[data-skin="console"][data-palette="autumn"] {
+html:is([data-skin="console"], [data-door])[data-palette="autumn"] {
   --c-bg: #ECEBE7;
   --c-surface: #FAFAF8;
   --c-surface-2: #F2F1EE;
@@ -241,12 +278,9 @@ html[data-skin="console"][data-palette="autumn"] {
   --c-off-bg: #ECEBE7;
   --c-flash-err: #B04A12;
   --c-tip: #2E2D2F;
-  --c-mark-from: #D3453F;
-  --c-mark-to: #A7191A;
-  --c-avatar: #8E1415;
 }
 
-html[data-skin="console"][data-palette="autumn"]:where([data-theme="dark"]) {
+html:is([data-skin="console"], [data-door])[data-palette="autumn"]:where([data-theme="dark"]) {
   --c-bg: #1F2023;
   --c-surface: #2A2B2E;
   --c-surface-2: #323336;
@@ -279,7 +313,7 @@ html[data-skin="console"][data-palette="autumn"]:where([data-theme="dark"]) {
 }
 
 /* Winter: frost-grey neutrals and a glacier azure. */
-html[data-skin="console"][data-palette="winter"] {
+html:is([data-skin="console"], [data-door])[data-palette="winter"] {
   --c-bg: #EDF0F3;
   --c-surface: #FAFBFC;
   --c-surface-2: #F2F4F7;
@@ -304,12 +338,9 @@ html[data-skin="console"][data-palette="winter"] {
   --c-off: #4A5562;
   --c-off-bg: #E6EAEE;
   --c-tip: #1E2833;
-  --c-mark-from: #2B95AE;
-  --c-mark-to: #0A6F86;
-  --c-avatar: #095C70;
 }
 
-html[data-skin="console"][data-palette="winter"]:where([data-theme="dark"]) {
+html:is([data-skin="console"], [data-door])[data-palette="winter"]:where([data-theme="dark"]) {
   --c-bg: #1A212A;
   --c-surface: #222B35;
   --c-surface-2: #29333E;
@@ -337,7 +368,7 @@ html[data-skin="console"][data-palette="winter"]:where([data-theme="dark"]) {
 }
 
 /* Spring: blush neutrals and a blossom orchid (a green would read as ok). */
-html[data-skin="console"][data-palette="spring"] {
+html:is([data-skin="console"], [data-door])[data-palette="spring"] {
   --c-bg: #F2EEF0;
   --c-surface: #FCFAFB;
   --c-surface-2: #F5F1F3;
@@ -362,12 +393,9 @@ html[data-skin="console"][data-palette="spring"] {
   --c-off: #51464B;
   --c-off-bg: #EDE7EA;
   --c-tip: #2B2129;
-  --c-mark-from: #C35BC6;
-  --c-mark-to: #9A2F9E;
-  --c-avatar: #82267D;
 }
 
-html[data-skin="console"][data-palette="spring"]:where([data-theme="dark"]) {
+html:is([data-skin="console"], [data-door])[data-palette="spring"]:where([data-theme="dark"]) {
   --c-bg: #221C21;
   --c-surface: #2C252B;
   --c-surface-2: #332B32;
@@ -395,7 +423,7 @@ html[data-skin="console"][data-palette="spring"]:where([data-theme="dark"]) {
 }
 
 /* Summer: sun-bleached sand neutrals and a sunlit chartreuse (an amber would read as warn). */
-html[data-skin="console"][data-palette="summer"] {
+html:is([data-skin="console"], [data-door])[data-palette="summer"] {
   --c-bg: #F1F0E8;
   --c-surface: #FCFBF6;
   --c-surface-2: #F4F3EB;
@@ -420,12 +448,9 @@ html[data-skin="console"][data-palette="summer"] {
   --c-off: #4C4B40;
   --c-off-bg: #EAE8DE;
   --c-tip: #24261C;
-  --c-mark-from: #A3B21E;
-  --c-mark-to: #6B7000;
-  --c-avatar: #4F5B00;
 }
 
-html[data-skin="console"][data-palette="summer"]:where([data-theme="dark"]) {
+html:is([data-skin="console"], [data-door])[data-palette="summer"]:where([data-theme="dark"]) {
   --c-bg: #1E2019;
   --c-surface: #272A21;
   --c-surface-2: #2E3127;
@@ -452,11 +477,73 @@ html[data-skin="console"][data-palette="summer"]:where([data-theme="dark"]) {
   --c-tint-ink: #1E2019;
 }
 
+/* A palette option's preview in Profile: each palette's own ground, surface and accent, in the theme in use.
+   test/palettes.test.ts holds them equal to the palette blocks above. */
+html:is([data-skin="console"], [data-door]) .c-choice-swatch[data-palette="iris"] {
+  --c-preview-ground: #EFEDE8;
+  --c-preview-surface: #FBFAF7;
+  --c-preview-accent: #5747E0;
+}
+
+html:is([data-skin="console"], [data-door]) .c-choice-swatch[data-palette="autumn"] {
+  --c-preview-ground: #ECEBE7;
+  --c-preview-surface: #FAFAF8;
+  --c-preview-accent: #A7191A;
+}
+
+html:is([data-skin="console"], [data-door]) .c-choice-swatch[data-palette="winter"] {
+  --c-preview-ground: #EDF0F3;
+  --c-preview-surface: #FAFBFC;
+  --c-preview-accent: #0A6F86;
+}
+
+html:is([data-skin="console"], [data-door]) .c-choice-swatch[data-palette="spring"] {
+  --c-preview-ground: #F2EEF0;
+  --c-preview-surface: #FCFAFB;
+  --c-preview-accent: #9A2F9E;
+}
+
+html:is([data-skin="console"], [data-door]) .c-choice-swatch[data-palette="summer"] {
+  --c-preview-ground: #F1F0E8;
+  --c-preview-surface: #FCFBF6;
+  --c-preview-accent: #6B7000;
+}
+
+html:is([data-skin="console"], [data-door])[data-theme="dark"] .c-choice-swatch[data-palette="iris"] {
+  --c-preview-ground: #1C1D24;
+  --c-preview-surface: #24252E;
+  --c-preview-accent: #8F84FF;
+}
+
+html:is([data-skin="console"], [data-door])[data-theme="dark"] .c-choice-swatch[data-palette="autumn"] {
+  --c-preview-ground: #1F2023;
+  --c-preview-surface: #2A2B2E;
+  --c-preview-accent: #E0484C;
+}
+
+html:is([data-skin="console"], [data-door])[data-theme="dark"] .c-choice-swatch[data-palette="winter"] {
+  --c-preview-ground: #1A212A;
+  --c-preview-surface: #222B35;
+  --c-preview-accent: #5EC4E0;
+}
+
+html:is([data-skin="console"], [data-door])[data-theme="dark"] .c-choice-swatch[data-palette="spring"] {
+  --c-preview-ground: #221C21;
+  --c-preview-surface: #2C252B;
+  --c-preview-accent: #E08AE6;
+}
+
+html:is([data-skin="console"], [data-door])[data-theme="dark"] .c-choice-swatch[data-palette="summer"] {
+  --c-preview-ground: #1E2019;
+  --c-preview-surface: #272A21;
+  --c-preview-accent: #C2D94A;
+}
+
 /* A colour picked in Profile overrides the iris; styles/accent.ts derives each role with its contrast checked. */
-html[data-skin="console"][data-accent="chosen"] {
-  --c-accent: var(--primary);
-  --c-accent-ink: var(--on-primary);
-  --c-accent-soft: var(--primary-container);
-  --c-accent-text: var(--primary-ink);
-  --c-accent-line: var(--primary-state-strong);
+html:is([data-skin="console"], [data-door])[data-accent="chosen"] {
+  --c-accent: var(--c-pick);
+  --c-accent-ink: var(--c-pick-ink);
+  --c-accent-soft: var(--c-pick-soft);
+  --c-accent-text: var(--c-pick-text);
+  --c-accent-line: var(--c-pick-line);
 }

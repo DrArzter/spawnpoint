@@ -23,7 +23,7 @@ html[data-skin="console"] .c-menu-label {
   padding: 8px 12px 4px;
   color: var(--c-ink-3);
   font-size: var(--c-fs-xs);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   letter-spacing: .05em;
   text-transform: uppercase;
 }
@@ -39,7 +39,7 @@ html[data-skin="console"] .c-menu-item {
   border-radius: var(--c-r-sm);
   background: none;
   color: var(--c-ink);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
   text-align: start;
   cursor: pointer;
 }
@@ -49,7 +49,7 @@ html[data-skin="console"] .c-menu-item > svg {
 }
 
 html[data-skin="console"] .c-menu-item[aria-checked="true"] > svg {
-  color: var(--c-accent);
+  color: var(--c-ink);
 }
 
 html[data-skin="console"] .c-menu-item:focus-visible {

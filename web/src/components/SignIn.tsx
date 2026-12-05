@@ -116,7 +116,7 @@ export function SignInPanel({ onChange, onModeChange, initialMode = "sign-in", i
       {passwordOffered && (
         <form className="signin-form" onSubmit={(event) => void submit(event)}>
           {registering && (
-            <TextField autoComplete="nickname" label={t("signin.displayName")} maxLength={DISPLAY_NAME_MAXIMUM_LENGTH} onChange={(event) => setDisplayName(event.target.value)} placeholder={t("signin.howOtherPlayersSee")} required value={displayName} />
+            <TextField autoComplete="nickname" label={t("signin.displayName")} maxLength={DISPLAY_NAME_MAXIMUM_LENGTH} onChange={(event) => setDisplayName(event.target.value)} required value={displayName} />
           )}
           <TextField autoComplete="email" data-autofocus inputMode="email" label={t("common.email")} onChange={(event) => setEmail(event.target.value)} required type="email" value={email} />
           {!recovering && <TextField
@@ -156,7 +156,7 @@ export function SignInPanel({ onChange, onModeChange, initialMode = "sign-in", i
           {googleOffered && <GoogleLoginButton className="google-login signin-alternative" onChange={onChange} />}
         </div>
       )}
-      {!passwordOffered && !alternativesOffered && <p className="boot-error" role="alert">{t("signin.deploymentOffersNoWay")}</p>}
+      {!passwordOffered && !alternativesOffered && <p className="signin-note" role="status">{t("signin.deploymentOffersNoWay")}</p>}
     </div>
   );
 }

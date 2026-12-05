@@ -134,6 +134,18 @@ export type AccessRoleDirectory = Readonly<{
 
 export type AccessInvitationDelivery = "not_requested" | "pending" | "sent" | "failed";
 
+/**
+ * What an invitation link says before anyone signs in: whether it can still be used, the mailbox it is bound to, who
+ * sent it and the role it gives (Join shows them). The inviter and the role are null for a link that cannot be used.
+ */
+export type AccessInvitationCheck = Readonly<{
+  valid: boolean;
+  email: string | null;
+  /** The display name of the person who created the link; null for the owner's bootstrap link. */
+  inviterName: string | null;
+  roleName: string | null;
+}>;
+
 export type AccessInvitation = Readonly<{
   id: string;
   status: "PENDING" | "USED" | "REVOKED" | "EXPIRED";

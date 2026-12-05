@@ -88,3 +88,21 @@ test("an owner invitation loses to an Owner already claimed", async (t) => {
   const result = await redeemAccessInvitation(account, { body: JSON.stringify({ token: invitation.token }) });
   assert.equal(result.statusCode, 409);
 });
+
+test("an invitation check says who sent the link and the role it gives, only while the link can be used (Join)", async (t) => {
+  const { checkAccessInvitation } = await import("../src/handlers/api/access-invitations.ts");
+  const item = (fields: Record<string, unknown>) => ({ entity_type: "ACCESS_INVITATION", status: "PENDING", expires_at: invitation.expiresAtEpochSeconds, created_by: "identity-riley", ...fields });
+  let stored: Record<string, unknown> = item({});
+  t.mock.method(document, "send", async (command: unknown) => {
+    const input = (command as { input: { Key?: { pk: string; sk: string } } }).input;
+    if (input.Key?.sk === "TOKEN") return { Item: stored };
+    if (input.Key?.pk.includes("identity-riley")) return { Item: { status: "ACTIVE", identity_id: "identity-riley", display_name: "Riley", role_id: "owner" } };
+    return {};
+  });
+  const check = async () => JSON.parse((await checkAccessInvitation({ body: JSON.stringify({ token: invitation.token }) })).body);
+  assert.deepEqual(await check(), { valid: true, email: null, inviterName: "Riley", roleName: "Viewer" }, "the inviter by name, and the default role it gives");
+  stored = item({ bootstrap: true, created_by: "bootstrap", delivery_email: "first@example.test" });
+  assert.deepEqual(await check(), { valid: true, email: "first@example.test", inviterName: null, roleName: "Owner" }, "the owner's first link gives Owner, and names nobody");
+  stored = item({ status: "USED" });
+  assert.deepEqual(await check(), { valid: false, email: null, inviterName: null, roleName: null }, "a used link says nothing about who sent it");
+});

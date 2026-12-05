@@ -5,24 +5,26 @@ import { GoogleLoginButton } from "../../components/GoogleLogin";
 import { TelegramLoginButton } from "../../components/TelegramLogin";
 import { action, type Action } from "../../core/actions";
 import type { AppearanceModel, AvatarModel, LoginAccountsModel, LookModel, ProfileModel } from "../../core/models";
-import type { IconName } from "../../icons";
 import { PASSWORD_MAXIMUM_LENGTH, PASSWORD_MINIMUM_LENGTH } from "../../lib/signin";
 import { DEFAULT_ACCENT, parseHex } from "../../styles/accent";
-import type { Palette } from "../../styles/palette";
+import { PALETTES, type Palette } from "../../styles/palette";
 import type { ThemePreference } from "../../telegram";
+import type { IconName } from "../../icons";
 import { PALETTE_ACCENT } from "./ui/accent";
+import { Choice, type ChoiceOption } from "./ui/Choice";
+import { Setting, Settings } from "./ui/Setting";
 import { ActionButton } from "./ui/ActionButton";
 import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
 import { Copy } from "./ui/Copy";
 import { LoadError } from "./ui/Empty";
-import { ColourInput, Field, RadioCards, TextInput } from "./ui/Fields";
+import { ColourInput, Field, FieldAction, TextInput } from "./ui/Fields";
 import { Grid } from "./ui/Grid";
 import { Indicator } from "./ui/Indicator";
-import { Segmented, type SegmentOption } from "./ui/Segmented";
 import { Notice } from "./ui/Notice";
 import { Overflow } from "./ui/Overflow";
 import { PageHeader } from "./ui/PageHeader";
+import { Grow, Page } from "./ui/Page";
 import { SidePanel } from "./ui/SidePanel";
 import { useToast } from "./ui/Toast";
 import { TrackList, TrackTitle, type Track } from "./ui/TrackList";
@@ -32,7 +34,8 @@ import { t } from "../../i18n";
 export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
   const { member, role, viewer } = model;
   return (
-    <div className="c-page">
+    <>
+    <Page>
       <PageHeader
         actions={<>
           {model.openInBrowser && <ActionButton action={model.openInBrowser} />}
@@ -40,7 +43,7 @@ export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
         </>}
         after={(
           <>
-          {role && <Chip icon="shield_person">{role.name}</Chip>}
+          {role && <Chip>{role.name}</Chip>}
           {/* The name is the title; the identity id is no name, so it stays behind Copy. */}
           <Copy value={member.id} what={t("profile.identityID2")} />
           </>
@@ -48,12 +51,16 @@ export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
         lead={<Overflow actions={avatarActions(model.avatar)} avatar={{ name: member.name, photoUrl: viewer.photoUrl, size: "lg" }} label={t("profile.changePicture")} />}
         title={member.name}
       />
-      <Grid fill kind="profile">
-        <SignInMethods model={model.loginAccounts} />
-        <Appearance language={model.language} look={model.look} model={model.appearance} />
-      </Grid>
-      {model.loginAccounts.form && <PasswordPanel form={model.loginAccounts.form} />}
-    </div>
+      {/* Nothing here can grow: a still Grow ends the page, its settings at the top (R14). */}
+      <Grow still>
+        <Grid kind="profile">
+          <SignInMethods model={model.loginAccounts} />
+          <Appearance language={model.language} look={model.look} model={model.appearance} />
+        </Grid>
+      </Grow>
+    </Page>
+    {model.loginAccounts.form && <PasswordPanel form={model.loginAccounts.form} />}
+    </>
   );
 }
 
@@ -61,20 +68,24 @@ function avatarActions(model: AvatarModel): readonly Action[] {
   return model.remove ? [model.change, model.remove] : [model.change];
 }
 
-const THEMES: readonly { value: ThemePreference; label: string; icon: IconName }[] = [
+const THEMES: readonly ChoiceOption<ThemePreference>[] = [
   { value: "light", label: t("profile.light"), icon: "light_mode" },
   { value: "dark", label: t("profile.dark"), icon: "dark_mode" },
   { value: "system", label: t("profile.system"), icon: "contrast" },
 ];
 
-const PALETTE_OPTIONS: readonly SegmentOption<Palette>[] = [
-  { value: "iris", label: t("profile.paletteIris") },
-  { value: "autumn", label: t("profile.paletteAutumn") },
-  { value: "winter", label: t("profile.paletteWinter") },
-  { value: "spring", label: t("profile.paletteSpring") },
-  { value: "summer", label: t("profile.paletteSummer") },
-];
+const PALETTE_LABEL: Readonly<Record<Palette, string>> = {
+  iris: t("profile.paletteIris"),
+  autumn: t("profile.paletteAutumn"),
+  winter: t("profile.paletteWinter"),
+  spring: t("profile.paletteSpring"),
+  summer: t("profile.paletteSummer"),
+};
 
+// The palettes come from the registry, each shown by its ground, surface and accent (tokens.css).
+const PALETTE_OPTIONS: readonly ChoiceOption<Palette>[] = PALETTES.map((palette) => ({ value: palette, label: PALETTE_LABEL[palette], palette }));
+
+/** One setting: its name at the start, its control at the end, on the rows' shared tracks (a phone stacks them). */
 function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel; look: LookModel | null; language: LookModel }>) {
   const toast = useToast();
   const choosePalette = (next: Palette) => {
@@ -91,39 +102,39 @@ function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel
   const chosen = model.accent.toLowerCase() !== DEFAULT_ACCENT;
   // Without a pick the well shows what the console draws: the palette's own accent.
   const shown = chosen && parseHex(model.accent) ? model.accent : PALETTE_ACCENT[model.palette];
-  const reset = action("appearance.accent.reset", t("profile.reset"), () => pick(DEFAULT_ACCENT), { icon: "restore", disabled: !chosen, hint: chosen ? undefined : t("profile.defaultAccentUse") });
+  const reset = action("appearance.accent.reset", t("profile.reset"), () => pick(DEFAULT_ACCENT));
+  const chooseFrom = (options: readonly Readonly<{ id: string; choose: Action }>[]) => (id: string) => {
+    const choice = options.find((option) => option.id === id)?.choose;
+    if (choice && !choice.disabled) choice.run();
+  };
+  const optionsOf = (options: readonly Readonly<{ id: string; name: string; choose: Action }>[]) => options.map((option) => ({ value: option.id, label: option.name, action: option.choose.id }));
   return (
-    <Card title={t("profile.appearance")}>
-      <div className="c-profile-settings">
-        <RadioCards legend={t("profile.theme")} name="theme" onChange={choose} options={THEMES} value={model.preference} />
+    <Card body="flush" title={t("profile.appearance")}>
+      <Settings>
+        <Setting label={t("profile.theme")}>
+          <Choice label={t("profile.theme")} name="theme" onChange={choose} options={THEMES} value={model.preference} />
+        </Setting>
         {look && (
-          <RadioCards
-            legend={t("profile.look")}
-            name="look"
-            onChange={() => undefined}
-            options={look.options.map((option) => ({ value: option.id, label: option.name, action: option.choose }))}
-            value={look.current}
-          />
+          <Setting label={t("profile.look")}>
+            <Choice grows label={t("profile.look")} name="look" onChange={chooseFrom(look.options)} options={optionsOf(look.options)} value={look.current} />
+          </Setting>
         )}
-        <RadioCards
-          legend={t("profile.language")}
-          name="language"
-          onChange={() => undefined}
-          options={language.options.map((option) => ({ value: option.id, label: option.name, action: option.choose }))}
-          value={language.current}
-        />
-        <Field label={t("profile.palette")}>
-          <span className="c-profile-accent">
-            <Segmented label={t("profile.palette")} onChange={choosePalette} options={PALETTE_OPTIONS} value={model.palette} />
-          </span>
-        </Field>
-        <Field label={t("profile.accent")}>
-          <span className="c-profile-accent">
-            <ColourInput onChange={(event) => pick(event.target.value)} value={shown} />
-            <ActionButton action={reset} size="sm" />
-          </span>
-        </Field>
-      </div>
+        <Setting label={t("profile.language")}>
+          <Choice grows label={t("profile.language")} name="language" onChange={chooseFrom(language.options)} options={optionsOf(language.options)} value={language.current} />
+        </Setting>
+        <Setting label={t("profile.palette")}>
+          <Choice grows label={t("profile.palette")} name="palette" onChange={choosePalette} options={PALETTE_OPTIONS} value={model.palette} />
+        </Setting>
+        <Setting label={t("profile.accent")}>
+          {/* The well, its hex and Reset are one FieldAction row: Reset at the well's height and line. */}
+          <FieldAction className="c-profile-accent">
+            <ColourInput aria-label={t("profile.accent")} onChange={(event) => pick(event.target.value)} value={shown} />
+            <span className="c-mono">{shown.toUpperCase()}</span>
+            {/* Reset shows only while a picked colour overrides the palette's own accent. */}
+            {chosen && <ActionButton action={reset} variant="ghost" />}
+          </FieldAction>
+        </Setting>
+      </Settings>
     </Card>
   );
 }
@@ -225,7 +236,7 @@ function SignInMethods({ model }: Readonly<{ model: LoginAccountsModel }>) {
 function PasswordPanel({ form }: Readonly<{ form: NonNullable<LoginAccountsModel["form"]> }>) {
   const length = t("profile.pASSWORDMINIMUMLENGTHPASSWORD", { PASSWORD_MINIMUM_LENGTH, PASSWORD_MAXIMUM_LENGTH });
   return (
-    <SidePanel actions={<ActionButton action={form.submit} variant="primary" />} cancel={form.cancel} title={form.kind === "add" ? t("profile.addEmailPassword") : t("common.changePassword")}>
+    <SidePanel actions={<ActionButton action={form.submit} variant="primary" />} cancel={form.cancel} dirty={form.dirty} title={form.kind === "add" ? t("profile.addEmailPassword") : t("common.changePassword")}>
       {form.kind === "add" && (
         <Field label={t("common.email")}>
           <TextInput autoComplete="email" disabled={form.busy} inputMode="email" onChange={(event) => form.setEmail(event.target.value)} required type="email" value={form.email} />

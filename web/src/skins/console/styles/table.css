@@ -27,7 +27,9 @@ html[data-skin="console"] .c-table th {
   background: var(--c-surface-2);
   color: var(--c-ink-2);
   font-size: var(--c-fs-xs);
-  font-weight: 800;
+  font-weight: var(--c-fw-strong);
+  letter-spacing: var(--c-track-label);
+  text-transform: uppercase;
   text-align: start;
   white-space: nowrap;
 }
@@ -39,6 +41,12 @@ html[data-skin="console"] .c-table td {
   vertical-align: middle;
   white-space: nowrap;
   transition: background var(--c-d1);
+}
+
+/* A button in a header cell (a matrix's role) keeps the button's words, not the header's uppercase label. */
+html[data-skin="console"] .c-table th .c-btn {
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 html[data-skin="console"] .c-table th:first-child,
@@ -71,33 +79,41 @@ html[data-skin="console"] .c-table tbody tr:has(.c-col-lead a:focus-visible) td 
 }
 
 html[data-skin="console"] .c-table tr.c-row-selected td {
-  background: var(--c-accent-soft);
+  background: var(--c-surface-2);
 }
 
-html[data-skin="console"] .c-table .c-table-empty td {
-  height: auto;
-  padding: 0;
-  background: none;
+html[data-skin="console"] .c-table tr.c-row-selected td:first-child {
+  box-shadow: inset var(--c-sel-edge) 0 0 var(--c-accent);
+}
+
+/* An empty table: its header, then its state filling what is left of the card (owner rule: an empty state sits in the centre). */
+/* :where keeps this at a class's weight, so a view that hides its table on a phone still hides it. */
+html[data-skin="console"] :where(.c-table-wrap:has(> .c-table-empty)) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+html[data-skin="console"] .c-table-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   white-space: normal;
 }
 
-/* The empty row is not a target: hovering it shades nothing. */
-@media (hover: hover) {
-  html[data-skin="console"] .c-table tbody .c-table-empty:hover td {
-    background: none;
-  }
-}
-
+/* A sort button is the header's label: it keeps the header's uppercase and tracking, which a button resets. */
 html[data-skin="console"] .c-sort {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 6px 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--c-r-sm);
   background: none;
   color: inherit;
   font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
   cursor: pointer;
 }
 
@@ -112,7 +128,7 @@ html[data-skin="console"] .c-sort > svg {
 }
 
 html[data-skin="console"] .c-table th[aria-sort] .c-sort > svg {
-  color: var(--c-accent-text);
+  color: var(--c-ink);
   opacity: 1;
 }
 
@@ -123,7 +139,7 @@ html[data-skin="console"] .c-table .c-col-num {
 html[data-skin="console"] .c-table .c-col-lead {
   max-width: 32ch;
   overflow: hidden;
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   text-overflow: ellipsis;
 }
 
@@ -155,7 +171,7 @@ html[data-skin="console"] .c-table .c-col-lead a:focus-visible::after {
 
 /* Controls, copy, tooltips and other links in a row keep their own target above the row link.
    A select is lifted with its wrapper, so its chevron stays above it. */
-html[data-skin="console"] .c-table :is(button, .c-select, label, input, [data-tip], .c-copy, a.c-btn),
+html[data-skin="console"] .c-table :is(button, .c-select, label, input, [data-tip]:not([data-through]), .c-copy, a.c-btn),
 html[data-skin="console"] .c-table td:not(.c-col-lead) a {
   position: relative;
   z-index: 1;
@@ -264,7 +280,7 @@ html[data-skin="console"] .c-table-fixed td {
     display: block;
     color: var(--c-ink-3);
     font-size: var(--c-fs-xs);
-    font-weight: 600;
+    font-weight: var(--c-fw-strong);
     content: attr(data-label);
   }
 
@@ -288,11 +304,6 @@ html[data-skin="console"] .c-table-fixed td {
     text-align: start;
   }
 
-  /* The empty row keeps the whole record's width, as its colspan does in a table. */
-  html[data-skin="console"] .c-table:not(.c-table-matrix) .c-table-empty td {
-    grid-column: 1 / -1;
-  }
-
   /* A record's actions wrap rather than leave the card. */
   html[data-skin="console"] .c-table:not(.c-table-matrix) .c-col-act {
     position: relative;
@@ -311,7 +322,7 @@ html[data-skin="console"] .c-table-fixed td {
   }
 
   html[data-skin="console"] .c-table:not(.c-table-matrix) tr.c-row-selected {
-    background: var(--c-accent-soft);
+    background: var(--c-surface-2);
   }
 
   html[data-skin="console"] .c-table:not(.c-table-matrix) tr.c-row-selected td {

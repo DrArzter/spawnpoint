@@ -1,7 +1,6 @@
 /* Field and its controls: label above, one error line under, 16px text on a coarse pointer. */
 
-html[data-skin="console"] .c-field,
-html[data-skin="console"] .c-radios {
+html[data-skin="console"] .c-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -28,13 +27,13 @@ html[data-skin="console"] .c-field-hint {
   display: inline-grid;
   place-items: center;
   color: var(--c-ink-3);
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-ctl);
 }
 
 html[data-skin="console"] .c-field-label {
   padding: 0;
   font-size: var(--c-fs-m);
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-input,
@@ -110,7 +109,7 @@ html[data-skin="console"] .c-textarea:disabled {
 html[data-skin="console"] .c-field-error {
   color: var(--c-err);
   font-size: var(--c-fs-s);
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-select {
@@ -170,7 +169,7 @@ html[data-skin="console"] .c-toggle-thumb {
   position: absolute;
   inset: 0;
   border: 1px solid var(--c-line-2);
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-sm);
   background: var(--c-surface-3);
   transition: background var(--c-d1);
 }
@@ -181,7 +180,7 @@ html[data-skin="console"] .c-toggle-thumb::after {
   left: 2px;
   width: 20px;
   height: 20px;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-mark);
   background: var(--c-surface);
   box-shadow: var(--c-shadow);
   content: "";
@@ -189,8 +188,8 @@ html[data-skin="console"] .c-toggle-thumb::after {
 }
 
 html[data-skin="console"] .c-toggle-track input:checked + .c-toggle-thumb {
-  border-color: var(--c-accent);
-  background: var(--c-accent);
+  border-color: var(--c-ink);
+  background: var(--c-ink);
 }
 
 html[data-skin="console"] .c-toggle-track input:checked + .c-toggle-thumb::after {
@@ -208,7 +207,7 @@ html[data-skin="console"] .c-toggle-refused {
 }
 
 html[data-skin="console"] .c-toggle-label {
-  font-weight: 600;
+  font-weight: var(--c-fw-strong);
 }
 
 html[data-skin="console"] .c-checkbox {
@@ -223,95 +222,78 @@ html[data-skin="console"] .c-checkbox input {
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--c-accent);
+  accent-color: var(--c-ink);
   cursor: pointer;
-}
-
-html[data-skin="console"] .c-radios-row {
-  display: grid;
-  grid-template-columns: repeat(var(--c-radio-count, 2), minmax(0, 1fr));
-  gap: 10px;
-}
-
-html[data-skin="console"] .c-radio {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--c-line-2);
-  border-radius: var(--c-r-ctl);
-  font-weight: 700;
-  cursor: pointer;
-  transition: border-color var(--c-d1), background var(--c-d1);
-}
-
-@media (hover: hover) {
-  html[data-skin="console"] .c-radio:hover {
-    border-color: var(--c-ink-3);
-  }
-}
-
-html[data-skin="console"] .c-radio:has(input:checked) {
-  border-color: var(--c-accent);
-  background: var(--c-accent-soft);
-}
-
-html[data-skin="console"] .c-radio:has(input:focus-visible) {
-  outline: 2px solid var(--c-accent);
-  outline-offset: 2px;
-}
-
-html[data-skin="console"] .c-radio input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  border: 1.5px solid var(--c-ink-3);
-  border-radius: 50%;
-  background: transparent;
-  appearance: none;
-  cursor: pointer;
-}
-
-html[data-skin="console"] .c-radio input:checked {
-  border-color: var(--c-accent);
-  background: radial-gradient(circle, var(--c-accent) 0 4px, transparent 4.5px);
-}
-
-html[data-skin="console"] .c-radio input:focus-visible {
-  outline: none;
-}
-
-html[data-skin="console"] .c-radio-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-html[data-skin="console"] .c-radio-disabled {
-  cursor: not-allowed;
-  opacity: .55;
-}
-
-html[data-skin="console"] .c-radio-icon {
-  margin-left: auto;
-  color: var(--c-ink-3);
-}
-
-@media (max-width: 479px) {
-  html[data-skin="console"] .c-radios-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (pointer: coarse) {
   html[data-skin="console"] .c-input,
   html[data-skin="console"] .c-textarea,
-  html[data-skin="console"] .c-lcol-search input,
   html[data-skin="console"] .c-filter-box input {
     font-size: 16px;
+  }
+}
+
+/* FieldAction: the button that acts on a field has the input's height and its box's line (owner rule). */
+html[data-skin="console"] .c-field-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+html[data-skin="console"] .c-field-action > :is(.c-field, .c-input, .c-filter, .c-search),
+html[data-skin="console"] .c-field-action > .c-skeleton-flow > .c-field {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+html[data-skin="console"] .c-field-action > .c-btn {
+  height: var(--c-field);
+}
+
+/* A colour well keeps its own width; only a text field gives way. */
+html[data-skin="console"] .c-field-action > .c-input-colour {
+  flex: none;
+}
+
+/* An icon button beside a field is a square of the field's height. */
+html[data-skin="console"] .c-field-action > .c-btn-icon {
+  width: var(--c-field);
+}
+
+html[data-skin="console"] .c-field-action-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+html[data-skin="console"] .c-field-action-end :is(.c-btn, .c-icon-btn) {
+  height: var(--c-field);
+}
+
+html[data-skin="console"] .c-field-action-end .c-icon-btn {
+  width: var(--c-field);
+}
+
+html[data-skin="console"] .c-field-action-sm :is(.c-input, .c-btn) {
+  height: var(--c-ctl-sm);
+}
+
+/* From 760px the button stands beside its input: the input gives way, the button keeps its width, the row never wraps. */
+@media (min-width: 760px) {
+  html[data-skin="console"] .c-field-action {
+    flex-wrap: nowrap;
+  }
+
+  html[data-skin="console"] .c-field-action > :is(.c-field, .c-input, .c-filter, .c-search),
+  html[data-skin="console"] .c-field-action > .c-skeleton-flow > .c-field {
+    flex: 1 1 auto;
+  }
+
+  html[data-skin="console"] .c-field-action > .c-btn {
+    flex: none;
   }
 }

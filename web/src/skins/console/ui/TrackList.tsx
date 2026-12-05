@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import type { Action } from "../../../core/actions";
 import { Icon, type IconName } from "../../../icons";
@@ -7,6 +7,7 @@ import { cx } from "../../../lib/cx";
 import { Skeleton } from "./Skeleton";
 import { filledColumns, useSkeletonRows } from "./rows";
 import { ARRIVED, useArrivals } from "./Tick";
+import { t } from "../../../i18n";
 
 /**
  * A track's role:
@@ -19,6 +20,8 @@ export type TrackKind = "stack" | "num" | "end" | "optional" | "plain";
 export type Track<Row> = Readonly<{
   id: string;
   header: string;
+  /** What the header row shows in place of `header`, such as a key of state marks; `header` stays its spoken name. */
+  headerCell?: ReactNode;
   /** The track width at 1024px and up, as a grid track: `minmax(0, 1fr)`, `120px`, `auto`. */
   width: string;
   /** The width under 1024px; leave it out for a track that is hidden there (optional) or keeps its width. */
@@ -29,6 +32,8 @@ export type Track<Row> = Readonly<{
   quietHeader?: boolean;
   /** How many lines a stack cell holds, so its placeholder keeps the row's height; two by default. */
   lines?: 1 | 2;
+  /** The cell's placeholder while the list loads, at the loaded cell's size, where a text line would not keep it (a Meter). */
+  placeholder?: ReactNode;
   /** The cell says nothing for this row; a track blank in every row is not drawn. */
   blank?: (row: Row) => boolean;
 }>;
@@ -40,7 +45,131 @@ export type Track<Row> = Readonly<{
  * Optional tracks drop under 1024px of window and under 400px of the list's
  * own width (a card in a row of three).
  */
-export function TrackList<Row>({ label, tracks: all, rows, rowKey, empty, header = true, loading = false, arrivals = false, className }: Readonly<{
+/**
+ * Where a preview's more-row leads: the full list's page, or the panel that holds it. `whole` is only for an
+ * illustration's list (the front door's example): the whole rows its box holds, with no cap and no more-row, as its
+ * left-out rows are no data a person needs.
+ */
+export type PreviewMore = Readonly<{ href: string }> | Readonly<{ action: Action }> | Readonly<{ whole: true }>;
+
+/** The most slots a preview ever holds (owner rule: a preview is always limited, on a phone too). */
+export const PREVIEW_CAP = 6;
+/** The least slots a preview holds: two, so a preview with entries always shows at least one whole row before its more-row. */
+export const PREVIEW_LEAST = 2;
+
+/**
+ * How many slots a preview holds: as many whole rows (of the tallest row's height) as its box holds under its
+ * header where a Grow limits the box, at least `least`; never more than `cap`. An unlimited box holds `cap`.
+ */
+export function previewSlots(box: number | null, head: number, row: number, least: number, cap: number): number {
+  if (box === null || row <= 0) return cap;
+  return Math.min(cap, Math.max(least, Math.floor((box - head) / row)));
+}
+
+/**
+ * What a preview shows in its slots: every row when they fit; else the first rows and, in the last slot, a more-row
+ * that names how many are left out, so no row is hidden silently and none is cut.
+ */
+export function previewCount(slots: number, total: number): Readonly<{ shown: number; more: number }> {
+  if (total <= slots) return { shown: total, more: 0 };
+  return { shown: slots - 1, more: total - (slots - 1) };
+}
+
+/**
+ * What each slot gains so the last one ends on the cell's bottom edge: the leftover shared equally, but only while
+ * the list is cut. A list that runs out of rows ends with its data.
+ */
+export function previewStretch(box: number, head: number, row: number, slots: number, cut: boolean): number {
+  if (slots === 0 || !cut) return 0;
+  const left = box - head - slots * row;
+  // Only a leftover smaller than one slot is shared; more means the cap stopped the list, and its Grow ends at its content.
+  return left > 0 && left < row ? left / slots : 0;
+}
+
+/**
+ * The most height a Grow of one band of previews takes (owner rule: a preview never stretches its rows): its tallest
+ * cell's content, every row or the cap's slots. Null where the band holds anything else.
+ */
+export function growCap(contents: readonly number[], allLists: boolean): number | null {
+  return allLists && contents.length > 0 ? Math.max(...contents) : null;
+}
+
+const growNeeds = new WeakMap<HTMLElement, Map<HTMLElement, number>>();
+
+// Hands a Grow the most height its previews take (page.css reads it from 1200px up): `content` is the box's card with
+// every row or the cap's slots; null when the box leaves.
+function reportToGrow(box: HTMLElement, content: number | null) {
+  const grow = box.closest<HTMLElement>(".c-grow");
+  if (!grow) return;
+  const needs = growNeeds.get(grow) ?? new Map<HTMLElement, number>();
+  growNeeds.set(grow, needs);
+  if (content === null) needs.delete(box); else needs.set(box, content);
+  const bodies = Array.from(grow.querySelectorAll(".c-card-body"));
+  const allLists = grow.children.length === 1 && grow.firstElementChild?.matches(".c-grid-band") === true && bodies.length === needs.size && bodies.every((body) => body.querySelector(".c-tracklist-box[data-preview]"));
+  const cap = growCap([...needs.values()], allLists);
+  if (cap === null) grow.style.removeProperty("--c-grow-cap"); else grow.style.setProperty("--c-grow-cap", `${Math.ceil(cap)}px`);
+}
+
+/**
+ * A preview is always limited: to PREVIEW_CAP slots, and where a Grow limits its box (page.css makes the box
+ * size-contained there) to the whole rows the box holds. The tallest row sets the slot, so a row that wraps is
+ * never cut.
+ */
+function usePreview(preview: PreviewMore | undefined, total: number) {
+  const box = useRef<HTMLDivElement>(null);
+  const [fitted, setFitted] = useState<Readonly<{ slots: number; least: number; row: number }> | null>(null);
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (preview === undefined || !element) return;
+    const measure = () => {
+      const limited = getComputedStyle(element).contain.includes("size");
+      const head = element.querySelector<HTMLElement>(".c-tracklist-head")?.offsetHeight ?? 0;
+      // Each row's own height, read with the slot height cleared: a row the content made taller than its slot (after
+      // a resize) must not read as a stretched one. Fractional: offsetHeight rounds a 60.4px row down, and six of them
+      // would overflow the box.
+      const slot = element.style.getPropertyValue("--c-preview-row");
+      element.style.setProperty("--c-preview-row", "0px");
+      const heights = Array.from(element.querySelectorAll<HTMLElement>(".c-tracklist-row"), (row) => row.getBoundingClientRect().height);
+      if (slot) element.style.setProperty("--c-preview-row", slot); else element.style.removeProperty("--c-preview-row");
+      // Whole pixels: a slot rounded up and a share rounded down, so sub-pixel rows never add up past the box.
+      const natural = Math.ceil(Math.max(0, ...heights));
+      // The box's own fractional height: clientHeight rounds, and a rounded-up box would let the last row overflow it.
+      const height = element.getBoundingClientRect().height;
+      // An illustration's list fills the whole rows its box holds; every other preview stops at the cap.
+      const cap = preview !== undefined && "whole" in preview ? Math.max(total, PREVIEW_LEAST) : PREVIEW_CAP;
+      const slots = previewSlots(limited ? height : null, head, natural, PREVIEW_LEAST, cap);
+      const cut = limited && total > slots;
+      const extra = limited ? Math.floor(previewStretch(height, head, natural, Math.min(slots, total), cut)) : 0;
+      const card = element.closest<HTMLElement>(".c-card");
+      if (limited && card) {
+        // The Grow around the box (the band's rules, the card's head above, the body's end below) plus the box with every
+        // row, or the cap's slots. Measured by edges, not as card minus box: a box taller than its scrolling body would read too little.
+        const body = element.closest<HTMLElement>(".c-card-body") ?? card;
+        // The Grow's edges, so the band's own rules count too.
+        const frame = (element.closest<HTMLElement>(".c-grow") ?? card).getBoundingClientRect();
+        const below = frame.bottom - body.getBoundingClientRect().bottom + Number.parseFloat(getComputedStyle(body).paddingBottom || "0");
+        const chrome = element.getBoundingClientRect().top + body.scrollTop - frame.top + below;
+        reportToGrow(element, chrome + head + Math.min(total, cap) * natural);
+      } else reportToGrow(element, null);
+      const next = { slots, least: limited ? head + PREVIEW_LEAST * natural : 0, row: natural + extra };
+      setFitted((now) => (now?.slots === next.slots && now.least === next.least && Math.abs(now.row - next.row) < 0.5 ? now : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    // Rows change height when the fonts arrive, and a box its Grow sized from them would not resize to say so.
+    let live = true;
+    void document.fonts?.ready.then(() => { if (live) measure(); });
+    return () => { live = false; observer.disconnect(); reportToGrow(element, null); };
+  }, [preview, total]);
+  const counted = preview === undefined ? { shown: total, more: 0 } : previewCount(fitted?.slots ?? PREVIEW_CAP, total);
+  // An illustration's list fills its slots with rows, with no more-row in the last.
+  const { shown, more } = preview !== undefined && "whole" in preview ? { shown: Math.min(total, fitted?.slots ?? total), more: 0 } : counted;
+  const style = fitted ? ({ minHeight: fitted.least ? `${fitted.least}px` : undefined, "--c-preview-row": `${fitted.row}px` } as CSSProperties) : undefined;
+  return { box, shown, more, style };
+}
+
+export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty, header = true, loading = false, arrivals = false, preview, className }: Readonly<{
   label: string;
   tracks: readonly Track<Row>[];
   rows: readonly Row[];
@@ -57,8 +186,15 @@ export function TrackList<Row>({ label, tracks: all, rows, rowKey, empty, header
    * turn or a cleared filter marks nothing.
    */
   arrivals?: boolean | ReadonlySet<string>;
+  /**
+   * A preview of a longer list in a cell (owner rule): where a Grow limits the cell, whole rows only, as many as fit,
+   * and a last more-row that names how many are left out and opens the full list here. No row is cut, none scrolls.
+   */
+  preview?: PreviewMore;
   className?: string;
 }>) {
+  const fitting = usePreview(preview, every.length);
+  const rows = every.slice(0, fitting.shown);
   const tracked = useArrivals(arrivals === true ? rows.map(rowKey) : []);
   const fresh = typeof arrivals === "object" ? arrivals : tracked;
   const tracks = filledColumns(all, rows, loading);
@@ -67,16 +203,17 @@ export function TrackList<Row>({ label, tracks: all, rows, rowKey, empty, header
     "--c-tracks-compact": tracks.filter((track) => track.kind !== "optional").map((track) => track.compactWidth ?? track.width).join(" "),
   } as CSSProperties;
   const placeholders = useSkeletonRows(label, rows.length, loading);
-  if (!loading && rows.length === 0 && empty !== undefined) return <>{empty}</>;
+  // Empty means the list has no rows, not that a preview's one slot holds only its more-row.
+  if (!loading && every.length === 0 && empty !== undefined) return <>{empty}</>;
   // The box measures the list's own width, so a narrow card drops optional tracks as a narrow window does.
   return (
-    <div className="c-tracklist-box">
+    <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-cap={preview === undefined || "whole" in preview ? undefined : PREVIEW_CAP} data-total={preview === undefined || "whole" in preview || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>
       <div aria-busy={loading || undefined} aria-label={label} className={cx("c-tracklist", className)} data-layout="rows" role="table" style={style}>
         {header && tracks.some((track) => !track.quietHeader) && (
           <div className={cx("c-tracklist-head", !tracks.some((track) => !track.quietHeader && track.kind !== "optional") && "c-tracklist-head-wide")} role="row">
             {tracks.map((track, index) => (
               <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="columnheader">
-                {track.quietHeader ? <span className="c-sr">{track.header}</span> : track.header}
+                {track.headerCell ? <><span className="c-sr">{track.header}</span>{track.headerCell}</> : track.quietHeader ? <span className="c-sr">{track.header}</span> : track.header}
               </span>
             ))}
           </div>
@@ -95,17 +232,27 @@ export function TrackList<Row>({ label, tracks: all, rows, rowKey, empty, header
             ))}
           </div>
         ))}
+        {/* The rows left out of a preview: one more-row in the list's grid, its words in one cell across every track, so it
+            never sizes a track; open from across the row. */}
+        {!loading && preview && fitting.more > 0 && (
+          <div className="c-tracklist-row c-tracklist-more" data-from="1024" data-layout="one-line" data-more={fitting.more} role="row">
+            <span className="c-track c-track-span" data-rail="" role="cell">
+              <TrackTitle href={"href" in preview ? preview.href : undefined} action={"action" in preview ? preview.action : undefined} title={t("ui.moreCount", { count: fitting.more })} />
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
 /**
- * A cell's placeholder: a title and its line for a stack, a small block at the
+ * A cell's placeholder: the track's own where it names one, a title and its line for a stack, a small block at the
  * end edge, else one line. A one-line stack in a list with optional tracks
  * also holds the second line those tracks move to under 1024px, as its rows do.
  */
 function placeholder<Row>(track: Track<Row>, optional: boolean) {
+  if (track.placeholder !== undefined) return track.placeholder;
   if (track.kind === "stack") {
     return (
       <span className="c-track-stack-body">

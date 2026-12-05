@@ -71,13 +71,13 @@ test("a configured world is stopped while a fleet world of its game runs", () =>
   assert.equal(row.addressAbsent, "Assigned while online");
 });
 
-test("in the demo, Vanilla is stopped while Rostik holds the shared host", () => {
+test("in the demo, Vanilla is stopped while Survival holds the shared host", () => {
   const demo = initialState().snapshot as ControlPlaneSnapshot;
   const game = demo.games.find((item) => item.id === "minecraft")!;
   const shared = deriveSharedHostSession(demo);
   const byId = (id: string) => game.worlds.find((item) => item.id === id)!;
   assert.equal(worldState(game, byId("vanilla"), shared), "stopped");
-  assert.equal(worldState(game, byId("minecraft-rostik-12345678"), shared), "running");
+  assert.equal(worldState(game, byId("minecraft-survival-12345678"), shared), "running");
 });
 
 test("launched hosts are never the shared host", () => {

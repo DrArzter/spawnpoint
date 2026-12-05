@@ -12,9 +12,9 @@ export type Theme = "light" | "dark";
 export type Rgb = readonly [number, number, number];
 
 /** The surfaces a derived colour has to survive, per theme. Kept in step with tokens.css. */
-const GROUND: Record<Theme, { surface: Rgb; canvas: Rgb; snack: Rgb; onPrimaryCandidates: readonly Rgb[]; containerAlpha: number; stateAlpha: number; stateStrongAlpha: number }> = {
-  light: { surface: [255, 255, 255], canvas: [241, 241, 241], snack: [32, 33, 36], onPrimaryCandidates: [[255, 255, 255], [32, 33, 36]], containerAlpha: 0.10, stateAlpha: 0.08, stateStrongAlpha: 0.16 },
-  dark: { surface: [51, 51, 51], canvas: [34, 34, 34], snack: [245, 245, 245], onPrimaryCandidates: [[34, 34, 34], [255, 255, 255]], containerAlpha: 0.18, stateAlpha: 0.12, stateStrongAlpha: 0.22 },
+const GROUND: Record<Theme, { surface: Rgb; canvas: Rgb; onPrimaryCandidates: readonly Rgb[]; containerAlpha: number; stateStrongAlpha: number }> = {
+  light: { surface: [255, 255, 255], canvas: [241, 241, 241], onPrimaryCandidates: [[255, 255, 255], [32, 33, 36]], containerAlpha: 0.10, stateStrongAlpha: 0.16 },
+  dark: { surface: [51, 51, 51], canvas: [34, 34, 34], onPrimaryCandidates: [[34, 34, 34], [255, 255, 255]], containerAlpha: 0.18, stateStrongAlpha: 0.22 },
 };
 
 /** Body text and links. The bar the walk has to clear. */
@@ -161,46 +161,41 @@ export function deriveAccent(accent: string, theme: Theme): DerivedAccent | null
   // that sits on it can be walked.
   const container: Rgb = theme === "dark" ? over(fill, ground.containerAlpha, ground.surface) : tint(picked, 0.90);
   const ink = readableOn(picked, [ground.surface, ground.canvas, container]);
-  const snack = readableOn(picked, ground.snack);
-  const toward = theme === "dark" ? 0.06 : -0.06;
 
   return {
     adjusted: fillAdjusted || ink.adjusted,
     ink: toHex(ink.colour),
+    // The pick's roles; the console's tokens.css reads them under data-accent="chosen" for the console and the
+    // front door alike.
     tokens: {
-      "--primary": toHex(fill),
-      "--primary-ink": toHex(ink.colour),
-      "--primary-hover": toHex(shiftLightness(fill, toward)),
-      "--primary-pressed": toHex(shiftLightness(fill, toward * 2)),
-      "--on-primary": toHex(onFill),
-      "--primary-container": theme === "dark" ? rgba(fill, ground.containerAlpha) : toHex(container),
-      "--on-primary-container": toHex(readableOn(picked, container).colour),
-      "--primary-state": rgba(fill, ground.stateAlpha),
-      "--primary-state-strong": rgba(fill, ground.stateStrongAlpha),
-      // Info reads as primary in the shipped palette; keeping them equal means a
-      // notice and a link cannot drift apart.
-      "--info": toHex(fill),
-      "--info-container": theme === "dark" ? rgba(fill, 0.16) : toHex(tint(picked, 0.90)),
-      // The snackbar is the inverted surface, so its action needs its own walk.
-      "--snack-action": toHex(snack.colour),
+      "--c-pick": toHex(fill),
+      "--c-pick-text": toHex(ink.colour),
+      "--c-pick-ink": toHex(onFill),
+      "--c-pick-soft": theme === "dark" ? rgba(fill, ground.containerAlpha) : toHex(container),
+      "--c-pick-line": rgba(fill, ground.stateStrongAlpha),
     },
   };
 }
 
-/** The shipped accent, and what "no choice made" means. */
+/**
+ * What "no colour picked" is stored as. It is never painted: with no pick, the
+ * console and the front door draw the active palette's own accent (Iris by default).
+ */
 export const DEFAULT_ACCENT = "#1a73e8";
 
 /**
- * Paints the accent's tokens on the root. `data-accent="chosen"` marks a colour
- * the person picked, so a face with its own default accent (the console's iris)
- * follows the pick and keeps its own colour otherwise.
+ * Paints a picked accent's roles on the root and marks it `data-accent="chosen"`,
+ * so every face follows the pick. No pick clears them, and the palette's accent shows.
  */
 export function applyAccent(root: HTMLElement, accent: string, theme: Theme): DerivedAccent | null {
   const derived = deriveAccent(accent, theme);
   if (derived === null) return null;
+  if (accent.trim().toLowerCase() === DEFAULT_ACCENT) {
+    clearAccent(root);
+    return derived;
+  }
   for (const [name, value] of Object.entries(derived.tokens)) root.style.setProperty(name, value);
-  if (accent.trim().toLowerCase() === DEFAULT_ACCENT) delete root.dataset.accent;
-  else root.dataset.accent = "chosen";
+  root.dataset.accent = "chosen";
   return derived;
 }
 

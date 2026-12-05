@@ -369,3 +369,4 @@ Definition of done per milestone: [docs/roadmap.md](docs/roadmap.md).
 [AGPL-3.0](LICENSE). Contributions come under the agreement in [CONTRIBUTING.md](CONTRIBUTING.md), so the
 project can also be offered under another licence ([ADR-0099](docs/adr/0099-agpl-licence-with-a-contributor-agreement.md)).
 A game server Spawnpoint starts is a separate program under its own terms.
+The game marks are game-icons.net symbols under CC BY 3.0, credited in [server/games/ICONS.md](server/games/ICONS.md).

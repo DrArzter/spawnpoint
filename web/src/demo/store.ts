@@ -9,6 +9,7 @@ import { DEMO_CONFIG_RELEASE, DemoState, demoSession, initialState, Mutable, PER
 import { demoFixture, demoOperation } from "./flag";
 import { stressState } from "./stress";
 import { fleetOnlyState } from "./fleet-only";
+import { idleState } from "./idle";
 
 // One in-memory control plane for the whole demo. Transitions are scheduled in
 // time rather than run by timers, so any read settles whatever has come due —
@@ -17,6 +18,7 @@ function fixtureState(): DemoState {
   const fixture = demoFixture();
   if (fixture === "stress") return stressState();
   if (fixture === "fleet") return fleetOnlyState();
+  if (fixture === "idle") return idleState();
   return initialState();
 }
 
@@ -588,7 +590,7 @@ type DemoSession = Readonly<{ from: number; to: number }>;
 // session's host has its own size, so CPU and memory read as cores and GiB.
 const DEMO_HOSTS = [{ cores: 2, memory: 8 * 1024 ** 3 }, { cores: 4, memory: 16 * 1024 ** 3 }] as const;
 
-function worldMetricsOf(range: MetricRange, sessions: readonly DemoSession[], live: boolean): HostMetrics {
+function worldMetricsOf(range: MetricRange, sessions: readonly DemoSession[], live: boolean, phase = 0): HostMetrics {
   const { hours, period } = RANGE[range];
   const end = Date.now();
   const count = Math.floor((hours * 3600) / period);
@@ -599,7 +601,7 @@ function worldMetricsOf(range: MetricRange, sessions: readonly DemoSession[], li
   const owner = (index: number) => sessions.findIndex((session) => through(index) >= session.from && through(index) < session.to);
   const firstOf = (session: number) => Array.from({ length: count }, (_, index) => index).find((index) => owner(index) === session) ?? 0;
   const reported = (index: number) => owner(index) >= 0 && index < count - pendingCount;
-  const wave = (index: number) => 0.55 + 0.45 * Math.sin(index / 3.7) * Math.cos(index / 11.3);
+  const wave = (index: number) => 0.55 + 0.45 * Math.sin((index + phase) / 3.7) * Math.cos((index + phase * 1.7) / 11.3);
   const ramp = (index: number) => Math.min(1, ((index - firstOf(owner(index))) / Math.max(count - 1, 1)) / 0.12 + 0.15);
   const measured = (peak: number) => Array.from({ length: count }, (_, index) => reported(index) ? Math.round(peak * ramp(index) * wave(index) * 100) / 100 : null);
 
@@ -653,8 +655,18 @@ export function worldMetrics(gameId: string, worldId: string, range: MetricRange
   if (target.materialization === "archived") return null;
   const session = heldSession(gameId, target);
   const live = !!session && session.observedState !== "stopped";
-  if (target.placement === "fleet") return worldMetricsOf(range, [{ from: 0.1, to: 0.38 }, { from: 0.55, to: live ? 2 : 0.8 }], live);
-  return live ? worldMetricsOf(range, [{ from: 0.34, to: 2 }], true) : null;
+  // Each world's own phase, so the hosts on the root Home do not draw one curve.
+  const phase = [...worldId].reduce((sum, char) => sum + (char.codePointAt(0) ?? 0), 0) % 40;
+  // A running session starts in the window where its uptime starts, so a host row's trend begins with its session.
+  const { hours } = RANGE[range];
+  const readyAt = live ? session.readyAtEpochSeconds : undefined;
+  const from = readyAt == null ? null : Math.max(0, 1 - (Date.now() / 1000 - readyAt) / (hours * 3600));
+  if (target.placement === "fleet") {
+    const current = from === null ? { from: 0.55, to: live ? 2 : 0.8 } : { from, to: 2 };
+    const earlier = { from: 0.1, to: Math.min(0.38, current.from - 0.1) };
+    return worldMetricsOf(range, earlier.to > earlier.from ? [earlier, current] : [current], live, phase);
+  }
+  return live ? worldMetricsOf(range, [{ from: from ?? 0.34, to: 2 }], true) : null;
 }
 
 // The real console signs a short-lived S3 link; the demo runs in memory, so a
@@ -851,7 +863,7 @@ export function updateWhitelist(gameId: string, worldId: string, names: readonly
     const error = whitelistNameError(name, names.slice(0, index), game(gameId).playerName);
     if (error) throw new Error(`${name}: ${error}`);
   });
-  const kept = { names: [...names], updatedAt: iso(), updatedBy: "DrArzter" };
+  const kept = { names: [...names], updatedAt: iso(), updatedBy: "Demo owner" };
   state.whitelists[worldKey(gameId, worldId)] = kept;
   const running = heldSession(gameId, target)?.observedState === "ready";
   return { managed: true, ...kept, applied: running ? "reloading" : "next_start" };
@@ -938,7 +950,7 @@ export function saveConfigFile(gameId: string, worldId: string, path: string, te
   const releaseSha256 = released ? digest(released.text + released.path) : null;
   // The release's own text removes the edit.
   if (released?.text === text) delete edits[path];
-  else edits[path] = { text, base: releaseSha256, updatedAt: iso(), updatedBy: "DrArzter" };
+  else edits[path] = { text, base: releaseSha256, updatedAt: iso(), updatedBy: "Demo owner" };
   return { path, sha256: digest(text), updatedAt: iso() };
 }
 
@@ -1225,7 +1237,7 @@ const CONSOLE_REPLY_MS = 900;
 function demoReply(command: string): string {
   const [verb = "", ...rest] = command.replace(/^\/+/, "").split(/\s+/);
   switch (verb.toLowerCase()) {
-    case "list": return "There are 3 of a max of 20 players online: Alex, Mira, Kira";
+    case "list": return "There are 3 of a max of 20 players online: Alex, Taylor, Casey";
     case "say": return `[Server] ${rest.join(" ")}`;
     case "save-all": return "Saving the game (this may take a moment!)\nSaved the game";
     case "time": return rest[0] === "set" ? "Set the time to 1000" : "The time is 6000";
@@ -1253,7 +1265,7 @@ export function runConsoleCommand(gameId: string, worldId: string, command: stri
   if (heldSession(gameId, world)?.observedState !== "ready") throw new Error("This world is not running. Start it first.");
   state.counter += 1;
   const key = worldKey(gameId, worldId);
-  const entry: ConsoleEntry = { id: `console-${state.counter + 100}`, at: iso(), identityId: "identity-owner", displayName: "DrArzter", agent: null, worldId, command: trimmed, status: "pending", output: null };
+  const entry: ConsoleEntry = { id: `console-${state.counter + 100}`, at: iso(), identityId: "identity-owner", displayName: "Demo owner", agent: null, worldId, command: trimmed, status: "pending", output: null };
   state.console[key] = [entry, ...(state.console[key] ?? [])].slice(0, 30);
   window.setTimeout(() => {
     const list = state.console[key];
@@ -1410,8 +1422,8 @@ seedOperation();
 function demoInbox(): InboxEntry[] {
   const minute = 60_000;
   const at = (minutes: number) => new Date(Date.now() - minutes * minute).toISOString();
-  const world = demoFixture() === "stress" ? "Rostik and the very long name of a world that keeps going past any column" : "Rostik";
-  const link = { gameId: "minecraft", worldId: "minecraft-rostik-12345678" };
+  const world = demoFixture() === "stress" ? "Survival and the very long name of a world that keeps going past any column" : "Survival";
+  const link = { gameId: "minecraft", worldId: "minecraft-survival-12345678" };
   const entry = (id: string, topic: string, severity: InboxEntry["severity"], message: string, args: Record<string, string>, minutes: number, read: boolean, linked = true): InboxEntry =>
     ({ id: `${at(minutes)}#${id}`, topic, severity, message, args, link: linked ? link : null, at: at(minutes), read });
   return [
@@ -1421,6 +1433,15 @@ function demoInbox(): InboxEntry[] {
     entry("e3", "releases.promoted", "success", "notification.releasesPromoted", { release: "1.3" }, 60 * 26, true, false),
     entry("e2", "costs.budget", "critical", "notification.costsBudget", { subject: "AWS Budgets: spawnpoint-monthly has exceeded 80%" }, 60 * 50, true, false),
     entry("e1", "alarms.state_changed", "warning", "notification.alarmsStateChanged", { alarm: "spawnpoint-running-hours", state: "ALARM" }, 60 * 74, true, false),
+    // An older, read fortnight: enough entries that a tall Notifications cell on the root Home fills.
+    ...Array.from({ length: 14 }, (_, index) => {
+      const minutes = 60 * (96 + index * 20);
+      return index % 3 === 0
+        ? entry(`o${index}`, "worlds.started", "success", "notification.worldsStarted", { game: "minecraft", world, address: "play.example.test:25565" }, minutes, true)
+        : index % 3 === 1
+          ? entry(`o${index}`, "releases.promoted", "success", "notification.releasesPromoted", { release: `1.${index}` }, minutes, true, false)
+          : entry(`o${index}`, "alarms.state_changed", "warning", "notification.alarmsStateChanged", { alarm: "spawnpoint-running-hours", state: "OK" }, minutes, true, false);
+    }),
   ];
 }
 

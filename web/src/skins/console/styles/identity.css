@@ -4,10 +4,10 @@ html[data-skin="console"] .c-avatar {
   display: grid;
   place-items: center;
   flex: none;
-  border-radius: var(--c-r-pill);
-  background: var(--c-avatar);
-  color: var(--c-avatar-ink);
-  font-weight: 800;
+  border-radius: var(--c-r-ctl);
+  background: var(--c-band-3);
+  color: var(--c-band-ink);
+  font-weight: var(--c-fw-title);
   object-fit: cover;
 }
 
@@ -40,30 +40,34 @@ html[data-skin="console"] .c-avatar-quiet {
 
 html[data-skin="console"] .c-glyph {
   --c-glyph: 24px;
+  /* The mark inside the tile is on the icon scale (16, 20, 28), never a share of the tile. */
+  --c-glyph-mark: 20px;
   display: inline-grid;
   place-items: center;
   flex: none;
   width: var(--c-glyph);
   height: var(--c-glyph);
   vertical-align: middle;
-  border-radius: 7px;
+  border-radius: var(--c-r-ctl);
   background: var(--c-tint-neutral);
   color: var(--c-tint-ink);
 }
 
 html[data-skin="console"] .c-glyph svg {
   display: block;
-  width: 68%;
-  height: 68%;
+  width: var(--c-glyph-mark);
+  height: var(--c-glyph-mark);
 }
 
 html[data-skin="console"] .c-glyph-sm {
   --c-glyph: 20px;
-  border-radius: 6px;
+  --c-glyph-mark: 16px;
+  border-radius: var(--c-r-sm);
 }
 
 html[data-skin="console"] .c-glyph-lg {
   --c-glyph: 44px;
+  --c-glyph-mark: 28px;
   border-radius: var(--c-r);
 }
 
@@ -81,7 +85,7 @@ html[data-skin="console"] .c-glyph-tint-rose {
 
 html[data-skin="console"] .c-glyph-letter {
   font-size: .6em;
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
 }
 
 html[data-skin="console"] .c-glyph-lg .c-glyph-letter {
@@ -194,27 +198,20 @@ html[data-skin="console"] .c-person-name-row {
 html[data-skin="console"] .c-person-name {
   min-width: 0;
   overflow: hidden;
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 html[data-skin="console"] .c-person-detail {
   display: flex;
-  align-items: center;
-  gap: 4px;
   min-width: 0;
   overflow: hidden;
   color: var(--c-ink-2);
   font-size: var(--c-fs-s);
   /* Its own weight, so a lead cell's bold does not reach the secondary line. */
-  font-weight: 500;
+  font-weight: var(--c-fw-strong);
   white-space: nowrap;
-}
-
-html[data-skin="console"] .c-person-detail > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 html[data-skin="console"] .c-copy::before {
@@ -232,4 +229,29 @@ html[data-skin="console"] .c-copy::before {
     width: var(--c-target);
     height: var(--c-target);
   }
+}
+
+/* GameName: the mark and the name on one line, as in the top bar. */
+html[data-skin="console"] .c-game-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  color: inherit;
+}
+
+/* WorldName: the game's mark before a world's name; the mark holds the game's name as its tooltip. A long name is cut
+   with an ellipsis on its one line. */
+html[data-skin="console"] .c-world-name-mark {
+  display: inline-flex;
+  flex: none;
+}
+
+
+html[data-skin="console"] .c-game-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -6,7 +6,7 @@ import palworldSettings from "../../../server/games/palworld/settings.json" with
 import valheim from "../../../server/games/valheim/game.json" with { type: "json" };
 import valheimSettings from "../../../server/games/valheim/settings.json" with { type: "json" };
 import zomboid from "../../../server/games/zomboid/game.json" with { type: "json" };
-import type { GamePresentation } from "../../../contract/control-plane.ts";
+import type { GameMark, GamePresentation } from "../../../contract/control-plane.ts";
 import type { Footprint } from "../domain/placement.ts";
 import type { WhitelistRules } from "./whitelist.ts";
 import type { ConfigFileRules } from "./world-config.ts";
@@ -45,7 +45,7 @@ export type GameModule = Readonly<{
   whitelistRules: WhitelistRules | null;
   /** Presets of this game build releases: its manifest has release facts (ADR-0034). */
   buildsReleases: boolean;
-  /** How the skins draw it: a tint, a glyph and a scene, by name (ADR-0090). */
+  /** How the skins draw it: a tint and a scene, by name (ADR-0090), and the game's own mark. */
   presentation: GamePresentation;
   /** The game settings a world may carry (ADR-0064), as the module's settings.json states them. */
   settings: readonly Readonly<Record<string, unknown>>[];
@@ -113,14 +113,25 @@ function whitelistRules(manifest: Manifest, id: string): WhitelistRules | null {
 }
 
 const PRESENTATION_NAME = /^[a-z][a-z-]{0,31}$/;
+const MARK_VIEW_BOX = /^-?\d+(\.\d+)? -?\d+(\.\d+)? \d+(\.\d+)? \d+(\.\d+)?$/;
+const MARK_PATH = /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]{1,8000}$/;
 
 // Names only: the skins own the pictures. A name a skin does not know draws its default.
 function presentationOf(manifest: Manifest, id: string): GamePresentation {
-  if (manifest.presentation === undefined) return { tint: null, glyph: null, scene: null };
+  if (manifest.presentation === undefined) return { tint: null, scene: null, mark: null };
   const raw = object(manifest.presentation, `${id} presentation`);
   const name = (value: unknown, what: string): string | null =>
     value === undefined ? null : field(value, (item): item is string => typeof item === "string" && PRESENTATION_NAME.test(item), `${id}.presentation.${what}`);
-  return { tint: name(raw.tint, "tint"), glyph: name(raw.glyph, "glyph"), scene: name(raw.scene, "scene") };
+  return { tint: name(raw.tint, "tint"), scene: name(raw.scene, "scene"), mark: markOf(raw.mark, id) };
+}
+
+// The game's own mark: path data only, checked so a manifest can carry nothing but a drawing.
+function markOf(value: unknown, id: string): GameMark | null {
+  if (value === undefined) return null;
+  const raw = object(value, `${id}.presentation.mark`);
+  const viewBox = field(raw.view_box, (item): item is string => typeof item === "string" && MARK_VIEW_BOX.test(item), `${id}.presentation.mark.view_box`);
+  const d = field(raw.d, (item): item is string => typeof item === "string" && MARK_PATH.test(item), `${id}.presentation.mark.d`);
+  return { viewBox, d };
 }
 
 function configFileRules(manifest: Manifest, id: string): ConfigFileRules | null {

@@ -14,6 +14,7 @@ export function ConfigFileSheet({ editor }: Readonly<{ editor: ConfigEditorModel
     <SidePanel
       actions={<ActionButton action={editor.save} variant="primary" />}
       cancel={editor.close}
+      dirty={editor.dirty}
       start={editor.reset ? <ActionButton action={editor.reset} variant="ghost" /> : undefined}
       title={editor.path}
       wide

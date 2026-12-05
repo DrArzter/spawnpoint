@@ -577,30 +577,13 @@ export function bootstrapDescription(bootstrap: OwnerBootstrap): string | undefi
 }
 
 /**
- * The people waiting for access (asked, or signed in and not approved), for a page that shows them beside other
- * things (the console skin's game home). They are the directory's candidates, so the count and the Access page
- * agree. Approve sends no role, so the API gives the default one; the Access page is where another is chosen.
+ * The people waiting for access (asked, or signed in and not approved), for Needs attention's access row. They are
+ * the directory's candidates, so the count and the Access page agree.
  */
-export function accessRequests(directory: AccessDirectory): Readonly<{
-  requests: Loading<readonly RequestSummary[]> | null;
-  actions: (id: string) => Readonly<{ approve: Action; dismiss: Action }> | null;
-}> {
-  const { candidates, working } = directory;
-  const open = candidates.status === "ready" ? candidates.value : [];
-  return {
-    requests: candidates.status !== "ready" ? candidates : {
-      status: "ready",
-      value: open.map((candidate) => ({ id: candidateKey(candidate), displayName: candidate.displayName, platform: candidate.platform, account: candidateAccount(candidate), since: candidate.requestedAt ?? candidate.lastSeenAt, photoUrl: candidate.photoUrl })),
-    },
-    actions: (id) => {
-      const candidate = open.find((item) => candidateKey(item) === id);
-      if (!candidate) return null;
-      return {
-        approve: action("access.approve", t("access.approve"), () => void directory.approve(candidate), { icon: "check", disabled: working !== null, busy: working === id, hint: t("access.approveDefaultRole") }),
-        dismiss: action("access.dismiss", t("access.dismiss"), () => void directory.dismiss(candidate), { icon: "close", disabled: working !== null }),
-      };
-    },
-  };
+export function accessRequests(directory: AccessDirectory): Loading<readonly RequestSummary[]> {
+  const { candidates } = directory;
+  if (candidates.status !== "ready") return candidates;
+  return { status: "ready", value: candidates.value.map((candidate) => ({ id: candidateKey(candidate), displayName: candidate.displayName, platform: candidate.platform, account: candidateAccount(candidate), since: candidate.requestedAt ?? candidate.lastSeenAt, photoUrl: candidate.photoUrl })) };
 }
 
 /** Delete is reachable where the API says the caller may delete this identity. */
@@ -903,6 +886,7 @@ export function useRoles(opts: Readonly<{ directory: AccessDirectory; granted: R
       };
     }),
     error: refusal,
+    dirty: form.mode === "edit" ? changed : draft.name.trim() !== "" || draft.description.trim() !== "" || draft.permissions.size > 0,
     submit: action("access.role.save", form.mode === "create" ? t("access.createRole") : t("access.saveRole"), () => void submit(form), { disabled: busy || !valid || idError !== null || !changed, busy }),
     cancel: action("access.role.cancel", t("common.cancel"), () => setForm(null), { disabled: busy }),
   };
@@ -1082,6 +1066,7 @@ export function useInvitation(game: Game, world: World, opts: Readonly<{ onClose
     history: historyState.status !== "ready"
       ? asLoading(historyState, refreshHistory, "invitation.history.retry")
       : { status: "ready", value: historyState.value.slice(0, 5).map((item) => ({ id: item.id, status: { kind: invitationStatusKind(item.status), label: invitationStatusLabel(item.status) }, audience: item.audience === "broadcast" ? t("common.everyone") : t("invitations.valueSelected", { value: item.recipientCount ?? 0 }), detail: deliveryDetail(item), createdAt: item.createdAt })) },
+    dirty: invitationDirty(audience, query, selected.size),
     refreshHistory: action("invitation.history.refresh", t("common.refresh"), refreshHistory, { icon: "refresh", disabled: historyState.status === "loading" }),
     send: action("invitation.send", t("invitations.sendInvitation"), () => void submit(), { icon: "send", busy: sending, disabled: sending || (audience === "direct" && selected.size === 0), hint: sendHint(audience, selected.size) }),
     close: action("sheet.close", t("common.cancel"), opts.onClose),
@@ -1166,6 +1151,7 @@ export function useLoginAccounts(displayName: string, notify: Notify): LoginAcco
       email, setEmail, currentPassword, setCurrentPassword, password, setPassword, confirmation, setConfirmation,
       error,
       busy,
+      dirty: currentPassword !== "" || password !== "" || confirmation !== "" || (form === "add" && email.trim() !== ""),
       submit: action("accounts.password.submit", form === "add" ? t("profile.sendVerification") : t("common.changePassword"), () => void submit(), { busy }),
       cancel: action("accounts.password.cancel", t("common.cancel"), () => setForm(null), { disabled: busy }),
     },
@@ -1180,4 +1166,35 @@ export function useLoginAccounts(displayName: string, notify: Notify): LoginAcco
         : [action("accounts.password.verify", t("profile.resendVerification"), () => void recover("verify", address), { disabled: busy })];
     },
   };
+}
+
+/** An invitation a close would lose: a changed audience (a Segmented pick fires no input event), a search or a pick. */
+export function invitationDirty(audience: "broadcast" | "direct", query: string, selected: number): boolean {
+  return audience !== "broadcast" || query !== "" || selected > 0;
+}
+
+/** A meter's reading: the newest value and the 6-hour peak, in percent. */
+export type MeterReading = Readonly<{ value: number | null; peak: number | null }>;
+
+/** A host's load over 6 hours: the meters' readings and the series its charts draw. */
+export type HostLoad = Readonly<{ cpu: MeterReading; memory: MeterReading; metrics: HostMetrics | null }>;
+
+function reading(metrics: HostMetrics | null, id: string): MeterReading {
+  const points = metrics?.series.find((series) => series.id === id)?.points.filter((point) => point.value !== null && !point.interpolated) ?? [];
+  const values = points.map((point) => point.value!);
+  return { value: values.at(-1) ?? null, peak: values.length > 0 ? Math.max(...values) : null };
+}
+
+/**
+ * The hosts' load for the root Home: each running world's host, read through that world's own metrics over 6
+ * hours (no host-level route exists), so the live client and the demo answer alike. `keys` are game and world ids.
+ */
+export function useHostMeters(keys: readonly Readonly<{ gameId: string; worldId: string }>[] | null): Loading<ReadonlyMap<string, HostLoad>> {
+  const api = useApi();
+  const id = keys === null ? null : keys.map((key) => `${key.gameId}/${key.worldId}`).join(",");
+  const [state, retry] = useLoad(keys === null ? null : () => Promise.all(keys.map(async (key) => {
+    const metrics = await api.loadWorldMetrics(key.gameId, key.worldId, "6h");
+    return [key.worldId, { cpu: reading(metrics, "cpu"), memory: reading(metrics, "memory"), metrics }] as const;
+  })).then((entries) => new Map(entries)), [id], "root-home-hosts");
+  return asLoading(state, retry, "home.hosts.retry");
 }

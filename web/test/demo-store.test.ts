@@ -16,10 +16,13 @@ import { configuredHosts, deriveSharedHostSession, worldState } from "../src/ses
 mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-21T12:00:00.000Z") });
 
 const GAME = "minecraft";
-const ROSTIK = "minecraft-rostik-12345678";
+const SURVIVAL = "minecraft-survival-12345678";
 const VANILLA = "vanilla";
 const CREATIVE = "minecraft-creative-5e1c9a07";
 const SANDBOX = "minecraft-sandbox-8d41f0b6";
+// Seeded running, so the root Home lists several hosts (open item 1).
+const HARDCORE = "minecraft-hardcore-3b7e91d2";
+const SEEDED_HOSTS = [`host-${HARDCORE}`, "host-factorio-island-6c20f4a8", "host-zomboid-riverside-91d5e3b0"];
 
 function stateOf(snapshot: ControlPlaneSnapshot, worldId: string) {
   const game = snapshot.games.find((item) => item.id === GAME)!;
@@ -33,10 +36,12 @@ test("the demo deploys fleet worlds by default and seeds one beside the configur
   assert.equal(snapshot.deployment?.placement, "fleet");
   assert.equal(snapshot.deployment?.launchEnabled, true);
   const worlds = snapshot.games.find((item) => item.id === GAME)!.worlds;
-  assert.deepEqual(worlds.filter((item) => item.placement === "fleet").map((item) => item.id), [CREATIVE, SANDBOX]);
-  assert.deepEqual(worlds.filter((item) => item.placement === "configured").map((item) => item.id), [ROSTIK, VANILLA]);
-  assert.equal(stateOf(snapshot, ROSTIK), "running");
+  assert.deepEqual(worlds.filter((item) => item.placement === "fleet").map((item) => item.id), [CREATIVE, SANDBOX, HARDCORE]);
+  assert.deepEqual(worlds.filter((item) => item.placement === "configured").map((item) => item.id), [SURVIVAL, VANILLA]);
+  assert.equal(stateOf(snapshot, SURVIVAL), "running");
   assert.equal(stateOf(snapshot, CREATIVE), "stopped");
+  assert.equal(stateOf(snapshot, HARDCORE), "running");
+  assert.deepEqual(snapshot.hosts.filter((host) => host.provenance === "launched").map((host) => [host.id, host.state]), SEEDED_HOSTS.map((id) => [id, "running"]), "three running fleet hosts beside the shared one");
   const sandbox = worlds.find((item) => item.id === SANDBOX)!;
   assert.deepEqual([sandbox.release.activeRelease, sandbox.release.runCount], [null, 0], "a never-started world shows Update release enabled");
 });
@@ -49,13 +54,13 @@ test("two fleet worlds of a game start one after the other, each on a host of it
 
   let snapshot = store.snapshot();
   assert.deepEqual(snapshot.operations.map((operation) => [operation.id, operation.worldId]), [[first.operationId, CREATIVE], [second.operationId, skyline]]);
-  const launched = snapshot.hosts.filter((host) => host.provenance === "launched");
+  const launched = snapshot.hosts.filter((host) => host.provenance === "launched" && !SEEDED_HOSTS.includes(host.id));
   assert.deepEqual(launched.map((host) => [host.id, host.state]), [[`host-${CREATIVE}`, "pending"], [`host-${skyline}`, "pending"]]);
   assert.deepEqual(configuredHosts(snapshot).map((host) => [host.id, host.state]), [["host-game", "running"]]);
   assert.equal(stateOf(snapshot, CREATIVE), "starting");
   assert.equal(stateOf(snapshot, skyline), "starting");
   // The configured world keeps its session on the shared host.
-  assert.equal(stateOf(snapshot, ROSTIK), "running");
+  assert.equal(stateOf(snapshot, SURVIVAL), "running");
 
   mock.timers.tick(7000);
   snapshot = store.snapshot();
@@ -85,27 +90,27 @@ test("a fleet world waits only for its own operation", () => {
   mock.timers.tick(6000);
   const snapshot = store.snapshot();
   assert.equal(stateOf(snapshot, CREATIVE), "stopped");
-  assert.deepEqual(snapshot.hosts.map((host) => host.id), ["host-game", `host-${skyline}`]);
+  assert.deepEqual(snapshot.hosts.map((host) => host.id), ["host-game", ...SEEDED_HOSTS, `host-${skyline}`]);
   // A stopped fleet world keeps its history: an earlier session on one host, a later one on another.
   const history = store.worldMetrics(GAME, CREATIVE, "24h");
   const cpu = history?.series.find((series) => series.id === "cpu")?.points ?? [];
   const runs = cpu.reduce((count, point, index) => count + (point.value !== null && (index === 0 || cpu[index - 1]?.value === null) ? 1 : 0), 0);
   assert.equal(runs, 2, "two sessions with a gap between them");
   assert.equal(history?.pendingFrom, undefined, "nothing runs, so nothing is pending");
-  assert.equal(store.worldMetrics(GAME, ROSTIK, "6h") === null, false, "the configured world still holds its session");
+  assert.equal(store.worldMetrics(GAME, SURVIVAL, "6h") === null, false, "the configured world still holds its session");
 });
 
 test("a configured sibling is refused while another configured world of the game runs", () => {
   assert.throws(() => store.startSession(GAME, VANILLA), /The shared host already runs Minecraft/);
 
-  store.stopSession(GAME, ROSTIK);
+  store.stopSession(GAME, SURVIVAL);
   // The configured world's stop holds its configured siblings, not fleet worlds.
   assert.throws(() => store.startSession(GAME, VANILLA), /Another control-plane operation/);
   assert.doesNotThrow(() => store.startSession(GAME, CREATIVE));
 
   mock.timers.tick(7000);
   const snapshot = store.snapshot();
-  assert.equal(stateOf(snapshot, ROSTIK), "stopped");
+  assert.equal(stateOf(snapshot, SURVIVAL), "stopped");
   assert.equal(stateOf(snapshot, CREATIVE), "running");
   assert.equal(configuredHosts(snapshot)[0]?.state, "stopped");
   // With the configured host free, the sibling starts there.
@@ -138,12 +143,12 @@ test("archiving a running fleet world stops its session and removes its launched
 test("a world with no list of its own shows its running server's, none once stopped, and adding a name keeps those players (ADR-0066)", () => {
   assert.equal(stateOf(store.snapshot(), CREATIVE), "running");
   const read = store.whitelist(GAME, CREATIVE);
-  assert.deepEqual(read, { managed: false, names: ["DrArzter", "Mira"], updatedAt: null, updatedBy: null });
+  assert.deepEqual(read, { managed: false, names: ["DemoOwner", "Taylor"], updatedAt: null, updatedBy: null });
   store.stopSession(GAME, CREATIVE);
   mock.timers.tick(7000);
   assert.deepEqual(store.whitelist(GAME, CREATIVE), { managed: false, names: [], updatedAt: null, updatedBy: null }, "a stopped world has no server to read");
-  const saved = store.updateWhitelist(GAME, CREATIVE, [...read.names, "Kira"]);
-  assert.deepEqual(saved.names, ["DrArzter", "Mira", "Kira"]);
+  const saved = store.updateWhitelist(GAME, CREATIVE, [...read.names, "Casey"]);
+  assert.deepEqual(saved.names, ["DemoOwner", "Taylor", "Casey"]);
   assert.equal(store.whitelist(GAME, CREATIVE).managed, true);
 });
 
@@ -156,7 +161,7 @@ test("a fleet world's promotion keeps its wipe, names the target as desired, and
   const older = creative().preset!.releases[0]!;
   assert.throws(() => store.promoteWorld(GAME, CREATIVE, from), /already active/);
   assert.throws(() => store.promoteWorld(GAME, CREATIVE, older), /older than the active one/, "going back is a restore, as in the API");
-  assert.throws(() => store.promoteWorld(GAME, ROSTIK, to), /fleet world/);
+  assert.throws(() => store.promoteWorld(GAME, SURVIVAL, to), /fleet world/);
   store.promoteWorld(GAME, CREATIVE, to);
   assert.deepEqual([creative().release.desiredRelease, creative().release.activeRelease], [to, from]);
   assert.ok(store.snapshot().operations.some((operation) => operation.type === "promote" && operation.worldId === CREATIVE));
@@ -208,31 +213,31 @@ test("a never-started world switches its release at once, with no operation, and
 });
 
 test("a world's config files list the release's files and the world's edit, and keep a save, a reset and a stale save honest (ADR-0093)", () => {
-  const listed = store.configFiles(GAME, ROSTIK);
+  const listed = store.configFiles(GAME, SURVIVAL);
   assert.equal(listed.release, "1.2", "the release the world's next start uses, not the game's newest");
   const claims = listed.files.find((file) => file.path === "config/claims.toml")!;
   assert.equal(claims.source, "world", "the seeded world edit");
   assert.equal(claims.releaseChanged, true);
   assert.equal(listed.files.find((file) => file.path === "config/large.bin")!.editable, false);
-  assert.throws(() => store.configFile(GAME, ROSTIK, "config/large.bin"), { code: "config_file_not_editable" });
-  const server = store.configFile(GAME, ROSTIK, "config/mod/server.toml");
+  assert.throws(() => store.configFile(GAME, SURVIVAL, "config/large.bin"), { code: "config_file_not_editable" });
+  const server = store.configFile(GAME, SURVIVAL, "config/mod/server.toml");
   assert.equal(server.source, "release");
   // A save names the digest it loaded; the next one with that digest is stale.
-  const saved = store.saveConfigFile(GAME, ROSTIK, server.path, `${server.text}# tuned\n`, server.sha256);
-  assert.throws(() => store.saveConfigFile(GAME, ROSTIK, server.path, "other", server.sha256), { code: "config_file_changed" });
-  const edited = store.configFiles(GAME, ROSTIK).files.find((file) => file.path === server.path)!;
+  const saved = store.saveConfigFile(GAME, SURVIVAL, server.path, `${server.text}# tuned\n`, server.sha256);
+  assert.throws(() => store.saveConfigFile(GAME, SURVIVAL, server.path, "other", server.sha256), { code: "config_file_changed" });
+  const edited = store.configFiles(GAME, SURVIVAL).files.find((file) => file.path === server.path)!;
   assert.equal(edited.source, "world");
   assert.equal(edited.worldSha256, saved.sha256);
-  assert.throws(() => store.resetConfigFile(GAME, ROSTIK, server.path, "stale"), { code: "config_file_changed" });
-  store.resetConfigFile(GAME, ROSTIK, server.path, saved.sha256);
-  assert.equal(store.configFiles(GAME, ROSTIK).files.find((file) => file.path === server.path)!.source, "release");
+  assert.throws(() => store.resetConfigFile(GAME, SURVIVAL, server.path, "stale"), { code: "config_file_changed" });
+  store.resetConfigFile(GAME, SURVIVAL, server.path, saved.sha256);
+  assert.equal(store.configFiles(GAME, SURVIVAL).files.find((file) => file.path === server.path)!.source, "release");
   // Saving the release's own text removes the edit; a new file under a root is the world's own.
-  const reloaded = store.configFile(GAME, ROSTIK, claims.path);
-  store.saveConfigFile(GAME, ROSTIK, claims.path, "[claims]\nmax_chunks = 100\nallow_pvp = true\n", reloaded.sha256);
-  assert.equal(store.configFiles(GAME, ROSTIK).files.find((file) => file.path === claims.path)!.source, "release");
-  store.saveConfigFile(GAME, ROSTIK, "config/new.toml", "a = 1\n", null);
-  assert.equal(store.configFiles(GAME, ROSTIK).files.find((file) => file.path === "config/new.toml")!.source, "world_only");
-  assert.throws(() => store.saveConfigFile(GAME, ROSTIK, "elsewhere/new.toml", "a", null), { code: "invalid_config_path" });
+  const reloaded = store.configFile(GAME, SURVIVAL, claims.path);
+  store.saveConfigFile(GAME, SURVIVAL, claims.path, "[claims]\nmax_chunks = 100\nallow_pvp = true\n", reloaded.sha256);
+  assert.equal(store.configFiles(GAME, SURVIVAL).files.find((file) => file.path === claims.path)!.source, "release");
+  store.saveConfigFile(GAME, SURVIVAL, "config/new.toml", "a = 1\n", null);
+  assert.equal(store.configFiles(GAME, SURVIVAL).files.find((file) => file.path === "config/new.toml")!.source, "world_only");
+  assert.throws(() => store.saveConfigFile(GAME, SURVIVAL, "elsewhere/new.toml", "a", null), { code: "invalid_config_path" });
 });
 
 test("a game with no config rules lists no files in the demo", () => {

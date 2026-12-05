@@ -1,84 +1,89 @@
 ---
 name: Spawnpoint Console
-description: A resource console in the C+A grammar, an AWS-console flavour without its brand, on a content grid that uses the full width. ADR-0072.
+description: A resource console in the C+A grammar, drawn as direction B (Instrument), a ruled instrument panel on a content grid that uses the full width. ADR-0072, ADR-0115.
 colors:
-  bg: "#F2F3F3"
-  surface: "#FFFFFF"
-  surface-2: "#F4F5F6"
-  surface-3: "#E7EAED"
-  line: "#E3E6E9"
-  line-2: "#C6CBD1"
-  ink: "#0F141A"
-  ink-2: "#56626F"
-  ink-3: "#6B7684"
-  accent: "#5B47D6"
-  accent-soft: "#EFECFC"
-  accent-text: "#4936BE"
-  band: "#161D26"
+  bg: "#EFEDE8"
+  surface: "#FBFAF7"
+  surface-2: "#F4F2ED"
+  surface-3: "#E7E4DD"
+  line: "#DCD8CF"
+  line-2: "#BAB5AA"
+  ink: "#18171A"
+  ink-2: "#4C4A50"
+  ink-3: "#66636A"
+  accent: "#5747E0"
+  accent-soft: "#ECE9FB"
+  accent-text: "#4636C4"
+  band: "#23212B"
   ok: "#1D7A35"
   warn: "#8A5A00"
-  err: "#C3361B"
-  busy: "#1C68C4"
-  off: "#56626F"
+  err: "#B9321A"
+  busy: "#176DB6"
+  off: "#5E5D58"
 colors-dark:
-  bg: "#0E1319"
-  surface: "#161D26"
-  surface-2: "#1C2430"
-  ink: "#E8ECF0"
-  ink-2: "#AEB8C4"
-  accent: "#A897FF"
-  band: "#0A0F15"
-  ok: "#4CC47A"
-  warn: "#F0C45A"
+  bg: "#1C1D24"
+  surface: "#24252E"
+  surface-2: "#2A2B35"
+  ink: "#ECEBF2"
+  ink-2: "#B3B2C0"
+  accent: "#8F84FF"
+  band: "#15161C"
+  ok: "#5ACB85"
+  warn: "#F2C55E"
 typography:
   body:
-    fontFamily: "Manrope, system-ui, sans-serif"
-    fontSize: "15px"
+    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
+    fontSize: "14px"
     lineHeight: "1.45"
   mono:
-    fontFamily: "JetBrains Mono, ui-monospace, monospace"
-    fontSize: "0.87em"
+    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
+    fontSize: "0.93em"
   title:
-    fontSize: "28px"
-    fontWeight: 800
-    letterSpacing: "-0.02em"
-  crumb:
-    fontSize: "22px"
+    fontSize: "26px"
     fontWeight: 600
+    letterSpacing: "-0.01em"
+  crumb:
+    fontSize: "18px"
+    fontWeight: 400
   card-title:
-    fontSize: "16px"
-    fontWeight: 800
+    fontSize: "11px"
+    fontWeight: 500
+    textTransform: uppercase
+    letterSpacing: "0.08em"
+  weights: [400, 500, 600]
 rounded:
-  card: "12px"
-  control: "10px"
-  small: "8px"
-  dialog: "18px"
-  pill: "999px"
+  card: "2px"
+  control: "3px"
+  small: "2px"
+  dialog: "4px"
+  mark: "1px"
 spacing:
-  gutter: "clamp(16px, 2vw, 40px)"
-  gap: "16px"
-  gap-phone: "12px"
-  card-x: "18px"
-  card-y: "16px"
+  gutter: "clamp(16px, 2vw, 32px)"
+  section: "40px"
+  section-phone: "24px"
+  gap: "12px"
+  card-x: "16px"
+  card-y: "14px"
 motion:
   d1: "140ms"
   d2: "240ms"
   d3: "420ms"
   d4: "900ms"
-  ease: "cubic-bezier(.22, 1, .36, 1)"
-  ease-spring: "cubic-bezier(.34, 1.45, .64, 1)"
-  travel: "32px"
+  ease: "cubic-bezier(.2, .8, .2, 1)"
+  travel: "24px"
 ---
 
 # Design System: Spawnpoint Console
 
 ## Overview
 
-The console is a resource console in the **C+A** grammar ([ADR-0072](../docs/adr/0072-draw-the-console-in-the-c-a-grammar.md)).
-It has the flavour of the AWS console without its brand: bold card headers with counts, tinted table headers with sort,
-key-value sections in equal columns, icon plus coloured text for status, a flashbar for operations and one primary
-button per page. It has no AWS logo, orange, font or names. Spawnpoint stays recognisable through its mark, its names
-and its game content.
+The console is a resource console in the **C+A** grammar ([ADR-0072](../docs/adr/0072-draw-the-console-in-the-c-a-grammar.md)),
+drawn as direction B, **Instrument** ([ADR-0115](../docs/adr/0115-the-console-speaks-direction-b-instrument.md)): a
+ruled instrument panel. IBM Plex Sans for words and Plex Mono for numbers, square corners, hairline rules instead of
+shadowed cards, uppercase labels over ruled sections, status as a drawn mark and a word, a flashbar for operations and
+one primary button per page. The accent marks only the primary action, focus, the current tab and the selection edge.
+It has no AWS logo, orange, font or names. Spawnpoint stays recognisable through its mark, its names and its game
+content.
 
 The views live in `web/src/skins/console`. The models are core's
 ([ADR-0059](../docs/adr/0059-separate-the-console-into-bones-and-skins.md)): a skin changes how a page is drawn, never
@@ -112,7 +117,7 @@ machine can check.
 | R11 | Cards in one grid row have one height | Every card grid stretches its rows. Card content stays at the top. |
 | R12 | AWS flavour without its brand | See the overview. |
 | R13 | Light and dark | Every colour is a token in `styles/tokens.css`. |
-| R14 | No empty space | Every page fills its height. No blank band under short content. |
+| R14 | No empty space | Every page fills its height. Short key-value facts take width as full-width bands, each as tall as its content; only a block that can grow takes the free height. A phone stays stacked. |
 
 Decisions on top of the rules: one Refresh per page, in the top bar; the iris palette is the default, a season may be
 chosen in Profile (see Palettes), and a colour picked in Profile overrides the palette's accent.
@@ -128,17 +133,21 @@ The dark block is `html[data-skin="console"][data-theme="dark"]`. Component shee
 | Ground | `--c-bg`, `--c-surface`, `--c-surface-2`, `--c-surface-3`, `--c-surface-pop` | Page, card, table header and hover, track and skeleton, dialog and menu |
 | Lines | `--c-line`, `--c-line-2` | Hairlines, control borders |
 | Ink | `--c-ink`, `--c-ink-2`, `--c-ink-3` | Text, labels, faint text (at least 4.5:1 on a surface) |
-| Accent | `--c-accent`, `--c-accent-ink`, `--c-accent-soft`, `--c-accent-text`, `--c-accent-line` | Primary button, focus ring, tab ink, chart line; text on accent; selected row; links; pressed chip |
+| Accent | `--c-accent`, `--c-accent-ink`, `--c-accent-soft`, `--c-accent-text`, `--c-accent-line` | Only these (ADR-0115): the primary button's fill, the brand tile, the focus ring, the current tab's ink, the selected row's start edge (`--c-sel-edge`, 3px), a focused text input, links and ghost buttons (`--c-accent-text`), the chosen segment, and data marks (chart line, `Meter` fill and sparkline). Badges, the avatar, the rail's current item, pressed tiles, the pager, filters, the count tick and the row-arrival wash are neutral |
 | Band | `--c-band`, `--c-band-2`, `--c-band-3`, `--c-band-ink`, `--c-band-ink-2`, `--c-band-focus` | The ink top bar and its controls |
 | Status | `--c-ok`, `--c-warn`, `--c-err`, `--c-busy`, `--c-off`, each with `-bg` | Status text and tints |
 | Flashbar | `--c-flash-busy`, `--c-flash-ok`, `--c-flash-err`, `--c-flash-ink` | Operation fills, the same in both themes |
 | Game tints | `--c-tint-teal`, `--c-tint-amber`, `--c-tint-rose`, `--c-tint-neutral`, `--c-tint-ink` | Game identity tint, never a status; a game's manifest names its tint (ADR-0090) |
 
-- **Accent.** The default accent is iris (`#5B47D6`, dark `#A897FF`). When a person picks a colour in Profile,
+- **Accent.** The default accent is iris (`#5747E0`, dark `#8F84FF`). When a person picks a colour in Profile,
   `styles/accent.ts` derives each role with its contrast checked and marks the root `data-accent="chosen"`; the
   accent roles then follow the derived tokens. Reset returns to iris.
-- **Status is never the accent.** The accent never means "ok". Status is always an icon and a label, never colour
-  alone.
+- **Status is never the accent.** The accent never means "ok". Status is always a drawn mark and a label, never
+  colour alone. Each kind has its own shape (`ui/Status.tsx`, `styles/status.css`), in a 9px box (`--c-mark`, line
+  `--c-mark-line` 1.5px, radius `--c-r-mark` 1px): ok a filled square, ready a hollow square, off a 9×2px bar
+  (`--c-mark-bar`), progress a hollow square whose open side turns, pending a lower half filled, archived a hollow
+  square with a diagonal, absent a dashed square, unknown a hollow diamond, warning a filled triangle, error a filled
+  diamond, info a hollow square with a centre dot. A mark never moves its box, so marks in a column start on one edge.
 
 ### Palettes
 
@@ -154,7 +163,7 @@ Telegram chrome take the palette's `--c-band` and `--c-bg`.
 
 | Palette | Accent light / dark | Neutrals | Note |
 |---|---|---|---|
-| Iris | `#5B47D6` / `#A897FF` | cool slate | the default |
+| Iris | `#5747E0` / `#8F84FF` | warm paper, graphite (B's values, ADR-0115) | the default |
 | Autumn | `#A7191A` / `#E0484C` signal crimson | gunmetal, graphite, stone | from the Autumn vessel; the error turns burnt orange (`#B04A12` / `#F08A4B`) |
 | Winter | `#0A6F86` / `#5EC4E0` glacier azure | frost grey, slate | |
 | Spring | `#9A2F9E` / `#E08AE6` blossom orchid | blush, soft grey | not green, which reads as ok |
@@ -166,43 +175,57 @@ Every palette keeps these rules, measured from the tokens by `test/palettes.test
   surface) at least 4.5:1; the accent as a line or mark on surface and ground at least 3:1;
 - the accent at least 25° of OKLCH hue from ok, warn, err, busy and the teal, amber and rose game tints. A palette
   whose accent would sit nearer a status moves that status tone, as Autumn moves the error;
-- a dark ground that is not near-black: `--c-bg` OKLCH lightness at least 0.21, `--c-surface` at least 0.25. Iris dark
-  predates the rule and is exempt.
+- a dark ground that is not near-black: `--c-bg` OKLCH lightness at least 0.21, `--c-surface` at least 0.25. Every
+  palette keeps it, Iris included.
 
 Autumn's crimson is the owner's colour and sits under 25° from the error (light) and the rose tint (both themes); the
 test lists it as an allowance pending the owner's confirmation. Its status still has its icon and word.
 
 ## Typography
 
-Manrope (400–800) for everything read, JetBrains Mono (400, 500) for IDs, addresses, releases and commands, at `.87em`
-of its context. `index.html` asks for both fonts before the first paint. Body is 15px/1.45 with tabular numbers.
+Three weights only, read from tokens: `--c-fw-body` 400 for text, `--c-fw-strong` 500 for emphasis and labels
+(`strong` and `b` included), `--c-fw-title` 600 for titles. The `console-css` test refuses a raw weight, in
+`font-weight` or in the `font` shorthand. A worded button, a tab and a chip draw no icon (ADR-0115). An option of a
+`Choice` may carry an icon that shows the option (Theme's Light, Dark and System).
+
+IBM Plex Sans (400, 500, 600) for everything read and IBM Plex Mono (400, 500) for numbers, IDs, addresses,
+releases and commands, at `.93em` of its context. Both are self-hosted from `@fontsource` with the Latin and Cyrillic
+subsets (`src/styles/fonts.css`, loaded by the entry), so the console and the front door ask Google for no font.
+Body is 14px/1.45 with tabular numbers. Numbers are read in Plex Mono: counts (`Tick`), the stat and tile values, the
+tab count, a `Table` `num` cell; a relative time in words stays in Plex Sans.
 
 | Token | Size | Use |
 |---|---|---|
-| `--c-fs-xs` | 12px | Table header, chip, badge, axis, group label (uppercase, 800) |
-| `--c-fs-s` | 13px | Secondary line, key label, pill |
-| `--c-fs-m` | 14px | Table cell, small button, menu item |
-| `--c-fs-body` | 15px | Body, field |
-| `--c-fs-h2` | 16px / 800 | Card title |
-| `--c-fs-dialog` | 19px / 800 | Dialog title |
-| `--c-fs-crumb` | 22px / 600 | Earlier breadcrumb segments, the title's count |
-| `--c-fs-h1` | 28px / 800 | Page title; 24px under 760px |
-| `--c-fs-stat` | 26px / 800 | Hero and stat card value; 22px under 760px |
+| `--c-fs-xs` | 11px | Uppercase labels (500, tracking `--c-track-label` .08em): card title, table and track header, fact label, group label |
+| `--c-fs-s` | 12.5px | Secondary line, chip |
+| `--c-fs-m` | 13.5px | Table cell, small button, menu item, status word |
+| `--c-fs-body` | 14px | Body, field |
+| `--c-fs-h2` | 11px / 500 uppercase | Card title, in `--c-ink-2`; its count in mono |
+| `--c-fs-empty` | 16px | Empty state title |
+| `--c-fs-dialog` | 18px / 600 | Dialog title |
+| `--c-fs-crumb` | 18px / 400 | Earlier breadcrumb segments, the title's count |
+| `--c-fs-h1` | 26px / 600 | Page title; 22px under 760px |
+| `--c-fs-stat` | 30px / 400 mono | Hero and stat card value; 24px under 760px |
 
-Icon sizes: 20 by default; 18 in a status and a button; 17 in a pill, an address and a copy button; 15–16 in a chip
-and dense rows; 28 in an empty state.
+One drawn icon family (`src/icons.tsx`, ADR-0115): strokes on a 24px grid, 1.5 wide, square caps and mitre joins,
+set once in `Icon`; a small filled part (the overflow's dots) is named `solid` in the data. The front door and the
+terminal draw the same set; game glyphs come from the manifests. Icon sizes: 18 by default; 16 in dense rows and the address; 20 on the rail and the bottom bar; 28 in an empty state.
 
 ## Layout
 
 | Token | Value | Use |
 |---|---|---|
-| `--c-pad` | `clamp(16px, 2vw, 40px)` | Page gutter |
-| `--c-gap` | 16px, 12px under 760px | Grid gap |
-| `--c-card-x` / `--c-card-y` | 18px / 16px (14px x under 760px) | Card body inset |
-| `--c-bar` / `--c-rail` / `--c-bottom` | 56px / 80px / 60px | Top bar, rail, phone bottom bar |
+| `--c-pad` | `clamp(16px, 2vw, 32px)` | Page gutter |
+| `--c-page-y` | 18px | The page's top and bottom inset; a phone adds the bottom bar's clearance |
+| `--c-sec` | 40px, 24px under 760px | Section step: it separates panels (the page header, the hero, the tab row, the tab panel, one ruled panel from the next). The cells of one ruled panel part by a 1px rule (`--c-rule`) |
+| `--c-gap` | 12px | Group step: the gap inside a group |
+| `--c-grow-min` | 320px | The least height a page's `Grow` keeps when the blocks above it take the screen: enough for a stacked band's empty card and a preview's two slots |
+| `--c-card-x` / `--c-card-y` | 16px / 14px (14px x under 760px) | Card body inset |
+| `--c-card-head` | 36px | A card head over a 1px `--c-line` rule |
+| `--c-bar` / `--c-rail` / `--c-bottom` | 52px / 76px / 60px | Top bar, rail, phone bottom bar |
 | `--c-lcol` | `clamp(320px, 21vw, 400px)` | List column of a split page |
-| `--c-row` / `--c-row-h` / `--c-gl-row` | 52px / 42px / 60px (compact 40 / 36 / 46) | Table row, table header, shared-track row |
-| `--c-ctl` / `--c-ctl-sm` / `--c-field` | 40px / 34px / 42px | Button, small button, field |
+| `--c-row` / `--c-row-h` / `--c-gl-row` | 44px / 34px / 52px (compact 38 / 32 / 44) | Table row, table header, shared-track row |
+| `--c-ctl` / `--c-ctl-sm` / `--c-field` | 34px / 30px / 38px | Button, small button, field |
 | `--c-target` | 44px | Smallest touch target under 760px and on a coarse pointer |
 
 Density (Comfortable or Compact) is set on `html[data-density]` from the table preferences menu. It changes only the
@@ -210,11 +233,38 @@ row tokens and the tile height.
 
 ### Grid
 
-One `Grid` primitive: `repeat(auto-fit, minmax(min(100%, var(--c-min)), 1fr))`, `align-items: stretch` (R11). Kinds:
+One `Grid` primitive: `repeat(auto-fit, minmax(min(100%, var(--c-min)), 1fr))`, `align-items: stretch` (R11).
+Every kind is one ruled panel (ADR-0115): a 1px `--c-line` frame with the `--c-r` radius, its cells parted by 1px
+lines and no shadow. A `Card` in a `Grid` is a cell (`c-card-cell`: no frame, no radius); a `Card` on its own is a
+framed panel (`c-card-panel`). Focus inside a cell is drawn inset. Since a hole would show as a block of line colour,
+every row reaches both edges, the last one included; the gate's `gridEdge` checks it from 760px. Kinds:
 `detail` 360px, `stat` 200px, `name` 200px. Fixed grids keep the column counts the owner
-accepted: `home` 1, 2 from 1024px, 3 from 1200px, 4 from 2000px; `metrics` 1, 2 from 900px, 4 from 1900px; `profile`
-1, then `3fr 2fr` from 1600px; Releases stacked. A home cell takes a span per step (`GridCell span={{ 1024, 1200, 2000 }}`),
-so a row with fewer cards still reaches both edges.
+accepted: `band` 1 column, `2fr 1fr` from 1200px, `3fr 1fr` from 2000px, a lone card taking the row (the game home
+and the root Home are columns of bands); `metrics` 1, 2 from 900px, 4 from 1900px; `profile` 1, then `3fr 2fr` from
+1600px. A grid is as tall as its rows. The tile row is one ruled strip of the same kind. The world hero has a 3px top
+rule in its game's tint (`--c-tint-rule`), and the current game in the top-bar switcher a 2px line
+(`--c-tint-line`); the tint is never a status.
+
+### Page
+
+One layout gives every console page its height (R14), `Page` and `Grow` (`ui/Page.tsx`), and one sheet holds every
+fill rule (`styles/page.css`; `test/console-css.test.ts` refuses one anywhere else). The frame under the top bar is
+at least the screen high; the main area, a split page and its pane hand that height to the page. A `Page` is its
+`PageHeader` as the first child, then a column of blocks parted by `--c-sec`; layers (dialogs, side panels) go outside
+it. Exactly one block is wrapped in `Grow`: it takes the height that is left, keeps at least `--c-grow-min`, and its
+card bodies scroll inside it. A `Grow` holds only blocks that can grow: a still list (Needs attention, Release
+builds, People, a game's presets) is a full-width band at its content above it.
+A preview list tells its `Grow` how tall it may be: `TrackList` writes `--c-grow-cap` (its card with every row, or
+the cap's slots), and from 1200px a `Grow` of one band of previews stops there, so a capped preview never stretches
+its rows. A world's tab panel carries the
+column on, and each tab holds its own `Grow`. A `Grow` that holds only empty states is as tall as its marks at least,
+so an empty list never cuts its mark and never makes the page scroll. A page where nothing can grow says so with `Grow still` on its last block:
+that block is as tall as its content and the page ends under it; no card stretches past its facts (the gate fails a
+still card with more than one empty row). Every other block is as tall as its content; short facts
+are full-width bands. A phone stays stacked: the `Grow` still reaches the bottom, but grows with its content and the
+page scrolls. The gate's `pageLayout` checks one page with one `Grow` on every route and state, `pageFill` that the
+page reaches its bottom from 760px, `tallCell` that no other card stands taller than its content, and `listGap`
+that no complete list or table in a `Grow` stands taller than its rows beside another cell.
 
 ### Breakpoints
 
@@ -245,18 +295,20 @@ Three primitives step by their own width, not the window's, because a split page
 
 ## Elevation and shape
 
-Level 0 is the page (`--c-bg`). Level 1 is a card, the rail and the list column (`--c-surface`, `--c-shadow`). Level 3
+Level 0 is the page (`--c-bg`). Level 1 is a ruled panel, a card on its own, the rail and the list column (`--c-surface`, a 1px `--c-line` frame and no shadow: `--c-shadow` is `none`). Level 3
 is a menu, dialog, palette, flashbar, toast and tooltip (`--c-surface-pop` or `--c-tip`, `--c-shadow-pop`); in dark it
 is one surface step lighter with a `--c-line-2` border. Menus, dialogs, tooltips and toasts open in the top layer
 (`components/ui/layer.ts`), so a moving page cannot carry them and no dialog can cover them.
 
-Radii: card, flashbar and toast 12px; field, tile and radio card 10px; copy button, menu item and tooltip 8px; dialog
-and bottom sheet 18px; button, pill, chip and segmented control 999px.
+Radii are one square family (ADR-0115): `--c-r` 2px for cards, panels, flashbar and toast; `--c-r-ctl` 3px for
+buttons, fields, tiles, segmented controls and the avatar; `--c-r-sm` 2px for chips, badges, menu items and
+tooltips; `--c-r-dlg` 4px for dialogs and the bottom sheet; `--c-r-mark` 1px for status marks. There is no pill
+radius; the `console-css` test refuses `999px`, `50%` and a raw length in a radius.
 
 ## Motion
 
 Tokens: `--c-d1` 140ms (hover, press, colour), `--c-d2` 240ms (small surfaces), `--c-d3` 420ms (panels, page moves),
-`--c-d4` 900ms (drawing), `--c-ease`, `--c-ease-spring`, `--c-travel` 32px (how far a page sheet travels), and the named loops and dwells (`--c-d-tick`,
+`--c-d4` 900ms (drawing), `--c-ease` (`cubic-bezier(.2, .8, .2, 1)`; nothing overshoots), `--c-travel` 24px (how far a page sheet travels), and the named loops and dwells (`--c-d-tick`,
 `--c-loop-bar`, `--c-loop-spin`, `--c-loop-shimmer`, `--c-shake`, `--c-dwell-copy`, `--c-dwell-toast`). Timers in
 TypeScript read `ui/motion.ts`, which the `console-css` test holds equal to the tokens.
 
@@ -265,7 +317,7 @@ came from. Under `prefers-reduced-motion: reduce` every transition is instant an
 
 | # | Element | Trigger | Motion |
 |---|---|---|---|
-| A1 | Page switch | Navigation to another page | One mechanism for every view change (A1–A3): `runTransition(kind, direction)` in `ui/transition.ts`, one fade-through in `base.css`. The old view leaves in `--c-out` (100ms) with a quarter-travel shift; the new one starts after `--c-handover` (20ms) and comes in by `--c-travel` (32px) from the side the move points to. They barely overlap, so text never shows twice, and the content never drops below about 78% of its strength mid-switch (measured per frame). Browsers without view transitions fade the panel in from 0.75. Direction follows the hierarchy (`data-direction`): deeper (a list to an item, Home to a world) forward from the end edge; up or earlier on the rail back from the start edge; the same place in another game only fades. Order between two pages of one depth follows the rail: Home, Worlds, Releases, Access, Profile. The area is clipped to itself. Back and Forward in the browser do not animate |
+| A1 | Page switch | Navigation to another page | One mechanism for every view change (A1–A3): `runTransition(kind, direction)` in `ui/transition.ts`, one fade-through in `base.css`. The old view leaves in `--c-out` (100ms) with a quarter-travel shift; the new one starts after `--c-handover` (20ms) and comes in by `--c-travel` (24px) from the side the move points to. They barely overlap, so text never shows twice, and the content never drops below about 78% of its strength mid-switch (measured per frame). Browsers without view transitions fade the panel in from 0.75. Direction follows the hierarchy (`data-direction`): deeper (a list to an item, Home to a world) forward from the end edge; up or earlier on the rail back from the start edge; the same place in another game only fades. Order between two pages of one depth follows the rail: Home, Worlds, Releases, Access, Profile. The area is clipped to itself. Back and Forward in the browser do not animate |
 | A1n | Navigation through a page change | Page change | The top bar, the rail and the bottom bar hold still: each is its own transition layer above the page area (`c-topbar`, `c-bottom`), so the page sheet never covers them; the nav glyphs do not move or fade; only the current item's pill slides from the old item to the new one, under the glyphs (layer order set by z-index on the groups) |
 | A1h | Page header | A page or pane switch (not a tab switch) | The header is its own transition group: it does not travel with the sheet, holds still and cross-fades in `--c-d2`; words both pages share stay steady, only the words that change dissolve. It is 44px on every page from 760px; under it the title row is 44px and the actions, when a page has any, are one 44px row |
 | A2 | Pane switch | Navigation inside a split page | As A1 on the pane only, by `--c-travel-pane` (12px); another world only fades; the list column does not move |
@@ -274,9 +326,9 @@ came from. Under `prefers-reduced-motion: reduce` every transition is instant an
 | A4 | Card entrance | First view of a page in the session, without a view change | All cards rise 12px together; no stagger. It runs once: never inside a page slide, and not again on a tab switch or another world of the same page |
 | A5 | Chart draw-in | First view of Metrics; a range change | Reveal from the left |
 | A6 | Strip and worlds-by-state bar | First view; a count change | Reveal; segments move |
-| A7 | Status change | A world's status value changed | Pop and a one-time ring; no fade |
+| A7 | Status change | A world's status value changed | The mark scales in from 0 to 1 in `--c-d2` on `--c-ease`, then one ring in `--c-d4`; no overshoot, no fade |
 | A8 | Number tick | A count changed | Counts to the new value with a small lift |
-| A9 | Row arrival | A new row key while the page is open | Fades in with a soft accent background that clears |
+| A9 | Row arrival | A new row key while the page is open | Fades in on a neutral `--c-surface-2` wash that clears |
 | A10–A12 | Flashbar, busy bar, spinner | An operation starts, changes or ends | Item springs in and collapses out in `--c-d2` from the height it held (`useLeaving`, also for toasts), so the stack closes up rather than jumping; indeterminate bar; spinner |
 | A13–A17 | Quick look, dialog, menu and palette, toast, tooltip | Open | Slide or fade at their anchor. Each surface enters from where it stands: a centred dialog rises a little, a phone sheet from the bottom edge, a side panel from the end edge |
 | A18–A21 | Hover and press, toggle, refused-action shake, copy check | Pointer, change, refusal, copy | Colour, a small press, a two-pass shake, a check icon |
@@ -289,7 +341,7 @@ pulse together, in phase, never as a sweep per bar. A hover state applies only w
 
 ## Frame
 
-- **Top bar** (ink band): brand, the game as a pill switcher with its own status, search (`/` or Ctrl K), the
+- **Top bar** (ink band): brand, the game as a segmented switcher with its own status, search (`/` or Ctrl K), the
   Refreshed time with the one Refresh button, the Owner's Assistant (a wide side panel over any page,
   [ADR-0096](../docs/adr/0096-the-assistant-reads-as-the-owner-and-proposes-writes.md)), the notification bell with its
   unread count (a side panel over any page, [ADR-0113](../docs/adr/0113-notifications-are-modules-topics-sources-and-channels.md)),
@@ -311,15 +363,20 @@ stays focusable and shows the hint) and `aria-busy` while busy. Contract tests: 
 |---|---|
 | `ActionButton`, `IconButton` | One Action. Variants `primary` (one per page), `default`, `danger` (confirmation footer only), `ghost` (card-head links); sizes `md` 40px and `sm` 34px, 44px under 760px |
 | `Overflow`, `Menu`, `MenuButton` | The row and page "more" menu. Always a menu, so a column has one control; danger items in a last group under a rule. A group with `checked` is one choice of radio items (`TablePreferences`). A pointer or touch open focuses the menu itself; a keyboard open focuses the chosen or first enabled item |
+| `Page`, `Grow` | The page column and its one block that takes the free height (see Page) |
 | `Card`, `Grid`, `SplitPage`, `ListColumn` | Surfaces and layout |
 | `PageHeader`, `Tabs` | Page structure. A tab strip that fits only without its icons drops them (`data-compact`); one that overflows anyway keeps them and scrolls |
-| `Table`, `TrackList`, `DetailList` | Rows on shared tracks; key-value sections in equal columns |
+| `Table`, `TrackList`, `DetailList` | Rows on shared tracks; key-value sections in equal columns. `TrackList preview` is a list in a cell that shows part of a longer list (Notifications, Running now, Online now, Hosts): always limited, to 6 slots and, in a `Grow`, to the whole rows its cell holds (the tallest row sets the slot); when rows are left out, the last slot is an "N more" row on the row's tracks that opens the full list (the inbox panel, Access, Worlds) from across the row. No row is cut and none scrolls; the gate's `cutRow` and `previewMore` check it. `TrackList preview={{ whole: true }}` is only for an illustration's list (the front door's example): the whole rows its box holds, with no cap and no more-row, as its left-out rows are no data a person needs. A full list on its own page scrolls inside its `Grow` |
 | `Status`, `Indicator`, `Chip`, `Tile`, `Tick` | State: icon and label; icon with the label in the tooltip (`inControl` inside a button: no tab stop of its own); facts; status count tiles; ticking counts |
+| `Meter` | A share of a whole and its value, a host's CPU or memory: a bar, or with `trend` a 6-hour sparkline on a baseline drawn at once (empty when the host reported nothing, so a column keeps one variant). One mono value at a fixed width, the warn tone and mark from 85%, the 6-hour peak in the tooltip |
+| `GameName`, `WorldName` | A game's mark and name on one line (a game's row, the top bar). In a list across games a world, or another record of one game, is `WorldName`: the game's mark before its name, the game's name only in the mark's tooltip and spoken text, and no Game column (owner rule). The row is one line high: nothing under the name (no hosting, game or time line; the hosting kind lives on the world's page and in the world list), and a long name is cut with an ellipsis, its full text the tooltip; the gate's `worldLine` checks it. It is the row's one leading mark; a row about no game takes its own icon in the same box (the shared host, the access requests, a notification's topic), and the row's state is said in words, by tone (`wordTone`), never by a second mark |
+| `Settings`, `Setting` | Settings, one row a setting on shared tracks: its name at the start, its control (a `Choice`, a field) at the end edge, ruled edge to edge; a phone stacks each row. Appearance, Hosting & connection and Create world use it. A refused `Choice` option is focusable, faint and dashed, and says why in its tooltip. A short settings form is a `Dialog` sized to its rows, a long one (Game settings) a `SidePanel`; a form (`form`) shows Cancel only while it has something to discard, and its Save is refused, saying why, while nothing has changed |
 | `Decision` | A request row's Approve and Dismiss: two named icon buttons of one style in the row's action column. A page header keeps its worded buttons |
-| `Notice`, `Empty`, `Skeleton`, `ProgressBar` | One-line notices; empty and error states; loading at the final geometry (`Skeleton fill` takes a column's free height; `SkeletonGroup flow` lays its placeholders in the parent's own layout); indeterminate work |
+| `Notice`, `Empty`, `Skeleton`, `ProgressBar` | One-line notices; empty and error states; loading at the final geometry (`Skeleton fill` takes a side panel column's free height; `SkeletonGroup flow` lays its placeholders in the parent's own layout); indeterminate work |
 | `Settle` | Wraps the tab panel so its height glides when the content changes size (A3h) |
 | `Dialog`, `SidePanel`, `Palette`, `Flashbar`, `Toast`, `Tooltip` | Layers |
-| `Field`, `TextInput`, `NumberInput`, `ColourInput`, `Select`, `Toggle`, `RadioCards`, `Checkbox`, `Segmented`, `FilterBar`, `Pager`, `Preferences` | Input |
+| `Field`, `TextInput`, `NumberInput`, `ColourInput`, `Select`, `Toggle`, `Checkbox`, `Segmented`, `FilterBar`, `SearchField`, `Pager`, `Preferences` | Input. `SearchField` is the search glyph and a text input in the filter field's box (the list column's filter) |
+| `FieldAction`, `FieldActionEnd` | A field and the buttons beside it in one row (owner rule): every button takes the field's height and sits on the field box's line, never under it from 760px. Every input, select or colour well with a button beside it is a `FieldAction` row (invite, invitation link, console line, whitelist, every `FilterBar`, the list column's filter, the Access role select with its verbs, the Profile accent); the gate's `fieldAction` checks any button beside a field on the DOM, on every route, state and open surface |
 | `Address`, `Copy`, `Person`, `Avatar`, `GameGlyph`, `Ago`, `SourceRef` | Facts with a fixed form. `Copy` is one text line tall; its touch target is drawn around it. `SourceRef` is a preset's repository and commit |
 | `StatCard`, `TimeSeriesChart`, `Terminal` | Metrics and the world console |
 

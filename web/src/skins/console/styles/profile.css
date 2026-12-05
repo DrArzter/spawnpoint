@@ -1,15 +1,8 @@
 /* Profile (S7): sign-in method rows, the Appearance settings. */
 
-html[data-skin="console"] .c-profile-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
+/* FieldAction lays the row out; the hex stands on the well's line. */
 html[data-skin="console"] .c-profile-accent {
-  display: flex;
   align-items: center;
-  gap: 12px;
 }
 
 html[data-skin="console"] .c-profile-account {

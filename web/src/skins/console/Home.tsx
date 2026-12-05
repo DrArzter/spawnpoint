@@ -1,6 +1,8 @@
+import { Fragment } from "react";
+
 import type { Action } from "../../core/actions";
 import type { RequestSummary, WorldRow, WorldsModel } from "../../core/models";
-import { routeHash } from "../../routing";
+import { CONSOLE_HOME_HASH, routeHash } from "../../routing";
 import { BuildState } from "./BuildState";
 import { HostingChip, Players, Uptime, statesOf } from "./WorldFacts";
 import { Decision } from "./ui/Decision";
@@ -11,11 +13,12 @@ import { Card } from "./ui/Card";
 import { Empty, GamesEmpty, LoadError } from "./ui/Empty";
 import { RunningTime } from "./ui/Flashbar";
 import { GameGlyph } from "./ui/GameGlyph";
-import { Grid, GridCell, type StepSpan } from "./ui/Grid";
+import { Grid } from "./ui/Grid";
 import { Notices } from "./ui/Notice";
+import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
 import { Person } from "./ui/Person";
-import { Status } from "./ui/Status";
+import { Status, StatusMark, statusTone } from "./ui/Status";
 import { Tick } from "./ui/Tick";
 import { TrackList, TrackTitle } from "./ui/TrackList";
 import { providerIcon } from "./providers";
@@ -43,33 +46,36 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
       </>}
       lead={game && <GameGlyph game={game} size="lg" />}
       title={game?.displayName ?? t("shell.home")}
+      trail={game ? [{ label: t("shell.home"), href: CONSOLE_HOME_HASH }] : undefined}
     />
   );
   if (model.unavailable) {
     return (
-      <div className="c-page">
+      <Page>
         {header}
-        <Card fill label={t("common.games")}>
-          <GamesEmpty refresh={model.refresh} unavailable={model.unavailable} />
-        </Card>
-      </div>
+        <Grow>
+          <Card label={t("common.games")}>
+            <GamesEmpty refresh={model.refresh} unavailable={model.unavailable} />
+          </Card>
+        </Grow>
+      </Page>
     );
   }
   if (model.status === "error" && model.rows.length === 0) {
     return (
-      <div className="c-page">
+      <Page>
         {header}
-        <Card fill label={t("common.worlds")}><LoadError error={model.error} kind={model.errorKind} retry={model.refresh} title={t("common.worldsCouldNotLoaded")} verb={t("common.viewWorlds")} /></Card>
-      </div>
+        <Grow><Card label={t("common.worlds")}><LoadError error={model.error} kind={model.errorKind} retry={model.refresh} title={t("common.worldsCouldNotLoaded")} verb={t("common.viewWorlds")} /></Card></Grow>
+      </Page>
     );
   }
   if (empty) {
     return (
-      <div className="c-page">
+      <Page>
         {header}
         <Notices notices={model.notices} />
-        <Card fill label={t("common.worlds")}><Empty action={model.createWorld} icon="public" title={t("common.noWorlds")} /></Card>
-      </div>
+        <Grow><Card label={t("common.worlds")}><Empty action={model.createWorld} icon="public" title={t("common.noWorlds")} /></Card></Grow>
+      </Page>
     );
   }
   const loading = model.status === "loading";
@@ -83,24 +89,31 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
   const known = online.filter((row) => row.players !== null && row.players !== undefined);
   const players = known.reduce((sum, row) => sum + (row.players ?? 0), 0);
   const releases = routeHash({ page: "releases", accessTab: "users", gameId: game?.id ?? null, worldId: null });
-  const spans = homeSpans({ builds: builds.length > 0, requests: Boolean(model.requests) });
+  const bands = homeBands({ builds: builds.length > 0 });
   return (
-    <div className="c-page">
+    <Page>
       {header}
       <Notices notices={model.notices} />
-      <Grid fill kind="home">
-        <GridCell span="2">
+      {/* Bands (R14): each as tall as its content; the last one is the page's Grow. */}
+      {/* Worlds by state is the panel's first band, as tall as its bar (owner note 1). */}
+      <Grid kind="band">
+        <Card count={model.rows.length} title={t("app.worldsByState")}>
+          <ByState list={list} onState={onState} rows={model.rows} />
+        </Card>
+      </Grid>
+      <Grid kind="band">
           <Card
-            actions={<LinkButton href={list} label={t("common.worlds")} size="sm" variant="ghost" />}
             body="flush"
             count={online.length}
             meta={known.length > 0 && <><Tick value={players} /> {t("common.playersWord", { count: players })}</>}
             title={t("app.onlineNow")}
+            titleHref={list}
           >
             <TrackList
                 arrivals
                 empty={<Empty icon="bedtime" size="sm" title={t("app.nothingOnline")} />}
                 label={t("app.onlineNow")}
+                  preview={{ href: list }}
                 loading={loading}
                 rowKey={(row) => row.world.id}
                 rows={online}
@@ -118,7 +131,6 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
                 ]}
             />
           </Card>
-        </GridCell>
         <Card body="flush" count={startable.length} title={t("app.startWorld")}>
           <TrackList
               empty={<Empty icon="check" size="sm" title={t("app.everyWorldRunning")} />}
@@ -128,12 +140,16 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
               rows={startable}
               tracks={[
                 { id: "world", header: t("common.world"), width: "minmax(0, 1fr)", kind: "stack", render: ({ row }) => <TrackTitle href={row.href} line={<HostingChip row={row} />} title={row.world.displayName} /> },
-                { id: "state", header: t("common.state"), width: "auto", render: ({ row }) => <Status status={row.status} /> },
-                { id: "act", header: t("common.action"), width: "auto", kind: "end", quietHeader: true, render: ({ verb }) => <ActionButton action={verb} size="sm" /> },
+                { id: "state", header: t("common.state"), width: "auto", render: ({ row }) => <Status reasonId={`start-why-${row.world.id}`} status={row.status} /> },
+                { id: "act", header: t("common.action"), width: "auto", kind: "end", quietHeader: true, render: ({ row, verb }) => <ActionButton action={verb} reasonOf={row.status.reason ? `start-why-${row.world.id}` : undefined} size="sm" /> },
               ]}
             />
         </Card>
-        <GridCell span={spans.operations}>
+      </Grid>
+      {bands.map((band, index) => {
+        const grid = (
+        <Grid key={band.join()} kind="band">
+          {band.map((card) => card === "operations" ? <Fragment key={card}>
         <Card body="flush" count={operations.length} title={t("common.operations")}>
           <TrackList
             arrivals
@@ -147,89 +163,72 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
             ]}
           />
         </Card>
-        </GridCell>
-        {spans.builds && (
-          <GridCell span={spans.builds}>
-            <Card actions={<LinkButton href={releases} label={t("common.releases")} size="sm" variant="ghost" />} body="flush" title={t("app.releaseBuilds")}>
+          </Fragment> : card === "builds" ? <Fragment key={card}>
+            <Card body="flush" title={t("app.releaseBuilds")} titleHref={releases}>
               <TrackList
                 label={t("app.releaseBuilds")}
                 rowKey={(row) => row.preset.id}
                 rows={builds}
                 tracks={[
-                  { id: "preset", header: t("common.preset"), width: "minmax(0, 1.2fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle compactLine={row.preset.latestRelease ?? undefined} title={row.preset.displayName} /> },
+                  { id: "preset", header: t("common.preset"), width: "minmax(0, 1.2fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle compactLine={row.preset.latestRelease ?? undefined} href={releases} title={row.preset.displayName} /> },
                   { id: "latest", header: t("common.latestRelease"), width: "minmax(0, 1fr)", kind: "optional", render: (row) => row.preset.latestRelease ? <span className="c-mono">{row.preset.latestRelease}</span> : <span className="c-faint">—</span> },
                   { id: "build", header: t("common.build"), width: "auto", kind: "end", render: (row) => <BuildState row={row} /> },
                 ]}
               />
             </Card>
-          </GridCell>
-        )}
-        {model.requests && spans.requests && <Requests model={model} requests={model.requests} span={spans.requests} />}
-        <GridCell span="full">
-          <Card count={model.rows.length} title={t("app.worldsByState")}>
-            <ByState list={list} onState={onState} rows={model.rows} />
-          </Card>
-        </GridCell>
-      </Grid>
-    </div>
+          </Fragment> : null)}
+        </Grid>
+        );
+        return index === bands.length - 1 ? <Grow key={band.join()}>{grid}</Grow> : grid;
+      })}
+    </Page>
   );
 }
 
-const ONE: StepSpan = { 1024: "1", 1200: "1", 2000: "1" };
+export type HomeBandCard = "operations" | "builds";
 
-/**
- * The spans of the home grid's second row (Operations, Release builds, Access
- * requests) for the cards this role and game have, so the row reaches both
- * edges at 2, 3 and 4 columns: a card left alone takes the row, and with
- * neither of the others Operations closes the 3-column row.
- */
-export function homeSpans(shown: Readonly<{ builds: boolean; requests: boolean }>): Readonly<{ operations: StepSpan; builds: StepSpan | null; requests: StepSpan | null }> {
-  const pair: StepSpan = { 1024: "1", 1200: "1", 2000: "2" };
-  const alone: StepSpan = { 1024: "full", 1200: "2", 2000: "full" };
-  if (shown.builds && shown.requests) return { operations: ONE, builds: pair, requests: pair };
-  if (shown.builds) return { operations: ONE, builds: alone, requests: null };
-  if (shown.requests) return { operations: ONE, builds: null, requests: alone };
-  return { operations: { 1024: "1", 1200: "full", 2000: "1" }, builds: null, requests: null };
-}
-
-function Requests({ model, requests, span }: Readonly<{ model: WorldsModel; requests: NonNullable<WorldsModel["requests"]>; span: StepSpan }>) {
-  const access = routeHash({ page: "access", accessTab: "users", gameId: null, worldId: null });
-  const verbs = (row: RequestSummary) => model.requestActions?.(row.id) ?? null;
-  return (
-    <GridCell span={span}>
-      <Card actions={<LinkButton href={access} label={t("common.access")} size="sm" variant="ghost" />} body="flush" count={requests.status === "ready" ? requests.value.length : undefined} title={t("common.accessRequests")}>
-        {requests.status === "error" && <LoadError error={requests.error} kind={requests.kind} retry={requests.retry} size="sm" title={t("common.requestsCouldNotLoaded")} verb={t("common.readRequests")} />}
-        {requests.status !== "error" && (
-          <TrackList
-            arrivals
-            empty={<Empty icon="how_to_reg" size="sm" title={t("app.noRequests")} />}
-            label={t("common.accessRequests")}
-            loading={requests.status === "loading"}
-            rowKey={(row) => row.id}
-            rows={requests.status === "ready" ? requests.value : []}
-            tracks={[
-              { id: "person", header: t("common.person"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <Person detail={row.account} detailIcon={providerIcon(row.platform)} name={row.displayName} photoUrl={row.photoUrl} tone="request" /> },
-              { id: "since", header: t("common.requested"), width: "auto", kind: "optional", render: (row) => <Ago at={row.since} /> },
-              { id: "decide", header: t("app.decision"), width: "auto", kind: "end", quietHeader: true, render: (row) => {
-                const pair = verbs(row);
-                return pair && <Decision approve={pair.approve} dismiss={pair.dismiss} />;
-              } },
-            ]}
-          />
-        )}
-      </Card>
-    </GridCell>
-  );
+/** The game home's bands under the lists, for the cards this role and game have, each card a band of its own. */
+export function homeBands(shown: Readonly<{ builds: boolean }>): readonly (readonly HomeBandCard[])[] {
+  // Release builds is a still list (one row a preset), a band at its content; Operations can grow, so it is the last
+  // band, the page's Grow, alone (a Grow holds only blocks that can grow).
+  return [...(shown.builds ? [["builds" as const]] : []), ["operations" as const]];
 }
 
 /** The game's worlds by state: one stacked bar and a legend spread across the row, each entry opening the list filtered by it. */
-function ByState({ rows, list, onState }: Readonly<{ rows: readonly WorldRow[]; list: string; onState: (label: string) => void }>) {
-  const states = statesOf(rows);
+/** The worlds by state. `compact` is the table-row form: a bar of one fixed width and its keys and counts on the same line. */
+/** The key to compact state bars, said once in their column's header: each state's mark and its name, on one line. */
+export function ByStateKey({ rows }: Readonly<{ rows: readonly WorldRow[] }>) {
+  return (
+    <span aria-hidden="true" className="c-bystate-key">
+      {statesOf(rows).map(({ status }) => <span className={`c-bystate-keyitem c-tone-${statusTone(status.kind)}`} key={status.label}><StatusMark kind={status.kind} />{status.label}</span>)}
+    </span>
+  );
+}
+
+/**
+ * One segment of a state bar: its own tooltip, anchored over it, and its own spoken text, its state and its count
+ * ("Online 1"); a keyboard reaches each segment (owner rule).
+ */
+function Segment({ state: { status, count } }: Readonly<{ state: Readonly<{ status: Readonly<{ kind: string; label: string }>; count: number }> }>) {
+  const said = `${status.label} ${count}`;
+  return <span aria-label={said} className={`c-bystate-seg c-bystate-${status.kind}`} data-tip={said} role="img" style={{ flexGrow: count }} tabIndex={0 /* NOSONAR focusable tooltip trigger */} />;
+}
+
+export function ByState(props: Readonly<{ rows: readonly WorldRow[] } & ({ compact: true } | { compact?: false; list: string; onState: (label: string) => void })>) {
+  const states = statesOf(props.rows);
+  if (props.compact) {
+    return (
+      <span className="c-bystate c-bystate-compact">
+        <span className="c-bystate-bar">{states.map((state) => <Segment key={state.status.label} state={state} />)}</span>
+        {/* Each count stands beside its state's own mark, its word the tooltip, so a reader tells them apart. */}
+        <span className="c-bystate-counts">{states.map(({ status, count }) => <span aria-label={`${count} ${status.label}`} className={`c-bystate-count c-tone-${statusTone(status.kind)}`} data-tip={status.label} key={status.label} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}><StatusMark kind={status.kind} /><b>{count}</b></span>)}</span>
+      </span>
+    );
+  }
+  const { list, onState } = props;
   return (
     <div className="c-bystate">
-      <div aria-label={states.map(({ status, count }) => `${count} ${status.label}`).join(", ")} className="c-bystate-bar" role="img">
-        {states.map(({ status, count }) => <i className={`c-bystate-seg c-bystate-${status.kind}`} key={status.label} style={{ flexGrow: count }} />)}
-      </div>
+      <div className="c-bystate-bar">{states.map((state) => <Segment key={state.status.label} state={state} />)}</div>
       <div className="c-bystate-legend">
         {states.map(({ status, count }) => (
           <a href={list} key={status.label} onClick={() => onState(status.label)}>

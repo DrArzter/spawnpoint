@@ -10,8 +10,9 @@ const glyphs: Readonly<Record<AddressFacts["connectivity"], IconName>> = { raw: 
 export function Address({ address, copy = false, className }: Readonly<{ address: AddressFacts; copy?: boolean; className?: string }>) {
   return (
     <span className={cx("c-address", className)}>
-      <span aria-label={address.network} className="c-address-glyph" data-tip={address.network} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}>
-        <Icon name={glyphs[address.connectivity]} size={17} />
+      {/* The glyph only names the network: in a row that leads somewhere a press on it opens the row; the copy button keeps its own. */}
+      <span aria-label={address.network} className="c-address-glyph" data-through="" data-tip={address.network} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}>
+        <Icon name={glyphs[address.connectivity]} size={16} />
       </span>
       <span className="c-mono c-address-value" title={address.value}>{address.value}</span>
       {copy && <Copy value={address.value} what={t("ui.copyAddress")} />}

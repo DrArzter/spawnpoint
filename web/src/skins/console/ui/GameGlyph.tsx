@@ -1,32 +1,62 @@
+import type { ReactNode } from "react";
+
+import { Icon, type IconName } from "../../../icons";
 import type { GamePresentation } from "../../../model";
 import { cx } from "../../../lib/cx";
 
 /*
- * A game's own tint and line glyph, never a logo and never a status. The
- * game's module names both (ADR-0090); this skin owns the pictures. The name
- * always stands beside it, so the glyph is hidden from assistive technology.
- * A glyph this skin does not know shows the first letter of the game's code,
- * and a tint it does not know is the neutral one.
+ * A game's own tint and mark, never a logo and never a status. The game's
+ * module draws its mark (a game-icons.net symbol, CC BY 3.0, recoloured with
+ * currentColor), so platform code names no game. The name always stands
+ * beside it, so the mark is hidden from assistive technology. A game with no
+ * mark shows the first letter of its code; a tint the skin does not know is
+ * the neutral one.
  */
 
-const glyphs: Readonly<Record<string, string>> = {
-  cube: "M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Zm0 0v9m0 0 8-4.5M12 12 4 7.5M12 12v9",
-  gear: "M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1",
-  grid: "M5 4h14v16H5V4Zm0 5h14M5 15h14M9 4v16",
-};
-
 const tints: ReadonlySet<string> = new Set(["teal", "amber", "rose"]);
+
+/** A game's tint by name: one the console knows, else the neutral one. Identity, never a status. */
+export function gameTint(tint: string | null): "teal" | "amber" | "rose" | "neutral" {
+  return tint !== null && tints.has(tint) ? tint as "teal" | "amber" | "rose" : "neutral";
+}
 
 type GlyphGame = Readonly<{ code: string; presentation: GamePresentation }>;
 
 export function GameGlyph({ game, size = "md", className }: Readonly<{ game: GlyphGame; size?: "sm" | "md" | "lg"; className?: string }>) {
-  const { glyph, tint } = game.presentation;
-  const path = glyph === null ? undefined : glyphs[glyph];
+  const { mark, tint } = game.presentation;
   return (
     <span aria-hidden="true" className={cx("c-glyph", `c-glyph-${size}`, tint !== null && tints.has(tint) && `c-glyph-tint-${tint}`, className)}>
-      {path
-        ? <svg fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24"><path d={path} /></svg>
+      {mark
+        ? <svg fill="currentColor" viewBox={mark.viewBox}><path d={mark.d} /></svg>
         : <span className="c-glyph-letter">{game.code.slice(0, 1)}</span>}
+    </span>
+  );
+}
+
+/** A game's mark and its name on one text line, as in the top bar; a link to the game's home when `href` is given. */
+export function GameName({ game, href }: Readonly<{ game: GlyphGame & Readonly<{ displayName: string }>; href?: string }>) {
+  const content = <><GameGlyph game={game} size="sm" /><span className="c-game-name-text">{game.displayName}</span></>;
+  return href ? <a className="c-game-name" href={href}>{content}</a> : <span className="c-game-name">{content}</span>;
+}
+
+/**
+ * A world, or another record of one game such as a preset, in a list across games (owner rule): its game's mark
+ * before its name on one line, the game's name not written but said by the mark's tooltip and spoken text. It is the
+ * row's one leading mark; the row says its state in words, by tone, never by a second mark. A row about no game (the
+ * access requests) takes its own icon in the same box, so every name in the column starts on one edge.
+ */
+export function WorldName(props: Readonly<{ name: ReactNode; tip?: string } & ({ game: GlyphGame & Readonly<{ displayName: string }> } | { icon: IconName; label: string })>) {
+  const label = "game" in props ? props.game.displayName : props.label;
+  // The name stays on one line, cut with an ellipsis; its full text is the tooltip.
+  const tip = props.tip ?? (typeof props.name === "string" ? props.name : undefined);
+  return (
+    <span className="c-game-name c-world-name">
+      <span aria-label={label} className="c-world-name-mark" data-tip={label} role="img">
+        {"game" in props
+          ? <GameGlyph game={props.game} size="sm" />
+          : <span aria-hidden="true" className="c-glyph c-glyph-sm"><Icon name={props.icon} size={16} /></span>}
+      </span>
+      <span className="c-game-name-text" data-tip={tip}>{props.name}</span>
     </span>
   );
 }

@@ -18,7 +18,7 @@ html[data-skin="console"] .c-empty-icon {
   width: 56px;
   height: 56px;
   border: 1px solid var(--c-line);
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-ctl);
   background: var(--c-surface-2);
   color: var(--c-ink-3);
 }
@@ -26,7 +26,7 @@ html[data-skin="console"] .c-empty-icon {
 html[data-skin="console"] .c-empty-title {
   color: var(--c-ink);
   font-size: var(--c-fs-empty);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
 }
 
 html[data-skin="console"] .c-empty-message {

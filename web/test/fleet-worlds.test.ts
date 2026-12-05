@@ -34,10 +34,10 @@ function fleetWorld(id: string, displayName: string, worldSession: WorldSession 
   };
 }
 
-const rostik = fleetWorld("rostik", "Rostik", session("rostik", "ready", 3));
+const survival = fleetWorld("survival", "Survival", session("survival", "ready", 3));
 const magic = fleetWorld("magic", "Magic", session("magic", "ready", 2));
 const spare = fleetWorld("spare", "Spare", null);
-const game: Game = { id: "minecraft", code: "MC", displayName: "Minecraft", lifecycle: null, presets: [], worlds: [rostik, magic, spare] };
+const game: Game = { id: "minecraft", code: "MC", displayName: "Minecraft", lifecycle: null, presets: [], worlds: [survival, magic, spare] };
 
 function snapshot(operations: ControlPlaneSnapshot["operations"] = []): ControlPlaneSnapshot {
   return {
@@ -46,7 +46,7 @@ function snapshot(operations: ControlPlaneSnapshot["operations"] = []): ControlP
     // Production shape: the configured host stopped, each running fleet world on a host launched for it.
     hosts: [
       { id: "i-shared", name: "Shared host", state: "stopped", provenance: "configured" },
-      { id: "i-rostik", name: "fleet-rostik", state: "running", provenance: "launched" },
+      { id: "i-survival", name: "fleet-survival", state: "running", provenance: "launched" },
       { id: "i-magic", name: "fleet-magic", state: "running", provenance: "launched" },
     ],
     operations,
@@ -55,8 +55,8 @@ function snapshot(operations: ControlPlaneSnapshot["operations"] = []): ControlP
 }
 
 test("each fleet world reads its own session; a world that has none is stopped", () => {
-  assert.equal(fleetSessionOf(rostik)?.serverId, "world#rostik");
-  assert.equal(fleetWorldState(game, rostik), "running");
+  assert.equal(fleetSessionOf(survival)?.serverId, "world#survival");
+  assert.equal(fleetWorldState(game, survival), "running");
   assert.equal(fleetWorldState(game, spare), "stopped");
   assert.equal(deriveServerState(game, snapshot()), "running", "the game is online while any of its worlds is");
 });
@@ -66,7 +66,7 @@ test("one running world of a game never refuses another; each stops on its own",
   const start = sessionControlAvailability(spare, game, shared, true, false, true, operationsBlockingWorld(snapshot(), spare));
   assert.equal(start.action, "start");
   assert.equal(start.disabled, false, start.hint);
-  const stop = sessionControlAvailability(rostik, game, shared, true, false, true, operationsBlockingWorld(snapshot(), rostik));
+  const stop = sessionControlAvailability(survival, game, shared, true, false, true, operationsBlockingWorld(snapshot(), survival));
   assert.equal(stop.action, "stop");
   assert.equal(stop.disabled, false, stop.hint);
 });
@@ -85,10 +85,10 @@ test("a fleet world waits only for operations that are its own or name no world"
 
 test("rows tell each world's own state, and the overview says how many run", () => {
   const starting = fleetWorld("spare", "Spare", session("spare", "starting"));
-  const busyGame: Game = { ...game, worlds: [rostik, magic, starting] };
+  const busyGame: Game = { ...game, worlds: [survival, magic, starting] };
   const shared = deriveSharedHostSession(snapshot());
   const row = (world: World) => buildWorldRow(busyGame, world, { fleet: true, sharedSession: shared, granted: new Set(), pending: NO_PENDING, callbacks: { onWorldAction: () => undefined, onInvite: () => undefined, onDownloadPack: () => undefined } });
-  assert.equal(row(rostik).status.label, "Online");
+  assert.equal(row(survival).status.label, "Online");
   assert.equal(row(magic).status.label, "Online");
   assert.equal(row(starting).status.label, "Starting");
   const overview = buildSessionOverview(game, snapshot(), "running", shared, true);
@@ -99,29 +99,29 @@ test("rows tell each world's own state, and the overview says how many run", () 
 
 test("a world's hosting waits only for its own session", () => {
   assert.equal(worldSessionActive(game, spare), false, "another world of the game running does not hold it");
-  assert.equal(worldSessionActive(game, rostik), true);
+  assert.equal(worldSessionActive(game, survival), true);
 });
 
 test("a row and its data-only sibling carry the world's own players; no fleet host's launch is guessed", () => {
   const shared = deriveSharedHostSession(snapshot());
   const options = { fleet: true, sharedSession: shared, granted: new Set<string>(), pending: NO_PENDING, callbacks: { onWorldAction: () => undefined, onInvite: () => undefined, onDownloadPack: () => undefined }, snapshot: snapshot() };
-  const row = buildWorldRow(game, rostik, options);
+  const row = buildWorldRow(game, survival, options);
   assert.equal(row.players, 3);
   assert.equal(buildWorldRow(game, spare, options).players, null);
   assert.equal(row.launchedAt, null, "a session record with no ready time tells no uptime");
   const sibling = siblingRow(row);
-  assert.deepEqual({ id: sibling.id, players: sibling.players, placement: sibling.placement }, { id: "rostik", players: 3, placement: "fleet" });
+  assert.deepEqual({ id: sibling.id, players: sibling.players, placement: sibling.placement }, { id: "survival", players: 3, placement: "fleet" });
   assert.equal(Object.values(sibling).some((value) => typeof value === "object" && value !== null && "run" in value), false, "a sibling carries no action");
 });
 
 test("uptime starts at the session's ready time: a fleet world's own, a configured world's too, else the shared host's launch", () => {
   const shared = deriveSharedHostSession(snapshot());
   const readyAt = Date.UTC(2026, 9, 8, 21, 30) / 1000;
-  const running = fleetWorld("rostik", "Rostik", { ...session("rostik", "ready", 3), readyAtEpochSeconds: readyAt });
+  const running = fleetWorld("survival", "Survival", { ...session("survival", "ready", 3), readyAtEpochSeconds: readyAt });
   const fleet: Game = { ...game, worlds: [running, spare] };
   assert.equal(worldLaunchedAt(fleet, running, shared, snapshot()), "2026-10-08T21:30:00.000Z");
   assert.equal(worldLaunchedAt(fleet, spare, shared, snapshot()), null);
-  const starting = fleetWorld("rostik", "Rostik", { ...session("rostik", "starting"), readyAtEpochSeconds: readyAt });
+  const starting = fleetWorld("survival", "Survival", { ...session("survival", "starting"), readyAtEpochSeconds: readyAt });
   assert.equal(worldLaunchedAt({ ...game, worlds: [starting] }, starting, shared, snapshot()), null, "a session that is not ready has no uptime");
 
   const configured: World = { ...spare, id: "vanilla", placement: "configured", session: null };
@@ -137,7 +137,7 @@ test("uptime starts at the session's ready time: a fleet world's own, a configur
 
 test("every session and world detail names what it is about", () => {
   const shared = deriveSharedHostSession(snapshot());
-  const details = [...sessionDetails(game, rostik, shared, snapshot(), "running", true), ...worldDetails(game, rostik, "running")];
+  const details = [...sessionDetails(game, survival, shared, snapshot(), "running", true), ...worldDetails(game, survival, "running")];
   assert.deepEqual(details.filter((detail) => detail.key === undefined).map((detail) => detail.label), []);
   assert.ok(details.some((detail) => detail.key === "players"));
 });
@@ -158,7 +158,7 @@ test("a moving fleet world reads as moving, in progress, and refuses a session a
 
 test("the fleet overview counts the running launched hosts on Spot", () => {
   const base = snapshot();
-  const hosts = base.hosts.map((host) => host.id === "i-rostik" ? { ...host, market: "spot" as const } : host);
+  const hosts = base.hosts.map((host) => host.id === "i-survival" ? { ...host, market: "spot" as const } : host);
   const shared = deriveSharedHostSession(game, { ...base, hosts });
   assert.equal(buildSessionOverview(game, { ...base, hosts }, "running", shared, true).fleetHosts.spot, 1);
   assert.equal(buildSessionOverview(game, base, "running", shared, true).fleetHosts.spot, 0);
@@ -177,4 +177,32 @@ test("a fleet world stuck in stopping offers Stop again; one whose stop still ru
   const running = { id: "panel-stop-1", type: "stop" as const, status: "running" as const, startedAt: "2026-11-27T00:00:00.000Z", worldId: "stuck" };
   const waiting = sessionControlAvailability(stuck, withStuck, shared, true, false, true, [running]);
   assert.equal(waiting.disabled, true, "a stop in progress holds the world");
+});
+
+test("a persistent world whose shared host another world holds is held, not ready, and says why once (owner note 2)", () => {
+  const vanilla: World = { ...spare, id: "vanilla", displayName: "Vanilla", placement: "configured", sessionControlAvailable: true };
+  const holder: World = { ...vanilla, id: "holder", displayName: "Holder" };
+  const both: Game = { ...game, worlds: [vanilla, holder] };
+  const shared = { state: "running" as const, activeGame: both, activeWorld: holder, operationRunning: false, recoveryPending: false };
+  const options = { fleet: false, sharedSession: shared, granted: new Set(["session.start", "session.stop"]), pending: NO_PENDING, callbacks: {} as never };
+  const held = buildWorldRow(both, vanilla, options).status;
+  assert.equal(held.kind, "held");
+  assert.equal(held.label, "Host in use");
+  assert.match(held.reason ?? "", /Holder/);
+  assert.notEqual(buildWorldRow(both, holder, options).status.kind, "held", "the world that holds the host is not held");
+  assert.equal(buildWorldRow(both, vanilla, { ...options, sharedSession: { ...shared, state: "stopped" as const, activeWorld: null } }).status.kind, "ready", "a free host leaves it Ready");
+  // A running fleet world of the game takes nothing from the shared host: its sibling is still held (seen with the demo's fleet hosts).
+  assert.equal(buildWorldRow(both, vanilla, { ...options, fleet: true }).status.kind, "held", "held in the fleet overview too");
+});
+
+test("a held world's own page says Host in use, as its list row does, and a free one says Stopped (owner note 2)", async () => {
+  const { worldPageStatus } = await import("../src/core/Console.tsx");
+  const vanilla: World = { ...spare, id: "vanilla", displayName: "Vanilla", placement: "configured", sessionControlAvailable: true };
+  const holder: World = { ...vanilla, id: "holder", displayName: "Holder" };
+  const both: Game = { ...game, worlds: [vanilla, holder] };
+  const shared = { state: "running" as const, activeGame: both, activeWorld: holder, operationRunning: false, recoveryPending: false };
+  const page = worldPageStatus(both, vanilla, { fleet: false, sharedSession: shared }, "stopped", null);
+  assert.equal(page.kind, "held");
+  assert.deepEqual(page, buildWorldRow(both, vanilla, { fleet: false, sharedSession: shared, granted: new Set(), pending: NO_PENDING, callbacks: {} as never }).status);
+  assert.equal(worldPageStatus(both, vanilla, { fleet: false, sharedSession: { ...shared, state: "stopped", activeWorld: null } }, "stopped", null).kind, "off");
 });

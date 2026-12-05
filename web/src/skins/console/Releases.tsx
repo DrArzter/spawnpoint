@@ -8,7 +8,7 @@ import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
 import { Empty } from "./ui/Empty";
 import { applyFilter, FilterBar, type FilterProperty, type FilterToken } from "./ui/FilterBar";
-import { Grid } from "./ui/Grid";
+import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
 import { SourceRef } from "./ui/SourceRef";
 import { Table, type Column } from "./ui/Table";
@@ -24,10 +24,10 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
   const header = <PageHeader title={t("common.releases")} trail={game ? [{ label: game.displayName, href: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null, worldsView: "overview" }), game: true }] : []} />;
   if (!game) {
     return (
-      <div className="c-page">
+      <Page>
         {header}
-        <Card fill label={t("common.releases")}><Empty icon="public" title={t("common.noGamesYet")} /></Card>
-      </div>
+        <Grow><Card label={t("common.releases")}><Empty icon="public" title={t("common.noGamesYet")} /></Card></Grow>
+      </Page>
     );
   }
   const presets: Column<PresetRow>[] = [
@@ -45,9 +45,9 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
     { id: "wipe", header: t("common.wipe"), kind: "num", render: (row) => { const wipe = row.world.wipes.find((item) => item.state === "current"); return wipe ? `#${wipe.number}` : <span className="c-faint">—</span>; } },
   ];
   return (
-    <div className="c-page">
+    <Page>
       {header}
-      <Grid fill kind="stack">
+      {/* The presets are a still list at their content; the world pointers, which grow with the worlds, are the Grow. */}
         <Searchable
           columns={presets}
           empty={<Empty icon="inventory_2" size="sm" title={t("releases.noPresets")} />}
@@ -61,6 +61,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
           search={t("releases.searchPresets")}
           text={(row) => `${row.preset.displayName} ${row.preset.latestRelease ?? ""} ${row.preset.repository ?? ""}`}
         />
+      <Grow>
         <Searchable
           columns={pointers}
           empty={<Empty icon="public" size="sm" title={t("common.noWorlds")} />}
@@ -74,8 +75,8 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
           search={t("releases.searchPointers")}
           text={(row) => `${row.world.displayName} ${row.presetName} ${row.world.release.activeRelease ?? ""} ${row.world.release.desiredRelease ?? ""}`}
         />
-      </Grid>
-    </div>
+      </Grow>
+    </Page>
   );
 }
 
@@ -114,7 +115,7 @@ function Searchable<Row>({ label, search, placeholder, columns, rows, rowKey, lo
   const [tokens, setTokens] = useState<readonly FilterToken[]>([]);
   const shown = applyFilter(rows, tokens, read, text);
   return (
-    <Card body="flush" count={loading ? undefined : rows.length} fill title={label}>
+    <Card body="flush" count={loading ? undefined : rows.length} title={label}>
       {(loading || rows.length > 0) && <FilterBar disabled={loading} label={search} matches={shown.length} onChange={setTokens} placeholder={placeholder} properties={properties} tokens={tokens} />}
       <Table columns={columns} empty={rows.length > 0 ? <Empty icon="search" size="sm" title={t("common.noMatches")} /> : empty} label={label} loading={loading} rowKey={rowKey} rows={shown} />
     </Card>

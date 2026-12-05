@@ -71,11 +71,11 @@ test("a terminal list that a filter emptied says what it was asked only when som
 });
 
 test("terminal person is the shared avatar, name and optional detail row", () => {
-  const markup = renderToStaticMarkup(createElement(Person, { name: "Nikita", detail: "@nikita" }));
+  const markup = renderToStaticMarkup(createElement(Person, { name: "Jordan", detail: "@jordan" }));
   assert.match(markup, /t-person/);
   assert.match(markup, /t-avatar/);
-  assert.match(markup, /<strong>Nikita<\/strong>/);
-  assert.match(markup, /<small>@nikita<\/small>/);
+  assert.match(markup, /<strong>Jordan<\/strong>/);
+  assert.match(markup, /<small>@jordan<\/small>/);
 });
 
 test("terminal decision tables expose their shared compact layout variant", () => {

@@ -6,15 +6,17 @@ import { shortDateTime } from "../ui/DetailList";
 import { Empty } from "../ui/Empty";
 import { Status } from "../ui/Status";
 import { Table } from "../ui/Table";
+import { Grow } from "../ui/Page";
 import { t } from "../../../i18n";
 
 export function WipesTab({ model }: Readonly<{ model: WorldModel }>) {
   const wipe = model.more.find((item) => item.id === "world.wipe");
   return (
-    <Card actions={wipe && <ActionButton action={wipe} size="sm" />} body="flush" fill count={model.wipes.length} title={t("world.wipes")}>
+    <Grow>
+    <Card actions={wipe && <ActionButton action={wipe} size="sm" />} body="flush" count={model.wipes.length} title={t("world.wipes")}>
       <Table
         columns={[
-          { id: "wipe", header: t("common.wipe"), kind: "lead", render: (row) => <strong>#{row.wipe.number}</strong> },
+          { id: "wipe", header: t("common.wipe"), kind: "lead", render: (row) => `#${row.wipe.number}` },
           { id: "state", header: t("common.state"), render: (row) => <Status status={wipeStatus(row.wipe)} /> },
           { id: "created", header: t("common.created"), render: (row) => shortDateTime(row.wipe.createdAt) ?? "—" },
           { id: "closed", header: t("world.closed"), kind: "wide", render: (row) => shortDateTime(row.wipe.closedAt) ?? <span className="c-faint">—</span> },
@@ -27,5 +29,6 @@ export function WipesTab({ model }: Readonly<{ model: WorldModel }>) {
         rows={[...model.wipes].sort((a, b) => b.wipe.number - a.wipe.number)}
       />
     </Card>
+    </Grow>
   );
 }

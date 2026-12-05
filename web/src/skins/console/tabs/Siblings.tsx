@@ -49,7 +49,7 @@ export function Siblings({ model, rows }: Readonly<{ model: WorldModel; rows: re
           <ListItemWorld
             address={row.address ? <Address address={row.address} /> : undefined}
             current={row.id === model.world.id}
-            hosting={row.placement === "fleet" ? <Chip icon="bolt">{t("world.fleet")}</Chip> : <Chip icon="dns">{t("world.persistent")}</Chip>}
+            hosting={row.placement === "fleet" ? <Chip>{t("world.fleet")}</Chip> : <Chip>{t("world.persistent")}</Chip>}
             href={tabHref(row, model.tab)}
             key={row.id}
             line={row.wipe === null ? row.releaseSummary : `${row.releaseSummary} · #${row.wipe}`}

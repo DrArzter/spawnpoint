@@ -40,7 +40,7 @@ export function readMcpConnectRoute(hash: string = window.location.hash): string
 // The front door lives at the bare root; every other hash is the console.
 export function isLandingHash(hash: string = window.location.hash): boolean {
   const path = hash.replace(/^#\/?/, "").split("/")[0] ?? "";
-  return path === "" || path === "welcome";
+  return path === "" || path === "welcome" || path === "signin" || path === "register" || path === "reset";
 }
 
 // The bare root is the one address a signed-in arrival is redirected away from.
@@ -93,9 +93,11 @@ const SECTION_ORDER = ["home", "worlds", "releases", "access", "profile"] as con
  * address of no known section sits with the worlds.
  */
 export function placeOf(hash: string): Readonly<{ depth: number; section: number }> {
-  const [path = "", , world = ""] = hash.replace(/^#\/?/, "").split("?")[0]!.split("/");
-  const section = SECTION_ORDER.indexOf(path === "home" ? "home" : (pageByPath[path] ?? "worlds"));
-  return { depth: path === "worlds" && world !== "" ? 1 : 0, section };
+  const [path = "", game = "", world = ""] = hash.replace(/^#\/?/, "").split("?")[0]!.split("/");
+  const section = SECTION_ORDER.indexOf(path === "" || path === "home" ? "home" : (pageByPath[path] ?? "worlds"));
+  // The root Home is depth 0, a game's home depth 1, a world depth 2 (A1).
+  const depth = path === "worlds" && world !== "" ? 2 : path === "home" && game !== "" ? 1 : 0;
+  return { depth, section };
 }
 
 export type Traverse = "forward" | "back" | "none";
@@ -161,6 +163,11 @@ export function routeHash(route: Omit<AppRoute, "worldTab" | "worldsView"> & { w
     .filter((part): part is string => typeof part === "string" && part.length > 0)
     .map(encodeURIComponent);
   return `#/${parts.join("/")}`;
+}
+
+/** A record on Access > Users: a request, a person or an invitation, by its key. Every link to one is built here. */
+export function accessItemHash(group: "requests" | "people" | "invitations", id: string): string {
+  return `${routeHash({ page: "access", accessTab: "users", gameId: null, worldId: null })}/${group}/${encodeURIComponent(id)}`;
 }
 
 export function pushRoute(route: AppRoute): void {

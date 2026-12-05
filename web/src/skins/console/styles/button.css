@@ -9,10 +9,10 @@ html[data-skin="console"] .c-btn {
   height: var(--c-ctl);
   padding: 0 18px;
   border: 1px solid var(--c-line-2);
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-ctl);
   background: var(--c-surface);
   color: var(--c-ink);
-  font-weight: 700;
+  font-weight: var(--c-fw-strong);
   white-space: nowrap;
   cursor: pointer;
   transition: background var(--c-d1), border-color var(--c-d1), filter var(--c-d1);
@@ -63,7 +63,7 @@ html[data-skin="console"] .c-btn-ghost {
 
 @media (hover: hover) {
   html[data-skin="console"] .c-btn-ghost:hover {
-    background: var(--c-accent-soft);
+    background: var(--c-surface-2);
   }
 }
 
@@ -82,23 +82,19 @@ html[data-skin="console"] .c-btn-sm.c-btn-icon {
   width: var(--c-ctl-sm);
 }
 
+/* A refused button is unmistakable in every variant (owner rule): no fill, a dashed line, faint ink, no opacity. */
 html[data-skin="console"] .c-btn[aria-disabled="true"] {
-  opacity: .5;
+  border: 1px dashed var(--c-line-2);
+  background: none;
+  color: var(--c-ink-3);
   cursor: not-allowed;
   filter: none;
 }
 
 @media (hover: hover) {
-  html[data-skin="console"] .c-btn-default[aria-disabled="true"]:hover {
-    background: var(--c-surface);
+  html[data-skin="console"] .c-btn[aria-disabled="true"]:hover {
+    background: none;
   }
-}
-
-html[data-skin="console"] .c-btn-danger[aria-disabled="true"] {
-  border-color: var(--c-line-2);
-  background: var(--c-surface-3);
-  color: var(--c-ink-3);
-  opacity: 1;
 }
 
 html[data-skin="console"] .c-btn[aria-busy="true"] {
@@ -126,7 +122,7 @@ html[data-skin="console"] .c-icon-btn {
   height: var(--c-icon-btn);
   padding: 0;
   border: 0;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-ctl);
   background: none;
   color: var(--c-ink-2);
   cursor: pointer;
@@ -184,7 +180,7 @@ html[data-skin="console"] .c-avatar-trigger {
   display: inline-grid;
   padding: 0;
   border: 0;
-  border-radius: var(--c-r-pill);
+  border-radius: var(--c-r-ctl);
   background: none;
   cursor: pointer;
 }
@@ -198,9 +194,9 @@ html[data-skin="console"] .c-avatar-badge {
   width: 20px;
   height: 20px;
   border: 2px solid var(--c-surface);
-  border-radius: var(--c-r-pill);
-  background: var(--c-accent);
-  color: var(--c-accent-ink);
+  border-radius: var(--c-r-ctl);
+  background: var(--c-ink);
+  color: var(--c-surface);
   opacity: 0;
   transition: opacity var(--c-d1);
 }

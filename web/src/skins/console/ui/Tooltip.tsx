@@ -28,6 +28,12 @@ export function tipOf(target: Element): Readonly<{ element: HTMLElement; text: s
   return { element: button, text: label.textContent ?? "" };
 }
 
+/** A row link's hit area covers its row; a mark that lets a press through to it (`data-through`) still shows its tip under a pointer. */
+export function throughTipAt(target: Element, x: number, y: number): HTMLElement | null {
+  if (!target.closest(".c-track-title, .c-col-lead a")) return null;
+  return document.elementsFromPoint(x, y).find((element): element is HTMLElement => element instanceof HTMLElement && element.matches("[data-through][data-tip]")) ?? null;
+}
+
 export function TooltipLayer() {
   const [placed, setPlaced] = useState<Placed | null>(null);
   const tip = useRef<HTMLDivElement>(null);
@@ -51,6 +57,13 @@ export function TooltipLayer() {
       setPlaced(null);
     };
     const over = (event: Event) => show(event.target);
+    // Under a row link's overlay the pointer never enters a pass-through mark, so the move is read against the point.
+    const move = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || event.pointerType !== "mouse") return;
+      const through = throughTipAt(event.target, event.clientX, event.clientY);
+      if (through) show(through);
+      else if (anchor.current?.hasAttribute("data-through") && !anchor.current.contains(event.target)) hide();
+    };
     const out = (event: Event) => {
       const next = (event as MouseEvent | FocusEvent).relatedTarget;
       if (anchor.current && next instanceof Node && anchor.current.contains(next)) return;
@@ -58,6 +71,7 @@ export function TooltipLayer() {
     };
     const key = (event: KeyboardEvent) => { if (event.key === "Escape") hide(); };
     document.addEventListener("pointerover", over);
+    document.addEventListener("pointermove", move);
     document.addEventListener("focusin", over);
     document.addEventListener("pointerout", out);
     document.addEventListener("focusout", out);
@@ -65,6 +79,7 @@ export function TooltipLayer() {
     window.addEventListener("scroll", hide, true);
     return () => {
       document.removeEventListener("pointerover", over);
+      document.removeEventListener("pointermove", move);
       document.removeEventListener("focusin", over);
       document.removeEventListener("pointerout", out);
       document.removeEventListener("focusout", out);

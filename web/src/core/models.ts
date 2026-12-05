@@ -30,6 +30,8 @@ export type ScopeModel = Readonly<{
   /** The scoped game, or nothing when the control plane lists none. */
   game: Game | undefined;
   games: readonly Game[];
+  /** On the root Home no game is current; pressing one opens that game's home. */
+  atRoot: boolean;
   statusOf: (game: Game) => StatusDescriptor;
   /** A short note on a game an Owner may try before it has run here (ADR-0109); null for any other. */
   noteOf: (game: Game) => string | null;
@@ -88,6 +90,10 @@ export type InboxRow = Readonly<{
   id: string;
   text: string;
   status: StatusDescriptor;
+  /** The game of the world the entry is about; null for an entry about no world. */
+  game: Game | null;
+  /** What the entry is about (`worlds.started`, `releases.promoted`, `costs.budget`), for its mark when it names no world. */
+  topic: string;
   at: string;
   /** Opens the record the entry is about and marks the entry read; null for an entry about no record. */
   open: Action | null;
@@ -162,7 +168,7 @@ export type SessionOverview = Readonly<{
   fleet: boolean;
   state: ServerState;
   status: StatusDescriptor;
-  /** "Rostik online", the active world and its state. */
+  /** "Survival online", the active world and its state. */
   headline: string;
   reason: SessionReason;
   players: number | null;
@@ -196,7 +202,7 @@ export type WorldRow = Readonly<{
 /** One running operation of the game, named by the world it holds. */
 export type OperationRow = Readonly<{ operation: Operation; label: string; worldName: string; href: string }>;
 
-/** One person asking for access, as data (`since` is an ISO time); approve and dismiss come from `WorldsModel.requestActions`. */
+/** One person asking for access, as data (`since` is an ISO time). */
 export type RequestSummary = Readonly<{ id: string; displayName: string; platform: AccessCandidate["platform"]; account: string; since: string; photoUrl: string | null }>;
 
 export type WorldsModel = Readonly<{
@@ -218,9 +224,6 @@ export type WorldsModel = Readonly<{
   views?: Readonly<{ overview: string; list: string }>;
   operations?: readonly OperationRow[];
   builds?: readonly Readonly<{ preset: Preset; status: StatusDescriptor; revision: StatusDescriptor | null }>[];
-  /** People waiting for access, as the Access page lists them; null without the role to manage access. */
-  requests?: Loading<readonly RequestSummary[]> | null;
-  requestActions?: (id: string) => Readonly<{ approve: Action; dismiss: Action }> | null;
 }>;
 
 // --- one world ---------------------------------------------------------------
@@ -234,6 +237,8 @@ export type DetailValue =
   | Readonly<{ type: "status"; status: StatusDescriptor }>
   | Readonly<{ type: "time"; at: string | number | null | undefined }>
   | Readonly<{ type: "number"; value: number }>
+  /** A share of a whole in percent, drawn as a Meter with its spoken label. */
+  | Readonly<{ type: "meter"; value: number; label: string }>
   | Readonly<{ type: "release"; active: string | null; desired: string | null }>
   | Readonly<{ type: "address"; address: AddressFacts }>
   /** A preset's name and, when it was built from Git, the commit it came from. */
@@ -602,6 +607,8 @@ export type RoleEditorModel = Readonly<{
   permissions: readonly Readonly<{ permission: PermissionInfo; checked: boolean; toggle: Action }>[];
   /** Why the last attempt was refused; the form stays open and shows it. */
   error: string | null;
+  /** A drafted name, description or permission that a close would lose. */
+  dirty: boolean;
   submit: Action;
   cancel: Action;
 }>;
@@ -664,6 +671,8 @@ export type LoginAccountsModel = Readonly<{
     setConfirmation: (value: string) => void;
     error: string;
     busy: boolean;
+    /** Typed text that a close would lose. */
+    dirty: boolean;
     submit: Action;
     cancel: Action;
   }> | null;
@@ -744,6 +753,8 @@ export type CreateWorldModel = Readonly<{
   setRelease: (value: string) => void;
   connection: ConnectionFieldsModel;
   valid: boolean;
+  /** Something was typed or picked that a close would lose. */
+  dirty: boolean;
   submit: Action;
   cancel: Action;
 }>;
@@ -762,6 +773,8 @@ export type WorldSettingsModel = Readonly<{
   /** Null when the world has no choice: off the fleet, a game without Spot, or Spot off for the deployment. */
   market: MarketFieldModel | null;
   valid: boolean;
+  /** The drafted hosting differs from the world's. */
+  dirty: boolean;
   save: Action;
   cancel: Action;
 }>;
@@ -780,6 +793,8 @@ export type GameSettingsModel = Readonly<{
   /** The world runs, so what is saved reaches it at its next start. */
   running: boolean;
   fields: readonly GameSettingField[];
+  /** A field differs from what the world has. */
+  dirty: boolean;
   save: Action;
   restoreDefaults: Action;
   cancel: Action;
@@ -798,6 +813,8 @@ export type InvitationModel = Readonly<{
   clearSelection: Action;
   history: Loading<readonly Readonly<{ id: string; status: StatusDescriptor; audience: string; detail: string; createdAt: string }>[]>;
   refreshHistory: Action;
+  /** An audience, a search or a pick that a close would lose. */
+  dirty: boolean;
   send: Action;
   close: Action;
 }>;
@@ -829,3 +846,54 @@ export type ConsoleShellModel = Readonly<{
 export type BootModel = Readonly<{ title: string; description?: string }>;
 
 export type Rendered = ReactNode;
+
+/** The root Home (step 6): every game at once, each card by permission. */
+export type RootHomeModel = Readonly<{
+  status: "loading" | "ready" | "error";
+  /** Worlds that run now, across every game; null without status.read. */
+  running: readonly (WorldRow & Readonly<{ game: Game }>)[] | null;
+  /** One row per game with its worlds by state, linking to the game's home; null without status.read. */
+  games: readonly Readonly<{ game: Game; href: string; list: string; rows: readonly WorldRow[] }>[] | null;
+  /** Needs attention: failed builds, unfinished stops, releases behind and the access requests waiting; null without release.read or access.manage. */
+  attention: Loading<readonly AttentionRow[]> | null;
+  /** Each running world's host with its load; null without metrics.read. `shape` is the instance type, with access.manage. */
+  hosts: Loading<readonly HostRow[]> | null;
+  /** How many hosts run, known from the running worlds before their load arrives, so placeholders keep the loaded shape. */
+  hostCount: number;
+  /** The newest notifications from the shared inbox store, so nothing reloads on a page switch. */
+  notifications: Loading<readonly InboxRow[]>;
+  /** Opens the inbox panel, the full list a Notifications preview leads to; null where the shell has no inbox. */
+  openInbox: Action | null;
+  refresh: Action;
+}>;
+
+/** One row of Needs attention: what it is about, why in words (toned by `status`), and at most one action; the row opens `href`. */
+export type AttentionRow = Readonly<{
+  id: string;
+  status: StatusDescriptor;
+  subject: string;
+  /** The game it belongs to; null for the access requests. */
+  game: Game | null;
+  reason: string;
+  href: string;
+  action: Action | null;
+}>;
+
+/** A host on the root Home: what runs on it and its load (a percent, its 6-hour peak in the tooltip). */
+export type HostRow = Readonly<{
+  id: string;
+  name: string;
+  /** The first running world on it. */
+  world: WorldRow & Readonly<{ game: Game }>;
+  /** The host's own view: that world's Metrics tab, its host's full charts (metrics are a world's tab, never a page). */
+  href: string;
+  /** The one configured host every configured world shares, which belongs to no single game. */
+  shared: boolean;
+  /** How many running worlds it holds. */
+  worlds: number;
+  shape: string | null;
+  cpu: Readonly<{ value: number | null; peak: number | null }>;
+  memory: Readonly<{ value: number | null; peak: number | null }>;
+  /** Its CPU and memory over the last 6 hours, for the row's sparklines; null when it reported nothing. */
+  metrics: HostMetrics | null;
+}>;

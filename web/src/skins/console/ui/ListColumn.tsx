@@ -2,8 +2,10 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import type { StatusDescriptor } from "../../../core/status";
 import { Icon, type IconName } from "../../../icons";
+import { IconText } from "./IconText";
 import { cx } from "../../../lib/cx";
 import { Avatar } from "./Avatar";
+import { FieldAction, SearchField } from "./Fields";
 import { Skeleton } from "./Skeleton";
 import { Status } from "./Status";
 import { t } from "../../../i18n";
@@ -32,13 +34,11 @@ export function ListColumn({ label, filter, end, chips = [], groups, empty }: Re
   return (
     <nav aria-label={label} className="c-lcol" ref={column}>
       <div className="c-lcol-head">
-        <div className="c-lcol-tools">
-          <label className="c-lcol-search">
-            <Icon name="search" size={20} />
-            <input aria-label={filter.placeholder} onChange={(event) => filter.set(event.target.value)} placeholder={filter.placeholder} type="search" value={filter.value} />
-          </label>
+        {/* The filter and the button beside it are one FieldAction row: the button takes the field's height and line. */}
+        <FieldAction>
+          <SearchField label={filter.placeholder} onChange={filter.set} placeholder={filter.placeholder} value={filter.value} />
           {end}
-        </div>
+        </FieldAction>
         {chips.length > 0 && (
           <div aria-label={t("ui.show")} className="c-lcol-chips" role="group" /* NOSONAR a labelled set of toggle buttons; <fieldset> adds a frame and a legend */>
             {chips.map((chip) => (
@@ -85,7 +85,7 @@ export function ListItemWorld({ href, current, name, players, hosting, status, l
     <Slot className={cx("c-listitem-slot", standalone && "c-listitem-standalone")}>
       <a aria-current={current || undefined} className="c-listitem c-listitem-world" href={href}>
         <span className="c-listitem-name" title={name}>{name}</span>
-        <span className="c-listitem-players">{players === null ? "" : <><Icon name="group" size={15} /><span>{players}</span></>}</span>
+        <span className="c-listitem-players">{players === null ? "" : <IconText icon="group">{players}</IconText>}</span>
         <span className="c-listitem-hosting">{hosting}</span>
         <span className="c-listitem-status"><Status status={status} /></span>
         <span className="c-listitem-line" title={line}>{line}</span>
@@ -132,7 +132,7 @@ export function ListItemPerson({ href, current, name, photoUrl, meta, account, a
           <span className="c-listitem-name" title={name}>{name}</span>
         </span>
         <span className="c-listitem-meta">{meta}</span>
-        {account && <span className="c-listitem-account" title={account}>{accountIcon && <Icon name={accountIcon} size={15} />}<span>{account}</span></span>}
+        {account && <span className="c-listitem-account" title={account}><IconText icon={accountIcon}>{account}</IconText></span>}
       </a>
     </li>
   );
@@ -148,7 +148,7 @@ export function ListItemIcon({ href, current, icon, name, meta, line }: Readonly
           <span className="c-listitem-name" title={name}>{name}</span>
         </span>
         <span className="c-listitem-meta">{meta}</span>
-        {line && <span className="c-listitem-account" title={line}><span>{line}</span></span>}
+        {line && <span className="c-listitem-account" title={line}><IconText>{line}</IconText></span>}
       </a>
     </li>
   );

@@ -70,6 +70,7 @@ export function useCreateWorldForm(game: Game, initialPreset: Preset | null, dep
     : { placement: "configured", connectivity: "zerotier" });
   useEffect(() => setRelease(preset ? startableLatest(preset) ?? "" : ""), [preset?.id, preset?.latestRelease, preset?.olderReleases]);
   const valid = preset !== null && startableReleases(preset).includes(release) && name.trim().length > 0 && name.trim().length <= 80 && connection.valid;
+  const [first] = useState(() => ({ presetId, placement: connection.placement, connectivity: connection.connectivity }));
   return {
     game,
     presets: game.presets,
@@ -82,6 +83,7 @@ export function useCreateWorldForm(game: Game, initialPreset: Preset | null, dep
     setRelease,
     connection,
     valid,
+    dirty: name.trim() !== "" || presetId !== first.presetId || connection.placement !== first.placement || connection.connectivity !== first.connectivity,
     submit: action("world.create", t("common.createWorld"), () => { if (preset && valid) opts.onCreate(preset, name.trim(), release, connection.placement, connection.connectivity, connection.auth); }, { icon: "add", disabled: !valid || opts.busy, busy: opts.busy }),
     cancel: action("sheet.close", t("common.cancel"), opts.onClose),
   };
@@ -94,6 +96,7 @@ export function useWorldSettingsForm(game: Game, world: World, deployment: Deplo
   const marketShown = world.market !== null && connection.placement === "fleet";
   // Only this world's own session holds its hosting back (ADR-0062).
   const stopped = !worldSessionActive(game, world);
+  const dirty = connection.placement !== (world.placement ?? (world.connectivity === "zerotier" ? "configured" : "fleet")) || connection.connectivity !== world.connectivity || (marketShown && market !== (world.market ?? "spot"));
   return {
     game,
     world,
@@ -101,7 +104,13 @@ export function useWorldSettingsForm(game: Game, world: World, deployment: Deplo
     connection,
     market: marketShown ? { value: market, set: setMarket } : null,
     valid: connection.valid,
-    save: action("world.settings.save", t("world.saveSettings"), () => opts.onSave(connection.placement, connection.connectivity, connection.auth, marketShown ? market : undefined), { disabled: !connection.valid || !stopped || opts.busy, busy: opts.busy, hint: stopped ? undefined : t("world.stopWorldsSessionBefore") }),
+    dirty,
+    // Save is refused, and says why, while the world runs or nothing has changed (open item 3).
+    save: action("world.settings.save", t("world.saveSettings"), () => opts.onSave(connection.placement, connection.connectivity, connection.auth, marketShown ? market : undefined), {
+      disabled: !connection.valid || !stopped || !dirty || opts.busy,
+      busy: opts.busy,
+      hint: !stopped ? t("world.stopWorldsSessionBefore") : dirty ? undefined : t("world.nothingHasChanged"),
+    }),
     cancel: action("sheet.close", t("common.cancel"), opts.onClose, { disabled: opts.busy }),
   };
 }
@@ -185,6 +194,7 @@ export function useGameSettingsForm(game: Game, world: World, opts: Readonly<{ b
     world,
     running: worldSessionActive(game, world),
     fields,
+    dirty: definitions.some((setting) => draftFor(setting) !== draftOf(setting, effectiveValue(setting, world))),
     save: action("game-settings.save", t("world.saveSettings"), () => { if (valid && changed) opts.onSave(values); }, {
       disabled: !valid || !changed || opts.busy,
       busy: opts.busy,

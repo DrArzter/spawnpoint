@@ -135,7 +135,8 @@ export function subscribeToSystemTheme(onChange: (theme: Theme) => void): () => 
 
 export function getViewerProfile(): ViewerProfile {
   const user = window.Telegram?.WebApp.initDataUnsafe?.user;
-  if (!user) return { displayName: "DrArzter", inTelegram: false };
+  // Outside Telegram nobody is known yet: the session names the person once they sign in.
+  if (!user) return { displayName: "", inTelegram: false };
   return {
     displayName: [user.first_name, user.last_name].filter(Boolean).join(" "),
     inTelegram: true,

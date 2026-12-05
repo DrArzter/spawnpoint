@@ -26,7 +26,7 @@ import { t } from "../../i18n";
 // --- marks and states --------------------------------------------------------
 
 export const MARKS: Readonly<Record<StatusKind, string>> = {
-  ok: "[*]", ready: "[>]", off: "[-]", pending: "[.]", unknown: "[?]", error: "[!]", warning: "[!]", info: "[i]", archived: "[x]", absent: "[+]", progress: "[~]",
+  ok: "[*]", ready: "[>]", held: "[=]", off: "[-]", pending: "[.]", unknown: "[?]", error: "[!]", warning: "[!]", info: "[i]", archived: "[x]", absent: "[+]", progress: "[~]",
 };
 
 export function Mark({ kind, className }: Readonly<{ kind: StatusKind; className?: string }>) {
@@ -558,7 +558,7 @@ export function DetailsGroup({ title, items, level = 3, label, state, children }
 export function Address({ value, connectivity, network, copyLabel, size = "medium" }: Readonly<{ value: string; connectivity: "zerotier" | "route53" | "raw"; network: string; copyLabel?: string; size?: "small" | "medium" }>) {
   return (
     <span className="t-address">
-      <span className="t-address-net" title={network}><Icon name={connectivity === "zerotier" ? "dns" : "public"} size={14} /><span className="visually-hidden">{network}</span></span>
+      <span className="t-address-net" title={network}><Icon name={connectivity === "zerotier" ? "dns" : "public"} size={16} /><span className="visually-hidden">{network}</span></span>
       <code className="t-address-value">{value}</code>
       {copyLabel && <Copy label={copyLabel} size={size} value={value} />}
     </span>
@@ -637,7 +637,7 @@ export function Overflow({ label, groups, size = "medium", className, menu = fal
         ? (
           <button aria-controls={id} aria-expanded={open} aria-haspopup="menu" aria-label={label} className={cx("t-avatar-trigger", className)} onClick={() => (open ? hide() : show())} ref={trigger} type="button">
             <Avatar name={avatar.name} photoUrl={avatar.photoUrl} size={avatar.size} />
-            <span aria-hidden="true" className="t-avatar-badge" data-layer="glyph"><Icon name="edit" size={14} /></span>
+            <span aria-hidden="true" className="t-avatar-badge" data-layer="glyph"><Icon name="edit" size={16} /></span>
           </button>
         )
         : <IconKey aria-controls={id} aria-expanded={open} aria-haspopup="menu" className={className} icon="more_vert" label={label} onClick={() => (open ? hide() : show())} ref={trigger} size={size} />}

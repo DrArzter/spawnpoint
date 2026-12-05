@@ -19,7 +19,7 @@ const profile: ProfileModel = {
   role: aRole({ id: "role-a", name: "Role A" }),
   viewer: { displayName: "Kai Ashby", inTelegram: false },
   avatar: { change: spy("profile.avatar.change", "Change picture"), remove: null },
-  appearance: { preference: "dark", theme: "dark", accent: "#5b47d6", setPreference: async () => undefined, setAccent: async () => undefined, palette: "iris", setPalette: async () => undefined },
+  appearance: { preference: "dark", theme: "dark", accent: "#5747e0", setPreference: async () => undefined, setAccent: async () => undefined, palette: "iris", setPalette: async () => undefined },
   look: { current: "console", options: [{ id: "terminal", name: "Terminal", choose: spy("look.terminal", "Terminal") }] },
   language: { current: "en", options: [{ id: "en", name: "English", choose: spy("language.en", "English", { disabled: true }) }, { id: "ru", name: "Русский", choose: spy("language.ru", "Русский") }] },
   signOut: spy("profile.signout", "Sign out"),
@@ -48,38 +48,43 @@ test("profile: the name is the title, the role chip follows it at the start, and
   assert.doesNotMatch(roleless, /c-chip/, "no role, no chip");
 });
 
-test("profile: Appearance holds the theme and the looks as radio cards, each look carrying its Action", () => {
+test("profile: Appearance is one row a setting, each a Choice; the theme a segmented row with icons, the look a list whose options carry their Actions", () => {
   const markup = renderToStaticMarkup(createElement(Profile, { model: profile }));
-  assert.equal(markup.match(/name="theme"/g)?.length, 3);
-  assert.match(markup, /value="dark"[^>]*checked|checked=""[^>]*value="dark"/);
-  assert.match(markup, /data-action="look\.terminal"[^>]*name="look"[^>]*type="radio"|name="look"[^>]*data-action="look\.terminal"|data-action="look\.terminal"[^>]*type="radio"/);
-  const onTerminal = renderToStaticMarkup(createElement(Profile, { model: { ...profile, look: { ...profile.look, current: "terminal" } } }));
-  assert.match(onTerminal, /checked=""[^>]*data-action="look\.terminal"|data-action="look\.terminal"[^>]*checked=""|checked=""[^>]*name="look"/, "the current look reads as chosen");
+  assert.equal(markup.match(/class="c-setting"/g)?.length, 5, "theme, look, language, palette and accent");
+  const theme = markup.match(/data-choice="theme">.*?<\/div><\/span>/s)?.[0] ?? "";
+  assert.equal(theme.match(/role="radio"/g)?.length, 3);
+  assert.match(theme, /aria-checked="true"[^>]*><svg[^>]*>.*?<\/svg><span>Dark<\/span>/s, "the current theme is checked and shows its icon");
+  assert.match(markup, /data-choice="look"/);
+  assert.match(markup, /data-action="look\.terminal"[^>]*role="option"/, "a look option carries its Action");
+  assert.match(markup, /data-action="language\.ru"[^>]*role="option"/);
   const single = renderToStaticMarkup(createElement(Profile, { model: { ...profile, look: null } }));
-  assert.doesNotMatch(single, /name="look"/, "with one face switched on there is no look to choose");
-  assert.equal(single.match(/name="theme"/g)?.length, 3);
+  assert.doesNotMatch(single, /data-choice="look"/, "with one face switched on there is no look to choose");
+  assert.equal(single.match(/class="c-setting"/g)?.length, 4);
 });
 
-test("profile: the accent well shows the picked colour, and Reset is refused while the default is in use", () => {
+test("profile: the accent well, its hex in mono, and a worded ghost Reset only while a picked colour overrides the palette", () => {
   const picked = renderToStaticMarkup(createElement(Profile, { model: profile }));
-  assert.match(picked, /<label[^>]*>Accent<\/label>/);
-  assert.match(picked, /type="color"[^>]*value="#5b47d6"|value="#5b47d6"[^>]*type="color"/);
-  assert.doesNotMatch(picked.match(/<button[^>]*data-action="appearance\.accent\.reset"[^>]*>/)?.[0] ?? "", /aria-disabled/);
+  assert.match(picked, /aria-label="Accent"[^>]*type="color"[^>]*value="#5747e0"|type="color"[^>]*value="#5747e0"/);
+  assert.match(picked, /<span class="c-mono">#5747E0<\/span>/);
+  const reset = picked.match(/<button[^>]*data-action="appearance\.accent\.reset"[^>]*>.*?<\/button>/s)?.[0] ?? "";
+  assert.match(reset, /class="c-btn c-btn-ghost"/, "Reset takes the well's height in its FieldAction row");
+  assert.match(picked, /<div class="c-field-action c-profile-accent" data-layout="field-action"><input[^>]*type="color"/, "the well, its hex and Reset are one FieldAction row");
+  assert.doesNotMatch(reset, /<svg|aria-disabled/, "no icon on a worded button, and never shown refused");
   const plain = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, accent: "#1a73e8" } } }));
-  assert.match(plain.match(/<button[^>]*data-action="appearance\.accent\.reset"[^>]*>/)?.[0] ?? "", /aria-disabled="true"/);
-  assert.match(plain, /type="color"[^>]*value="#5b47d6"|value="#5b47d6"[^>]*type="color"/, "without a pick the well shows the iris");
+  assert.doesNotMatch(plain, /appearance\.accent\.reset/, "nothing to reset, no Reset");
+  assert.match(plain, /type="color"[^>]*value="#5747e0"|value="#5747e0"[^>]*type="color"/, "without a pick the well shows the iris");
   const winter = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, accent: "#1a73e8", palette: "winter" } } }));
   assert.match(winter, /type="color"[^>]*value="#0a6f86"|value="#0a6f86"[^>]*type="color"/, "without a pick the well shows the palette's own accent");
 });
 
-test("profile: the palette is a small segmented switch of Iris and the four seasons, the current one pressed", () => {
+test("profile: the palette is a list from the registry, each option with its preview, the current one selected", () => {
   const markup = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, palette: "autumn" } } }));
-  const group = markup.match(/<div[^>]*aria-label="Palette"[^>]*>.*?<\/div>/s)?.[0] ?? markup;
-  const labels = [...group.matchAll(/<button[^>]*>(?:<[^>]+>)*([^<]+)/g)].map((match) => match[1]);
+  const list = markup.match(/data-choice="palette">.*?role="listbox"[^>]*>(.*?)<\/div><\/div><\/span>/s)?.[1] ?? "";
+  const labels = [...list.matchAll(/class="c-choice-text">([^<]+)/g)].map((match) => match[1]);
   assert.deepEqual(labels, ["Iris", "Autumn", "Winter", "Spring", "Summer"]);
-  assert.match(group, /aria-checked="true"[^>]*>(?:<[^>]+>)*Autumn</, "the current palette is the checked radio");
-  assert.equal(group.match(/aria-checked="true"/g)?.length, 1);
-  assert.doesNotMatch(markup, /name="palette"/, "not radio cards: the owner asked for a small switch");
+  assert.equal(list.match(/class="c-choice-swatch"/g)?.length, 5, "each palette shows its ground, surface and accent");
+  assert.match(list, /aria-selected="true"[^>]*>.*?Autumn/s);
+  assert.equal(list.match(/aria-selected="true"/g)?.length, 1);
 });
 
 test("profile: sign-in methods share one track list with one action column", () => {
@@ -100,7 +105,7 @@ test("profile: the password form is a side panel with its fields and Actions", (
 });
 
 test("confirmation: the typed field is named by the model and its placeholder is the expected value", () => {
-  const model: ConfirmationModel = { title: "Delete Rostik?", description: "Deletes every backup.", destructive: true, confirm: spy("confirm", "Delete", { disabled: true }), cancel: spy("cancel", "Cancel"), releaseChoice: null, typedConfirmation: { label: "World ID", expected: world.id, value: "", set: noop } };
+  const model: ConfirmationModel = { title: "Delete Survival?", description: "Deletes every backup.", destructive: true, confirm: spy("confirm", "Delete", { disabled: true }), cancel: spy("cancel", "Cancel"), releaseChoice: null, typedConfirmation: { label: "World ID", expected: world.id, value: "", set: noop } };
   const markup = renderToStaticMarkup(createElement(ConfirmationDialog, { model }));
   assert.match(markup, /<label[^>]*>World ID<\/label>/);
   assert.match(markup, new RegExp(`placeholder="${world.id}"`));
@@ -112,26 +117,31 @@ test("connection fields: a fleet world cannot pick ZeroTier; a persistent one ma
   const settings = (connection: ConnectionFieldsModel): WorldSettingsModel => ({ game, world, stopped: true, connection, market: null, valid: true, save: spy("world.settings.save", "Save settings"), cancel: spy("sheet.close", "Cancel") });
   const onFleet = renderToStaticMarkup(createElement(WorldSettingsSheet, { model: settings(fleet) }));
   assert.match(onFleet, /The game port is public\.<\/strong><span aria-label="Set the game[^"]*" class="c-notice-more"/, "the details live in a tooltip, not on the line");
-  assert.match(onFleet, /aria-disabled="true"[^>]*value="zerotier"/);
+  // A refused option says why, as its tooltip (open item 3).
+  assert.match(onFleet, /data-choice="connection">(?:(?!data-choice).)*aria-disabled="true" class="c-segment" data-tip="[^"]+"/s);
+  assert.doesNotMatch(onFleet, /data-action="world\.connection\.private"/, "no way out the fleet world cannot take");
   const onPersistent = renderToStaticMarkup(createElement(WorldSettingsSheet, { model: settings(persistent) }));
   assert.doesNotMatch(onPersistent, /The game port is public/);
-  assert.doesNotMatch(onPersistent, /aria-disabled="true"/, "the persistent host offers every connection");
+  assert.doesNotMatch(onPersistent, /aria-disabled="true" class="c-segment"/, "the persistent host offers every connection");
   const persistentPublic = renderToStaticMarkup(createElement(WorldSettingsSheet, { model: settings({ ...persistent, connectivity: "route53" }) }));
   assert.match(persistentPublic, /The game port is public\./, "a public world on the persistent host warns as a fleet one does");
+  assert.match(persistentPublic, /data-action="world\.connection\.private"/, "the one line carries its way out: the private network");
 });
 
-test("pricing: Spot and On-Demand are radio cards beside hosting and connection, and choosing one sets it", () => {
+test("hosting & connection: one row a setting on Choice, pricing with the host before the connection, in a dialog sized to its rows (open item 3)", () => {
   const chosen: string[] = [];
-  const model: WorldSettingsModel = { game, world, stopped: true, connection: fleet, market: { value: "spot", set: (market) => chosen.push(market) }, valid: true, save: spy("world.settings.save", "Save settings"), cancel: spy("sheet.close", "Cancel") };
+  const model: WorldSettingsModel = { game, world, stopped: true, connection: fleet, market: { value: "spot", set: (market) => chosen.push(market) }, valid: true, dirty: false, save: spy("world.settings.save", "Save settings", { disabled: true, hint: "Nothing has changed." }), cancel: spy("sheet.close", "Cancel") };
   const markup = renderToStaticMarkup(createElement(WorldSettingsSheet, { model }));
-  assert.equal(markup.match(/<fieldset class="c-radios">/g)?.length, 3, "hosting, connection and pricing share one primitive");
-  assert.match(markup, /<legend class="c-field-label">Pricing<\/legend>/);
-  assert.match(markup, /name="market" checked="" value="spot"/);
-  assert.match(markup, /Hosting<\/legend>.*Pricing<\/legend>.*Connection<\/legend>/, "pricing sits with the host, before the connection");
-  assert.match(markup, /name="market"[^>]*value="on-demand"/);
-  assert.doesNotMatch(markup, /name="market"[^>]*aria-disabled/, "neither market is refused");
+  assert.match(markup, /^<dialog[^>]*class="c-dialog"/, "a short form is a dialog, not a side panel");
+  assert.equal(markup.match(/class="c-setting"/g)?.length, 3, "hosting, pricing and connection, one row each");
+  assert.match(markup, /data-choice="hosting".*data-choice="market".*data-choice="connection"/s, "pricing sits with the host, before the connection");
+  assert.doesNotMatch(markup, /c-radios/, "the radio cards are gone");
+  assert.doesNotMatch(markup, /data-cancel=""/, "nothing to discard: no Cancel; the close button is the way out");
+  assert.match(markup, /data-action="sheet\.close"/, "the close button carries the cancel");
   model.market?.set("on-demand");
   assert.deepEqual(chosen, ["on-demand"]);
+  const dirty = renderToStaticMarkup(createElement(WorldSettingsSheet, { model: { ...model, dirty: true } }));
+  assert.match(dirty, /data-cancel=""/, "with something to discard, Cancel shows");
 });
 
 test("create world: with no ready preset the preset row points to Releases", () => {
@@ -169,8 +179,8 @@ test("invitation: direct lists players with a checkbox, marks the unreachable, a
   const model: InvitationModel = {
     game, world, audience: "direct", setAudience: noop, query: "", setQuery: noop,
     recipients: { status: "ready", value: [
-      { id: "r1", displayName: "Lena", ready: true, delivery: "Telegram", selected: true, toggle: noop },
-      { id: "r2", displayName: "Mira", ready: false, delivery: "No Telegram chat", selected: false, toggle: noop },
+      { id: "r1", displayName: "Riley", ready: true, delivery: "Telegram", selected: true, toggle: noop },
+      { id: "r2", displayName: "Taylor", ready: false, delivery: "No Telegram chat", selected: false, toggle: noop },
     ] },
     reachable: 1, selectedCount: 1,
     clearSelection: spy("invitation.clear", "Clear selection"),

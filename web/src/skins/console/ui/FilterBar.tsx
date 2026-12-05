@@ -3,6 +3,7 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "rea
 import { Icon } from "../../../icons";
 import { action } from "../../../core/actions";
 import { ActionButton } from "./ActionButton";
+import { FieldAction, FieldActionEnd } from "./Fields";
 import { t } from "../../../i18n";
 
 /** A property a list can be narrowed by, with the values its rows hold and how many hold each. */
@@ -132,9 +133,9 @@ export function FilterBar({ label, properties, tokens, onChange, matches, end, p
   const showMatches = filtering && matches !== undefined;
   const clearable = tokens.length >= 2;
   return (
-    <div className="c-filterbar">
+    <FieldAction className="c-filterbar">
       <div className="c-filter">
-        <div className="c-filter-box">
+        <div className="c-filter-box" data-field-box="">
           <Icon name="filter_list" size={20} />
           {tokens.map((token, index) => (
             <span className="c-filter-token" key={`${token.property}:${token.value}`}>
@@ -182,12 +183,12 @@ export function FilterBar({ label, properties, tokens, onChange, matches, end, p
       </div>
       {/* The end group is drawn only with something in it, so an empty one leaves no gap after the field. */}
       {(showMatches || clearable || end) && (
-        <div className="c-filterbar-end">
+        <FieldActionEnd>
           {showMatches && <span className="c-filter-matches">{t("ui.matchCount", { count: matches })}</span>}
           {clearable && <ActionButton action={action("filter.clear", t("ui.clear"), () => onChange([]))} size="sm" variant="ghost" />}
           {end}
-        </div>
+        </FieldActionEnd>
       )}
-    </div>
+    </FieldAction>
   );
 }

@@ -88,7 +88,6 @@ export function Table<Row>({ label, columns: all, rows, rowKey, selected, empty,
         </thead>
         {loading ? <LoadingBody columns={columns} count={placeholders} /> : (
           <tbody>
-            {rows.length === 0 && empty !== undefined && <tr className="c-table-empty"><td colSpan={columns.length}>{empty}</td></tr>}
             {rows.map((row) => (
               <tr className={cx(selected?.(row) && "c-row-selected", fresh.has(rowKey(row)) && ARRIVED) || undefined} key={rowKey(row)}>
                 {columns.map((column, index) => (
@@ -101,6 +100,8 @@ export function Table<Row>({ label, columns: all, rows, rowKey, selected, empty,
           </tbody>
         )}
       </table>
+      {/* Under its header, an empty table's state takes the rest of the card, so it sits in the free area's centre. */}
+      {!loading && rows.length === 0 && empty !== undefined && <div className="c-table-empty">{empty}</div>}
     </div>
   );
 }
@@ -146,7 +147,7 @@ function HeaderLabel<Row>({ column }: Readonly<{ column: Column<Row> }>) {
   return (
     <button className="c-sort" onClick={column.onSort} type="button">
       <span>{column.header}</span>
-      <Icon name={sortIcon(column.sort)} size={15} />
+      <Icon name={sortIcon(column.sort)} size={16} />
     </button>
   );
 }

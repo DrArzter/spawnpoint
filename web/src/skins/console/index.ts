@@ -1,4 +1,5 @@
 import type { Skin } from "../skin";
+import { RootHome } from "./RootHome";
 import { Access } from "./Access";
 import { Boot } from "./Boot";
 import { ConfirmationDialog, CreateWorldSheet, GameSettingsSheet, InvitationSheet, WorldSettingsSheet } from "./Dialogs";
@@ -18,6 +19,7 @@ export const consoleSkin: Skin = {
   Shell,
   Boot,
   Worlds,
+  RootHome,
   World,
   Releases,
   Access,

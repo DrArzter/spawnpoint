@@ -10,7 +10,7 @@ import { sessionStatus } from "./status";
 import { capitalize, formatDateTime } from "../lib/format";
 import { useAccessDirectory, type AccessDirectory } from "./access-directory";
 import type { ControlPlaneSnapshot, Game, OwnerBootstrap, Page, Preset, ServerState, SettingValue, World } from "../model";
-import { routeHash, type AppRoute } from "../routing";
+import { CONSOLE_HOME_HASH, routeHash, type AppRoute } from "../routing";
 import { configuredHosts, deriveSharedHostSession, gameOperations, nextReadingExpiry, operationTransition, worldSessionActive, type SharedHostSession } from "../session";
 import { NO_PENDING, pendingOf, withoutPending, withPending, type Confirmation, type Pending, type PendingMap, type SessionAction, type WorldActionKind } from "../shell/actions";
 import { useAppearance, useBootCard, useRoute, useStoredState } from "../shell/hooks";
@@ -225,6 +225,16 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
   const [savingWorldSettings, setSavingWorldSettings] = useState(false);
   const [editingGameSettings, setEditingGameSettings] = useState<{ game: Game; world: World } | null>(null);
   const [savingGameSettings, setSavingGameSettings] = useState(false);
+  // A dialog belongs to the page it was opened on: when the address leaves that page, every page dialog closes, so
+  // an open Create world never stands over another page (open item 3).
+  const shownPage = pageKey(route);
+  useEffect(() => {
+    setConfirmation(null);
+    setInvite(null);
+    setCreating(null);
+    setEditing(null);
+    setEditingGameSettings(null);
+  }, [shownPage]);
 
   const granted = useMemo(() => new Set([...(session.role?.permissions ?? []), ...session.identity.directGrants]), [session]);
   const capabilities = useMemo(() => new Set(session.capabilities), [session]);
@@ -327,7 +337,9 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
   useEffect(() => {
     if (!game) return;
     setStoredGame(game.id);
-    if (route.page !== "access" && route.page !== "profile" && route.gameId !== game.id) navigate({ gameId: game.id, worldId: route.worldId }, { replace: true });
+    // A bare #/home is the root Home: it keeps no game (step 6).
+    const rootHome = route.page === "worlds" && route.worldsView === "overview" && route.gameId === null;
+    if (!rootHome && route.page !== "access" && route.page !== "profile" && route.gameId !== game.id) navigate({ gameId: game.id, worldId: route.worldId }, { replace: true });
   }, [game?.id, route.page, route.gameId]);
 
   async function runBuild(target: Game, preset: Preset) {
@@ -506,8 +518,8 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
 
   // The assistant is an Owner's: assistant.use is reserved to the Owner role (ADR-0094, ADR-0096).
   const assistant = useAssistantChat(granted.has("assistant.use") && capabilities.has("assistant"), notify);
-  const gameName = useCallback((gameId: string) => games.find((item) => item.id === gameId)?.displayName ?? null, [games]);
-  const inbox = useInbox(inboxRevision, gameName);
+  const gameOf = useCallback((gameId: string) => games.find((item) => item.id === gameId) ?? null, [games]);
+  const inbox = useInbox(inboxRevision, gameOf);
 
   const shell: ShellModel = {
     navigation: [...navItems, { id: "profile" as const, label: t("common.profile"), href: "#/profile" }].map((item): NavigationItem => ({ ...item, current: item.id === page })),
@@ -515,6 +527,7 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     scope: {
       game,
       games,
+      atRoot: route.page === "worlds" && route.worldsView === "overview" && route.gameId === null,
       statusOf: (item) => sessionStatus(deriveServerState(item, snapshot)),
       noteOf: gameProofNote,
       open: scopeOpen,
@@ -526,7 +539,7 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     demo: session.demo === true,
     observedAt: snapshot ? formatDateTime(snapshot.observedAt) : undefined,
     openProfile: action("shell.profile", t("profile.openMyProfile"), () => navigate({ page: "profile" }), { hint: viewer.displayName }),
-    overview: { id: "worlds", label: t("shell.home"), href: routeHash({ page: "worlds", accessTab: route.accessTab, gameId: game?.id ?? null, worldId: null, worldsView: "overview" }), current: page === "worlds" && !route.worldId && route.worldsView === "overview" },
+    overview: { id: "worlds", label: t("shell.home"), href: CONSOLE_HOME_HASH, current: page === "worlds" && !route.worldId && route.worldsView === "overview" },
     ...(snapshot ? { observedAtIso: snapshot.observedAt } : {}),
     requests: directory.requestCount,
     assistant,
@@ -626,4 +639,9 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     downloadReleasePack,
     notify,
   };
+}
+
+/** The page an address shows, for the dialogs bound to it: a change of page, game, world, view or world tab. */
+export function pageKey(route: Readonly<{ page: string; gameId: string | null; worldId: string | null; worldTab: string; worldsView: string; accessTab: string }>): string {
+  return [route.page, route.gameId ?? "", route.worldId ?? "", route.worldTab, route.worldsView, route.accessTab].join("/");
 }

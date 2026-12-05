@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef } from "react";
 
+import { Icon, type IconName } from "../../../icons";
 import { cx } from "../../../lib/cx";
 
-export type SegmentOption<Value extends string> = Readonly<{ value: Value; label: string; count?: number; /** What the choice means, as its tooltip. */ hint?: string }>;
+export type SegmentOption<Value extends string> = Readonly<{ value: Value; label: string; count?: number; /** What the choice means, as its tooltip; for a refused option, why it cannot be chosen. */ hint?: string; /** An icon that shows the option (a Choice option, ADR-0115 amendment); a worded button still draws none. */ icon?: IconName; /** Refused: it stays focusable and says why (`hint`), and choosing it does nothing. */ disabled?: boolean }>;
 
 /** How far a track scrolls so its chosen segment shows whole: 0 when it already does. */
 export function scrollToShow(track: Readonly<{ scrollLeft: number; clientWidth: number }>, segment: Readonly<{ offsetLeft: number; offsetWidth: number }>): number {
@@ -32,22 +33,27 @@ export function Segmented<Value extends string>({ label, options, value, onChang
     const by = scrollToShow(row, chosen);
     if (by !== 0) row.scrollLeft += by;
   }, [value]);
+  // The arrow keys step over a refused option, so it can never be chosen by moving past it.
   const move = (step: number) => {
     const at = options.findIndex((option) => option.value === value);
-    const next = options[(at + step + options.length) % options.length];
-    if (next) onChange(next.value);
+    for (let offset = 1; offset < options.length; offset += 1) {
+      const next = options[(at + step * offset + options.length * options.length) % options.length];
+      if (next && !next.disabled) { onChange(next.value); return; }
+    }
   };
   return (
     <div aria-label={label} className={cx("c-segmented", className)} data-scroll="expected" ref={track} role="radiogroup">
       {options.map((option) => {
         const checked = option.value === value;
+        const refused = option.disabled === true && !checked;
         return (
           <button
             aria-checked={checked}
+            aria-disabled={refused || undefined}
             className="c-segment"
             data-tip={option.hint}
             key={option.value}
-            onClick={() => onChange(option.value)}
+            onClick={() => { if (!refused) onChange(option.value); }}
             onKeyDown={(event) => {
               if (event.key === "ArrowRight" || event.key === "ArrowDown") { event.preventDefault(); move(1); }
               if (event.key === "ArrowLeft" || event.key === "ArrowUp") { event.preventDefault(); move(-1); }
@@ -56,6 +62,7 @@ export function Segmented<Value extends string>({ label, options, value, onChang
             tabIndex={checked ? 0 : -1}
             type="button"
           >
+            {option.icon && <Icon name={option.icon} size={16} />}
             <span>{option.label}</span>
             {option.count !== undefined && <span className="c-segment-count">{option.count}</span>}
           </button>

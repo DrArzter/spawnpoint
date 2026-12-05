@@ -59,7 +59,7 @@ html[data-skin="console"] .c-panel-head h2 {
   margin: 0;
   overflow: hidden;
   font-size: var(--c-fs-dialog);
-  font-weight: 800;
+  font-weight: var(--c-fw-title);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -115,4 +115,22 @@ html[data-skin="console"] .c-dialog-start {
   display: flex;
   align-items: center;
   margin-right: auto;
+}
+
+/* A press on the dim area over typed input asks once, in one line under the head; nothing closes until it is answered. */
+html[data-skin="console"] .c-dialog-ask {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--c-card-x);
+  border-block: 1px solid var(--c-line);
+  background: var(--c-warn-bg);
+  color: var(--c-ink);
+}
+
+html[data-skin="console"] .c-dialog-ask > span {
+  flex: 1 1 auto;
+  min-width: 0;
 }

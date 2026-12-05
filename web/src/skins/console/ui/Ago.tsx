@@ -8,17 +8,20 @@ export function instantMs(at: Instant): number {
   return at ? Date.parse(at) : Number.NaN;
 }
 
-/** "just now", "8 min ago", "3 h ago", "2 d ago"; empty when the time is unknown. */
+/**
+ * "just now", "8 min ago", "3 h ago", "2 d ago"; empty when the time is unknown. Each unit is floored, so an age never
+ * reads more than the time that has passed (90 min is "1 h ago", beside a clock that says 1:30:00).
+ */
 export function relativeTime(at: Instant, now: number): string {
   const time = instantMs(at);
   if (Number.isNaN(time)) return "";
-  const seconds = Math.max(0, Math.round((now - time) / 1000));
-  if (seconds < 45) return t("ui.justNow");
-  const minutes = Math.round(seconds / 60);
+  const seconds = Math.max(0, Math.floor((now - time) / 1000));
+  if (seconds < 60) return t("ui.justNow");
+  const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return t("ui.minutesMinAgo", { minutes });
-  const hours = Math.round(minutes / 60);
+  const hours = Math.floor(minutes / 60);
   if (hours < 48) return t("ui.hoursHAgo", { hours });
-  return t("ui.roundDAgo", { round: Math.round(hours / 24) });
+  return t("ui.roundDAgo", { round: Math.floor(hours / 24) });
 }
 
 /** A relative time that changes its text once a clock tick, with the full time as its tooltip. */

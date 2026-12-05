@@ -79,7 +79,7 @@ export function App() {
   if (joinToken !== null) return <JoinScreen auth={auth} onAuth={handleAuth} proof={joinToken.proof} token={joinToken.token} />;
   if (connectRequest !== null && auth.status !== "loading") return <ConnectScreen auth={auth} onAuth={handleAuth} request={connectRequest} />;
   if (auth.status === "loading") {
-    return bootVisible ? <skin.Boot model={{ title: t("common.checkingSession"), description: t("common.confirmingWhoAccessAPI") }} /> : null;
+    return bootVisible ? <skin.Boot model={{ title: t("common.checkingSession") }} /> : null;
   }
   if (atLanding) return <LandingScreen auth={auth} onChange={handleAuth} />;
   if (auth.status !== "authenticated") return <LandingScreen auth={auth} onChange={handleAuth} />;

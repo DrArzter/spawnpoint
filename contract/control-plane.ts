@@ -128,8 +128,11 @@ export type World = Readonly<{
   gameSettings: WorldGameSettings;
 }>;
 
-/** A game's look, named rather than drawn: each skin owns the picture for a name and a default for none. */
-export type GamePresentation = Readonly<{ tint: string | null; glyph: string | null; scene: string | null }>;
+/** A game's own mark, drawn by its module (a game-icons.net symbol, CC BY 3.0): one filled path on its view box. */
+export type GameMark = Readonly<{ viewBox: string; d: string }>;
+
+/** A game's look: a tint and a scene by name, which each skin draws, and the game's own mark, which the module draws. */
+export type GamePresentation = Readonly<{ tint: string | null; scene: string | null; mark?: GameMark | null }>;
 
 export type Game = Readonly<{
   id: string;
@@ -145,7 +148,7 @@ export type Game = Readonly<{
   playerName: Readonly<{ pattern: string; hint: string }> | null;
   /** Commands the console offers to type, as the game's module lists them. */
   consoleSuggestions: readonly string[];
-  /** How a skin draws the game, in each skin's own vocabulary: a tint, a glyph and a scene name; null for the default (ADR-0090). */
+  /** How a skin draws the game, in each skin's own vocabulary: a tint and a scene name, null for the default (ADR-0090), and the game's own mark. */
   presentation: GamePresentation;
   /** A session of this game became ready in this deployment (ADR-0109); until then only an Owner may create or start its worlds. */
   proven: boolean;

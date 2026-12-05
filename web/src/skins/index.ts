@@ -69,8 +69,15 @@ export function currentSkinId(allowed: readonly SkinId[] = ENABLED_SKIN_IDS): Sk
  */
 export function wearOnDocument(id: SkinId, worn: boolean): void {
   const root = document.documentElement;
-  if (worn) root.dataset.skin = id;
-  else delete root.dataset.skin;
+  // The front door wears the console's look (ADR-0115 step 7): its tokens through data-door, and the console
+  // skin's mark, so the console primitives it shows as examples draw as they do in the console.
+  if (worn) {
+    root.dataset.skin = id;
+    delete root.dataset.door;
+  } else {
+    root.dataset.skin = "console";
+    root.dataset.door = "";
+  }
   // The face changes the band and ground the browser and Telegram chrome continue.
   applyTheme(root.dataset.theme === "dark" ? "dark" : "light");
 }

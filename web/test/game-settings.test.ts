@@ -46,16 +46,16 @@ test("a draft the game would refuse makes the form invalid", () => {
 
 const demo = initialState().snapshot;
 const minecraft = demo.games.find((game) => game.id === "minecraft") as unknown as Game;
-const rostik = minecraft.worlds.find((world) => world.id === "minecraft-rostik-12345678")!;
+const survival = minecraft.worlds.find((world) => world.id === "minecraft-survival-12345678")!;
 const vanilla = minecraft.worlds.find((world) => world.id === "vanilla")!;
 const callbacks: WorldCallbacks = { onWorldAction: () => undefined, onInvite: () => undefined, onDownloadPack: () => undefined, onEditSettings: () => undefined, onEditGameSettings: () => undefined };
 const ids = (world: World, granted: readonly string[], withSettings = true) =>
   worldMoreActions(minecraft, world, new Set(granted), false, withSettings ? callbacks : { ...callbacks, onEditGameSettings: undefined } as WorldCallbacks).map((item) => item.id);
 
 test("the world's overflow offers game settings only where they can be kept and changed", () => {
-  assert.ok(ids(rostik, ["world.manage"]).includes("world.game-settings"));
-  assert.ok(!ids(rostik, ["status.read"]).includes("world.game-settings"), "only world.manage changes them");
-  assert.ok(!ids(rostik, ["world.manage"], false).includes("world.game-settings"), "only where the deployment keeps them");
+  assert.ok(ids(survival, ["world.manage"]).includes("world.game-settings"));
+  assert.ok(!ids(survival, ["status.read"]).includes("world.game-settings"), "only world.manage changes them");
+  assert.ok(!ids(survival, ["world.manage"], false).includes("world.game-settings"), "only where the deployment keeps them");
   assert.equal(settingsAvailable(minecraft), true);
   // ADR-0097: a world on the configured host is a record like any other, with the same menu.
   assert.ok(ids(vanilla, ["world.manage"]).includes("world.game-settings"));
@@ -63,10 +63,10 @@ test("the world's overflow offers game settings only where they can be kept and 
 });
 
 test("the world's details say which settings differ from the game's defaults", () => {
-  assert.deepEqual(changedSettings(minecraft, rostik), ["Difficulty: Hard", "Allow flight: On"]);
-  const detail = worldDetails(minecraft, rostik, "running").find((item) => item.label === "Game settings");
+  assert.deepEqual(changedSettings(minecraft, survival), ["Difficulty: Hard", "Allow flight: On"]);
+  const detail = worldDetails(minecraft, survival, "running").find((item) => item.label === "Game settings");
   assert.deepEqual(detail?.value, { type: "text", text: "Difficulty: Hard, Allow flight: On" });
-  const untouched = worldDetails(minecraft, { ...rostik, gameSettings: { values: {}, updatedAt: null } }, "running").find((item) => item.label === "Game settings");
+  const untouched = worldDetails(minecraft, { ...survival, gameSettings: { values: {}, updatedAt: null } }, "running").find((item) => item.label === "Game settings");
   assert.deepEqual(untouched?.value, { type: "absent", text: "Game defaults" });
   assert.deepEqual(worldDetails(minecraft, vanilla, "running").find((item) => item.label === "Game settings")?.value, { type: "absent", text: "Game defaults" });
 });

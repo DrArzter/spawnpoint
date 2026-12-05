@@ -31,6 +31,19 @@ function probe(options) {
   checkIconLines(ctx);
   checkCrumbs(ctx);
   checkGrids(ctx);
+  checkTallFacts(ctx);
+  checkPageFill(ctx);
+  checkPageLayout(ctx);
+  checkCutRows(ctx);
+  checkListGap(ctx);
+  checkWorldLine(ctx);
+  checkFillInk(ctx);
+  checkTallCells(ctx);
+  checkHeadLines(ctx);
+  checkFieldActions(ctx);
+  checkSectionSteps(ctx);
+  checkEmptyCentre(ctx);
+  checkRowLinks(ctx);
   checkMenu(ctx);
   if (ctx.advise) {
     checkContrast(ctx);
@@ -58,7 +71,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], cutRow: [], previewMore: [], listGap: [], worldLine: [], fillInk: [], moreTracks: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -773,8 +786,8 @@ function checkCrumbs(ctx) {
   }
 }
 
-// Rule 8: the cards of one grid row share one height, and from 1440px a
-// row that is not the last of a wrapping grid reaches the grid's end edge.
+// Rule 8: the cards of one grid row share one height, and every row reaches
+// the grid's edges.
 function gridRowsOf(cells) {
   const rowsByTop = new Map();
   for (const cell of cells) {
@@ -786,15 +799,17 @@ function gridRowsOf(cells) {
   return [...rowsByTop.values()];
 }
 
-function checkGridRow(ctx, row, atEnd, start, end) {
+// A grid is one ruled panel (ADR-0115): a short row, the last one included,
+// would show the line colour as a block, so at every width every row reaches both edges.
+function checkGridRow(ctx, row, start, end) {
   const heights = row.map((cell) => cell.getBoundingClientRect().height);
   const differ = Math.max(...heights) - Math.min(...heights);
-  if (differ > 1) finding(ctx, "cardHeights", row[0], { by: `${Math.round(differ)}px` });
+  if (row.length >= 2 && differ > 1) finding(ctx, "cardHeights", row[0], { by: `${Math.round(differ)}px` });
   const last = Math.max(...row.map((cell) => cell.getBoundingClientRect().right));
-  if (ctx.width >= 1440 && atEnd && end - last > 1) finding(ctx, "gridEdge", row.at(-1), { by: `${Math.round(end - last)}px short` });
+  if (end - last > 1) finding(ctx, "gridEdge", row.at(-1), { by: `${Math.round(end - last)}px short` });
   // A row placed against the end line leaves its hole at the start instead.
   const first = Math.min(...row.map((cell) => cell.getBoundingClientRect().left));
-  if (ctx.width >= 1440 && atEnd && first - start > 1) finding(ctx, "gridEdge", row[0], { by: `${Math.round(first - start)}px from the start` });
+  if (first - start > 1) finding(ctx, "gridEdge", row[0], { by: `${Math.round(first - start)}px from the start` });
 }
 
 function checkStretched(ctx, cells) {
@@ -805,6 +820,376 @@ function checkStretched(ctx, cells) {
   }
 }
 
+// Rule 14: a card of facts is as tall as its facts. The empty height under
+// its last fact; a row of cards shares one height (R11), so a row fails only
+// when no card in it is at its own height, which only a fill makes.
+function slackOf(card) {
+  const body = card.querySelector(":scope > .c-card-body");
+  if (!body || body.children.length === 0) return 0;
+  const bottom = body.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(body).paddingBottom);
+  return bottom - Math.max(...Array.from(body.children, (child) => child.getBoundingClientRect().bottom));
+}
+
+function checkTallFacts(ctx) {
+  if (ctx.width < 760) return;
+  for (const body of document.querySelectorAll(".c-card-body-kv")) {
+    const card = body.closest(".c-card");
+    if (!card || !inScope(ctx, card) || !visible(ctx, card)) continue;
+    const top = Math.round(card.getBoundingClientRect().top);
+    const row = Array.from(card.parentElement.children).filter((other) => other.matches(".c-card, .c-grid-cell") && Math.abs(Math.round(other.getBoundingClientRect().top) - top) <= 1);
+    const least = Math.min(...row.map((cell) => slackOf(cell.matches(".c-card") ? cell : cell.querySelector(".c-card") ?? cell)));
+    if (least > 4) finding(ctx, "tallFacts", card, { by: `${Math.round(slackOf(card))}px under its facts` });
+  }
+}
+
+// Rule 14: every page fills its height. From 760px the page's last block ends
+// at the main area's bottom padding; a blank band under short content fails.
+function checkPageFill(ctx) {
+  if (ctx.width < 760) return;
+  // The main area and a split page's scrolling pane each fill their height.
+  for (const main of document.querySelectorAll("main.c-main, .c-split-pane")) if (visible(ctx, main)) checkAreaFill(ctx, main);
+}
+
+function checkAreaFill(ctx, main) {
+  // A page that says nothing on it can grow (a still Grow) ends under its content.
+  if (Array.from(main.querySelectorAll('[data-layout="grow"][data-still]')).some((grow) => visible(ctx, grow))) return;
+  const m = main.getBoundingClientRect();
+  // The main area's bottom padding is --c-page-y (18px), or the bottom bar's clearance on a phone.
+  const end = m.bottom - Number.parseFloat(style(ctx, main).paddingBottom);
+  let last = m.top;
+  for (const el of main.querySelectorAll("*")) {
+    if (el.closest("[popover], dialog")) continue;
+    const position = style(ctx, el).position;
+    if (position === "fixed" || position === "absolute") continue;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) last = Math.max(last, r.bottom);
+  }
+  if (end - last > 2) finding(ctx, "pageFill", main, { by: `${Math.round(end - last)}px blank under the page` });
+}
+
+// Rule 14: every page renders through Page (data-layout="page") with exactly
+// one Grow (data-layout="grow"), counted through its tab panel. A still Grow
+// ends a page where nothing can grow; its card may stand no more than one row
+// (--c-gl-row) above the Grow's bottom only when the page does not scroll.
+// A Grow of empty states only must not make the page scroll.
+function checkPageLayout(ctx) {
+  for (const area of document.querySelectorAll("main.c-main, .c-split-pane")) {
+    if (!visible(ctx, area) || area.querySelector(".c-split-pane")) continue;
+    const pages = Array.from(area.querySelectorAll(':scope > [data-layout="page"], :scope > * > [data-layout="page"]')).filter((page) => visible(ctx, page));
+    if (pages.length !== 1) { finding(ctx, "pageLayout", area, { by: `${pages.length} pages in the area` }); continue; }
+    const grows = Array.from(pages[0].querySelectorAll('[data-layout="grow"]')).filter((grow) => visible(ctx, grow) && !grow.closest("[popover], dialog"));
+    if (grows.length !== 1) { finding(ctx, "pageLayout", pages[0], { by: `${grows.length} grow blocks` }); continue; }
+    const grow = grows[0];
+    // A still Grow keeps its cards at their content: no body more than one row (--c-gl-row) taller than what it holds.
+    if (grow.hasAttribute("data-still")) {
+      const row = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--c-gl-row")) || 52;
+      // Cards side by side share one height (R11): a row fails only when every card in it stands that far under its content.
+      const cards = Array.from(grow.querySelectorAll(".c-card")).filter((card) => visible(ctx, card));
+      for (const line of gridRowsOf(cards)) {
+        const least = Math.min(...line.map(slackOf));
+        if (least > row) finding(ctx, "pageLayout", line[0], { by: `${Math.round(least)}px empty in a still card` });
+      }
+      continue;
+    }
+    if (ctx.width < 760) continue;
+    // The page scrolls only because of an empty Grow when the scroll is no longer than the Grow's height past its
+    // content (each empty mark at its own height under its card head).
+    const over = document.documentElement.scrollHeight - window.innerHeight;
+    const bodies = Array.from(grow.querySelectorAll(".c-card-body"));
+    if (over <= 1 || bodies.length === 0 || !bodies.every((body) => Array.from(body.children).every((kid) => kid.matches(".c-empty")))) continue;
+    const natural = Math.max(...bodies.map((body) => {
+      const card = body.closest(".c-card");
+      const head = card?.querySelector(":scope > .c-card-head")?.getBoundingClientRect().height ?? 0;
+      return head + Array.from(body.children).reduce((sum, empty) => {
+        const kids = Array.from(empty.children).map((kid) => kid.getBoundingClientRect());
+        const s = style(ctx, empty);
+        return sum + (kids.length ? Math.max(...kids.map((r) => r.bottom)) - Math.min(...kids.map((r) => r.top)) : 0) + Number.parseFloat(s.paddingTop) + Number.parseFloat(s.paddingBottom);
+      }, 0);
+    }));
+    const slack = grow.getBoundingClientRect().height - natural;
+    if (over <= slack + 1) finding(ctx, "pageLayout", grow, { by: `the page scrolls ${Math.round(over)}px for an empty Grow` });
+  }
+}
+
+// Owner rule (no empty space): from 1200px a Grow holds only blocks that can grow. A complete list (a TrackList with
+// no more-row) or a table in a Grow beside another card never stands more than 8px taller than its rows: a still
+// list is a band of its own above the Grow. A Grow of one card is the page's growing block and may hold room under it.
+function checkListGap(ctx) {
+  if (window.innerWidth < 1200) return;
+  for (const grow of document.querySelectorAll(".c-grow:not([data-still])")) {
+    if (!visible(ctx, grow) || !inScope(ctx, grow)) continue;
+    const cards = Array.from(grow.querySelectorAll(".c-card")).filter((card) => visible(ctx, card));
+    if (cards.length < 2) continue;
+    for (const card of cards) {
+      const list = card.querySelector(".c-tracklist-box:not(:has(.c-tracklist-more)), .c-table");
+      if (!list) continue;
+      const rows = list.querySelectorAll(".c-tracklist-row, tbody tr");
+      if (rows.length === 0) continue;
+      const end = rows[rows.length - 1].getBoundingClientRect().bottom;
+      const body = (card.querySelector(".c-card-body") ?? card).getBoundingClientRect().bottom;
+      if (body - end > 8) finding(ctx, "listGap", list, { by: `${Math.round(body - end)}px under its last row in a Grow beside another card` });
+    }
+  }
+}
+
+// Owner rule: from 1024px a row named by a WorldName (a world in a list across games) is one line high: the mark and
+// the name, nothing under them (no hosting, game or time line), and the name never wraps.
+function checkWorldLine(ctx) {
+  if (window.innerWidth < 1024) return;
+  for (const name of document.querySelectorAll(".c-tracklist-row .c-world-name")) {
+    if (!visible(ctx, name) || !inScope(ctx, name)) continue;
+    const body = name.closest(".c-track-stack-body");
+    const line = body && Array.from(body.querySelectorAll(":scope > .c-track-line")).find((el) => visible(ctx, el));
+    if (line) { finding(ctx, "worldLine", line, { by: "a line under the name" }); continue; }
+    const text = name.querySelector(".c-game-name-text");
+    if (text && text.getClientRects().length && text.getBoundingClientRect().height > Number.parseFloat(style(ctx, text).lineHeight || "0") * 1.5) finding(ctx, "worldLine", text, { by: "the name wraps" });
+  }
+}
+
+// A filled button's words are the accent's ink, so they read on the accent in both themes. A reset that wins the
+// cascade (as the console's form-control reset once did on the front door) shows here as other ink.
+function checkFillInk(ctx) {
+  const buttons = Array.from(document.querySelectorAll(".btn-filled:not([aria-disabled='true']):not([aria-busy='true'])")).filter((el) => visible(ctx, el) && inScope(ctx, el));
+  if (buttons.length === 0) return;
+  const probe = document.createElement("span");
+  probe.style.color = "var(--c-accent-ink)";
+  document.body.append(probe);
+  const ink = getComputedStyle(probe).color;
+  probe.remove();
+  for (const button of buttons) {
+    const color = getComputedStyle(button).color;
+    if (color !== ink) finding(ctx, "fillInk", button, { by: `${color}, not the accent ink ${ink}` });
+  }
+}
+
+// Owner rule: a row is never cut by its cell's edge without a way to reach it.
+// A list or table row whose nearest clipping ancestor (overflow hidden or
+// clip, not a scroll container) shows only part of it fails. A preview
+// (data-preview) must name what it leaves out: its shown rows and its more-row's
+// count add up to its total.
+function checkCutRows(ctx) {
+  for (const row of document.querySelectorAll(".c-tracklist-row, .c-table tbody tr")) {
+    if (!visible(ctx, row) || !inScope(ctx, row)) continue;
+    const r = row.getBoundingClientRect();
+    if (r.height === 0) continue;
+    for (let up = row.parentElement; up && up !== document.body; up = up.parentElement) {
+      const overflow = style(ctx, up).overflowY;
+      if (overflow === "visible") continue;
+      if (overflow === "hidden" || overflow === "clip") {
+        const c = up.getBoundingClientRect();
+        if (r.top < c.bottom - 0.5 && r.bottom > c.bottom + 0.5) finding(ctx, "cutRow", row, { by: `${Math.round(r.bottom - c.bottom)}px cut by its cell` });
+      }
+      break;
+    }
+  }
+  for (const box of document.querySelectorAll(".c-tracklist-box[data-preview][data-total]")) {
+    if (!visible(ctx, box) || !inScope(ctx, box)) continue;
+    const shown = box.querySelectorAll(".c-tracklist-row:not(.c-tracklist-more)").length;
+    const more = Number(box.querySelector(".c-tracklist-more")?.getAttribute("data-more") ?? 0);
+    const total = Number(box.getAttribute("data-total"));
+    const cap = Number(box.getAttribute("data-cap") ?? Infinity);
+    if (shown + more !== total) finding(ctx, "previewMore", box, { by: `${shown} shown and ${more} named of ${total}` });
+    else if (shown + (more > 0 ? 1 : 0) > cap) finding(ctx, "previewMore", box, { by: `${shown} rows over its cap of ${cap}` });
+    else if (total > 0 && shown === 0) finding(ctx, "previewMore", box, { by: `no entry shown of ${total}` });
+    // The more-row never sets a track: the first row's cells stand where they stand without it.
+    const moreRow = box.querySelector(".c-tracklist-more");
+    const first = box.querySelector(".c-tracklist-row:not(.c-tracklist-more)");
+    if (moreRow && first) {
+      const edges = () => Array.from(first.children, (cell) => Math.round(cell.getBoundingClientRect().left));
+      const withMore = edges();
+      const was = moreRow.style.display;
+      moreRow.style.display = "none";
+      const without = edges();
+      moreRow.style.display = was;
+      if (withMore.some((left, index) => Math.abs(left - without[index]) > 1)) finding(ctx, "moreTracks", moreRow, { by: `tracks at ${withMore.join(",")} with it, ${without.join(",")} without` });
+    }
+  }
+}
+
+// Rule 14: a card that cannot grow is as tall as its content. From 760px a
+// grid row whose every card stands more than 24px under its content fails (in
+// the front door's example band, any one card that does),
+// unless the row is in the page's Grow and a list in it overflows, or the row
+// is the last of a still Grow (a page where nothing can grow).
+function overflows(card) {
+  const body = card.querySelector(":scope > .c-card-body");
+  return Boolean(body) && [body, ...body.querySelectorAll("*")].some((el) => el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY !== "visible");
+}
+
+function checkTallCells(ctx) {
+  if (ctx.width < 760) return;
+  for (const grid of marked(ctx, "grid")) {
+    const cards = visibleChildren(ctx, grid).filter((cell) => cell.matches(".c-card"));
+    if (cards.length === 0) continue;
+    const rows = gridRowsOf(cards);
+    rows.forEach((row, index) => {
+      // A list marked to grow is excused only when its rows really overflow it.
+      const grow = grid.closest('[data-layout="grow"]');
+      if (grow && !grow.hasAttribute("data-still") && (row.some(overflows) || index === rows.length - 1)) return;
+      if (grow?.hasAttribute("data-still") && index === rows.length - 1) return;
+      const least = Math.min(...row.map(slackOf));
+      if (least > 24) finding(ctx, "tallCell", row[0], { by: `${Math.round(least)}px under its content` });
+      // The front door's example is a picture of the console: no card in it stands under its content beside a taller one.
+      else if (grid.closest(".door-band")) for (const card of row) if (slackOf(card) > 24) finding(ctx, "tallCell", card, { by: `${Math.round(slackOf(card))}px under its content beside a taller card` });
+    });
+  }
+}
+
+// Cells side by side in one row of a ruled panel share one head height and
+// one table-header line, whether or not a head holds a link or a count.
+function checkHeadLines(ctx) {
+  for (const grid of marked(ctx, "grid")) {
+    const cards = visibleChildren(ctx, grid).filter((cell) => cell.matches(".c-card"));
+    for (const row of gridRowsOf(cards)) {
+      if (row.length < 2) continue;
+      const heads = row.map((card) => card.querySelector(":scope > .c-card-head"));
+      if (heads.every(Boolean)) {
+        const heights = heads.map((head) => head.getBoundingClientRect().height);
+        if (Math.max(...heights) - Math.min(...heights) > 0.5) finding(ctx, "headLine", heads[0], { by: `heads differ by ${(Math.max(...heights) - Math.min(...heights)).toFixed(1)}px` });
+      }
+      const lines = row.map((card) => card.querySelector(".c-tracklist-head, thead tr")).filter(Boolean).map((line) => line.getBoundingClientRect().top);
+      if (lines.length >= 2 && Math.max(...lines) - Math.min(...lines) > 0.5) finding(ctx, "headLine", row[0], { by: `header rows differ by ${(Math.max(...lines) - Math.min(...lines)).toFixed(1)}px` });
+    }
+  }
+}
+
+// Where a section's first edge shows: a wrapper that paints nothing at its
+// top, holds no text and is no control hands its top to its first child, so
+// its padding counts as part of the gap above it.
+function leadTop(ctx, el) {
+  const cs = style(ctx, el);
+  const clear = /^(transparent|rgba\(0, 0, 0, 0\))$|\/ 0\)$/.test(cs.backgroundColor) && cs.boxShadow === "none" && Number.parseFloat(cs.borderTopWidth) === 0;
+  const first = visibleChildren(ctx, el).find((kid) => kid.getBoundingClientRect().height > 0);
+  if (!clear || !first || ownText(el).length > 0 || el.matches("button, a, input, select, textarea, [role=tab]")) return el.getBoundingClientRect().top;
+  return leadTop(ctx, first);
+}
+
+// Sections of a page, and of a tab's panel, part by the page's own gap
+// (--c-sec): a wrapper's padding must not add a second step on top of it.
+function checkSectionSteps(ctx) {
+  for (const page of document.querySelectorAll(".c-page, .c-tabpanel")) {
+    if (!visible(ctx, page)) continue;
+    const step = Number.parseFloat(style(ctx, page).rowGap);
+    if (!(step > 0)) continue;
+    // A side panel or a dialog drawn from inside the page floats over it: it is no section.
+    const parts = visibleChildren(ctx, page).filter((kid) => kid.getBoundingClientRect().height > 0 && !/fixed|absolute/.test(style(ctx, kid).position));
+    for (let i = 1; i < parts.length; i += 1) {
+      const by = leadTop(ctx, parts[i]) - parts[i - 1].getBoundingClientRect().bottom;
+      if (Math.abs(by - step) > 1) finding(ctx, "sectionStep", parts[i], { by: `${Math.round(by)}px apart, step ${step}px` });
+    }
+  }
+}
+
+// The box an empty state answers for: its card's body, or the card, panel or main area it stands in alone.
+function emptyCell(el) {
+  return el.parentElement?.closest(".c-card-body, .c-card, .c-panel-body, [role=tabpanel], .c-split-pane, main") ?? null;
+}
+
+// The free area's top: under whatever stands before the empty state in its cell (a filter bar, a table's header).
+function freeTop(cell, el, top) {
+  let edge = top;
+  for (let node = el; node && node !== cell; node = node.parentElement) {
+    for (let sib = node.previousElementSibling; sib; sib = sib.previousElementSibling) {
+      const r = sib.getBoundingClientRect();
+      if (r.height > 0 && getComputedStyle(sib).position !== "absolute" && getComputedStyle(sib).position !== "fixed") edge = Math.max(edge, r.bottom);
+    }
+  }
+  return edge;
+}
+
+// An empty state sits in the centre of its cell, across and down (owner rule):
+// never pinned to the top of a tall cell.
+function checkEmptyCentre(ctx) {
+  for (const empty of document.querySelectorAll(".c-empty")) {
+    if (!visible(ctx, empty) || !inScope(ctx, empty)) continue;
+    const cell = emptyCell(empty);
+    if (!cell) continue;
+    const e = empty.getBoundingClientRect();
+    const c = cell.getBoundingClientRect();
+    const cs = style(ctx, cell);
+    const top = freeTop(cell, empty, c.top + Number.parseFloat(cs.borderTopWidth) + Number.parseFloat(cs.paddingTop));
+    const bottom = c.bottom - Number.parseFloat(cs.borderBottomWidth) - Number.parseFloat(cs.paddingBottom);
+    const across = Math.round((e.left + e.right) / 2 - contentMiddle(ctx, cell));
+    const down = Math.round((e.top + e.bottom) / 2 - (top + bottom) / 2);
+    if (Math.abs(across) > 2 || Math.abs(down) > 2) finding(ctx, "emptyCentre", empty, { by: `${across}px across, ${down}px down` });
+  }
+}
+
+// A row that leads somewhere opens from anywhere in it (owner rule): a press in its empty corner, and at the
+// centre of every cell that holds no control, lands on its link, which stays a real anchor (the stretched-link
+// pattern). It runs in panels and dialogs too.
+const ROW_CONTROL = "button, a, input, select, label, .c-copy, [data-tip]:not([data-through])";
+
+function rowPoints(ctx, row) {
+  const r = row.getBoundingClientRect();
+  const points = [{ x: r.left + 3, y: r.top + 3, cell: null }];
+  for (const cell of row.children) {
+    if (!visible(ctx, cell) || cell.querySelector(ROW_CONTROL) || cell.matches(ROW_CONTROL)) continue;
+    const c = cell.getBoundingClientRect();
+    if (c.width > 0 && c.height > 0) points.push({ x: (c.left + c.right) / 2, y: (c.top + c.bottom) / 2, cell });
+  }
+  return points;
+}
+
+function checkRowLinks(ctx) {
+  for (const row of (ctx.root ?? document).querySelectorAll(".c-tracklist-row, .c-table tbody tr")) {
+    const link = row.querySelector("a.c-track-title, button.c-track-title, .c-col-lead a");
+    if (!link || !visible(ctx, row)) continue;
+    for (const point of rowPoints(ctx, row)) {
+      if (point.y < 0 || point.y > innerHeight || point.x < 0 || point.x > innerWidth) continue;
+      const hit = document.elementFromPoint(point.x, point.y);
+      if (!hit || !row.contains(hit) || hit === link || link.contains(hit)) continue;
+      finding(ctx, "rowLink", point.cell ?? row, { by: "a press in the row does not reach its link" });
+      break;
+    }
+  }
+}
+
+// A button beside a field has the field's height and sits on the field box's
+// line: its top and bottom within 0.5px of the box's. Keyed on the DOM, not on
+// a marker: every visible text input or select, on every route, state and open
+// surface, and every button that stands beside it in one row (it overlaps the
+// box's height and is no more than 24px from it across) within three levels up,
+// short of a table cell or a list row. A button inside the box (a token's
+// remove) is part of the field.
+const FIELD_INPUTS = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]), select';
+const BESIDE = "button, a.c-btn, .c-icon-btn";
+
+function checkFieldActions(ctx) {
+  const seen = new Set();
+  for (const input of document.querySelectorAll(FIELD_INPUTS)) {
+    if (!visible(ctx, input) || input.closest('[aria-hidden="true"], [role=listbox], .c-filter-menu')) continue;
+    const box = input.closest("[data-field-box], .c-select") ?? input;
+    const a = box.getBoundingClientRect();
+    if (a.width === 0 || a.height === 0) continue;
+    let level = box.parentElement;
+    for (let depth = 0; level && depth < 3; depth += 1, level = level.parentElement) {
+      if (level.matches("td, th, tr, [role=row], [role=cell], [role=gridcell], .c-tracklist-row, body, main, dialog, [popover]")) break;
+      for (const button of level.querySelectorAll(BESIDE)) {
+        if (seen.has(button) || box.contains(button) || button.contains(box) || !visible(ctx, button) || button.closest("[role=listbox], [role=menu]")) continue;
+        const b = button.getBoundingClientRect();
+        const across = Math.max(b.left - a.right, a.left - b.right);
+        if (across > 24 || b.top >= a.bottom || a.top >= b.bottom) continue;
+        seen.add(button);
+        const off = Math.max(Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom));
+        if (off > 0.5) finding(ctx, "fieldAction", button, { by: `${off.toFixed(1)}px off the field beside it` });
+      }
+    }
+  }
+  // From 760px a FieldAction's button stands beside its input, never under it.
+  if (ctx.width < 760) return;
+  for (const row of marked(ctx, "field-action")) {
+    const input = row.querySelector("[data-field-box], input, select, .c-skeleton");
+    if (!input) continue;
+    const a = input.getBoundingClientRect();
+    for (const button of row.querySelectorAll(":scope > button, :scope > a, :scope > .c-field-action-end button")) {
+      if (!visible(ctx, button)) continue;
+      const b = button.getBoundingClientRect();
+      if (b.top >= a.bottom || a.top >= b.bottom) finding(ctx, "fieldAction", button, { by: "under its input, not beside it" });
+    }
+  }
+}
+
 function checkGrids(ctx) {
   for (const grid of marked(ctx, "grid")) {
     const cells = visibleChildren(ctx, grid);
@@ -812,11 +1197,10 @@ function checkGrids(ctx) {
     const rowList = gridRowsOf(cells);
     const gr = grid.getBoundingClientRect();
     const gcs = style(ctx, grid);
-    const end = gr.right - Number.parseFloat(gcs.paddingRight) - Number.parseFloat(gcs.borderRightWidth);
-    const start = gr.left + Number.parseFloat(gcs.paddingLeft) + Number.parseFloat(gcs.borderLeftWidth);
-    rowList.forEach((row, index) => {
-      if (row.length >= 2) checkGridRow(ctx, row, index < rowList.length - 1 || rowList.length === 1, start, end);
-    });
+    // A ruled panel's padding would show the line colour too, so the edges are inside the frame, not the padding.
+    const end = gr.right - Number.parseFloat(gcs.borderRightWidth);
+    const start = gr.left + Number.parseFloat(gcs.borderLeftWidth);
+    for (const row of rowList) checkGridRow(ctx, row, start, end);
     if (ctx.advise) checkStretched(ctx, cells);
   }
 }

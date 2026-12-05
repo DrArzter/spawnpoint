@@ -23,7 +23,7 @@ function block(selector: string): Record<string, string> {
   return Object.fromEntries([...body.matchAll(/(--c-[\w-]+):\s*([^;]+);/g)].map((match) => [match[1]!.slice(4), match[2]!.trim()]));
 }
 
-const BASE = 'html[data-skin="console"]';
+const BASE = 'html:is([data-skin="console"], [data-door])';
 type Theme = "light" | "dark";
 
 // Base light, then base dark, then the palette's own light block, then its dark block: the cascade's order.
@@ -69,8 +69,6 @@ const HUE_MIN = 25;
  * Pending the owner's confirmation (report 4.2; work/agree/palettes/README.md).
  */
 const HUE_ALLOWED: Readonly<Record<string, readonly string[]>> = { "autumn light": ["err", "tint-rose"], "autumn dark": ["tint-rose"] };
-// Iris is the owner's accepted default; its dark ground predates the rule and is reported, not changed.
-const DARK_GROUND_EXEMPT = new Set(["iris"]);
 
 for (const palette of PALETTES) for (const theme of ["light", "dark"] as const) {
   test(`palette ${palette}, ${theme}: text 4.5:1, the accent as a line 3:1, and the accent apart from every status and game`, () => {
@@ -82,7 +80,7 @@ for (const palette of PALETTES) for (const theme of ["light", "dark"] as const) 
       if (allowed.includes(other)) continue;
       assert.ok(hueGap(t.accent!, t[other]!) >= HUE_MIN, `accent ${t.accent} against ${other} ${t[other]}: ${hueGap(t.accent!, t[other]!).toFixed(0)}°`);
     }
-    if (theme === "dark" && !DARK_GROUND_EXEMPT.has(palette)) {
+    if (theme === "dark") {
       assert.ok(oklch(t.bg!).L >= 0.21, `dark bg L ${oklch(t.bg!).L.toFixed(3)}`);
       assert.ok(oklch(t.surface!).L >= 0.25, `dark surface L ${oklch(t.surface!).L.toFixed(3)}`);
     }
@@ -104,6 +102,14 @@ test("each season has a light and a dark block; the Profile well shows each pale
     assert.ok(Object.keys(block(`${BASE}[data-palette="${palette}"]:where([data-theme="dark"])`)).length > 10, `${palette} dark`);
   }
   for (const palette of PALETTES) assert.equal(PALETTE_ACCENT[palette], tokens(palette, "light").accent!.toLowerCase(), palette);
+  // Each palette's preview in Profile, in light and dark, is that palette's own ground, surface and accent.
+  for (const palette of PALETTES) {
+    for (const theme of ["light", "dark"] as const) {
+      const own = tokens(palette, theme);
+      const preview = block(`${BASE}${theme === "dark" ? '[data-theme="dark"]' : ""} .c-choice-swatch[data-palette="${palette}"]`);
+      assert.deepEqual([preview["preview-ground"], preview["preview-surface"], preview["preview-accent"]], [own.bg, own.surface, own.accent], `${palette} ${theme} preview`);
+    }
+  }
 });
 
 test("a dark palette block weighs no more than the chosen-accent rule, and that rule comes last, so a picked colour wins in both themes", () => {

@@ -106,7 +106,7 @@ test("the metrics tab draws the memory series with its own stat card and a chart
     ],
   };
   const model: MetricsModel = { range: "6h", ranges: [{ id: "6h", label: "6 hours" }], setRange: noop, metrics: { status: "ready", value } };
-  const markup = renderToStaticMarkup(createElement(MetricsTab, { model, worldId: "rostik" }));
+  const markup = renderToStaticMarkup(createElement(MetricsTab, { model, worldId: "survival" }));
   assert.match(markup, /Peak 60 % at \d\d:02/);
   assert.match(markup, /aria-label="Memory, 6 hours, latest 55 %, peak 60 %"/);
 });
@@ -120,7 +120,7 @@ test("the metrics tab draws the strip, a stat card and a chart per series, and t
     ],
   };
   const model: MetricsModel = { range: "6h", ranges: [{ id: "6h", label: "6 hours" }, { id: "24h", label: "24 hours" }], setRange: noop, metrics: { status: "ready", value } };
-  const markup = renderToStaticMarkup(createElement(MetricsTab, { model, worldId: "rostik" }));
+  const markup = renderToStaticMarkup(createElement(MetricsTab, { model, worldId: "survival" }));
   assert.match(markup, /Host running 75 % of the last 6 hours/);
   assert.match(markup, /<span>Peak 40 % at \d\d:02<\/span><span>Avg 30 %<\/span>/);
   assert.match(markup, /The host reported nothing in this window\./);
@@ -133,16 +133,16 @@ test("the metrics tab draws the strip, a stat card and a chart per series, and t
 test("the console reads newest last in a log region, and an offline world draws its verbs disabled with the reason", () => {
   const lines = [
     { id: "a", at: at(1), who: "Alex", command: "list", status: { kind: "ok" as const, label: "Answered" }, output: "3 online", pending: false },
-    { id: "b", at: at(2), who: "Mira", command: "say hi", status: { kind: "progress" as const, label: "Waiting for the game" }, output: null, pending: true },
+    { id: "b", at: at(2), who: "Taylor", command: "say hi", status: { kind: "progress" as const, label: "Waiting for the game" }, output: null, pending: true },
   ];
-  const log = renderToStaticMarkup(createElement(Terminal, { label: "Rostik console", lines }));
-  assert.match(log, /aria-label="Rostik console"[^>]*role="log"/);
+  const log = renderToStaticMarkup(createElement(Terminal, { label: "Survival console", lines }));
+  assert.match(log, /aria-label="Survival console"[^>]*role="log"/);
   assert.match(log, /<table aria-label="Commands"/, "the table is not named twice");
   assert.match(log, /aria-live="polite"/);
   assert.ok(log.indexOf("list") < log.indexOf("say hi"), "newest last");
   const run = action("console.run", "Run", noop, { disabled: true, hint: "The world is not online" });
   const offline: ConsoleModel = { game: undefined, world: null, session: { kind: "off", label: "Stopped" }, online: false, log: null, draft: "", setDraft: noop, run, quickCommands: [action("console.quick", "list", noop, { disabled: true, hint: "The world is not online" })], unavailable: "The world is not online" };
-  const markup = renderToStaticMarkup(createElement(ConsoleTab, { model: offline, world: "Rostik" }));
+  const markup = renderToStaticMarkup(createElement(ConsoleTab, { model: offline, world: "Survival" }));
   assert.match(markup, /World is offline/);
   assert.match(markup, /aria-disabled="true"[^>]*data-action="console\.run"/);
   assert.match(markup, /aria-disabled="true"[^>]*data-action="console\.quick"/);
@@ -250,7 +250,8 @@ test("the chart skeleton reserves the time row and a foot with the data key", ()
 
 test("a stat skeleton draws the lines of a loaded stat", () => {
   const markup = renderToStaticMarkup(createElement(MetricsTab, { model: ready(sized), worldId: "lines" }));
-  const stat = markup.slice(markup.indexOf('class="c-card c-stat"'), markup.indexOf("</section>", markup.indexOf('class="c-card c-stat"')));
+  const at = markup.search(/class="c-card c-card-(cell|panel) c-stat"/);
+  const stat = markup.slice(at, markup.indexOf("</section>", at));
   const skeleton = renderToStaticMarkup(createElement(StatSkeleton));
   assert.deepEqual(classes(skeleton, "c-stat-"), classes(stat, "c-stat-").filter((name) => name !== "c-stat-unit"));
   // One placeholder per line of text: the label, each part of the detail, the value.

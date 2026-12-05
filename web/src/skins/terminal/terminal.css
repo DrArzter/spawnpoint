@@ -14,7 +14,7 @@ html[data-skin="terminal"] {
   --font-title: var(--font-ui);
   --font-mono: var(--font-ui);
   /* Box-drawing lines: dimmer than ink, darker than a hairline. */
-  --rule: var(--outline-strong);
+  --rule: var(--c-line-2);
   --t-gutter: 24px;
   --t-gap: 24px;
   --t-key: 36px;
@@ -53,8 +53,8 @@ html[data-skin="terminal"] textarea {
 }
 
 html[data-skin="terminal"] body {
-  background: var(--canvas);
-  color: var(--ink);
+  background: var(--c-bg);
+  color: var(--c-ink);
   font-size: 14px;
   line-height: 20px;
 }
@@ -85,13 +85,13 @@ html[data-skin="terminal"] .t-clip {
 
 html[data-skin="terminal"] small,
 html[data-skin="terminal"] .t-secondary {
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 12px;
   line-height: 16px;
 }
 
 html[data-skin="terminal"] a {
-  color: var(--primary-ink);
+  color: var(--c-accent-text);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   text-underline-offset: 3px;
@@ -102,7 +102,7 @@ html[data-skin="terminal"] a:hover {
 }
 
 html[data-skin="terminal"] :focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--c-accent);
   outline-offset: 2px;
 }
 
@@ -131,7 +131,7 @@ html[data-skin="terminal"] .t-table th,
 html[data-skin="terminal"] .t-detail dt,
 html[data-skin="terminal"] .t-fact dt,
 html[data-skin="terminal"] .t-crumb {
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 /* --- the frame: a top row, a menu row, then the grid ---------------------------------- */
@@ -151,7 +151,7 @@ html[data-skin="terminal"] .t-bar {
   gap: 2ch;
   height: 40px;
   padding: 0 var(--t-gutter);
-  background: var(--canvas);
+  background: var(--c-bg);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -162,7 +162,7 @@ html[data-skin="terminal"] .t-brand {
   min-height: 36px;
   margin: 0 -6px;
   padding: 0 6px;
-  color: var(--ink);
+  color: var(--c-ink);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -178,7 +178,7 @@ html[data-skin="terminal"] .t-scope {
   padding: 0 1ch;
   border: 0;
   background: none;
-  color: var(--primary-ink);
+  color: var(--c-accent-text);
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -192,7 +192,7 @@ html[data-skin="terminal"] .t-scope:hover .t-scope-name {
 html[data-skin="terminal"] .t-scope-caret {
   flex: none;
   font-size: 12px;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 html[data-skin="terminal"] .t-scope-name {
@@ -216,7 +216,7 @@ html[data-skin="terminal"] .t-mobile-section {
 }
 
 html[data-skin="terminal"] .t-demo {
-  color: var(--warning-ink);
+  color: var(--c-warn);
   white-space: nowrap;
 }
 
@@ -238,7 +238,7 @@ html[data-skin="terminal"] .t-demo {
   html[data-skin="terminal"] .t-mobile-separator {
     display: inline;
     flex: none;
-    color: var(--ink-secondary);
+    color: var(--c-ink-2);
   }
 
   html[data-skin="terminal"] .t-mobile-section {
@@ -246,7 +246,7 @@ html[data-skin="terminal"] .t-demo {
     flex: 0 1 auto;
     align-items: center;
     min-width: 0;
-    color: var(--primary-ink);
+    color: var(--c-accent-text);
     font-weight: 700;
   }
 
@@ -266,7 +266,7 @@ html[data-skin="terminal"] .t-demo {
   }
 
   html[data-skin="terminal"] .t-mobile-section-caret {
-    color: var(--ink-secondary);
+    color: var(--c-ink-2);
     font-size: 12px;
     pointer-events: none;
   }
@@ -291,7 +291,7 @@ html[data-skin="terminal"] .t-bar-avatar {
 }
 
 html[data-skin="terminal"] .t-bar-avatar:hover {
-  background: var(--surface-hover);
+  background: var(--c-surface-2);
 }
 
 /* The menu row. Each destination is a word; the current one is inverted. */
@@ -303,7 +303,7 @@ html[data-skin="terminal"] .t-menu-row {
   align-items: center;
   height: 40px;
   padding: 0 calc(var(--t-gutter) - 1ch);
-  background: var(--canvas);
+  background: var(--c-bg);
   border-bottom: 1px solid var(--rule);
   overflow-x: auto;
   scrollbar-width: none;
@@ -318,31 +318,31 @@ html[data-skin="terminal"] .t-menu-link {
   align-items: center;
   height: 36px;
   padding: 0 1ch;
-  color: var(--ink);
+  color: var(--c-ink);
   text-decoration: none;
   white-space: nowrap;
 }
 
 html[data-skin="terminal"] .t-menu-link:hover {
-  background: var(--surface-hover);
+  background: var(--c-surface-2);
 }
 
 html[data-skin="terminal"] .t-menu-link[aria-current="page"] {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
   font-weight: 700;
 }
 
 html[data-skin="terminal"] .t-menu-note {
   margin-left: auto;
   padding-left: 2ch;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 12px;
   white-space: nowrap;
 }
 
 html[data-skin="terminal"] .t-menu-note strong {
-  color: var(--ink);
+  color: var(--c-ink);
   font-weight: 400;
 }
 
@@ -455,7 +455,7 @@ html[data-skin="terminal"] .t-crumb {
 }
 
 html[data-skin="terminal"] .t-crumb:hover {
-  color: var(--primary-ink);
+  color: var(--c-accent-text);
   text-decoration: underline;
 }
 
@@ -465,7 +465,7 @@ html[data-skin="terminal"] .t-panel {
   position: relative;
   min-width: 0;
   border: 1px solid var(--rule);
-  background: var(--canvas);
+  background: var(--c-bg);
 }
 
 /* The name sits 11px above the top rule, so a named panel keeps that much
@@ -480,8 +480,8 @@ html[data-skin="terminal"] .t-panel-name {
   left: 12px;
   margin: 0;
   padding: 0 1ch;
-  background: var(--canvas);
-  color: var(--ink);
+  background: var(--c-bg);
+  color: var(--c-ink);
 }
 
 html[data-skin="terminal"] .t-panel-head {
@@ -494,7 +494,7 @@ html[data-skin="terminal"] .t-panel-desc {
   flex: 1 1 24ch;
   max-width: 72ch;
   margin: 0;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 13px;
 }
 
@@ -518,7 +518,7 @@ html[data-skin="terminal"] .t-panel-rule-verbs {
   max-width: calc(100% - 24px);
   height: var(--t-key);
   padding: 0 1ch;
-  background: var(--canvas);
+  background: var(--c-bg);
   font-size: 13px;
   line-height: 20px;
 }
@@ -589,7 +589,7 @@ html[data-skin="terminal"] .t-panel-foot {
 }
 
 html[data-skin="terminal"] .t-panel-note {
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 12px;
 }
 
@@ -601,22 +601,22 @@ html[data-skin="terminal"] .t-inset {
 
 html[data-skin="terminal"] .t-mark {
   flex: none;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-weight: 700;
   white-space: pre;
 }
 
-html[data-skin="terminal"] .t-mark-ok { color: var(--success-ink); }
-html[data-skin="terminal"] .t-mark-ready { color: var(--ink); }
-html[data-skin="terminal"] .t-mark-error { color: var(--error-ink); }
-html[data-skin="terminal"] .t-mark-warning { color: var(--warning-ink); }
-html[data-skin="terminal"] .t-mark-info { color: var(--primary-ink); }
+html[data-skin="terminal"] .t-mark-ok { color: var(--c-ok); }
+html[data-skin="terminal"] .t-mark-ready { color: var(--c-ink); }
+html[data-skin="terminal"] .t-mark-error { color: var(--c-err); }
+html[data-skin="terminal"] .t-mark-warning { color: var(--c-warn); }
+html[data-skin="terminal"] .t-mark-info { color: var(--c-accent-text); }
 
 /* A transition is the one mark that moves: the four-glyph spinner of every
    terminal. Reduced motion holds it on the tilde. */
 html[data-skin="terminal"] .t-mark-progress::before {
   content: "[~]";
-  color: var(--primary-ink);
+  color: var(--c-accent-text);
   animation: t-spin var(--t-spin) steps(1, end) infinite;
 }
 
@@ -664,7 +664,7 @@ html[data-skin="terminal"] .t-state-large {
 
 html[data-skin="terminal"] .t-ghost,
 html[data-skin="terminal"] .t-copy-line {
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 html[data-skin="terminal"] .t-copy-line {
@@ -674,18 +674,18 @@ html[data-skin="terminal"] .t-copy-line {
 }
 
 html[data-skin="terminal"] .t-attention {
-  color: var(--warning-ink);
+  color: var(--c-warn);
 }
 
 html[data-skin="terminal"] .t-error {
   margin: 0;
-  color: var(--error-ink);
+  color: var(--c-err);
   font-size: 13px;
 }
 
 html[data-skin="terminal"] .t-help {
   margin-left: 0.5ch;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
@@ -693,7 +693,7 @@ html[data-skin="terminal"] .t-help {
 }
 
 html[data-skin="terminal"] .t-help:hover {
-  color: var(--primary-ink);
+  color: var(--c-accent-text);
 }
 
 /* --- verbs: a word between brackets, nothing filled ---------------------------------- */
@@ -706,7 +706,7 @@ html[data-skin="terminal"] .t-verb {
   padding: 0 1ch;
   border: 0;
   background: none;
-  color: var(--ink);
+  color: var(--c-ink);
   font-size: 14px;
   font-weight: 700;
   line-height: 20px;
@@ -731,11 +731,11 @@ html[data-skin="terminal"] .t-verb-icon {
 /* The verb that matters keeps its colour in the word and in its brackets;
    a plain verb's brackets are dim. */
 html[data-skin="terminal"] .t-verb-primary {
-  color: var(--primary-ink);
+  color: var(--c-accent-text);
 }
 
 html[data-skin="terminal"] .t-verb-danger {
-  color: var(--error-ink);
+  color: var(--c-err);
 }
 
 html[data-skin="terminal"] .t-verb-primary > .t-bracket,
@@ -755,17 +755,17 @@ html[data-skin="terminal"] .t-verb:hover:not(:disabled) > .t-bracket {
 }
 
 html[data-skin="terminal"] .t-verb:active:not(:disabled) {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
 }
 
 html[data-skin="terminal"] .t-verb-danger:active:not(:disabled) {
-  background: var(--error);
-  color: var(--on-error);
+  background: var(--c-err);
+  color: var(--c-err-ink);
 }
 
 html[data-skin="terminal"] .t-verb:disabled {
-  color: var(--ink-disabled);
+  color: var(--c-ink-3);
   cursor: default;
 }
 
@@ -827,7 +827,7 @@ html[data-skin="terminal"] .t-choice {
   padding: 0 0.5ch;
   border: 0;
   background: none;
-  color: var(--ink);
+  color: var(--c-ink);
   font-size: 13px;
   line-height: 20px;
   white-space: nowrap;
@@ -840,7 +840,7 @@ html[data-skin="terminal"] .t-choice:hover > span:not(.t-choice-box) {
 }
 
 html[data-skin="terminal"] .t-choice-box {
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 html[data-skin="terminal"] .t-choice-on {
@@ -848,7 +848,7 @@ html[data-skin="terminal"] .t-choice-on {
 }
 
 html[data-skin="terminal"] .t-choice-on > .t-choice-box {
-  color: var(--primary-ink);
+  color: var(--c-accent-text);
 }
 
 html[data-skin="terminal"] .t-toggle {
@@ -859,7 +859,7 @@ html[data-skin="terminal"] .t-toggle {
   padding: 6px 0;
   border: 0;
   background: none;
-  color: var(--ink);
+  color: var(--c-ink);
   font-size: 14px;
   line-height: 20px;
   text-align: left;
@@ -868,13 +868,13 @@ html[data-skin="terminal"] .t-toggle {
 
 html[data-skin="terminal"] .t-toggle-box {
   flex: none;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-weight: 700;
   white-space: pre;
 }
 
 html[data-skin="terminal"] .t-toggle-on .t-toggle-box {
-  color: var(--primary-ink);
+  color: var(--c-accent-text);
 }
 
 html[data-skin="terminal"] .t-toggle:hover .t-toggle-copy > span:first-child {
@@ -883,7 +883,7 @@ html[data-skin="terminal"] .t-toggle:hover .t-toggle-copy > span:first-child {
 }
 
 html[data-skin="terminal"] .t-toggle:disabled {
-  color: var(--ink-disabled);
+  color: var(--c-ink-3);
   cursor: default;
 }
 
@@ -897,7 +897,7 @@ html[data-skin="terminal"] .t-toggle-list {
 }
 
 html[data-skin="terminal"] .t-toggle-list .t-toggle + .t-toggle {
-  border-top: 1px solid var(--outline);
+  border-top: 1px solid var(--c-line);
 }
 
 /* --- fields ------------------------------------------------------------------------------ */
@@ -925,10 +925,10 @@ html[data-skin="terminal"] .t-input,
 html[data-skin="terminal"] .t-textarea {
   box-sizing: border-box;
   width: 100%;
-  border: 1px solid var(--outline-strong);
+  border: 1px solid var(--c-line-2);
   border-radius: 0;
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--c-surface);
+  color: var(--c-ink);
 }
 
 html[data-skin="terminal"] .t-input {
@@ -958,18 +958,18 @@ html[data-skin="terminal"] .t-textarea.t-textarea-prose {
 }
 
 html[data-skin="terminal"] .t-input::placeholder {
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 html[data-skin="terminal"] .t-input:disabled,
 html[data-skin="terminal"] .t-textarea:disabled {
-  color: var(--ink-disabled);
-  background: var(--surface-variant);
+  color: var(--c-ink-3);
+  background: var(--c-surface-3);
 }
 
 html[data-skin="terminal"] .t-input:focus-visible,
 html[data-skin="terminal"] .t-textarea:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--c-accent);
   outline-offset: -1px;
 }
 
@@ -993,7 +993,7 @@ html[data-skin="terminal"] .t-select-caret {
   top: 50%;
   right: 12px;
   transform: translateY(-50%);
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 12px;
   pointer-events: none;
 }
@@ -1002,12 +1002,12 @@ html[data-skin="terminal"] .t-select-inline {
   display: inline-flex;
   align-items: center;
   width: auto;
-  color: var(--ink);
+  color: var(--c-ink);
 }
 
 html[data-skin="terminal"] .t-select-inline::before,
 html[data-skin="terminal"] .t-select-inline::after {
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 13px;
 }
 
@@ -1030,11 +1030,11 @@ html[data-skin="terminal"] .t-select-inline .t-select-caret {
 }
 
 html[data-skin="terminal"] .t-field-hint {
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 html[data-skin="terminal"] .t-field-error {
-  color: var(--error-ink);
+  color: var(--c-err);
 }
 
 @media (max-width: 959px) {
@@ -1057,7 +1057,7 @@ html[data-skin="terminal"] .t-skeleton-group {
 html[data-skin="terminal"] .t-skeleton {
   display: inline-block;
   overflow: hidden;
-  color: color-mix(in srgb, var(--ink-secondary) 38%, transparent);
+  color: color-mix(in srgb, var(--c-ink-2) 38%, transparent);
 }
 
 html[data-skin="terminal"] .t-skeleton-text {
@@ -1080,7 +1080,7 @@ html[data-skin="terminal"] .t-skeleton-row {
   gap: 16px;
   min-height: 52px;
   padding: 10px 16px;
-  border-bottom: 1px solid var(--outline);
+  border-bottom: 1px solid var(--c-line);
 }
 
 html[data-skin="terminal"] .t-skeleton-row:last-child {
@@ -1096,7 +1096,7 @@ html[data-skin="terminal"] .t-skeleton-plot {
   align-content: center;
   gap: 11px;
   padding: 16px 10%;
-  color: color-mix(in srgb, var(--primary) 66%, var(--ink-secondary));
+  color: color-mix(in srgb, var(--c-accent) 66%, var(--c-ink-2));
 }
 
 html[data-skin="terminal"] .t-skeleton-trace {
@@ -1137,7 +1137,7 @@ html[data-skin="terminal"] .t-empty strong {
 html[data-skin="terminal"] .t-empty p {
   max-width: 48ch;
   margin: 0;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 13px;
 }
 
@@ -1152,7 +1152,7 @@ html[data-skin="terminal"] .t-notice {
   gap: 8px 1ch;
   padding: 12px 16px;
   border: 1px solid var(--rule);
-  background: var(--canvas);
+  background: var(--c-bg);
 }
 
 html[data-skin="terminal"] .t-notice-copy {
@@ -1162,7 +1162,7 @@ html[data-skin="terminal"] .t-notice-copy {
 
 html[data-skin="terminal"] .t-notice-copy p {
   margin: 4px 0 0;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 13px;
 }
 
@@ -1176,14 +1176,14 @@ html[data-skin="terminal"] .t-tag {
   display: inline-block;
   padding: 0 0.5ch;
   border: 1px solid var(--rule);
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 12px;
   line-height: 18px;
 }
 
 html[data-skin="terminal"] .t-tag-primary {
-  border-color: var(--primary-ink);
-  color: var(--primary-ink);
+  border-color: var(--c-accent-text);
+  color: var(--c-accent-text);
 }
 
 /* A name up to the form's 80 characters breaks rather than widening its table. */
@@ -1240,7 +1240,7 @@ html[data-skin="terminal"] .t-address-net {
   justify-content: center;
   width: 16px;
   min-height: var(--t-key-small);
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 html[data-skin="terminal"] .t-avatar {
@@ -1250,8 +1250,8 @@ html[data-skin="terminal"] .t-avatar {
   width: 32px;
   height: 32px;
   overflow: hidden;
-  background: var(--primary-container);
-  color: var(--primary-ink);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
   font-weight: 700;
 }
 
@@ -1292,8 +1292,8 @@ html[data-skin="terminal"] .t-avatar-badge {
   place-items: center;
   width: 18px;
   height: 18px;
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
   opacity: 0;
 }
 
@@ -1328,19 +1328,19 @@ html[data-skin="terminal"] .t-tab {
   padding: 0 2ch;
   border: 0;
   background: none;
-  color: var(--ink);
+  color: var(--c-ink);
   font-size: 14px;
   white-space: nowrap;
   cursor: pointer;
 }
 
 html[data-skin="terminal"] .t-tab:hover {
-  background: var(--surface-hover);
+  background: var(--c-surface-2);
 }
 
 html[data-skin="terminal"] .t-tab[aria-selected="true"] {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
   font-weight: 700;
 }
 
@@ -1399,7 +1399,7 @@ html[data-skin="terminal"] .t-table th {
 html[data-skin="terminal"] .t-table td {
   height: calc(var(--t-key-small) + 20px);
   padding: 10px 16px;
-  border-bottom: 1px solid var(--outline);
+  border-bottom: 1px solid var(--c-line);
 }
 
 html[data-skin="terminal"] .t-table tbody tr:last-child td {
@@ -1411,7 +1411,7 @@ html[data-skin="terminal"] .t-table tr {
 }
 
 html[data-skin="terminal"] .t-table tbody tr:is(:hover, :has(.t-row-link:focus-visible)) td {
-  background: var(--surface-hover);
+  background: var(--c-surface-2);
 }
 
 /* The row link stays a real anchor; its hit area and focus ring are the whole row. */
@@ -1426,7 +1426,7 @@ html[data-skin="terminal"] .t-table .t-row-link:focus-visible {
 }
 
 html[data-skin="terminal"] .t-table .t-row-link:focus-visible::after {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--c-accent);
   outline-offset: -2px;
 }
 
@@ -1456,7 +1456,7 @@ html[data-skin="terminal"] .t-table .t-verbs-col .t-verbs {
 }
 
 html[data-skin="terminal"] .t-table .t-secondary {
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 html[data-skin="terminal"] .t-table-state td {
@@ -1527,7 +1527,7 @@ html[data-skin="terminal"] .t-table-state:hover td {
 
   html[data-skin="terminal"] .t-table tr {
     padding: 12px 16px;
-    border-bottom: 1px solid var(--outline);
+    border-bottom: 1px solid var(--c-line);
   }
 
   html[data-skin="terminal"] .t-table tbody tr:last-child {
@@ -1556,7 +1556,7 @@ html[data-skin="terminal"] .t-table-state:hover td {
     content: attr(data-label);
     flex: none;
     min-width: 8ch;
-    color: var(--ink-secondary);
+    color: var(--c-ink-2);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -1694,7 +1694,7 @@ html[data-skin="terminal"] .t-detail {
   gap: 0 3ch;
   min-height: 44px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--outline);
+  border-bottom: 1px solid var(--c-line);
 }
 
 @container (max-width: 479px) {
@@ -1763,7 +1763,7 @@ html[data-skin="terminal"] .t-details-group {
 
 html[data-skin="terminal"] .t-group-name {
   margin: 0;
-  color: var(--ink);
+  color: var(--c-ink);
 }
 
 html[data-skin="terminal"] .t-group-head {
@@ -1793,7 +1793,7 @@ html[data-skin="terminal"] .t-list-row {
   align-items: center;
   gap: 8px 16px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--outline);
+  border-bottom: 1px solid var(--c-line);
 }
 
 html[data-skin="terminal"] .t-list-row:last-child {
@@ -1816,7 +1816,7 @@ html[data-skin="terminal"] .t-account-provider {
 }
 
 html[data-skin="terminal"] .t-account-provider .tip-anchor {
-  color: var(--success-ink);
+  color: var(--c-ok);
 }
 
 @media (max-width: 599px) {
@@ -1831,8 +1831,8 @@ html[data-skin="terminal"] .t-list-icon {
   flex: none;
   width: 32px;
   height: 32px;
-  border: 1px solid var(--outline);
-  color: var(--ink-secondary);
+  border: 1px solid var(--c-line);
+  color: var(--c-ink-2);
 }
 
 html[data-skin="terminal"] .t-person {
@@ -1879,24 +1879,24 @@ html[data-skin="terminal"] .t-radio input {
 html[data-skin="terminal"] .t-check-box,
 html[data-skin="terminal"] .t-radio-box {
   flex: none;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-weight: 700;
   white-space: pre;
 }
 
 html[data-skin="terminal"] .t-check input:checked ~ .t-check-box,
 html[data-skin="terminal"] .t-radio input:checked ~ .t-radio-box {
-  color: var(--primary-ink);
+  color: var(--c-accent-text);
 }
 
 html[data-skin="terminal"] .t-check input:focus-visible ~ .t-check-box,
 html[data-skin="terminal"] .t-radio input:focus-visible ~ .t-radio-box {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--c-accent);
   outline-offset: 2px;
 }
 
 html[data-skin="terminal"] .t-check-off {
-  color: var(--ink-disabled);
+  color: var(--c-ink-3);
   cursor: default;
 }
 
@@ -1919,7 +1919,7 @@ html[data-skin="terminal"] .t-radio {
 }
 
 html[data-skin="terminal"] .t-radio + .t-radio {
-  border-top: 1px solid var(--outline);
+  border-top: 1px solid var(--c-line);
 }
 
 /* --- the overflow menu: a list of verbs in the top layer --------------------------------- */
@@ -1930,8 +1930,8 @@ html[data-skin="terminal"] .t-radio + .t-radio {
 html[data-skin="terminal"] .t-menu {
   padding: 4px 0;
   border: 1px solid var(--rule);
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--c-surface);
+  color: var(--c-ink);
   text-align: start;
   white-space: normal;
 }
@@ -1951,7 +1951,7 @@ html[data-skin="terminal"] .t-menu-item {
   padding: 8px 12px;
   border: 0;
   background: none;
-  color: var(--ink);
+  color: var(--c-ink);
   font-size: 14px;
   line-height: 20px;
   text-align: left;
@@ -1963,7 +1963,7 @@ html[data-skin="terminal"] .t-menu-item .t-bracket {
   place-items: center;
   width: 16px;
   padding-top: 2px;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   opacity: 1;
 }
 
@@ -1976,8 +1976,8 @@ html[data-skin="terminal"] .t-menu-copy {
 html[data-skin="terminal"] .t-menu-item:hover:not(:disabled),
 html[data-skin="terminal"] .t-menu-item:focus-visible {
   outline: none;
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
 }
 
 html[data-skin="terminal"] .t-menu-item:hover:not(:disabled) .t-bracket,
@@ -1988,17 +1988,17 @@ html[data-skin="terminal"] .t-menu-item:focus-visible small {
 }
 
 html[data-skin="terminal"] .t-menu-item-danger {
-  color: var(--error-ink);
+  color: var(--c-err);
 }
 
 html[data-skin="terminal"] .t-menu-item-danger:hover:not(:disabled),
 html[data-skin="terminal"] .t-menu-item-danger:focus-visible {
-  background: var(--error);
-  color: var(--on-error);
+  background: var(--c-err);
+  color: var(--c-err-ink);
 }
 
 html[data-skin="terminal"] .t-menu-item:disabled {
-  color: var(--ink-disabled);
+  color: var(--c-ink-3);
   cursor: default;
 }
 
@@ -2009,13 +2009,13 @@ html[data-skin="terminal"] .t-drawer {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--ink);
+  color: var(--c-ink);
 }
 
 html[data-skin="terminal"] .t-modal::backdrop,
 html[data-skin="terminal"] .t-drawer::backdrop {
-  background: var(--scrim);
-  animation: t-scrim var(--dur) var(--ease) both;
+  background: var(--c-scrim);
+  animation: t-scrim var(--c-d1) var(--c-ease) both;
 }
 
 @keyframes t-scrim {
@@ -2031,7 +2031,7 @@ html[data-skin="terminal"] .t-modal {
 }
 
 html[data-skin="terminal"] .t-modal[open] {
-  animation: t-modal-in var(--dur) var(--ease) both;
+  animation: t-modal-in var(--c-d1) var(--c-ease) both;
 }
 
 @keyframes t-modal-in {
@@ -2057,7 +2057,7 @@ html[data-skin="terminal"] .t-dialog-title {
   flex: 1;
   min-width: 0;
   margin: 0;
-  color: var(--ink);
+  color: var(--c-ink);
 }
 
 html[data-skin="terminal"] .t-dialog-head > .t-verb {
@@ -2093,7 +2093,7 @@ html[data-skin="terminal"] .t-drawer {
 }
 
 html[data-skin="terminal"] .t-drawer[open] {
-  animation: t-modal-in var(--dur) var(--ease) both;
+  animation: t-modal-in var(--c-d1) var(--c-ease) both;
 }
 
 html[data-skin="terminal"] .t-drawer-panel {
@@ -2129,7 +2129,7 @@ html[data-skin="terminal"] .t-drawer-wide .t-drawer-body {
 
 html[data-skin="terminal"] .t-drawer-desc {
   margin: 0 0 16px;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 13px;
 }
 
@@ -2145,7 +2145,7 @@ html[data-skin="terminal"] .t-drawer-foot {
 html[data-skin="terminal"] .t-drawer-foot p {
   flex: 1 1 100%;
   margin: 0;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 13px;
 }
 
@@ -2199,7 +2199,7 @@ html[data-skin="terminal"] .t-accent-well {
   width: var(--t-field);
   height: var(--t-field);
   overflow: hidden;
-  border: 1px solid var(--outline-strong);
+  border: 1px solid var(--c-line-2);
 }
 
 html[data-skin="terminal"] .t-accent-well input {
@@ -2217,7 +2217,7 @@ html[data-skin="terminal"] .t-accent-well input::-webkit-color-swatch { border: 
 html[data-skin="terminal"] .t-accent-well input::-moz-color-swatch { border: 0; }
 
 html[data-skin="terminal"] .t-accent-well:focus-within {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--c-accent);
   outline-offset: 2px;
 }
 
@@ -2270,7 +2270,7 @@ html[data-skin="terminal"] .t-filter-row {
   align-items: center;
   gap: 8px 16px;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--outline);
+  border-bottom: 1px solid var(--c-line);
 }
 
 html[data-skin="terminal"] .t-filter-row-plain {
@@ -2283,7 +2283,7 @@ html[data-skin="terminal"] .t-filter-row .t-field {
 }
 
 html[data-skin="terminal"] .t-filter-count {
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 12px;
 }
 
@@ -2292,18 +2292,18 @@ html[data-skin="terminal"] .t-pager {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  border-top: 1px solid var(--outline);
+  border-top: 1px solid var(--c-line);
 }
 
 html[data-skin="terminal"] .t-pager-place {
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 12px;
 }
 
 html[data-skin="terminal"] .t-steps {
   margin: 0;
   padding: 0 16px 16px 40px;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 13px;
 }
 
@@ -2341,18 +2341,18 @@ html[data-skin="terminal"] .t-scope-row {
   padding: 8px 12px;
   border: 1px solid transparent;
   background: none;
-  color: var(--ink);
+  color: var(--c-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
 html[data-skin="terminal"] .t-scope-row:hover {
-  background: var(--surface-hover);
+  background: var(--c-surface-2);
 }
 
 html[data-skin="terminal"] .t-scope-row[aria-selected="true"] {
-  border-color: var(--primary-ink);
+  border-color: var(--c-accent-text);
 }
 
 html[data-skin="terminal"] .t-scope-code {
@@ -2361,7 +2361,7 @@ html[data-skin="terminal"] .t-scope-code {
   width: 36px;
   height: 28px;
   border: 1px solid var(--rule);
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 12px;
   font-weight: 700;
 }
@@ -2442,7 +2442,7 @@ html[data-skin="terminal"] .t-host-title .t-help {
     right: 8px;
     height: var(--t-key);
     padding: 0 1ch;
-    background: var(--canvas);
+    background: var(--c-bg);
   }
 
   html[data-skin="terminal"] .t-worlds-list > .t-panel-body {
@@ -2460,16 +2460,16 @@ html[data-skin="terminal"] .t-host-skeleton-facts {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px;
   padding-top: 12px;
-  border-top: 1px solid var(--outline);
+  border-top: 1px solid var(--c-line);
 }
 
 html[data-skin="terminal"] .t-host-line {
   margin: 0;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 html[data-skin="terminal"] .t-host-line strong {
-  color: var(--ink);
+  color: var(--c-ink);
 }
 
 html[data-skin="terminal"] .t-facts {
@@ -2478,7 +2478,7 @@ html[data-skin="terminal"] .t-facts {
   gap: 12px 24px;
   margin: 8px 0 0;
   padding-top: 12px;
-  border-top: 1px solid var(--outline);
+  border-top: 1px solid var(--c-line);
 }
 
 html[data-skin="terminal"] .t-fact {
@@ -2523,19 +2523,19 @@ html[data-skin="terminal"] .t-chart-well {
   display: block;
   width: 100%;
   height: 120px;
-  border: 1px solid var(--outline);
-  background: var(--surface-variant);
+  border: 1px solid var(--c-line);
+  background: var(--c-surface-3);
 }
 
 html[data-skin="terminal"] .t-chart-line {
   fill: none;
-  stroke: var(--primary);
+  stroke: var(--c-accent);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
 
 html[data-skin="terminal"] .t-chart-area {
-  fill: color-mix(in srgb, var(--primary) 10%, transparent);
+  fill: color-mix(in srgb, var(--c-accent) 10%, transparent);
   stroke: none;
 }
 
@@ -2545,13 +2545,13 @@ html[data-skin="terminal"] .t-chart-caption {
   justify-content: space-between;
   gap: 4px 16px;
   margin: 0;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 12px;
   line-height: 16px;
 }
 
 html[data-skin="terminal"] .t-chart-caption strong {
-  color: var(--ink);
+  color: var(--c-ink);
   font-size: 13px;
 }
 
@@ -2559,7 +2559,7 @@ html[data-skin="terminal"] .t-chart-scale {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
   font-size: 12px;
   line-height: 16px;
 }
@@ -2594,7 +2594,7 @@ html[data-skin="terminal"] .t-log-line {
 
 html[data-skin="terminal"] .t-log-time {
   flex: none;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 html[data-skin="terminal"] .t-log-text {
@@ -2602,8 +2602,8 @@ html[data-skin="terminal"] .t-log-text {
   overflow-wrap: anywhere;
 }
 
-html[data-skin="terminal"] .t-log-warning .t-log-text { color: var(--warning-ink); }
-html[data-skin="terminal"] .t-log-error .t-log-text { color: var(--error-ink); }
+html[data-skin="terminal"] .t-log-warning .t-log-text { color: var(--c-warn); }
+html[data-skin="terminal"] .t-log-error .t-log-text { color: var(--c-err); }
 
 /* --- the Owner's assistant (ADR-0096) ------------------------------------------------------- */
 
@@ -2630,7 +2630,7 @@ html[data-skin="terminal"] .t-assistant-message {
 html[data-skin="terminal"] .t-assistant-message[data-from="owner"] {
   padding-left: 12px;
   border-left: 2px solid var(--rule);
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 html[data-skin="terminal"] .t-assistant-proposal {
@@ -2638,11 +2638,11 @@ html[data-skin="terminal"] .t-assistant-proposal {
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid var(--outline-strong);
+  border: 1px solid var(--c-line-2);
 }
 
 html[data-skin="terminal"] .t-assistant-proposal.t-assistant-destructive {
-  border-color: var(--error-ink);
+  border-color: var(--c-err);
 }
 
 html[data-skin="terminal"] .t-assistant-detail {
@@ -2747,7 +2747,7 @@ html[data-skin="terminal"] .t-boot {
   place-items: center;
   min-height: 100dvh;
   padding: var(--t-gutter);
-  background: var(--canvas);
+  background: var(--c-bg);
 }
 
 html[data-skin="terminal"] .t-boot-panel {
@@ -2777,7 +2777,7 @@ html[data-skin="terminal"] .t-boot-title {
 html[data-skin="terminal"] .t-boot-body p {
   max-width: 48ch;
   margin: 0;
-  color: var(--ink-secondary);
+  color: var(--c-ink-2);
 }
 
 /* The console's indeterminate bar, drawn the way a terminal draws one: a
@@ -2789,10 +2789,10 @@ html[data-skin="terminal"] .t-track {
   width: 100%;
   height: 20px;
   padding: 0 1.2ch;
-  background: linear-gradient(var(--primary-ink), var(--primary-ink)) no-repeat content-box;
+  background: linear-gradient(var(--c-accent-text), var(--c-accent-text)) no-repeat content-box;
   background-size: 24% 6px;
   background-position: 0% 50%;
-  color: var(--primary-ink);
+  color: var(--c-accent-text);
   font-weight: 700;
   animation: t-sweep var(--t-sweep) steps(16, end) infinite;
 }
@@ -2836,7 +2836,7 @@ html[data-skin="terminal"] .popover::before {
 }
 
 html[data-skin="terminal"] .t-menu.popover {
-  --popover-fill: var(--surface);
+  --popover-fill: var(--c-surface);
   --popover-line: var(--rule);
 }
 

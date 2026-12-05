@@ -21,7 +21,7 @@ import { aGame, aMember, aPermission, aPreset, aRole, aRolesModel, aShell, aWorl
  */
 
 const world = aWorld({
-  preset: { id: "industrial", repository: "https://github.com/DrArzter/presets", commit: "0123456789abcdef", profileDigest: "sha256:0", buildStatus: "ready", latestRelease: "1.2", releases: ["1.1", "1.2"] },
+  preset: { id: "industrial", repository: "https://github.com/example/presets", commit: "0123456789abcdef", profileDigest: "sha256:0", buildStatus: "ready", latestRelease: "1.2", releases: ["1.1", "1.2"] },
   wipes: [{ id: "wipe-2", number: 2, state: "current", originRelease: "1.2", createdAt: "2026-08-20T10:00:00Z", closedAt: null }],
   connectionAddress: "172.29.23.24:25565",
 });
@@ -32,16 +32,16 @@ const shell = aShell(game, {
   navigation: [{ id: "worlds", label: "Worlds", href: "#/worlds", current: true }, { id: "profile", label: "Profile", href: "#/profile", current: false }],
   scope: { game, games: [game], statusOf: () => ({ kind: "ok", label: "Online" }), noteOf: () => null, open: true, show: spy("scope.show", "Minecraft"), close: spy("scope.close", "Cancel"), select: noop },
   appearance: { preference: "system", theme: "light", accent: "#1a73e8", label: "System theme (light)", setPreference: async () => undefined, setAccent: async () => undefined, palette: "iris", setPalette: async () => undefined },
-  viewer: { displayName: "DrArzter", inTelegram: true },
+  viewer: { displayName: "Demo owner", inTelegram: true },
   observedAt: "Sep 23, 2026, 2:01 PM",
 });
 
 const worlds = aWorlds(game, {
   notices: [{ id: "load", tone: "error", title: "Current state could not be loaded", description: "boom", action: spy("refresh.notice", "Try again") }],
-  overview: { fleet: false, state: "running", status: { kind: "ok", label: "Online" }, headline: "Minecraft online", reason: { text: "The host is up for Rostik", detail: "asked running, reports ready", attention: false }, players: 3, observedAt: "2026-09-23T12:01:00Z", host: { name: "Shared game host", status: { kind: "ok", label: "Running" }, instanceType: "m7i-flex.large", zone: "eu-central-1a", launchedAt: "2026-09-14T18:32:00Z" }, fleetHosts: { running: 0, pending: 0 } },
+  overview: { fleet: false, state: "running", status: { kind: "ok", label: "Online" }, headline: "Minecraft online", reason: { text: "The host is up for Survival", detail: "asked running, reports ready", attention: false }, players: 3, observedAt: "2026-09-23T12:01:00Z", host: { name: "Shared game host", status: { kind: "ok", label: "Running" }, instanceType: "m7i-flex.large", zone: "eu-central-1a", launchedAt: "2026-09-14T18:32:00Z" }, fleetHosts: { running: 0, pending: 0 } },
   rows: [{
     world,
-    href: "#/worlds/minecraft/minecraft-rostik-12345678",
+    href: "#/worlds/minecraft/minecraft-survival-12345678",
     status: { kind: "ok", label: "Online" },
     presetName: "Industrial",
     releaseSummary: "Release 1.2",
@@ -95,7 +95,7 @@ const worldPage: WorldModel = {
     filter: null,
     setFilter: noop,
     wipes: world.wipes,
-    inventory: { status: "ready", value: { entries: [{ key: "backups/a.tar.zst", archiveName: "rostik-2026-09-23T11-00-00.tar.zst", generationId: "wipe-2", storedAt: "2026-09-23T11:00:00Z", sizeBytes: 1024, checksum: "abcdef0123456789" }], unverified: 1, truncated: true } },
+    inventory: { status: "ready", value: { entries: [{ key: "backups/a.tar.zst", archiveName: "survival-2026-09-23T11-00-00.tar.zst", generationId: "wipe-2", storedAt: "2026-09-23T11:00:00Z", sizeBytes: 1024, checksum: "abcdef0123456789" }], unverified: 1, truncated: true } },
     wipeNumber: () => 2,
     restore: () => spy("backup.restore", "Restore"),
     download: () => spy("backup.download", "Download archive"),
@@ -126,8 +126,8 @@ const rcon: ConsoleModel = {
   session: { kind: "ok", label: "Online" },
   online: true,
   log: { status: "ready", value: [
-    { id: "c1", at: "2026-10-09T18:40:03.000Z", who: "Alex", command: "list", status: { kind: "ok", label: "Answered" }, output: "There are 3 of a max of 20 players online: Alex, Mira, Kira", pending: false },
-    { id: "c2", at: "2026-10-09T18:41:12.000Z", who: "DrArzter", command: "say hello", status: { kind: "progress", label: "Waiting for the game" }, output: null, pending: true },
+    { id: "c1", at: "2026-10-09T18:40:03.000Z", who: "Alex", command: "list", status: { kind: "ok", label: "Answered" }, output: "There are 3 of a max of 20 players online: Alex, Taylor, Casey", pending: false },
+    { id: "c2", at: "2026-10-09T18:41:12.000Z", who: "Demo owner", command: "say hello", status: { kind: "progress", label: "Waiting for the game" }, output: null, pending: true },
   ] },
   draft: "time set day",
   setDraft: noop,
@@ -148,25 +148,25 @@ const access: AccessModel = {
   users: {
     bootstrap: { state: "unclaimed", telegramId: "100000001" },
     bootstrapDescription: "Sign in with the configured account.",
-    candidates: { status: "ready", value: [{ id: "telegram:42", candidate: { platform: "telegram", platformUserId: "42", displayName: "Nikita", username: "nikita", email: null, photoUrl: null, status: "REQUESTED", requestedAt: "2026-09-14T18:10:00Z", lastSeenAt: "2026-09-14T18:10:00Z" }, account: "@nikita", since: "Requested access Sep 14", role: roleChoice(accessRoles, "role-b", false), setRoleId: noop, approve: spy("access.approve", "Approve"), dismiss: spy("access.dismiss", "Dismiss") }] },
+    candidates: { status: "ready", value: [{ id: "telegram:42", candidate: { platform: "telegram", platformUserId: "42", displayName: "Jordan", username: "jordan", email: null, photoUrl: null, status: "REQUESTED", requestedAt: "2026-09-14T18:10:00Z", lastSeenAt: "2026-09-14T18:10:00Z" }, account: "@jordan", since: "Requested access Sep 14", role: roleChoice(accessRoles, "role-b", false), setRoleId: noop, approve: spy("access.approve", "Approve"), dismiss: spy("access.dismiss", "Dismiss") }] },
     members: [
-      { member: aMember({ id: "m1", name: "DrArzter", roleId: "role-a", canDelete: false }), role: roleChoice(accessRoles, "role-a", false), setRoleId: noop, changing: false, linkedAccounts: spy("access.linked", "Linked accounts"), remove: null },
-      { member: aMember({ id: "m2", name: "Mira", roleId: "role-b" }), role: roleChoice(accessRoles, "role-b", false), setRoleId: noop, changing: false, linkedAccounts: spy("access.linked", "Linked accounts"), remove: spy("access.delete", "Delete user", { danger: true, icon: "delete_forever" }) },
+      { member: aMember({ id: "m1", name: "Demo owner", roleId: "role-a", canDelete: false }), role: roleChoice(accessRoles, "role-a", false), setRoleId: noop, changing: false, linkedAccounts: spy("access.linked", "Linked accounts"), remove: null },
+      { member: aMember({ id: "m2", name: "Taylor", roleId: "role-b" }), role: roleChoice(accessRoles, "role-b", false), setRoleId: noop, changing: false, linkedAccounts: spy("access.linked", "Linked accounts"), remove: spy("access.delete", "Delete user", { danger: true, icon: "delete_forever" }) },
     ],
     roles: accessRoles,
     invitations: { emailMode: true, email: "", setEmail: noop, create: spy("invitation.create", "Create invitation"), issued: { url: "https://x/join?token=t", email: "", copy: spy("invitation.copy", "Copy link") }, list: { status: "ready", value: [{ invitation: { id: "i1", status: "PENDING", deliveryEmail: null, delivery: "none", createdAt: "2026-09-14T18:10:00Z", expiresAt: "2026-09-21T18:10:00Z" } as never, revoke: spy("invitation.revoke", "Revoke") }] } },
-    managed: aMember({ id: "m1", name: "DrArzter", roleId: "role-a", canDelete: false }),
+    managed: aMember({ id: "m1", name: "Demo owner", roleId: "role-a", canDelete: false }),
     closeManaged: spy("sheet.close", "Close panel"),
-    deletion: { title: "Delete Mira?", description: "Removes their sign-in methods, sessions and agent connections. This cannot be undone.", destructive: true, confirm: spy("access.delete.confirm", "Delete user", { danger: true, disabled: true }), cancel: spy("access.delete.cancel", "Cancel"), releaseChoice: null, typedConfirmation: { label: "User name", expected: "Mira", value: "", set: noop } },
+    deletion: { title: "Delete Taylor?", description: "Removes their sign-in methods, sessions and agent connections. This cannot be undone.", destructive: true, confirm: spy("access.delete.confirm", "Delete user", { danger: true, disabled: true }), cancel: spy("access.delete.cancel", "Cancel"), releaseChoice: null, typedConfirmation: { label: "User name", expected: "Taylor", value: "", set: noop } },
   },
   roles: aRolesModel(accessRoles, { reading: accessRoles[0]! }),
   notifications: { state: "error", error: "boom", retry: spy("notifications.retry", "Try again"), saveStatus: "", games: [game], subscriptions: {}, toggle: (id, label) => spy(`notifications.${id}`, label) },
 };
 
 const profile: ProfileModel = {
-  member: aMember({ id: "m1", name: "DrArzter", roleId: "role-a" }),
+  member: aMember({ id: "m1", name: "Demo owner", roleId: "role-a" }),
   role: aRole({ id: "role-a", name: "Role A" }),
-  viewer: { displayName: "DrArzter", inTelegram: true, username: "drarzter", photoUrl: "https://example.test/me.webp" },
+  viewer: { displayName: "Demo owner", inTelegram: true, username: "demo_owner", photoUrl: "https://example.test/me.webp" },
   avatar: { change: spy("profile.avatar.change", "Change picture"), remove: spy("profile.avatar.remove", "Remove picture") },
   appearance: shell.appearance,
   look: { current: "console", options: [{ id: "console", name: "Cloud console", choose: spy("look.console", "Cloud console", { disabled: true }) }, { id: "terminal", name: "Terminal", choose: spy("look.terminal", "Terminal") }] },
@@ -174,7 +174,7 @@ const profile: ProfileModel = {
   signOut: spy("profile.signout", "Sign out"),
   openInBrowser: spy("profile.browser", "Open in browser"),
   loginAccounts: {
-    accounts: { status: "ready", value: [{ provider: "password", subject: "p", displayName: "DrArzter", username: null, email: "a@example.com", photoUrl: null, verified: true }] },
+    accounts: { status: "ready", value: [{ provider: "password", subject: "p", displayName: "Demo owner", username: null, email: "a@example.com", photoUrl: null, verified: true }] },
     linkable: ["telegram"],
     connectTelegram: null,
     connectGoogle: null,
@@ -184,15 +184,15 @@ const profile: ProfileModel = {
   },
 };
 
-const confirmation: ConfirmationModel = { title: "Permanently delete Rostik?", description: "Gone.", destructive: true, confirm: spy("confirm", "Delete forever", { danger: true }), cancel: spy("cancel", "Cancel"), releaseChoice: { label: "Release for the new wipe", value: "1.2", options: [{ version: "1.2", latest: true }], set: noop }, typedConfirmation: { label: "World ID", expected: world.id, value: "", set: noop } };
+const confirmation: ConfirmationModel = { title: "Permanently delete Survival?", description: "Gone.", destructive: true, confirm: spy("confirm", "Delete forever", { danger: true }), cancel: spy("cancel", "Cancel"), releaseChoice: { label: "Release for the new wipe", value: "1.2", options: [{ version: "1.2", latest: true }], set: noop }, typedConfirmation: { label: "World ID", expected: world.id, value: "", set: noop } };
 const connection = { placement: "fleet" as const, setPlacement: noop, fleetAvailable: true, connectivity: "raw" as const, setConnectivity: noop, dnsAvailable: true, connections: connectionOptions("fleet", true) };
 const createWorld: CreateWorldModel = { game, presets: game.presets, presetId: "industrial", setPresetId: noop, preset: game.presets[0]!, name: "", setName: noop, release: "1.2", setRelease: noop, connection, valid: false, submit: spy("world.create", "Create world"), cancel: spy("sheet.close", "Close panel") };
 const worldSettings: WorldSettingsModel = { game, world, stopped: false, connection, market: { value: "on-demand", set: noop }, valid: true, save: spy("world.settings.save", "Save settings"), cancel: spy("sheet.close", "Cancel") };
 const whitelist: WhitelistModel = {
   world,
-  list: { status: "ready", value: { managed: true, updatedAt: "2026-10-09T11:00:00Z", updatedBy: "DrArzter", rows: [
-    { name: "DrArzter", remove: spy("whitelist.remove.DrArzter", "Remove", { danger: true }) },
-    { name: "Mira", remove: spy("whitelist.remove.Mira", "Remove", { danger: true }) },
+  list: { status: "ready", value: { managed: true, updatedAt: "2026-10-09T11:00:00Z", updatedBy: "Demo owner", rows: [
+    { name: "Demo owner", remove: spy("whitelist.remove.Demo owner", "Remove", { danger: true }) },
+    { name: "Taylor", remove: spy("whitelist.remove.Taylor", "Remove", { danger: true }) },
   ] } },
   draft: "a",
   setDraft: noop,
@@ -203,7 +203,7 @@ const configFiles: ConfigFilesModel = {
   world,
   editor: null,
   list: { status: "ready", value: { release: "1.3", rows: [
-    { path: "config/claims.toml", bytes: 41, edited: true, added: false, releaseChanged: true, updatedAt: "2026-11-20T19:05:00Z", updatedBy: "DrArzter", open: spy("config.open.config/claims.toml", "Edit") },
+    { path: "config/claims.toml", bytes: 41, edited: true, added: false, releaseChanged: true, updatedAt: "2026-11-20T19:05:00Z", updatedBy: "Demo owner", open: spy("config.open.config/claims.toml", "Edit") },
     { path: "config/large.bin", bytes: 6_291_456, edited: false, added: false, releaseChanged: false, updatedAt: null, updatedBy: null, open: spy("config.open.config/large.bin", "Edit", { disabled: true, hint: "6.0 MiB: not text, or too large to edit here" }) },
   ] } },
 };
@@ -233,7 +233,7 @@ const gameSettings: GameSettingsModel = {
   fields: [
     { id: "difficulty", label: "Difficulty", kind: "choice", value: "hard", options: [{ value: "normal", label: "Normal" }, { value: "hard", label: "Hard" }], set: noop },
     { id: "max_players", label: "Player limit", kind: "number", value: "500", min: 1, max: 100, set: noop, error: "A whole number from 1 to 100." },
-    { id: "motd", label: "Server list message", hint: "Letters, digits and spaces", kind: "text", value: "Rostik", maxLength: 59, set: noop, error: null },
+    { id: "motd", label: "Server list message", hint: "Letters, digits and spaces", kind: "text", value: "Survival", maxLength: 59, set: noop, error: null },
     { id: "allow_flight", label: "Allow flight", hint: "For jetpacks", kind: "toggle", checked: true, toggle: spy("game-settings.allow_flight", "Allow flight") },
   ],
   save: spy("game-settings.save", "Save settings", { disabled: true, hint: "Correct the marked settings first." }),
@@ -242,7 +242,7 @@ const gameSettings: GameSettingsModel = {
 };
 const invitation: InvitationModel = {
   game, world, audience: "direct", setAudience: noop, query: "", setQuery: noop,
-  recipients: { status: "ready", value: [{ id: "r1", displayName: "Lena", ready: true, delivery: "Accepts direct invitations", selected: true, toggle: noop }] },
+  recipients: { status: "ready", value: [{ id: "r1", displayName: "Riley", ready: true, delivery: "Accepts direct invitations", selected: true, toggle: noop }] },
   reachable: 1, selectedCount: 1,
   clearSelection: spy("invitation.clear", "Clear selection"),
   history: { status: "error", error: "boom", kind: "failed", retry: spy("invitation.history.retry", "Try again") },
@@ -412,8 +412,8 @@ for (const skin of SKINS) {
     assert.doesNotMatch(unkept, /does not keep this world|replaces the server/);
     assert.match(unkept, /No names/, "a stopped world with no list shows the empty state");
     const read = tab({ ...whitelist, list: { status: "ready", value: { managed: false, updatedAt: null, updatedBy: null, rows: whitelist.list.status === "ready" ? whitelist.list.value.rows : [] } } });
-    assert.match(read, /Mira/, "the running server's names show as rows");
-    assert.match(read, /data-action="whitelist\.remove\.Mira"/);
+    assert.match(read, /Taylor/, "the running server's names show as rows");
+    assert.match(read, /data-action="whitelist\.remove\.Taylor"/);
     assert.doesNotMatch(read, /does not keep this world|replaces the server/);
     const empty = tab({ ...whitelist, list: { status: "ready", value: { managed: true, updatedAt: null, updatedBy: null, rows: [] } } });
     assert.match(empty, /Nobody can join/);
@@ -503,8 +503,8 @@ for (const skin of SKINS) {
     const role = access.roles.roles.status === "ready" ? access.roles.roles.value[0]! : (null as never);
     checkSurface("Access", users + roles + notifications, { ...access, toggles, read: access.roles.read(role) });
     // Every identity row has the same menu, also the caller's own row without delete.
-    assert.match(users, /aria-label="Actions for DrArzter"/);
-    assert.match(users, /aria-label="Actions for Mira"/);
+    assert.match(users, /aria-label="Actions for Demo owner"/);
+    assert.match(users, /aria-label="Actions for Taylor"/);
     assert.doesNotMatch(users, /aria-label="Linked accounts"/, "linked accounts is a menu item on every row, never a lone button");
   });
 
@@ -517,7 +517,7 @@ for (const skin of SKINS) {
     const withPicture = renderToStaticMarkup(createElement(skin.Profile, { model: profile }));
     assert.match(withPicture, /data-action="profile\.avatar\.change"/);
     assert.match(withPicture, /data-action="profile\.avatar\.remove"/);
-    const without = renderToStaticMarkup(createElement(skin.Profile, { model: { ...profile, viewer: { displayName: "DrArzter", inTelegram: true }, avatar: { ...profile.avatar, remove: null } } }));
+    const without = renderToStaticMarkup(createElement(skin.Profile, { model: { ...profile, viewer: { displayName: "Demo owner", inTelegram: true }, avatar: { ...profile.avatar, remove: null } } }));
     assert.match(without, /data-action="profile\.avatar\.change"/);
     assert.doesNotMatch(without, /profile\.avatar\.remove/);
     // The picture is the menu's button, in the page head; no card of its own.
@@ -536,9 +536,9 @@ for (const skin of SKINS) {
     const settings = renderToStaticMarkup(createElement(skin.WorldSettingsSheet, { model: worldSettings }));
     checkSurface("WorldSettings", settings, worldSettings);
     // ADR-0102: the pricing choice is one named control with both markets, the saved one chosen.
-    assert.equal(settings.match(/Pricing/g)?.length, 1, "the choice is named once");
-    assert.match(settings, /value="spot"/);
-    assert.match(settings, /name="market" checked="" value="on-demand"|value="on-demand" selected=""/, "the saved market is the chosen one");
+    assert.equal(settings.match(/>Pricing</g)?.length, 1, "the choice is named once");
+    assert.match(settings, /data-choice="market"/);
+    assert.match(settings, /data-choice="market">(?:(?!data-choice).)*aria-checked="true"[^>]*>(?:<svg.*?<\/svg>)?<span>On-Demand<\/span>/s, "the saved market is the chosen one");
     const noChoice = renderToStaticMarkup(createElement(skin.WorldSettingsSheet, { model: { ...worldSettings, market: null } }));
     assert.doesNotMatch(noChoice, /Pricing|value="on-demand"/, "a world with no choice shows none");
     checkSurface("Invitation", renderToStaticMarkup(createElement(skin.InvitationSheet, { model: invitation })), invitation);

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Icon, type IconName } from "../../../icons";
+import type { IconName } from "../../../icons";
+import { IconText } from "./IconText";
 import { cx } from "../../../lib/cx";
 import { Avatar, type AvatarSize } from "./Avatar";
 
@@ -26,8 +27,7 @@ export function Person({ name, photoUrl, detail, detailIcon, tone = "person", si
         </span>
         {detail && (
           <span className="c-person-detail" title={detail}>
-            {detailIcon && <Icon name={detailIcon} size={15} />}
-            <span>{detail}</span>
+            <IconText icon={detailIcon}>{detail}</IconText>
           </span>
         )}
       </span>

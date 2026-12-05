@@ -35,6 +35,7 @@ function probe(options) {
   checkPageFill(ctx);
   checkPageLayout(ctx);
   checkCutRows(ctx);
+  checkListGap(ctx);
   checkTallCells(ctx);
   checkHeadLines(ctx);
   checkFieldActions(ctx);
@@ -68,7 +69,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], cutRow: [], previewMore: [], moreTracks: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], cutRow: [], previewMore: [], listGap: [], moreTracks: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -905,6 +906,35 @@ function checkPageLayout(ctx) {
     }));
     const slack = grow.getBoundingClientRect().height - natural;
     if (over <= slack + 1) finding(ctx, "pageLayout", grow, { by: `the page scrolls ${Math.round(over)}px for an empty Grow` });
+  }
+}
+
+// Owner rule (no empty space): from 1200px, in a Grow's band of lists, a complete list (every row shown) never ends
+// above a preview beside it that is cut below its cap. The Grow takes the complete list's height, so the preview
+// ends level with it; only a preview the cap stopped may stand taller, as its Grow ends at its content.
+function checkListGap(ctx) {
+  if (window.innerWidth < 1200) return;
+  for (const band of document.querySelectorAll(".c-grow > .c-grid-band")) {
+    if (!visible(ctx, band) || !inScope(ctx, band)) continue;
+    const boxes = Array.from(band.querySelectorAll(".c-tracklist-box[data-preview][data-total]"));
+    const lastBottom = (box) => {
+      const rows = box.querySelectorAll(".c-tracklist-row");
+      return rows.length ? rows[rows.length - 1].getBoundingClientRect().bottom : null;
+    };
+    const cut = boxes.filter((box) => {
+      const cap = Number(box.getAttribute("data-cap") ?? Infinity);
+      return box.querySelector(".c-tracklist-more") && box.querySelectorAll(".c-tracklist-row").length < cap;
+    });
+    for (const box of boxes) {
+      if (box.querySelector(".c-tracklist-more")) continue;
+      const end = lastBottom(box);
+      if (end === null) continue;
+      for (const other of cut) {
+        const top = Math.abs(other.getBoundingClientRect().top - box.getBoundingClientRect().top);
+        const otherEnd = lastBottom(other);
+        if (top < 2 && otherEnd !== null && otherEnd - end > 8) finding(ctx, "listGap", box, { by: `${Math.round(otherEnd - end)}px under its last row beside a cut preview` });
+      }
+    }
   }
 }
 

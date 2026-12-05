@@ -38,5 +38,6 @@ export const FIXTURES = [
   { miss: "R14g", file: "page-layout.html", widths: [1440], expect: ["pageLayout"] },
   { miss: "P1", file: "cut-row.html", widths: [1440], expect: ["cutRow", "previewMore"] },
   { miss: "P2", file: "more-row.html", widths: [1440], expect: ["moreTracks", "previewMore"] },
+  { miss: "P3", file: "list-gap.html", widths: [1440], expect: ["listGap"] },
   { miss: "none", file: "clean.html", widths: [360, 1440], expect: [], clean: ["wider", "overflowing", "sideways", "overlaps", "textOverText", "wrapped", "offCentre", "misaligned", "packed", "columns", "repeatedLabel", "iconOffLine", "crumbRepeat", "gridEdge", "cardHeights", "stateTwice", "sectionStep", "emptyCentre", "rowLink"] },
 ];

@@ -83,6 +83,16 @@ html[data-skin="console"] .c-grow > * {
   min-height: 0;
 }
 
+/* From 1200px a Grow of one band of lists takes its height from them (TrackList hands it --c-grow-fit and
+   --c-grow-cap): at least its tallest complete list, so a preview beside it ends level with it, and at most its tallest
+   cell's content, so a capped preview never stretches its rows. Without them --c-grow-min holds. */
+@media (min-width: 1200px) {
+  html[data-skin="console"] .c-grow {
+    min-height: var(--c-grow-fit, var(--c-grow-min));
+    max-height: var(--c-grow-cap, none);
+  }
+}
+
 /* A grid in a Grow shares the height among its rows evenly, so a stacked band (one column under 1200px) gives each
    card its half, whatever its content; each card then scrolls in its share. */
 html[data-skin="console"] .c-grow:not([data-still]) > .c-grid {

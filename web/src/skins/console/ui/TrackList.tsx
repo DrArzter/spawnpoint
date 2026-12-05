@@ -77,7 +77,42 @@ export function previewCount(slots: number, total: number): Readonly<{ shown: nu
  */
 export function previewStretch(box: number, head: number, row: number, slots: number, cut: boolean): number {
   if (slots === 0 || !cut) return 0;
-  return Math.max(0, (box - head - slots * row) / slots);
+  const left = box - head - slots * row;
+  // Only a leftover smaller than one slot is shared; more means the cap stopped the list, and its Grow ends at its content.
+  return left > 0 && left < row ? left / slots : 0;
+}
+
+/** What a preview's card needs in its Grow: its height with every row (or the cap's slots), and with its least slots. */
+type PreviewNeed = Readonly<{ complete: boolean; content: number; least: number }>;
+
+/**
+ * The height a Grow of one band of lists takes from its lists (owner rule: no gap under a list beside a preview):
+ * at least its tallest complete list, so that list is never cut and a preview beside it ends level with it, and at
+ * most its tallest cell's content, so a capped preview never stretches its rows. Null where the band holds anything
+ * else, or where no list is complete (then --c-grow-min holds).
+ */
+export function growFromLists(needs: readonly PreviewNeed[], allLists: boolean): Readonly<{ fit: number | null; cap: number | null }> {
+  if (!allLists || needs.length === 0) return { fit: null, cap: null };
+  const complete = needs.filter((need) => need.complete);
+  const fit = complete.length === 0 ? null : Math.max(...complete.map((need) => need.content), ...needs.filter((need) => !need.complete).map((need) => need.least));
+  return { fit, cap: Math.max(...needs.map((need) => need.content), fit ?? 0) };
+}
+
+const growNeeds = new WeakMap<HTMLElement, Map<HTMLElement, PreviewNeed>>();
+
+// Hands a Grow its least and most height from the previews in it (page.css reads them from 1200px up).
+function reportToGrow(box: HTMLElement, need: PreviewNeed | null) {
+  const grow = box.closest<HTMLElement>(".c-grow");
+  if (!grow) return;
+  const needs = growNeeds.get(grow) ?? new Map<HTMLElement, PreviewNeed>();
+  growNeeds.set(grow, needs);
+  if (need) needs.set(box, need); else needs.delete(box);
+  const bodies = Array.from(grow.querySelectorAll(".c-card-body"));
+  const allLists = grow.children.length === 1 && grow.firstElementChild?.matches(".c-grid-band") === true && bodies.length === needs.size && bodies.every((body) => body.querySelector(".c-tracklist-box[data-preview]"));
+  const { fit, cap } = growFromLists([...needs.values()], allLists);
+  for (const [name, value] of [["--c-grow-fit", fit], ["--c-grow-cap", cap]] as const) {
+    if (value === null) grow.style.removeProperty(name); else grow.style.setProperty(name, `${Math.ceil(value)}px`);
+  }
 }
 
 /**
@@ -96,7 +131,8 @@ function usePreview(preview: PreviewMore | undefined, total: number) {
     const measure = () => {
       const limited = getComputedStyle(element).contain.includes("size");
       const head = element.querySelector<HTMLElement>(".c-tracklist-head")?.offsetHeight ?? 0;
-      const heights = Array.from(element.querySelectorAll<HTMLElement>(".c-tracklist-row"), (row) => row.offsetHeight - given.current);
+      // Fractional heights: offsetHeight rounds a 60.4px row down, and six of them would overflow the box.
+      const heights = Array.from(element.querySelectorAll<HTMLElement>(".c-tracklist-row"), (row) => row.getBoundingClientRect().height - given.current);
       // Whole pixels: a slot rounded up and a share rounded down, so sub-pixel rows never add up past the box.
       const natural = Math.ceil(Math.max(0, ...heights));
       // The box's own fractional height: clientHeight rounds, and a rounded-up box would let the last row overflow it.
@@ -105,13 +141,27 @@ function usePreview(preview: PreviewMore | undefined, total: number) {
       const cut = limited && total > slots;
       const extra = limited ? Math.floor(previewStretch(height, head, natural, Math.min(slots, total), cut)) : 0;
       given.current = extra;
+      const card = element.closest<HTMLElement>(".c-card");
+      if (limited && card) {
+        // The Grow around the box (the band's rules, the card's head above, the body's end below) plus the box with every
+        // row, or the cap's slots. Measured by edges, not as card minus box: a box taller than its scrolling body would read too little.
+        const body = element.closest<HTMLElement>(".c-card-body") ?? card;
+        // The Grow's edges, so the band's own rules count too.
+        const frame = (element.closest<HTMLElement>(".c-grow") ?? card).getBoundingClientRect();
+        const below = frame.bottom - body.getBoundingClientRect().bottom + Number.parseFloat(getComputedStyle(body).paddingBottom || "0");
+        const chrome = element.getBoundingClientRect().top + body.scrollTop - frame.top + below;
+        reportToGrow(element, { complete: total <= PREVIEW_CAP, content: chrome + head + Math.min(total, PREVIEW_CAP) * natural, least: chrome + head + PREVIEW_LEAST * natural });
+      } else reportToGrow(element, null);
       const next = { slots, least: limited ? head + PREVIEW_LEAST * natural : 0, row: natural + extra };
       setFitted((now) => (now?.slots === next.slots && now.least === next.least && Math.abs(now.row - next.row) < 0.5 ? now : next));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    return () => observer.disconnect();
+    // Rows change height when the fonts arrive, and a box its Grow sized from them would not resize to say so.
+    let live = true;
+    void document.fonts?.ready.then(() => { if (live) measure(); });
+    return () => { live = false; observer.disconnect(); reportToGrow(element, null); };
   }, [preview, total]);
   const { shown, more } = preview === undefined ? { shown: total, more: 0 } : previewCount(fitted?.slots ?? PREVIEW_CAP, total);
   const style = fitted ? ({ minHeight: fitted.least ? `${fitted.least}px` : undefined, "--c-preview-row": `${fitted.row}px` } as CSSProperties) : undefined;

@@ -50,7 +50,7 @@ import { TabPanel, Tabs } from "../src/skins/console/ui/Tabs.tsx";
 import { Tick } from "../src/skins/console/ui/Tick.tsx";
 import { Tile, Tiles } from "../src/skins/console/ui/Tile.tsx";
 import { ChartSkeleton } from "../src/skins/console/ui/TimeSeriesChart.tsx";
-import { previewCount, previewSlots, previewStretch, TrackList, TrackTitle } from "../src/skins/console/ui/TrackList.tsx";
+import { growFromLists, previewCount, previewSlots, previewStretch, TrackList, TrackTitle } from "../src/skins/console/ui/TrackList.tsx";
 import { Choice, choiceKind, choiceMatches } from "../src/skins/console/ui/Choice.tsx";
 import { aGame, aShell, noop } from "./support/fixtures.ts";
 
@@ -314,6 +314,16 @@ test("a preview TrackList is always limited: whole rows only, and a more-row tha
   }
   assert.equal(previewStretch(214, 0, 60, 3, true), 34 / 3, "a cut preview shares its leftover among its slots");
   assert.equal(previewStretch(600, 0, 60, 6, false), 0, "a list that runs out of rows ends with its data");
+  // At the cap a slot grows only by a leftover smaller than one slot (review item 2: 975px box, 162px rows before).
+  assert.equal(previewStretch(975, 40, 75, 6, true), 0, "a capped preview keeps its rows; its Grow ends at its content");
+  assert.equal(previewStretch(500, 40, 75, 6, true), 10 / 6, "a leftover under one slot is still shared");
+  // A Grow of one band of lists: at least its tallest complete list, at most its tallest cell's content (review item 1).
+  const attention = { complete: true, content: 270, least: 160 };
+  const inbox = { complete: false, content: 407, least: 166 };
+  assert.deepEqual(growFromLists([attention, inbox], true), { fit: 270, cap: 407 }, "a complete list sets the least height, so the preview beside it ends level");
+  assert.deepEqual(growFromLists([inbox, { ...inbox, content: 380 }], true), { fit: null, cap: 407 }, "only cut previews: --c-grow-min holds");
+  assert.deepEqual(growFromLists([{ ...attention, content: 120 }, inbox], true), { fit: 166, cap: 407 }, "never less than a cut preview's least slots");
+  assert.deepEqual(growFromLists([attention, inbox], false), { fit: null, cap: null }, "a band that holds anything else keeps the plain Grow");
   type Row = Readonly<{ id: string }>;
   const rows: Row[] = Array.from({ length: 8 }, (_, index) => ({ id: `n${index}` }));
   const markup = html(createElement(TrackList<Row>, { label: "Notifications", rows, rowKey: (row) => row.id, preview: { href: "#/inbox" }, header: false, tracks: [{ id: "t", header: "Title", width: "1fr", render: (row) => row.id }] }));

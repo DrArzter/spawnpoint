@@ -54,6 +54,7 @@ export function SignInPanel({ onChange, onModeChange, initialMode = "sign-in", i
   const telegramOffered = (options?.providers.includes("telegram") ?? false) && /^[1-9]\d+$/.test(telegramClientId);
   const googleOffered = (options?.providers.includes("google") ?? false) && GOOGLE_CLIENT_ID.test(googleClientId);
   const alternativesOffered = telegramOffered || googleOffered;
+  const off = options === null ? null : providersOff(telegramOffered, googleOffered);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -156,7 +157,15 @@ export function SignInPanel({ onChange, onModeChange, initialMode = "sign-in", i
           {googleOffered && <GoogleLoginButton className="google-login signin-alternative" onChange={onChange} />}
         </div>
       )}
-      {!passwordOffered && !alternativesOffered && <p className="boot-error" role="alert">{t("signin.deploymentOffersNoWay")}</p>}
+      {!passwordOffered && !alternativesOffered && <p className="signin-note" role="status">{t("signin.deploymentOffersNoWay")}</p>}
+      {(passwordOffered || alternativesOffered) && off && <p className="signin-note">{off}</p>}
     </div>
   );
+}
+
+/** Which optional way in this deployment has not set up, said once and neutrally, so a missing button reads as no fault. */
+export function providersOff(telegram: boolean, google: boolean): string | null {
+  if (!telegram && !google) return t("signin.telegramGoogleOff");
+  if (!telegram) return t("signin.telegramOff");
+  return google ? null : t("signin.googleOff");
 }

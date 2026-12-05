@@ -15,7 +15,7 @@ function topicMark(topic: string): Readonly<{ icon: IconName; label: string }> {
   const area = topic.split(".")[0];
   if (area === "releases") return { icon: "inventory", label: t("common.releases") };
   if (area === "access") return { icon: "group", label: t("common.access") };
-  if (area === "costs") return { icon: "monitoring", label: t("inbox.topicCosts") };
+  if (area === "costs") return { icon: "receipt", label: t("inbox.topicCosts") };
   if (area === "alarms") return { icon: "monitoring", label: t("inbox.topicAlarms") };
   if (area === "worlds") return { icon: "public", label: t("common.worlds") };
   return { icon: "notifications", label: t("inbox.title") };

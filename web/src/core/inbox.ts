@@ -4,6 +4,7 @@ import { failureKind, type Inbox, type InboxEntry } from "../api/contract";
 import { useApi } from "../api/context";
 import { routeHash } from "../routing";
 import { action } from "./actions";
+import type { Action } from "./actions";
 import type { InboxModel, InboxRow, Loading } from "./models";
 import type { Game } from "../model";
 import { notificationStatus, notificationText } from "./notification-text";
@@ -25,8 +26,24 @@ export function freshOf(entries: readonly Readonly<{ id: string; read: boolean }
  * marks them read. What was unread at that moment stays under New until the
  * panel closes, so the reader still sees what was new.
  */
+/**
+ * One inbox row from one entry, for the inbox and for the front door's example alike. An entry about a world carries
+ * its game, whose mark stands before the words (owner rule): from its link, else from a world topic's `game`.
+ */
+export function inboxRow(entry: InboxEntry, gameOf: (gameId: string) => Game | null, open: Action | null): InboxRow {
+  const gameId = entry.link?.worldId ? entry.link.gameId : entry.topic.startsWith("worlds.") ? entry.args.game ?? null : null;
+  return {
+    id: entry.id,
+    text: notificationText(entry, (id) => gameOf(id)?.displayName ?? null),
+    status: notificationStatus(entry.severity),
+    game: gameId === null ? null : gameOf(gameId),
+    topic: entry.topic,
+    at: entry.at,
+    open,
+  };
+}
+
 export function useInbox(revision: number, gameOf: (gameId: string) => Game | null): InboxModel {
-  const gameName = useCallback((gameId: string) => gameOf(gameId)?.displayName ?? null, [gameOf]);
   const api = useApi();
   const [unread, setUnread] = useState(0);
   const [shown, setShown] = useState(false);
@@ -75,23 +92,14 @@ export function useInbox(revision: number, gameOf: (gameId: string) => Game | nu
     if (read.status !== "ready") return read;
     const row = (entry: InboxEntry): InboxRow => {
       const link = entry.link;
-      return {
-        id: entry.id,
-        text: notificationText(entry, gameName),
-        status: notificationStatus(entry.severity),
-        // An entry about a world carries its game, whose mark stands before the words (owner rule).
-        game: link?.worldId ? gameOf(link.gameId) : null,
-        topic: entry.topic,
-        at: entry.at,
-        open: link === null ? null : action(`inbox.open.${entry.id}`, t("inbox.open"), () => {
-          close();
-          window.location.hash = routeHash({ page: "worlds", accessTab: "users", gameId: link.gameId, worldId: link.worldId }).slice(1);
-        }, { icon: "chevron_right" }),
-      };
+      return inboxRow(entry, gameOf, link === null ? null : action(`inbox.open.${entry.id}`, t("inbox.open"), () => {
+        close();
+        window.location.hash = routeHash({ page: "worlds", accessTab: "users", gameId: link.gameId, worldId: link.worldId }).slice(1);
+      }, { icon: "chevron_right" }));
     };
     const groups = inboxGroups(read.value.entries, fresh);
     return { status: "ready", value: { fresh: groups.fresh.map(row), earlier: groups.earlier.map(row) } };
-  }, [read, fresh, gameName, gameOf, close]);
+  }, [read, fresh, gameOf, close]);
 
   return {
     open: action("inbox.show", unread > 0 ? t("inbox.openUnread", { count: unread }) : t("inbox.title"), () => setShown(true), { icon: "notifications" }),

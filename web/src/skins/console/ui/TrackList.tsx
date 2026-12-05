@@ -45,8 +45,11 @@ export type Track<Row> = Readonly<{
  * Optional tracks drop under 1024px of window and under 400px of the list's
  * own width (a card in a row of three).
  */
-/** Where a preview's more-row leads: the full list's page, or the panel that holds it. */
-export type PreviewMore = Readonly<{ href: string }> | Readonly<{ action: Action }>;
+/**
+ * Where a preview's more-row leads: the full list's page, or the panel that holds it. `whole` is an illustration's
+ * list (the front door's example): whole rows only and no more-row, as its left-out rows are no data a person needs.
+ */
+export type PreviewMore = Readonly<{ href: string }> | Readonly<{ action: Action }> | Readonly<{ whole: true }>;
 
 /** The most slots a preview ever holds (owner rule: a preview is always limited, on a phone too). */
 export const PREVIEW_CAP = 6;
@@ -156,7 +159,9 @@ function usePreview(preview: PreviewMore | undefined, total: number) {
     void document.fonts?.ready.then(() => { if (live) measure(); });
     return () => { live = false; observer.disconnect(); reportToGrow(element, null); };
   }, [preview, total]);
-  const { shown, more } = preview === undefined ? { shown: total, more: 0 } : previewCount(fitted?.slots ?? PREVIEW_CAP, total);
+  const counted = preview === undefined ? { shown: total, more: 0 } : previewCount(fitted?.slots ?? PREVIEW_CAP, total);
+  // An illustration's list fills its slots with rows, with no more-row in the last.
+  const { shown, more } = preview !== undefined && "whole" in preview ? { shown: Math.min(total, fitted?.slots ?? PREVIEW_CAP), more: 0 } : counted;
   const style = fitted ? ({ minHeight: fitted.least ? `${fitted.least}px` : undefined, "--c-preview-row": `${fitted.row}px` } as CSSProperties) : undefined;
   return { box, shown, more, style };
 }
@@ -199,7 +204,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
   if (!loading && every.length === 0 && empty !== undefined) return <>{empty}</>;
   // The box measures the list's own width, so a narrow card drops optional tracks as a narrow window does.
   return (
-    <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-cap={preview === undefined ? undefined : PREVIEW_CAP} data-total={preview === undefined || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>
+    <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-cap={preview === undefined ? undefined : PREVIEW_CAP} data-total={preview === undefined || "whole" in preview || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>
       <div aria-busy={loading || undefined} aria-label={label} className={cx("c-tracklist", className)} data-layout="rows" role="table" style={style}>
         {header && tracks.some((track) => !track.quietHeader) && (
           <div className={cx("c-tracklist-head", !tracks.some((track) => !track.quietHeader && track.kind !== "optional") && "c-tracklist-head-wide")} role="row">

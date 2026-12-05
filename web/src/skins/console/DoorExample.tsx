@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 
 import type { InboxRow } from "../../core/models";
-import { notificationStatus, notificationText } from "../../core/notification-text";
+import { inboxRow } from "../../core/inbox";
 import { DOOR_STILL_TICK, DOOR_TICK_MS, DOOR_TICKS, doorFrame } from "../../core/door-timeline";
-import { hostStatus } from "../../core/status";
 import { initialState } from "../../demo/data";
 import { formatUptime } from "../../lib/format";
 import { inboxTracks } from "./InboxPanel";
@@ -11,6 +10,7 @@ import { Card } from "./ui/Card";
 import { DetailList } from "./ui/DetailList";
 import { GameName } from "./ui/GameGlyph";
 import { Meter } from "./ui/Meter";
+import { Grid } from "./ui/Grid";
 import { Grow, Page } from "./ui/Page";
 import { TrackList } from "./ui/TrackList";
 import { t } from "../../i18n";
@@ -41,7 +41,7 @@ export function DoorExample() {
   const world = game.worlds[0]?.displayName ?? game.displayName;
   const frame = doorFrame(useTick(), world, game.id);
   const now = Date.now();
-  const inbox: readonly InboxRow[] = frame.inbox.map((item) => ({ id: item.id, text: notificationText(item, () => game.displayName), status: notificationStatus(item.severity), game: item.topic.startsWith("worlds.") ? game : null, topic: item.topic, at: item.at, open: null }));
+  const inbox: readonly InboxRow[] = frame.inbox.map((item) => inboxRow(item, (id) => GAMES.find((candidate) => candidate.id === id) ?? null, null));
   return (
     // A page of its own inside the band: the inbox, the list that can grow, is its Grow.
     <Page label={t("landing.exampleData")}>
@@ -50,20 +50,23 @@ export function DoorExample() {
           columns="band"
           details={[
             { label: t("common.state"), value: { type: "status", status: frame.status } },
-            { label: t("home.host"), value: { type: "status", status: hostStatus(frame.hostRunning ? "running" : "stopped") } },
+            { label: t("home.host"), value: { type: "status", status: frame.host } },
             { label: t("metrics.hostRunning"), value: { type: "text", text: frame.hostSeconds > 0 ? formatUptime(new Date(now - frame.hostSeconds * 1000).toISOString(), now) ?? "—" : "—", mono: true } },
           ]}
         />
       </Card>
-      <Card title={t("landing.budgetUsed")}>
-        <Meter label={t("landing.budgetUsed")} value={frame.budgetPercent} />
-      </Card>
-      <Card title={t("common.games")}>
-        <span className="c-door-games">{GAMES.map((item) => <GameName game={item} key={item.id} />)}</span>
-      </Card>
+      {/* Two short facts share one band, so the example fits a 900px screen with its inbox. */}
+      <Grid kind="band">
+        <Card title={t("landing.budgetUsed")}>
+          <Meter label={t("landing.budgetUsed")} value={frame.budgetPercent} />
+        </Card>
+        <Card title={t("common.games")}>
+          <span className="c-door-games">{GAMES.map((item) => <GameName game={item} key={item.id} />)}</span>
+        </Card>
+      </Grid>
       <Grow>
         <Card body="flush" title={t("inbox.title")}>
-          <TrackList header={false} label={t("inbox.title")} rowKey={(row) => row.id} rows={inbox} tracks={inboxTracks} />
+          <TrackList header={false} label={t("inbox.title")} preview={{ whole: true }} rowKey={(row) => row.id} rows={inbox} tracks={inboxTracks} />
         </Card>
       </Grow>
     </Page>

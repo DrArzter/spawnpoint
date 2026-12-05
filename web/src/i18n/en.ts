@@ -684,6 +684,7 @@ export const en = {
   "landing.everyGameHasOwn": "Every game has its own presets and worlds. Pick the game, pick the world, read where to connect and who is online.",
   "landing.everyStopLeavesVerified": "Every stop leaves a verified archive in S3, checksummed and listed per wipe. A new wipe or a restore opens a new generation of the world; nothing is ever overwritten.",
   "landing.exampleConsoleMinecraftOnline": "Example of the console: Minecraft online on the shared host, two worlds ready with their addresses, Stop available on each row",
+  "landing.budgetUsed": "Budget used this month",
   "landing.exampleData": "Example data",
   "landing.gameServersRunOnly": "Game servers that run only while someone plays.",
   "landing.gamesWorlds": "Games and worlds",

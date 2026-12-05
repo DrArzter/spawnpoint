@@ -679,7 +679,6 @@ export const ru: Catalogue = {
   "landing.clientPacksMods": "Клиентские пакеты и моды",
   "landing.consoleMetrics": "Консоль и метрики",
   "landing.createAccount": "Создайте аккаунт",
-  "landing.deploymentHasNoAccess": "У этого развёртывания нет URL API доступа",
   "landing.packsBody": "Скачайте клиентский пакет для релиза мира и заходите с нужными модами.",
   "landing.gamesBody": "Выберите игру и мир и посмотрите, куда подключаться и кто сейчас в игре.",
   "landing.backupsBody": "Каждая остановка оставляет резервную копию. Начните новый вайп или восстановите старый в любой момент.",

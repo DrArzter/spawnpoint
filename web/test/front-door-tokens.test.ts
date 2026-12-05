@@ -27,3 +27,18 @@ test("the console's tokens apply to the front door, and the front door's names r
   assert.doesNotMatch(page, /1a73e8/i, "the favicon is the iris tile");
   assert.match(page, /theme-color" content="#EFEDE8"/);
 });
+
+test("the front door's sheets use the console's one radius family: no raw border-radius but 0 and the scrollbar thumb (review item 3)", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const dir = new URL("../src/styles/", import.meta.url);
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".css"))) {
+    const css = readFileSync(new URL(file, dir), "utf8");
+    for (const match of css.matchAll(/border-radius:\s*([^;]+);/g)) {
+      const value = match[1]!.trim();
+      if (value === "0" || /^var\(--c-r[\w-]*\)$/.test(value)) continue;
+      // The scrollbar thumb is a browser part, not a control.
+      if (file === "base.css" && value === "999px" && /scrollbar-thumb[^}]*$/.test(css.slice(0, match.index))) continue;
+      assert.fail(`${file}: border-radius ${value}`);
+    }
+  }
+});

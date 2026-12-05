@@ -678,7 +678,6 @@ export const en = {
   "landing.clientPacksMods": "Client packs and mods",
   "landing.consoleMetrics": "Console and metrics",
   "landing.createAccount": "Create your account",
-  "landing.deploymentHasNoAccess": "This deployment has no access API URL",
   "landing.packsBody": "Download the client pack for the release a world runs, and join with the right mods.",
   "landing.gamesBody": "Pick a game and a world, and see where to connect and who is online.",
   "landing.backupsBody": "Every stop leaves a backup. Start a fresh wipe or restore an old one at any time.",

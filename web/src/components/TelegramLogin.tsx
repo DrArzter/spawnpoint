@@ -74,7 +74,7 @@ export function TelegramLoginButton({ onChange, onToken, className, label = t("s
 
   return (
     <div className={className ?? "telegram-login"}>
-      {!loginError && <Button disabled={!sdkReady} icon="send" loading={busy} onClick={openLogin} variant={variant}>{label}</Button>}
+      {!loginError && <Button disabled={!sdkReady} loading={busy} onClick={openLogin} reason={t("signin.loadingWaysSign")} variant={variant}>{label}</Button>}
       {loginError && <div className="boot-copy" role="alert">
         <p className="boot-error">{loginError}</p>
         <Button onClick={() => { setLoginError(""); setSdkReady(false); setAttempt((value) => value + 1); }}>{t("common.tryAgain")}</Button>

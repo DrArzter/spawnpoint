@@ -98,8 +98,8 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
             />
           )}
           {signedOut && (configured
-            ? <Button icon="login" onClick={() => setSignIn("sign-in")} variant="filled">{t("common.sign")}</Button>
-            : <Button disabled icon="login" title={t("landing.deploymentHasNoAccess")} variant="filled">{t("common.sign")}</Button>)}
+            ? <Button onClick={() => setSignIn("sign-in")} variant="filled">{t("common.sign")}</Button>
+            : <Button disabled reason={t("signin.deploymentOffersNoWay")} variant="filled">{t("common.sign")}</Button>)}
         </div>
       </header>
 

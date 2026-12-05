@@ -36,6 +36,7 @@ function probe(options) {
   checkPageLayout(ctx);
   checkCutRows(ctx);
   checkListGap(ctx);
+  checkWorldLine(ctx);
   checkTallCells(ctx);
   checkHeadLines(ctx);
   checkFieldActions(ctx);
@@ -69,7 +70,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], cutRow: [], previewMore: [], listGap: [], moreTracks: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], cutRow: [], previewMore: [], listGap: [], worldLine: [], moreTracks: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -927,6 +928,20 @@ function checkListGap(ctx) {
       const body = (card.querySelector(".c-card-body") ?? card).getBoundingClientRect().bottom;
       if (body - end > 8) finding(ctx, "listGap", list, { by: `${Math.round(body - end)}px under its last row in a Grow beside another card` });
     }
+  }
+}
+
+// Owner rule: from 1024px a row named by a WorldName (a world in a list across games) is one line high: the mark and
+// the name, nothing under them (no hosting, game or time line), and the name never wraps.
+function checkWorldLine(ctx) {
+  if (window.innerWidth < 1024) return;
+  for (const name of document.querySelectorAll(".c-tracklist-row .c-world-name")) {
+    if (!visible(ctx, name) || !inScope(ctx, name)) continue;
+    const body = name.closest(".c-track-stack-body");
+    const line = body && Array.from(body.querySelectorAll(":scope > .c-track-line")).find((el) => visible(ctx, el));
+    if (line) { finding(ctx, "worldLine", line, { by: "a line under the name" }); continue; }
+    const text = name.querySelector(".c-game-name-text");
+    if (text && text.getClientRects().length && text.getBoundingClientRect().height > parseFloat(style(ctx, text).lineHeight || "0") * 1.5) finding(ctx, "worldLine", text, { by: "the name wraps" });
   }
 }
 

@@ -45,8 +45,10 @@ export function GameName({ game, href }: Readonly<{ game: GlyphGame & Readonly<{
  * row's one leading mark; the row says its state in words, by tone, never by a second mark. A row about no game (the
  * access requests) takes its own icon in the same box, so every name in the column starts on one edge.
  */
-export function WorldName(props: Readonly<{ name: ReactNode } & ({ game: GlyphGame & Readonly<{ displayName: string }> } | { icon: IconName; label: string })>) {
+export function WorldName(props: Readonly<{ name: ReactNode; tip?: string } & ({ game: GlyphGame & Readonly<{ displayName: string }> } | { icon: IconName; label: string })>) {
   const label = "game" in props ? props.game.displayName : props.label;
+  // The name stays on one line, cut with an ellipsis; its full text is the tooltip.
+  const tip = props.tip ?? (typeof props.name === "string" ? props.name : undefined);
   return (
     <span className="c-game-name c-world-name">
       <span aria-label={label} className="c-world-name-mark" data-tip={label} role="img">
@@ -54,7 +56,7 @@ export function WorldName(props: Readonly<{ name: ReactNode } & ({ game: GlyphGa
           ? <GameGlyph game={props.game} size="sm" />
           : <span aria-hidden="true" className="c-glyph c-glyph-sm"><Icon name={props.icon} size={16} /></span>}
       </span>
-      <span className="c-game-name-text">{props.name}</span>
+      <span className="c-game-name-text" data-tip={tip}>{props.name}</span>
     </span>
   );
 }

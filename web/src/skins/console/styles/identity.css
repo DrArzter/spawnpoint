@@ -241,17 +241,13 @@ html[data-skin="console"] .c-game-name {
   color: inherit;
 }
 
-/* WorldName: the game's mark before a world's name; the mark holds the game's name as its tooltip. A long name (a
-   notification's sentence) wraps under itself rather than past its cell. */
+/* WorldName: the game's mark before a world's name; the mark holds the game's name as its tooltip. A long name is cut
+   with an ellipsis on its one line. */
 html[data-skin="console"] .c-world-name-mark {
   display: inline-flex;
   flex: none;
 }
 
-html[data-skin="console"] .c-world-name > .c-game-name-text {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 
 html[data-skin="console"] .c-game-name-text {
   min-width: 0;

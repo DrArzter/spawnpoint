@@ -137,6 +137,7 @@ export function hostRows(running: readonly (WorldRow & Readonly<{ game: Game }>)
     const reading = meters.get(first.world.id);
     return {
       id: key,
+      shared: key === "shared",
       name: key === "shared" ? shared?.name ?? first.world.displayName : first.world.displayName,
       world: first,
       href: routeHash({ page: "worlds", accessTab: "users", gameId: first.game.id, worldId: first.world.id, worldTab: "metrics" }),

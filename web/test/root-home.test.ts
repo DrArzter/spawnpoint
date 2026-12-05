@@ -190,9 +190,9 @@ test("root Home: a row that leads somewhere is its link across the row; its butt
   const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
   assert.match(markup, /<a class="c-track-title" href="#\/home\/minecraft"><span class="c-game-name">/, "the game's row opens its home, the name a real link");
   assert.match(markup, /<a class="c-track-title" href="#\/access\/users\/requests\/telegram%3A42"><span class="c-game-name c-world-name"><span aria-label="Access requests" class="c-world-name-mark" data-tip="Access requests" role="img">/, "the access row opens Access at the newest request, its own mark in the game mark's box");
-  assert.match(markup, /c-game-name-text">1 access request<\/span>/);
+  assert.match(markup, /c-game-name-text" data-tip="1 access request">1 access request<\/span>/);
   assert.match(markup, /<a class="c-track-title" href="#\/releases\/minecraft"><span class="c-game-name c-world-name"><span aria-label="Minecraft" class="c-world-name-mark" data-tip="Minecraft" role="img">/, "a failed build's row opens Releases, its game's mark before the name (owner rule)");
-  assert.match(markup, />Skyblock<\/span><\/span><\/a>/);
+  assert.match(markup, /data-tip="Skyblock">Skyblock<\/span><\/span><\/a>/);
   const attention = markup.slice(markup.indexOf('aria-label="Needs attention"'));
   assert.doesNotMatch(attention.slice(0, attention.indexOf("Notifications")), /c-mark|c-indicator/, "no leading state mark: the reason says it in words (owner rule)");
   assert.match(attention, /<span class="c-track-words c-tone-err">Build of 1.0 failed<\/span>/, "the reason in its state's tone");
@@ -204,7 +204,7 @@ test("WorldName: the game's mark before the name, the game's name only in the ma
   const { wordTone } = await import("../src/skins/console/ui/Status.tsx");
   const markup = renderToStaticMarkup(createElement(WorldName, { game: aGame({ id: "minecraft", displayName: "Minecraft" }), name: "Survival" }));
   assert.match(markup, /^<span class="c-game-name c-world-name"><span aria-label="Minecraft" class="c-world-name-mark" data-tip="Minecraft" role="img"><span aria-hidden="true" class="c-glyph c-glyph-sm/);
-  assert.match(markup, /<span class="c-game-name-text">Survival<\/span><\/span>$/);
+  assert.match(markup, /<span class="c-game-name-text" data-tip="Survival">Survival<\/span><\/span>$/, "one line, its full text the tooltip");
   assert.equal(markup.match(/Minecraft/g)?.length, 2, "the game's name is never written, only said");
   assert.deepEqual(["ok", "info", "pending", "warning", "error"].map((kind) => wordTone(kind as never)), [undefined, undefined, undefined, "c-tone-warn", "c-tone-err"]);
 });
@@ -225,4 +225,32 @@ test("root Home: Running now and Hosts name each world by WorldName and carry no
   }
   assert.match(markup, /c-world-name-mark" data-tip="Minecraft" role="img">.*?Survival/s);
   assert.match(markup, /c-world-name-mark" data-tip="Minecraft" role="img">.*?Shared game host/s);
+});
+
+test("root Home: a world in a list across games is one line, nothing under its name; the shared host takes the host icon; every notification has one mark and its time in its own track (owner rule)", async () => {
+  const { inboxTracks } = await import("../src/skins/console/InboxPanel.tsx");
+  const game = aGame({ id: "minecraft", displayName: "Minecraft" });
+  const world = { world: { id: "survival", displayName: "Survival", placement: "configured" }, game, href: "#/worlds/minecraft/survival", status: { kind: "ok", label: "Online" }, players: 3, launchedAt: null, address: null } as never;
+  const host = (id: string, shared: boolean, shape: string | null) => ({ id, shared, name: shared ? "Shared game host" : "Hardcore host", href: "#/x", worlds: 1, shape, cpu: { value: 1, peak: 1 }, memory: { value: 1, peak: 1 }, metrics: null, world }) as never;
+  const note = (id: string, topic: string, withGame: boolean) => ({ id, text: `${id} text`, status: { kind: "ok", label: "Done" }, game: withGame ? game : null, topic, at: "2026-12-05T10:00:00.000Z", open: null });
+  const model: RootHomeModel = {
+    status: "ready", running: [world], games: [], hostCount: 2, attention: null,
+    hosts: { status: "ready", value: [host("shared", true, "m7i-flex.large"), host("fleet:hardcore", false, null)] },
+    notifications: { status: "ready", value: [note("a", "worlds.started", true), note("b", "releases.promoted", false), note("c", "costs.budget", false)] },
+    refresh: { id: "refresh", label: "Refresh", run: () => undefined },
+  };
+  const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
+  for (const card of ["Running now", "Hosts", "Notifications"]) {
+    const start = markup.indexOf(`aria-label="${card}"`);
+    const body = markup.slice(start, markup.indexOf("</section>", start));
+    assert.doesNotMatch(body, /class="c-track-line"/, `${card}: no line under a name`);
+  }
+  assert.match(markup, /aria-label="Shared host" class="c-world-name-mark" data-tip="Shared host" role="img">/, "the shared host belongs to no game");
+  assert.match(markup, /role="columnheader">Instance type</, "the shape in its own column, with access.manage");
+  const inbox = markup.slice(markup.indexOf('aria-label="Notifications"'));
+  const rows = inbox.split('class="c-tracklist-row"').slice(1, 4);
+  for (const row of rows) assert.equal(row.match(/c-world-name-mark/g)?.length, 1, "one mark a notification, a game's or its topic's");
+  assert.match(inbox, /aria-label="Releases" class="c-world-name-mark"/);
+  assert.match(inbox, /aria-label="Costs" class="c-world-name-mark"/);
+  assert.deepEqual(inboxTracks.map((track) => track.id), ["notification", "at"], "the time is a track of its own");
 });

@@ -92,6 +92,8 @@ export type InboxRow = Readonly<{
   status: StatusDescriptor;
   /** The game of the world the entry is about; null for an entry about no world. */
   game: Game | null;
+  /** What the entry is about (`worlds.started`, `releases.promoted`, `costs.budget`), for its mark when it names no world. */
+  topic: string;
   at: string;
   /** Opens the record the entry is about and marks the entry read; null for an entry about no record. */
   open: Action | null;
@@ -883,6 +885,8 @@ export type HostRow = Readonly<{
   world: WorldRow & Readonly<{ game: Game }>;
   /** The host's own view: that world's Metrics tab, its host's full charts (metrics are a world's tab, never a page). */
   href: string;
+  /** The one configured host every configured world shares, which belongs to no single game. */
+  shared: boolean;
   /** How many running worlds it holds. */
   worlds: number;
   shape: string | null;

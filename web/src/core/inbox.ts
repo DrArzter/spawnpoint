@@ -81,6 +81,7 @@ export function useInbox(revision: number, gameOf: (gameId: string) => Game | nu
         status: notificationStatus(entry.severity),
         // An entry about a world carries its game, whose mark stands before the words (owner rule).
         game: link?.worldId ? gameOf(link.gameId) : null,
+        topic: entry.topic,
         at: entry.at,
         open: link === null ? null : action(`inbox.open.${entry.id}`, t("inbox.open"), () => {
           close();

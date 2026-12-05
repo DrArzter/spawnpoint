@@ -166,6 +166,7 @@ const KINDS = {
   cutRow: "row cut by its cell",
   previewMore: "preview hides rows silently",
   listGap: "complete list in a Grow taller than its rows",
+  worldLine: "line under a world's name in a list across games",
   moreTracks: "more-row moves the list's tracks",
   tallCell: "card taller than its content",
   headLine: "heads or header rows off one line",

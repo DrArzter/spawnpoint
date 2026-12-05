@@ -42,3 +42,14 @@ test("the front door's sheets use the console's one radius family: no raw border
     }
   }
 });
+
+test("no component writes its own radius inline: every corner comes from the sheets' one radius family (review item 1, pass 8)", async () => {
+  const { readdirSync, readFileSync, statSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const root = new URL("../src/", import.meta.url).pathname;
+  const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? walk(path) : path.endsWith(".tsx") ? [path] : [];
+  });
+  for (const file of walk(root)) assert.doesNotMatch(readFileSync(file, "utf8"), /borderRadius/, file);
+});

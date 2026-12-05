@@ -18,10 +18,12 @@ html[data-skin="console"] body {
   -webkit-text-size-adjust: 100%;
 }
 
-html[data-skin="console"] button,
-html[data-skin="console"] input,
-html[data-skin="console"] select,
-html[data-skin="console"] textarea {
+/* The console's form-control reset. The front door wears the console's tokens too (data-door) but keeps its own
+   controls and their reset, so this one stays off it: a filled door button keeps its accent ink. */
+html[data-skin="console"]:not([data-door]) button,
+html[data-skin="console"]:not([data-door]) input,
+html[data-skin="console"]:not([data-door]) select,
+html[data-skin="console"]:not([data-door]) textarea {
   font: inherit;
   color: inherit;
 }

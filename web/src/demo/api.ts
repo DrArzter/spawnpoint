@@ -1,7 +1,7 @@
 import { ApiError, type AccessInvitation, type AssistantModel, type AccessRoleDraft, type AuthState, type MetricRange, type ReleaseModQuery, type ReleasePackName, type SpawnpointApi } from "../api/contract";
 import { demoSession } from "./data";
 import { UNREACHABLE } from "../api/error-text";
-import { clearDemoFlag, demoFailure, demoLatency, type DemoFailureCall } from "./flag";
+import { clearDemoFlag, demoFailure, demoLatency, demoSignedOut, type DemoFailureCall } from "./flag";
 import * as store from "./store";
 
 /** Calls `changed` when `read` returns something other than at the last call; the first call only remembers. */
@@ -40,7 +40,7 @@ export const demoApi: SpawnpointApi = {
   },
   async restoreSession(): Promise<AuthState> {
     await demoLatency("boot");
-    return { status: "authenticated", session: signedIn() };
+    return demoSignedOut() ? { status: "signed-out" } : { status: "authenticated", session: signedIn() };
   },
 
   async loadLoginOptions() {

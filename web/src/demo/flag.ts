@@ -23,6 +23,11 @@ export function demoFixture(): string | null {
   return new URLSearchParams(window.location.search).get("fixture");
 }
 
+/** `?session=out` starts the demo signed out, so the front door's own pages, Join among them, can be seen (the UI gate). */
+export function demoSignedOut(): boolean {
+  return new URLSearchParams(window.location.search).get("session") === "out";
+}
+
 export type DemoOperation = "promotion" | "running" | "failed";
 
 /**

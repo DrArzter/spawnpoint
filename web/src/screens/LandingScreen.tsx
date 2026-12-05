@@ -129,8 +129,8 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
             <Fact icon="public" title={t("landing.gamesWorlds")}>
               {t("landing.gamesBody")}
             </Fact>
-            <Fact icon="play_arrow" title={t("landing.ownServer")}>
-              {t("landing.ownServerBody")}
+            <Fact icon="play_arrow" title={t("landing.onDemand")}>
+              {t("landing.onDemandBody")}
             </Fact>
             <Fact icon="backup" title={t("landing.backupsWipesRestores")}>
               {t("landing.backupsBody")}

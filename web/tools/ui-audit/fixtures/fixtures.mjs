@@ -41,5 +41,6 @@ export const FIXTURES = [
   { miss: "P3", file: "list-gap.html", widths: [1440], expect: ["listGap"] },
   { miss: "W3", file: "world-line.html", widths: [1440], expect: ["worldLine"] },
   { miss: "R14d", file: "door-short-card.html", widths: [1440], expect: ["tallCell"] },
+  { miss: "F5", file: "fill-ink.html", widths: [1440], expect: ["fillInk"] },
   { miss: "none", file: "clean.html", widths: [360, 1440], expect: [], clean: ["wider", "overflowing", "sideways", "overlaps", "textOverText", "wrapped", "offCentre", "misaligned", "packed", "columns", "repeatedLabel", "iconOffLine", "crumbRepeat", "gridEdge", "cardHeights", "stateTwice", "sectionStep", "emptyCentre", "rowLink"] },
 ];

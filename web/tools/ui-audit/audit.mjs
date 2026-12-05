@@ -67,6 +67,8 @@ const ROUTES = [
   ["landing-signed-in", "/?demo&latency=0#/"],
   ["landing-signin", "/#/signin"],
   ["landing-register", "/#/register"],
+  // Join, signed out in the demo: who sent the link and the role it gives, then the ways to sign in.
+  ["landing-join", "/?demo&latency=0&session=out#/join?token=demo-token"],
   ["root-home", "/?demo&latency=0#/home"],
   // Nothing runs and nobody asks for access: every list card shows its empty state, and the page still fills.
   ["root-home-idle", "/?demo&latency=0&fixture=idle#/home"],
@@ -167,6 +169,7 @@ const KINDS = {
   previewMore: "preview hides rows silently",
   listGap: "complete list in a Grow taller than its rows",
   worldLine: "line under a world's name in a list across games",
+  fillInk: "filled button's words not the accent ink",
   moreTracks: "more-row moves the list's tracks",
   tallCell: "card taller than its content",
   headLine: "heads or header rows off one line",

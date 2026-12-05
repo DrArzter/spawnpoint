@@ -37,6 +37,7 @@ function probe(options) {
   checkCutRows(ctx);
   checkListGap(ctx);
   checkWorldLine(ctx);
+  checkFillInk(ctx);
   checkTallCells(ctx);
   checkHeadLines(ctx);
   checkFieldActions(ctx);
@@ -70,7 +71,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], cutRow: [], previewMore: [], listGap: [], worldLine: [], moreTracks: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], cutRow: [], previewMore: [], listGap: [], worldLine: [], fillInk: [], moreTracks: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -942,6 +943,22 @@ function checkWorldLine(ctx) {
     if (line) { finding(ctx, "worldLine", line, { by: "a line under the name" }); continue; }
     const text = name.querySelector(".c-game-name-text");
     if (text && text.getClientRects().length && text.getBoundingClientRect().height > parseFloat(style(ctx, text).lineHeight || "0") * 1.5) finding(ctx, "worldLine", text, { by: "the name wraps" });
+  }
+}
+
+// A filled button's words are the accent's ink, so they read on the accent in both themes. A reset that wins the
+// cascade (as the console's form-control reset once did on the front door) shows here as other ink.
+function checkFillInk(ctx) {
+  const buttons = Array.from(document.querySelectorAll(".btn-filled:not([aria-disabled='true']):not([aria-busy='true'])")).filter((el) => visible(ctx, el) && inScope(ctx, el));
+  if (buttons.length === 0) return;
+  const probe = document.createElement("span");
+  probe.style.color = "var(--c-accent-ink)";
+  document.body.append(probe);
+  const ink = getComputedStyle(probe).color;
+  probe.remove();
+  for (const button of buttons) {
+    const color = getComputedStyle(button).color;
+    if (color !== ink) finding(ctx, "fillInk", button, { by: `${color}, not the accent ink ${ink}` });
   }
 }
 

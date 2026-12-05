@@ -5,7 +5,7 @@ import { t } from "../i18n";
 export function SpawnpointMark({ size = 32 }: Readonly<{ size?: number }>) {
   // The mark: one block seen from above, the spawn point set on its top face.
   return (
-    <span aria-hidden="true" className="mark" style={{ width: size, height: size, borderRadius: size / 4 }}>
+    <span aria-hidden="true" className="mark" style={{ width: size, height: size }}>
       <svg fill="currentColor" height={size * 0.72} viewBox="0 0 24 24" width={size * 0.72}>
         <path d="M12 3 20.5 7.9v8.2L12 21l-8.5-4.9V7.9L12 3Z" opacity="0.32" />
         <path d="M12 3l8.5 4.9L12 12.8 3.5 7.9 12 3Z" />

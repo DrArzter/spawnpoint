@@ -225,6 +225,16 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
   const [savingWorldSettings, setSavingWorldSettings] = useState(false);
   const [editingGameSettings, setEditingGameSettings] = useState<{ game: Game; world: World } | null>(null);
   const [savingGameSettings, setSavingGameSettings] = useState(false);
+  // A dialog belongs to the page it was opened on: when the address leaves that page, every page dialog closes, so
+  // an open Create world never stands over another page (open item 3).
+  const shownPage = pageKey(route);
+  useEffect(() => {
+    setConfirmation(null);
+    setInvite(null);
+    setCreating(null);
+    setEditing(null);
+    setEditingGameSettings(null);
+  }, [shownPage]);
 
   const granted = useMemo(() => new Set([...(session.role?.permissions ?? []), ...session.identity.directGrants]), [session]);
   const capabilities = useMemo(() => new Set(session.capabilities), [session]);
@@ -629,4 +639,9 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     downloadReleasePack,
     notify,
   };
+}
+
+/** The page an address shows, for the dialogs bound to it: a change of page, game, world, view or world tab. */
+export function pageKey(route: Readonly<{ page: string; gameId: string | null; worldId: string | null; worldTab: string; worldsView: string; accessTab: string }>): string {
+  return [route.page, route.gameId ?? "", route.worldId ?? "", route.worldTab, route.worldsView, route.accessTab].join("/");
 }

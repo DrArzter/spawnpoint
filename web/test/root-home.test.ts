@@ -254,3 +254,18 @@ test("root Home: a world in a list across games is one line, nothing under its n
   assert.match(inbox, /aria-label="Costs" class="c-world-name-mark"/);
   assert.deepEqual(inboxTracks.map((track) => track.id), ["notification", "at"], "the time is a track of its own");
 });
+
+test("a page dialog belongs to its page: the page key changes with the page, the game, the world, its tab or the view (open item 3)", async () => {
+  const { pageKey } = await import("../src/core/useConsole.ts");
+  const base = { page: "worlds", gameId: "minecraft", worldId: null, worldTab: "details", worldsView: "list", accessTab: "users" };
+  const key = pageKey(base);
+  assert.equal(pageKey({ ...base }), key, "the same page keeps its dialogs");
+  for (const change of [{ page: "releases" }, { gameId: "factorio" }, { worldId: "survival" }, { worldTab: "backups" }, { worldsView: "overview" }, { accessTab: "roles" }]) {
+    assert.notEqual(pageKey({ ...base, ...change }), key, `${JSON.stringify(change)} leaves the page`);
+  }
+  const source = (await import("node:fs")).readFileSync(new URL("../src/core/useConsole.ts", import.meta.url), "utf8");
+  for (const close of ["setConfirmation(null)", "setInvite(null)", "setCreating(null)", "setEditing(null)", "setEditingGameSettings(null)"]) {
+    const effect = source.slice(source.indexOf("const shownPage = pageKey(route)"), source.indexOf("}, [shownPage]);"));
+    assert.ok(effect.includes(close), `${close} on a page change`);
+  }
+});

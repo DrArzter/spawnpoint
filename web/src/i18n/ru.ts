@@ -686,6 +686,8 @@ export const ru: Catalogue = {
   "landing.everyStopLeavesVerified": "Каждая остановка оставляет проверенный архив в S3 с контрольной суммой, перечисленный по вайпам. Новый вайп или восстановление открывает новое поколение мира; ничто не перезаписывается.",
   "landing.exampleConsoleMinecraftOnline": "Пример консоли: Minecraft в сети на общем хосте, два мира готовы, с их адресами, в каждой строке доступна кнопка «Остановить»",
   "landing.budgetUsed": "Бюджет за месяц",
+  "landing.hostLaunching": "Запускается",
+  "landing.hostShutDown": "Выключен",
   "landing.exampleData": "Пример данных",
   "landing.gameServersRunOnly": "Игровые серверы, которые работают, только пока кто-то играет.",
   "landing.gamesWorlds": "Игры и миры",

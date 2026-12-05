@@ -20,6 +20,7 @@ test("the door's timeline: state, host, host time, budget and inbox agree at eve
     assert.equal(frame.hostState, { cold: "stopped", starting: "starting", running: "running", stopped: "stopped" }[frame.step], `tick ${tick}: the host follows the step`);
     assert.equal(frame.status.kind, { cold: "off", starting: "progress", running: "ok", stopped: "off" }[frame.step], `tick ${tick}: the state is the step's`);
     assert.notEqual(frame.status.label, "Not created", `tick ${tick}: never "Not created" beside an inbox of earlier runs`);
+    assert.notEqual(frame.host.label, frame.status.label, `tick ${tick}: the host's state in its own words, so no state is said twice in the card`);
     if (frame.hostState !== "running") assert.equal(frame.hostSeconds, 0, `tick ${tick}: no host time while the host is not running`);
     if (frame.step === "cold") budget = -1;
     assert.ok(frame.budgetPercent >= budget, `tick ${tick}: the budget never falls within a run`);

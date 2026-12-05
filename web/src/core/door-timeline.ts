@@ -101,7 +101,8 @@ export function doorFrame(tick: number, world: string, game: string, now: number
     step,
     status: STATUS[step](),
     hostState,
-    host: hostState === "starting" ? { kind: "progress", label: t("world.starting") } : hostStatus(hostState),
+    // The host's own words, never the world's (a state is said once in a card): Launching, Running, Shut down.
+    host: hostState === "starting" ? { kind: "progress", label: t("landing.hostLaunching") } : hostState === "running" ? hostStatus("running") : { kind: "off", label: t("landing.hostShutDown") },
     hostSeconds: hostState === "running" ? ranMinutes * 60 : 0,
     budgetPercent: BUDGET_BEFORE + (ranMinutes / 60) * BUDGET_PERCENT_PER_HOUR,
     inbox: [...said, ...older],

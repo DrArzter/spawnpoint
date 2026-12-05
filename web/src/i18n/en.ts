@@ -685,6 +685,8 @@ export const en = {
   "landing.everyStopLeavesVerified": "Every stop leaves a verified archive in S3, checksummed and listed per wipe. A new wipe or a restore opens a new generation of the world; nothing is ever overwritten.",
   "landing.exampleConsoleMinecraftOnline": "Example of the console: Minecraft online on the shared host, two worlds ready with their addresses, Stop available on each row",
   "landing.budgetUsed": "Budget used this month",
+  "landing.hostLaunching": "Launching",
+  "landing.hostShutDown": "Shut down",
   "landing.exampleData": "Example data",
   "landing.gameServersRunOnly": "Game servers that run only while someone plays.",
   "landing.gamesWorlds": "Games and worlds",

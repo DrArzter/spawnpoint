@@ -13,9 +13,6 @@ import { Card } from "./ui/Card";
 import { Empty, LoadError } from "./ui/Empty";
 import { GameName } from "./ui/GameGlyph";
 import { Meter } from "./ui/Meter";
-import { MetricChart, metricTime, metricTimeTick } from "./ui/MetricChart";
-import { ChartSkeleton } from "./ui/TimeSeriesChart";
-import { metricScale, seriesLabel } from "../../lib/metrics";
 import { Grid } from "./ui/Grid";
 import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
@@ -25,9 +22,9 @@ import { TrackList, TrackTitle } from "./ui/TrackList";
 import { t } from "../../i18n";
 
 /**
- * The root Home (step 6): every game at once, in one ruled panel of bands, each as tall as its content. The host
- * charts come last and take the free height; with nothing to chart, Needs attention and Notifications take it. Hosts
- * show only while a host runs: Running now already says when nothing does. A card shows only with its permission.
+ * The root Home (step 6): every game at once, in one ruled panel of bands, each as tall as its content; Needs
+ * attention and Notifications take the free height. Hosts, one row a running host with its 6-hour sparklines, show
+ * only while a host runs: Running now already says when nothing does. A card shows only with its permission.
  */
 export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
   const loading = model.status === "loading";
@@ -62,21 +59,21 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
             empty={<Empty icon="dns" size="sm" title={t("app.nothingOnline")} />}
             label={t("home.hosts")}
             loading={model.hosts.status === "loading"}
+            preview={{ href: "#/worlds" }}
             rowKey={(row) => row.id}
             rows={model.hosts.status === "ready" ? model.hosts.value : []}
             tracks={[
-              { id: "host", header: t("home.host"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.world.href} line={row.shape ? <span className="c-mono">{row.shape}</span> : <HostingChip row={row.world} />} title={row.name} /> },
-              { id: "worlds", header: t("common.worlds"), width: "auto", kind: "num", render: (row) => <Tick value={row.worlds} /> },
-              { id: "cpu", header: t("metrics.cpu"), width: "auto", render: (row) => <Meter label={t("metrics.cpu")} peak={row.cpu.peak} value={row.cpu.value} /> },
-              { id: "memory", header: t("metrics.memory"), width: "auto", kind: "optional", render: (row) => <Meter label={t("metrics.memory")} peak={row.memory.peak} value={row.memory.value} /> },
+              // The whole row opens the host's own view, its first world's Metrics tab with the full charts.
+              { id: "host", header: t("home.host"), width: "minmax(160px, 1fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.href} line={row.shape ? <span className="c-mono">{row.shape}</span> : <HostingChip row={row.world} />} title={row.name} /> },
+              { id: "game", header: t("common.game"), width: "minmax(120px, auto)", kind: "optional", render: (row) => <GameName game={row.world.game} /> },
+              { id: "worlds", header: t("common.worlds"), width: "80px", kind: "num", render: (row) => <Tick value={row.worlds} /> },
+              { id: "cpu", header: t("metrics.cpu"), width: "auto", render: (row) => <Meter label={t("metrics.cpu")} peak={row.cpu.peak} trend={trendOf(row, "cpu")} value={row.cpu.value} /> },
+              { id: "memory", header: t("metrics.memory"), width: "auto", kind: "optional", render: (row) => <Meter label={t("metrics.memory")} peak={row.memory.peak} trend={trendOf(row, "memory")} value={row.memory.value} /> },
             ]}
           />
         )}
     </Card>
   );
-  // The charts take the free height only when there is something to chart; otherwise a band above takes it.
-  const charting = model.hosts?.status === "loading" ? model.hostCount > 0 : model.hosts?.status === "ready" && hostCharts(model.hosts.value).length > 0;
-  const charts = charting && <HostCharts expected={model.hostCount} hosts={model.hosts?.status === "ready" ? model.hosts.value : null} />;
   const attention = model.requests && <NeedsAttention model={model} requests={model.requests} />;
   const notifications = (
     <Card body="flush" count={model.notifications.status === "ready" ? model.notifications.value.length : undefined} title={t("inbox.title")}>
@@ -89,7 +86,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
     <Page>
       <PageHeader title={t("shell.home")} />
       {running && <Grid kind="band">{running}</Grid>}
-      {charts ? <Grid kind="band">{attention}{notifications}</Grid> : <Grow><Grid kind="band">{attention}{notifications}</Grid></Grow>}
+      <Grow><Grid kind="band">{attention}{notifications}</Grid></Grow>
       {model.games && (
         <Grid kind="band">
           <Card body="flush" count={model.games.length} title={t("home.worldsByGame")}>
@@ -109,10 +106,8 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
           </Card>
         </Grid>
       )}
-      {/* Hosts take a band of their own: beside Running now a host's name and its meters do not fit at 1200px. */}
+      {/* Hosts take a band of their own: beside Running now a host's name and its sparklines do not fit at 1200px. */}
       {hosts && model.hostCount > 0 && <Grid kind="band">{hosts}</Grid>}
-      {/* The host charts can grow, so they come last and are the page's Grow; without them Needs attention and Notifications are. */}
-      {charts && <Grow>{charts}</Grow>}
     </Page>
   );
 }
@@ -147,30 +142,7 @@ export function NeedsAttention({ model, requests }: Readonly<{ model: RootHomeMo
   );
 }
 
-// The series each host charts: what it runs on, the two a Meter reads.
-const HOST_SERIES = ["cpu", "memory"] as const;
-
-/** What the host charts draw: each host's CPU and memory series, in host order. */
-export function hostCharts(hosts: readonly HostRow[]) {
-  return hosts.flatMap((host) => (host.metrics?.series ?? []).filter((series) => (HOST_SERIES as readonly string[]).includes(series.id)).map((series) => ({ host, series })));
-}
-
-/**
- * Each running host's CPU and memory over the last 6 hours, one chart a series. While the load is read, `expected`
- * hosts hold two placeholder boxes each, so the band keeps its loaded shape.
- */
-export function HostCharts({ hosts, expected }: Readonly<{ hosts: readonly HostRow[] | null; expected: number }>) {
-  // The Hosts list above announces the load these charts wait for; the placeholders only hold the boxes.
-  if (hosts === null) return <Grid kind="metrics" label={t("home.hostLoad")}>{Array.from({ length: expected * HOST_SERIES.length }, (_, index) => <Card key={index} loading><ChartSkeleton /></Card>)}</Grid>;
-  const charts = hostCharts(hosts);
-  if (charts.length === 0) return null;
-  const range = t("metrics.n6Hours");
-  return (
-    <Grid kind="metrics" label={t("home.hostLoad")}>
-      {charts.map(({ host, series }) => {
-        const label = seriesLabel(series);
-        return <MetricChart key={`${host.id}/${series.id}`} label={label} range={range} reveal={false} scale={metricScale(series)} series={series} time={metricTime("6h")} timeTick={metricTimeTick("6h")} title={hosts.length > 1 ? t("home.hostSeries", { series: label, host: host.name }) : label} />;
-      })}
-    </Grid>
-  );
+/** A host's last 6 hours of one series, in percent, for its row's sparkline; none when it reported nothing. */
+export function trendOf(host: HostRow, id: "cpu" | "memory"): readonly (number | null)[] | undefined {
+  return host.metrics?.series.find((series) => series.id === id)?.points.map((point) => point.value);
 }

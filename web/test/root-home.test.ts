@@ -32,16 +32,15 @@ test("root Home: a person with access.manage alone still sees Needs attention", 
   assert.doesNotMatch(markup, /Worlds by game/);
 });
 
-test("root Home: with hosts that report nothing to chart, Needs attention and Notifications take the free height (no empty page end)", () => {
+test("root Home: Needs attention and Notifications take the free height, with or without hosts (no empty page end)", () => {
   const model: RootHomeModel = {
     status: "ready", running: [], games: [], hostCount: 1,
-    hosts: { status: "ready", value: [{ id: "shared", name: "Shared game host", worlds: 1, shape: null, cpu: { value: null, peak: null }, memory: { value: null, peak: null }, metrics: null, world: { world: { id: "w" }, game: { id: "g" } } as never }] },
+    hosts: { status: "ready", value: [{ id: "shared", name: "Shared game host", worlds: 1, shape: null, cpu: { value: null, peak: null }, memory: { value: null, peak: null }, metrics: null, href: "#/worlds/g/w/metrics", world: { world: { id: "w" }, game: aGame({ id: "g" }), status: { kind: "ok", label: "Online" } } } as never] },
     requests: null, requestActions: () => null,
     notifications: { status: "ready", value: [] },
     refresh: { id: "refresh", label: "Refresh", run: () => undefined },
   };
   const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
-  assert.doesNotMatch(markup, /Host load, 6 hours/, "no chart band");
   assert.match(markup, /<div class="c-grow" data-layout="grow"><div class="c-grid c-grid-band" data-layout="grid">(?:(?!c-grid-band).)*Notifications/s, "the lists band is the Grow (Cosmo 3)");
   assert.doesNotMatch(markup, /<div class="c-grow" data-layout="grow"><div class="c-grid c-grid-band" data-layout="grid">(?:(?!c-grid-band).)*Worlds by game/s);
   assert.equal(markup.match(/data-layout="grow"/g)?.length, 1, "one Grow");
@@ -81,25 +80,37 @@ test("root Home: Hosts gives one row per host, so two worlds on the shared host 
   assert.equal(rows[0]!.metrics, null, "no series without a reading");
 });
 
-test("host charts: CPU and memory over 6 hours per host, a skeleton of the same boxes while they load", async () => {
-  const { HostCharts } = await import("../src/skins/console/RootHome.tsx");
-  const loading = renderToStaticMarkup(createElement(HostCharts, { hosts: null, expected: 2 }));
-  assert.match(loading, /^<div aria-label="Host load, 6 hours" class="c-grid c-grid-metrics" data-layout="grid" role="group">/);
-  assert.equal(loading.match(/class="c-chart"/g)?.length, 4, "two placeholders a host, as the loaded band draws");
-  const points = [{ at: "2026-12-04T06:00:00.000Z", value: 20, capacity: 2 }, { at: "2026-12-04T06:05:00.000Z", value: 30, capacity: 2 }];
+test("Meter trend: a 6-hour sparkline over the track, broken at a gap, and the current value beside it (open item 1)", async () => {
+  const { sparkPath } = await import("../src/skins/console/ui/Meter.tsx");
+  assert.equal(sparkPath([10, 20, null, 30, 40]), "M0 90L1 80M3 70L4 60", "a gap breaks the line");
+  assert.equal(sparkPath([null, 50, null]), "", "one lone reading draws nothing");
+  const markup = renderToStaticMarkup(createElement(Meter, { label: "CPU", value: 42, peak: 71, trend: [10, 20, 42] }));
+  assert.match(markup, /class="c-meter c-meter-trend"/);
+  assert.match(markup, /<svg aria-hidden="true" class="c-meter-track" preserveAspectRatio="none" viewBox="0 0 2 100"><path class="c-meter-line" d="M0 90L1 80L2 58"/);
+  assert.match(markup, /aria-valuetext="42%"/);
+  assert.doesNotMatch(markup, /c-meter-fill/, "no bar beside the line");
+});
+
+test("root Home: Hosts is a preview, one row a running host that opens its own view, with CPU and memory sparklines; no large charts (open item 1)", () => {
+  const points = [{ at: "2026-12-04T06:00:00.000Z", value: 20 }, { at: "2026-12-04T06:05:00.000Z", value: 30 }];
   const metrics = { range: "6h", startedAt: "", endedAt: "", periodSeconds: 300, series: [
-    { id: "cpu", label: "CPU", unit: "percent", capacityUnit: "cores", points },
-    { id: "memory", label: "Memory", unit: "percent", capacityUnit: "bytes", points: points.map((point) => ({ ...point, capacity: 8 * 1024 ** 3 })) },
-    { id: "networkIn", label: "Network in", unit: "bytesPerSecond", points },
+    { id: "cpu", label: "CPU", unit: "percent", points },
+    { id: "memory", label: "Memory", unit: "percent", points },
   ] };
-  const host = (id: string, name: string) => ({ id, name, metrics }) as never;
-  const one = renderToStaticMarkup(createElement(HostCharts, { hosts: [host("shared", "Shared game host")], expected: 1 }));
-  assert.equal(one.match(/class="c-chart"/g)?.length, 2, "CPU and memory only");
-  assert.doesNotMatch(one, /Network in|Shared game host/, "one host needs no name on its charts");
-  const two = renderToStaticMarkup(createElement(HostCharts, { hosts: [host("shared", "Shared game host"), host("fleet:spare", "spare")], expected: 2 }));
-  assert.equal(two.match(/class="c-chart"/g)?.length, 4);
-  assert.match(two, /CPU · spare/, "two hosts name theirs");
-  assert.equal(renderToStaticMarkup(createElement(HostCharts, { hosts: [{ ...host("a", "a"), metrics: null } as never], expected: 1 })), "", "nothing to chart, no band");
+  const host = (id: string, name: string) => ({ id, name, href: `#/worlds/minecraft/${id}/metrics`, worlds: 1, shape: null, cpu: { value: 30, peak: 30 }, memory: { value: 30, peak: 30 }, metrics, world: { world: { id, placement: "fleet" }, game: aGame({ id: "minecraft", displayName: "Minecraft" }), status: { kind: "ok", label: "Online" } } }) as never;
+  const model: RootHomeModel = {
+    status: "ready", running: [], games: [], hostCount: 2,
+    hosts: { status: "ready", value: [host("survival", "Shared game host"), host("hardcore", "Hardcore host")] },
+    requests: null, requestActions: () => null,
+    notifications: { status: "ready", value: [] },
+    refresh: { id: "refresh", label: "Refresh", run: () => undefined },
+  };
+  const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
+  const card = markup.slice(markup.indexOf('aria-label="Hosts"'));
+  assert.match(card, /href="#\/worlds\/minecraft\/hardcore\/metrics"/, "a row opens its host's view");
+  assert.equal(card.match(/c-meter c-meter-trend/g)?.length, 4, "CPU and memory sparklines a host");
+  assert.match(markup, /data-preview=""[^>]*><div aria-label="Hosts"/, "Hosts is a preview");
+  assert.doesNotMatch(markup, /c-grid-metrics|class="c-chart"/, "the large charts are gone from Home");
 });
 
 test("compact ByState: one row, the bar then each count beside its own state's mark, the word in its tooltip (owner note)", async () => {

@@ -109,6 +109,10 @@ html:is([data-skin="console"], [data-door]) {
   /* A worlds-by-state bar in a table row, and a host meter's track. */
   --c-meter-w: 96px;
   --c-meter-h: 6px;
+  /* A host meter's 6-hour sparkline: its track and its line. */
+  --c-spark-w: 120px;
+  --c-spark-h: 24px;
+  --c-spark-line: 1.5px;
   /* How far an icon drops to sit on Plex's text centreline, which lies below its line box's centre. */
   --c-icon-drop: 1px;
   --c-sel-edge: 3px;

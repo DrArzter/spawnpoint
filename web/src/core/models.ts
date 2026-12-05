@@ -866,13 +866,15 @@ export type RootHomeModel = Readonly<{
 export type HostRow = Readonly<{
   id: string;
   name: string;
-  /** The first running world on it, whose page the row opens. */
+  /** The first running world on it. */
   world: WorldRow & Readonly<{ game: Game }>;
+  /** The host's own view: that world's Metrics tab, its host's full charts (metrics are a world's tab, never a page). */
+  href: string;
   /** How many running worlds it holds. */
   worlds: number;
   shape: string | null;
   cpu: Readonly<{ value: number | null; peak: number | null }>;
   memory: Readonly<{ value: number | null; peak: number | null }>;
-  /** Its CPU and memory over the last 6 hours, for the charts; null when it reported nothing. */
+  /** Its CPU and memory over the last 6 hours, for the row's sparklines; null when it reported nothing. */
   metrics: HostMetrics | null;
 }>;

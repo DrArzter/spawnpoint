@@ -20,6 +20,9 @@ const SURVIVAL = "minecraft-survival-12345678";
 const VANILLA = "vanilla";
 const CREATIVE = "minecraft-creative-5e1c9a07";
 const SANDBOX = "minecraft-sandbox-8d41f0b6";
+// Seeded running, so the root Home lists several hosts (open item 1).
+const HARDCORE = "minecraft-hardcore-3b7e91d2";
+const SEEDED_HOSTS = [`host-${HARDCORE}`, "host-factorio-island-6c20f4a8", "host-zomboid-riverside-91d5e3b0"];
 
 function stateOf(snapshot: ControlPlaneSnapshot, worldId: string) {
   const game = snapshot.games.find((item) => item.id === GAME)!;
@@ -33,10 +36,12 @@ test("the demo deploys fleet worlds by default and seeds one beside the configur
   assert.equal(snapshot.deployment?.placement, "fleet");
   assert.equal(snapshot.deployment?.launchEnabled, true);
   const worlds = snapshot.games.find((item) => item.id === GAME)!.worlds;
-  assert.deepEqual(worlds.filter((item) => item.placement === "fleet").map((item) => item.id), [CREATIVE, SANDBOX]);
+  assert.deepEqual(worlds.filter((item) => item.placement === "fleet").map((item) => item.id), [CREATIVE, SANDBOX, HARDCORE]);
   assert.deepEqual(worlds.filter((item) => item.placement === "configured").map((item) => item.id), [SURVIVAL, VANILLA]);
   assert.equal(stateOf(snapshot, SURVIVAL), "running");
   assert.equal(stateOf(snapshot, CREATIVE), "stopped");
+  assert.equal(stateOf(snapshot, HARDCORE), "running");
+  assert.deepEqual(snapshot.hosts.filter((host) => host.provenance === "launched").map((host) => [host.id, host.state]), SEEDED_HOSTS.map((id) => [id, "running"]), "three running fleet hosts beside the shared one");
   const sandbox = worlds.find((item) => item.id === SANDBOX)!;
   assert.deepEqual([sandbox.release.activeRelease, sandbox.release.runCount], [null, 0], "a never-started world shows Update release enabled");
 });
@@ -49,7 +54,7 @@ test("two fleet worlds of a game start one after the other, each on a host of it
 
   let snapshot = store.snapshot();
   assert.deepEqual(snapshot.operations.map((operation) => [operation.id, operation.worldId]), [[first.operationId, CREATIVE], [second.operationId, skyline]]);
-  const launched = snapshot.hosts.filter((host) => host.provenance === "launched");
+  const launched = snapshot.hosts.filter((host) => host.provenance === "launched" && !SEEDED_HOSTS.includes(host.id));
   assert.deepEqual(launched.map((host) => [host.id, host.state]), [[`host-${CREATIVE}`, "pending"], [`host-${skyline}`, "pending"]]);
   assert.deepEqual(configuredHosts(snapshot).map((host) => [host.id, host.state]), [["host-game", "running"]]);
   assert.equal(stateOf(snapshot, CREATIVE), "starting");
@@ -85,7 +90,7 @@ test("a fleet world waits only for its own operation", () => {
   mock.timers.tick(6000);
   const snapshot = store.snapshot();
   assert.equal(stateOf(snapshot, CREATIVE), "stopped");
-  assert.deepEqual(snapshot.hosts.map((host) => host.id), ["host-game", `host-${skyline}`]);
+  assert.deepEqual(snapshot.hosts.map((host) => host.id), ["host-game", ...SEEDED_HOSTS, `host-${skyline}`]);
   // A stopped fleet world keeps its history: an earlier session on one host, a later one on another.
   const history = store.worldMetrics(GAME, CREATIVE, "24h");
   const cpu = history?.series.find((series) => series.id === "cpu")?.points ?? [];

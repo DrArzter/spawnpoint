@@ -8,6 +8,8 @@ export function idleState(): DemoState {
     if (game.lifecycle) game.lifecycle = { serverId: game.lifecycle.serverId, desiredState: "stopped", observedState: "stopped", activeSessionId: null, activeWorldId: null, updatedAtEpochSeconds: game.lifecycle.updatedAtEpochSeconds, idle: null };
     for (const world of game.worlds) world.session = null;
   }
+  // A launched host ends with its session (ADR-0062).
+  state.snapshot.hosts = state.snapshot.hosts.filter((host) => host.provenance !== "launched");
   state.candidates = [];
   return state;
 }

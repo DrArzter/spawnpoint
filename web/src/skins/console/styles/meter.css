@@ -1,4 +1,4 @@
-/* Meter: a share of a whole as a bar and its mono value; the warn tone from 85%. */
+/* Meter: a share of a whole as a bar, or a 6-hour sparkline, and its mono value; the warn tone from 85%. */
 
 html[data-skin="console"] .c-meter {
   display: inline-flex;
@@ -20,6 +20,27 @@ html[data-skin="console"] .c-meter-fill {
   height: 100%;
   background: var(--c-accent);
   animation: c-reveal var(--c-d4) var(--c-ease);
+}
+
+/* The trend variant: a sparkline over a taller track, the line drawn in once from the left. */
+html[data-skin="console"] .c-meter-trend .c-meter-track {
+  width: var(--c-spark-w);
+  height: var(--c-spark-h);
+  overflow: visible;
+  background: none;
+  border-bottom: var(--c-rule) solid var(--c-line);
+  animation: c-reveal var(--c-d4) var(--c-ease) both;
+}
+
+html[data-skin="console"] .c-meter-line {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: var(--c-spark-line);
+  stroke-linejoin: round;
+}
+
+html[data-skin="console"] .c-meter-warn .c-meter-line {
+  stroke: var(--c-warn);
 }
 
 html[data-skin="console"] .c-meter-warn .c-meter-fill {

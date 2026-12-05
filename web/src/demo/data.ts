@@ -14,6 +14,31 @@ function stoppedGame(id: string, code: string, displayName: string, worlds: Muta
   return { id, code, displayName, lifecycle: stoppedLifecycle(id), settings: [], whitelist: false, playerName: null, consoleSuggestions, presentation, proven, presets: [], worlds };
 }
 
+/** A fleet world that runs on a host launched for it alone (ADR-0062), up for `minutes`. */
+function runningFleetWorld(id: string, displayName: string, profileId: string, release: string, address: string, minutes: number): Mutable<World> {
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    id, displayName, profileId, sessionControlAvailable: true, connectivity: "raw", placement: "fleet", auth: null, market: "spot",
+    materialization: "existing", preset: null, wipes: [], connectionAddress: address, gameSettings: { values: {}, updatedAt: null },
+    release: { state: "available", generationId: null, activeRelease: release, desiredRelease: release },
+    session: { serverId: `world#${id}`, desiredState: "running", observedState: "ready", activeSessionId: `session-${id}`, activeWorldId: id, readyAtEpochSeconds: now - minutes * 60, updatedAtEpochSeconds: now, idle: null },
+  };
+}
+
+/** The host a running fleet world was launched on, as the demo store names it. */
+function launchedHost(worldId: string, displayName: string, instanceType: string, minutes: number) {
+  return { id: `host-${worldId}`, name: `${displayName} host`, state: "running" as const, provenance: "launched" as const, instanceType, availabilityZone: "eu-central-1b", launchedAt: new Date(Date.now() - minutes * 60_000).toISOString() };
+}
+
+// Three fleet worlds run beside Survival, so the root Home lists four hosts.
+function fleetRunning() {
+  return [
+    { game: "minecraft", world: runningFleetWorld("minecraft-hardcore-3b7e91d2", "Hardcore", "minecraft-vanilla", "1.21", "203.0.113.24:25565", 95), type: "m7i-flex.large", minutes: 95 },
+    { game: "factorio", world: runningFleetWorld("factorio-island-6c20f4a8", "Island", "factorio-vanilla", "2.0.55", "203.0.113.41:34197", 260), type: "c7i.large", minutes: 260 },
+    { game: "zomboid", world: runningFleetWorld("zomboid-riverside-91d5e3b0", "Riverside", "zomboid-vanilla", "42.13.1", "203.0.113.57:16261", 38), type: "r7i.large", minutes: 38 },
+  ] as const;
+}
+
 // The demo mutates its own control plane, so every record it holds is mutable
 // while the app keeps reading the real read-only domain types.
 export type Mutable<T> = {
@@ -136,6 +161,13 @@ export const DEMO_CONFIG_RELEASE: Readonly<Record<string, Readonly<{ roots: read
 };
 
 export function initialState(): DemoState {
+  const fleet = fleetRunning();
+  const state = seedState(fleet.map((item) => launchedHost(item.world.id, item.world.displayName, item.type, item.minutes + 4)));
+  for (const item of fleet) state.snapshot.games.find((game) => game.id === item.game)!.worlds.push(item.world);
+  return state;
+}
+
+function seedState(launched: ReturnType<typeof launchedHost>[]): DemoState {
   return {
     snapshot: {
       observedAt: new Date().toISOString(),
@@ -143,7 +175,7 @@ export function initialState(): DemoState {
       // Vanilla stay configured, so the demo still shows the one shared host.
       deployment: { placement: "fleet", launchEnabled: true, dnsAvailable: false },
       operations: [],
-      hosts: [{ id: "host-game", name: "Shared game host", state: "running", provenance: "configured", instanceType: "m7i-flex.large", availabilityZone: "eu-central-1a", launchedAt: "2026-09-14T18:32:00.000Z" }],
+      hosts: [{ id: "host-game", name: "Shared game host", state: "running", provenance: "configured", instanceType: "m7i-flex.large", availabilityZone: "eu-central-1a", launchedAt: "2026-09-14T18:32:00.000Z" }, ...launched],
       games: [
         {
           id: "minecraft",

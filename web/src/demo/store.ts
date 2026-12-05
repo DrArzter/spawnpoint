@@ -590,7 +590,7 @@ type DemoSession = Readonly<{ from: number; to: number }>;
 // session's host has its own size, so CPU and memory read as cores and GiB.
 const DEMO_HOSTS = [{ cores: 2, memory: 8 * 1024 ** 3 }, { cores: 4, memory: 16 * 1024 ** 3 }] as const;
 
-function worldMetricsOf(range: MetricRange, sessions: readonly DemoSession[], live: boolean): HostMetrics {
+function worldMetricsOf(range: MetricRange, sessions: readonly DemoSession[], live: boolean, phase = 0): HostMetrics {
   const { hours, period } = RANGE[range];
   const end = Date.now();
   const count = Math.floor((hours * 3600) / period);
@@ -601,7 +601,7 @@ function worldMetricsOf(range: MetricRange, sessions: readonly DemoSession[], li
   const owner = (index: number) => sessions.findIndex((session) => through(index) >= session.from && through(index) < session.to);
   const firstOf = (session: number) => Array.from({ length: count }, (_, index) => index).find((index) => owner(index) === session) ?? 0;
   const reported = (index: number) => owner(index) >= 0 && index < count - pendingCount;
-  const wave = (index: number) => 0.55 + 0.45 * Math.sin(index / 3.7) * Math.cos(index / 11.3);
+  const wave = (index: number) => 0.55 + 0.45 * Math.sin((index + phase) / 3.7) * Math.cos((index + phase * 1.7) / 11.3);
   const ramp = (index: number) => Math.min(1, ((index - firstOf(owner(index))) / Math.max(count - 1, 1)) / 0.12 + 0.15);
   const measured = (peak: number) => Array.from({ length: count }, (_, index) => reported(index) ? Math.round(peak * ramp(index) * wave(index) * 100) / 100 : null);
 
@@ -655,7 +655,9 @@ export function worldMetrics(gameId: string, worldId: string, range: MetricRange
   if (target.materialization === "archived") return null;
   const session = heldSession(gameId, target);
   const live = !!session && session.observedState !== "stopped";
-  if (target.placement === "fleet") return worldMetricsOf(range, [{ from: 0.1, to: 0.38 }, { from: 0.55, to: live ? 2 : 0.8 }], live);
+  // Each world's own phase, so the hosts on the root Home do not draw one curve.
+  const phase = [...worldId].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 40;
+  if (target.placement === "fleet") return worldMetricsOf(range, [{ from: 0.1, to: 0.38 }, { from: 0.55, to: live ? 2 : 0.8 }], live, phase);
   return live ? worldMetricsOf(range, [{ from: 0.34, to: 2 }], true) : null;
 }
 

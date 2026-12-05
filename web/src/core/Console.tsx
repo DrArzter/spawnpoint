@@ -138,6 +138,7 @@ export function hostRows(running: readonly (WorldRow & Readonly<{ game: Game }>)
       id: key,
       name: key === "shared" ? shared?.name ?? first.world.displayName : first.world.displayName,
       world: first,
+      href: routeHash({ page: "worlds", accessTab: "users", gameId: first.game.id, worldId: first.world.id, worldTab: "metrics" }),
       worlds: rows.length,
       shape: showShape && key === "shared" ? shared?.instanceType ?? null : null,
       cpu: reading?.cpu ?? { value: null, peak: null },

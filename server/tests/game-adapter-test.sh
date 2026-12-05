@@ -983,8 +983,13 @@ for module in "${GAMES}"/*/game.sh; do
     (.footprint.cores | type == "number" and . > 0) and
     (.capabilities.whitelist | type == "boolean") and
     # A skin draws a game by these names; it owns the pictures (ADR-0090).
-    (.presentation == null or ((.presentation | keys - ["tint", "glyph", "scene"] | length == 0) and
-      all(.presentation[]; type == "string" and test("^[a-z][a-z-]{0,31}$")))) and
+    # The mark is path data only, so no markup reaches the page (ADR-0115).
+    (.presentation == null or ((.presentation | keys - ["tint", "glyph", "scene", "mark"] | length == 0) and
+      all(.presentation | to_entries[] | select(.key != "mark") | .value; type == "string" and test("^[a-z][a-z-]{0,31}$")) and
+      (.presentation.mark == null or (.presentation.mark | (keys - ["icon", "view_box", "d"] | length == 0)
+        and (.icon | type == "string" and test("^[a-z0-9-]+/[a-z0-9-]+$"))
+        and (.view_box | type == "string" and test("^[0-9 .]+$"))
+        and (.d | type == "string" and test("^[MmLlHhVvCcSsQqTtAaZz0-9 ,.eE-]+$")))))) and
     (.console.lifecycle_commands | type == "array" and all(.[]; type == "string")) and
     (.console.suggestions | type == "array" and all(.[]; type == "string")) and
     # Whitelist rules exist exactly when the game keeps a whitelist (ADR-0090).

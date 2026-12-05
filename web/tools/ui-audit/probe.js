@@ -942,7 +942,7 @@ function checkWorldLine(ctx) {
     const line = body && Array.from(body.querySelectorAll(":scope > .c-track-line")).find((el) => visible(ctx, el));
     if (line) { finding(ctx, "worldLine", line, { by: "a line under the name" }); continue; }
     const text = name.querySelector(".c-game-name-text");
-    if (text && text.getClientRects().length && text.getBoundingClientRect().height > parseFloat(style(ctx, text).lineHeight || "0") * 1.5) finding(ctx, "worldLine", text, { by: "the name wraps" });
+    if (text && text.getClientRects().length && text.getBoundingClientRect().height > Number.parseFloat(style(ctx, text).lineHeight || "0") * 1.5) finding(ctx, "worldLine", text, { by: "the name wraps" });
   }
 }
 

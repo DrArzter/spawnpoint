@@ -656,7 +656,7 @@ export function worldMetrics(gameId: string, worldId: string, range: MetricRange
   const session = heldSession(gameId, target);
   const live = !!session && session.observedState !== "stopped";
   // Each world's own phase, so the hosts on the root Home do not draw one curve.
-  const phase = [...worldId].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 40;
+  const phase = [...worldId].reduce((sum, char) => sum + (char.codePointAt(0) ?? 0), 0) % 40;
   // A running session starts in the window where its uptime starts, so a host row's trend begins with its session.
   const { hours } = RANGE[range];
   const readyAt = live ? session.readyAtEpochSeconds : undefined;

@@ -179,8 +179,16 @@ function ChoiceList<Value extends string>({ name, label, options, value, onChang
               id={optionId(index)}
               key={option.value}
               onClick={() => { if (!option.disabled || option.value === value) pick(option.value); }}
+              // Focus stays on the list (aria-activedescendant); a focused option still picks itself.
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                event.stopPropagation();
+                if (!option.disabled || option.value === value) pick(option.value);
+              }}
               onPointerMove={() => setActive(index)}
               role="option"
+              tabIndex={-1}
             >
               <OptionFace option={option} />
               {option.value === value && <Icon name="check" size={16} />}

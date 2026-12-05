@@ -241,6 +241,12 @@ html[data-skin="console"] .c-game-name {
   color: inherit;
 }
 
+/* WorldName: the game's mark before a world's name; the mark holds the game's name as its tooltip. */
+html[data-skin="console"] .c-world-name-mark {
+  display: inline-flex;
+  flex: none;
+}
+
 html[data-skin="console"] .c-game-name-text {
   min-width: 0;
   overflow: hidden;

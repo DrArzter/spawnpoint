@@ -90,6 +90,8 @@ export type InboxRow = Readonly<{
   id: string;
   text: string;
   status: StatusDescriptor;
+  /** The game of the world the entry is about; null for an entry about no world. */
+  game: Game | null;
   at: string;
   /** Opens the record the entry is about and marks the entry read; null for an entry about no record. */
   open: Action | null;
@@ -861,16 +863,14 @@ export type RootHomeModel = Readonly<{
   refresh: Action;
 }>;
 
-/** One row of Needs attention: its mark, what it is about, why, and at most one action; the row opens `href`. */
+/** One row of Needs attention: what it is about, why in words (toned by `status`), and at most one action; the row opens `href`. */
 export type AttentionRow = Readonly<{
   id: string;
   status: StatusDescriptor;
   subject: string;
   /** The game it belongs to; null for the access requests. */
   game: Game | null;
-  reason: string | null;
-  /** When it began (ISO), shown where there is no reason. */
-  since: string | null;
+  reason: string;
   href: string;
   action: Action | null;
 }>;

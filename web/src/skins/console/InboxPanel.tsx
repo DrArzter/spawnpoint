@@ -2,15 +2,19 @@ import type { InboxModel, InboxRow } from "../../core/models";
 import { Ago } from "./ui/Ago";
 import { Card } from "./ui/Card";
 import { Empty, LoadError } from "./ui/Empty";
-import { Indicator } from "./ui/Indicator";
+import { WorldName } from "./ui/GameGlyph";
+import { wordTone } from "./ui/Status";
 import { SidePanel } from "./ui/SidePanel";
 import { TrackList, TrackTitle, type Track } from "./ui/TrackList";
 import { t } from "../../i18n";
 
 export const inboxTracks: readonly Track<InboxRow>[] = [
-  // The severity is a mark; its label is the tooltip.
-  { id: "severity", header: t("common.state"), width: "auto", kind: "plain", quietHeader: true, render: (row) => <Indicator status={row.status} /> },
-  { id: "notification", header: t("inbox.notification"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle action={row.open ?? undefined} line={<Ago at={row.at} />} title={row.text} /> },
+  // An entry about a world leads with its game's mark, the row's one mark (owner rule); the severity is the words'
+  // tone, and its name is said to a screen reader.
+  { id: "notification", header: t("inbox.notification"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => {
+    const words = <span className={wordTone(row.status.kind)}><span className="c-sr">{row.status.label}: </span>{row.text}</span>;
+    return <TrackTitle action={row.open ?? undefined} line={<Ago at={row.at} />} title={row.game ? <WorldName game={row.game} name={words} /> : words} />;
+  } },
 ];
 
 function Section({ title, rows, loading = false }: Readonly<{ title: string; rows: readonly InboxRow[]; loading?: boolean }>) {

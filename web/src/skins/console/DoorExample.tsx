@@ -46,7 +46,7 @@ function exampleInbox(): readonly InboxRow[] {
     entry("x6", "worlds.started", "success", "notification.worldsStarted", { game: game.id, world, address: "play.example.test" }, 60 * 96),
     entry("x7", "releases.promoted", "success", "notification.releasesPromoted", { release: "1.1" }, 60 * 160),
     entry("x8", "worlds.started", "success", "notification.worldsStarted", { game: game.id, world, address: "play.example.test" }, 60 * 200),
-  ].map((item) => ({ id: item.id, text: notificationText(item, () => game.displayName), status: notificationStatus(item.severity), at: item.at, open: null }));
+  ].map((item) => ({ id: item.id, text: notificationText(item, () => game.displayName), status: notificationStatus(item.severity), game: item.topic.startsWith("worlds.") ? game : null, at: item.at, open: null }));
 }
 
 /** The lifecycle playing on its own; the host's time counts only while the world runs. */

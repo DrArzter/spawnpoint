@@ -2,7 +2,7 @@ import type { Action } from "./actions";
 import type { AttentionRow, Loading, RequestSummary, WorldRow } from "./models";
 import { buildStatus, stopFailureText } from "./status";
 import type { ControlPlaneSnapshot, Game, Preset, World } from "../model";
-import { routeHash } from "../routing";
+import { accessItemHash, routeHash } from "../routing";
 import { failedStop, operationsBlockingWorld } from "../session";
 import { t } from "../i18n";
 
@@ -11,18 +11,17 @@ export function attentionShown(granted: ReadonlySet<string>): boolean {
   return granted.has("release.read") || granted.has("access.manage");
 }
 
-/** A world on an older release than its preset's latest: a release it could move to. */
-function releaseBehind(world: World): Readonly<{ active: string; latest: string }> | null {
-  const active = world.release.activeRelease;
-  const latest = world.preset?.latestRelease;
-  if (world.materialization === "archived" || !active || !latest || active === latest) return null;
-  return { active, latest };
+/** Release drift (plan step 6): a world set to a release it does not run yet. A world never started runs none, which is no drift. */
+function releaseDrift(world: World): Readonly<{ active: string; desired: string }> | null {
+  const { activeRelease: active, desiredRelease: desired } = world.release;
+  if (world.materialization === "archived" || !active || !desired || active === desired) return null;
+  return { active, desired };
 }
 
 /**
  * The root Home's Needs attention (plan step 6), most urgent first: a stop that did not finish, a failed build, a
- * world behind its preset's latest release, and one row for the access requests waiting. Each row is an Indicator,
- * its subject, its reason and at most one action; the whole row opens where it is dealt with. Each kind shows by
+ * world whose release drifts (set to one it does not run), and one row for the access requests waiting. Each row is
+ * its subject, its reason in words and at most one action; the whole row opens where it is dealt with. Each kind shows by
  * its own permission. Null when the person sees none of them.
  */
 export function attentionRows(input: Readonly<{
@@ -43,23 +42,23 @@ export function attentionRows(input: Readonly<{
     const failure = failedStop(game, world, operationsBlockingWorld(snapshot, world));
     if (!failure) return [];
     const verb = worldRow(game, world).sessionAction?.() ?? null;
-    return [{ id: `stop:${game.id}:${world.id}`, status: { kind: "error", label: t("world.stopFailed") }, subject: world.displayName, game, reason: stopFailureText(failure.reason), since: null, href: worldHref(game, world), action: verb }];
+    return [{ id: `stop:${game.id}:${world.id}`, status: { kind: "error", label: t("world.stopFailed") }, subject: world.displayName, game, reason: stopFailureText(failure.reason), href: worldHref(game, world), action: verb }];
   })) : [];
   const builds: AttentionRow[] = releases ? games.flatMap((game) => game.presets.flatMap((preset) => preset.buildStatus !== "failed" ? [] : [{
     id: `build:${game.id}:${preset.id}`, status: buildStatus("failed"), subject: preset.displayName, game,
-    reason: preset.build?.release ? t("common.releaseActiveRelease", { activeRelease: preset.build.release }) : null, since: preset.build?.requestedAt ?? null,
+    reason: preset.build?.release ? t("home.buildFailedReason", { release: preset.build.release }) : t("world.buildFailed"),
     href: routeHash({ page: "releases", accessTab: "users", gameId: game.id, worldId: null }), action: buildAction(game, preset),
   }])) : [];
-  const behind: AttentionRow[] = releases ? games.flatMap((game) => game.worlds.flatMap((world) => {
-    const drift = releaseBehind(world);
-    return drift ? [{ id: `release:${game.id}:${world.id}`, status: { kind: "warning", label: t("home.releaseBehind") }, subject: world.displayName, game, reason: t("home.releaseBehindReason", drift), since: null, href: worldHref(game, world, "releases"), action: null }] : [];
+  const drifting: AttentionRow[] = releases ? games.flatMap((game) => game.worlds.flatMap((world) => {
+    const drift = releaseDrift(world);
+    return drift ? [{ id: `release:${game.id}:${world.id}`, status: { kind: "warning", label: t("home.releaseDrift") }, subject: world.displayName, game, reason: t("home.releaseDriftReason", drift), href: worldHref(game, world, "releases"), action: null }] : [];
   })) : [];
   const waiting = access?.status === "ready" ? access.value : [];
   // The row opens Access at the newest request, as the Access page lists them.
   const newest = [...waiting].sort((a, b) => (b.since ?? "").localeCompare(a.since ?? ""))[0];
   const people: AttentionRow[] = newest === undefined ? [] : [{
     id: "access", status: { kind: "pending", label: t("common.accessRequests") }, subject: t("home.requestsCount", { count: waiting.length }), game: null,
-    reason: null, since: newest.since, href: `${routeHash({ page: "access", accessTab: "users", gameId: null, worldId: null })}/requests/${encodeURIComponent(newest.id)}`, action: null,
+    reason: t("home.newestRequest", { name: newest.displayName }), href: accessItemHash("requests", newest.id), action: null,
   }];
-  return { status: "ready", value: [...stops, ...builds, ...behind, ...people] };
+  return { status: "ready", value: [...stops, ...builds, ...drifting, ...people] };
 }

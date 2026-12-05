@@ -1,19 +1,17 @@
-import type { HostRow, RootHomeModel } from "../../core/models";
-import { Ago } from "./ui/Ago";
+import type { AttentionRow, HostRow, RootHomeModel } from "../../core/models";
 import { ActionButton } from "./ui/ActionButton";
-import { Indicator } from "./ui/Indicator";
 import { ByState, ByStateKey } from "./Home";
 import { inboxTracks } from "./InboxPanel";
 import { HostingChip, Players, Uptime } from "./WorldFacts";
 import { Address } from "./ui/Address";
 import { Card } from "./ui/Card";
 import { Empty, LoadError } from "./ui/Empty";
-import { GameName } from "./ui/GameGlyph";
+import { GameName, WorldName } from "./ui/GameGlyph";
 import { Meter, MeterSkeleton } from "./ui/Meter";
 import { Grid } from "./ui/Grid";
 import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
-import { Status } from "./ui/Status";
+import { Status, wordTone } from "./ui/Status";
 import { Tick } from "./ui/Tick";
 import { TrackList, TrackTitle } from "./ui/TrackList";
 import { t } from "../../i18n";
@@ -37,8 +35,8 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
         rowKey={(row) => row.world.id}
         rows={model.running}
         tracks={[
-          { id: "world", header: t("common.world"), width: "minmax(160px, 1fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.href} line={<HostingChip row={row} />} title={row.world.displayName} /> },
-          { id: "game", header: t("common.game"), width: "minmax(120px, auto)", kind: "optional", render: (row) => <GameName game={row.game} /> },
+          // The game's mark stands before the world's name; its name is the mark's tooltip (owner rule), so no Game column.
+          { id: "world", header: t("common.world"), width: "minmax(160px, 1fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.href} line={<HostingChip row={row} />} title={<WorldName game={row.game} name={row.world.displayName} />} /> },
           { id: "state", header: t("common.state"), width: "auto", render: (row) => <Status status={row.status} /> },
           { id: "uptime", header: t("common.uptime"), width: "110px", kind: "optional", render: (row) => <Uptime since={row.launchedAt} /> },
           { id: "address", header: t("common.address"), width: "minmax(220px, 1.4fr)", kind: "optional", render: (row) => row.address ? <Address address={row.address} copy /> : <span className="c-faint">—</span> },
@@ -61,8 +59,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
             rows={model.hosts.status === "ready" ? model.hosts.value : []}
             tracks={[
               // The whole row opens the host's own view, its first world's Metrics tab with the full charts.
-              { id: "host", header: t("home.host"), width: "minmax(160px, 1fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.href} line={row.shape ? <span className="c-mono">{row.shape}</span> : <HostingChip row={row.world} />} title={row.name} /> },
-              { id: "game", header: t("common.game"), width: "minmax(120px, auto)", kind: "optional", render: (row) => <GameName game={row.world.game} /> },
+              { id: "host", header: t("home.host"), width: "minmax(160px, 1fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.href} line={row.shape ? <span className="c-mono">{row.shape}</span> : <HostingChip row={row.world} />} title={<WorldName game={row.world.game} name={row.name} />} /> },
               { id: "worlds", header: t("common.worlds"), width: "80px", kind: "num", render: (row) => <Tick value={row.worlds} /> },
               { id: "cpu", header: t("metrics.cpu"), width: "auto", placeholder: <MeterSkeleton />, render: (row) => <Meter label={t("metrics.cpu")} peak={row.cpu.peak} trend={trendOf(row, "cpu")} value={row.cpu.value} /> },
               { id: "memory", header: t("metrics.memory"), width: "auto", kind: "optional", placeholder: <MeterSkeleton />, render: (row) => <Meter label={t("metrics.memory")} peak={row.memory.peak} trend={trendOf(row, "memory")} value={row.memory.value} /> },
@@ -112,9 +109,6 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
 }
 
 export function NeedsAttention({ attention }: Readonly<{ attention: NonNullable<RootHomeModel["attention"]> }>) {
-  // The game is said only where the rows span more than one; one game in every row would be a label in every row.
-  const rows = attention.status === "ready" ? attention.value : [];
-  const games = new Set(rows.map((row) => row.game?.id ?? null));
   return (
     <Card body="flush" count={attention.status === "ready" ? attention.value.length : undefined} title={t("home.needsAttention")}>
       {attention.status === "error" && <LoadError error={attention.error} kind={attention.kind} retry={attention.retry} size="sm" title={t("common.requestsCouldNotLoaded")} verb={t("common.readRequests")} />}
@@ -127,16 +121,21 @@ export function NeedsAttention({ attention }: Readonly<{ attention: NonNullable<
           rowKey={(row) => row.id}
           rows={attention.status === "ready" ? attention.value : []}
           tracks={[
-            { id: "mark", header: t("common.state"), width: "auto", quietHeader: true, render: (row) => <Indicator status={row.status} /> },
-            // The whole row opens where it is dealt with; the game is its second line.
-            { id: "subject", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.href} line={row.game && games.size > 1 ? <GameName game={row.game} /> : undefined} title={row.subject} /> },
-            { id: "reason", header: t("home.reason"), width: "minmax(0, 1fr)", kind: "optional", render: (row) => row.reason ?? (row.since ? <Ago at={row.since} /> : <span className="c-faint">—</span>) },
+            // The whole row opens where it is dealt with. Its one mark is the game's, before the subject (owner rule);
+            // the reason says what is wrong in words, in its state's tone, and is the second line on a phone.
+            { id: "subject", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle compactLine={<Reason row={row} />} href={row.href} title={row.game ? <WorldName game={row.game} name={row.subject} /> : row.subject} /> },
+            { id: "reason", header: t("home.reason"), width: "minmax(0, 1.4fr)", kind: "optional", render: (row) => <Reason row={row} /> },
             { id: "act", header: t("common.action"), width: "auto", kind: "end", quietHeader: true, blank: (row) => row.action === null, render: (row) => row.action && <ActionButton action={row.action} size="sm" /> },
           ]}
         />
       )}
     </Card>
   );
+}
+
+/** Why a Needs attention row is there, in words, toned where it warns. */
+function Reason({ row }: Readonly<{ row: AttentionRow }>) {
+  return <span className={wordTone(row.status.kind)}>{row.reason}</span>;
 }
 
 /**

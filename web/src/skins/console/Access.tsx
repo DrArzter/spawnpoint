@@ -32,6 +32,7 @@ import { SplitPage } from "./ui/SplitPage";
 import { Status } from "./ui/Status";
 import { Table, type Column } from "./ui/Table";
 import { TrackList, TrackTitle } from "./ui/TrackList";
+import { accessItemHash } from "../../routing";
 import { t } from "../../i18n";
 
 /*
@@ -46,7 +47,6 @@ type Selection = Readonly<{ group: Group; id: string | null }> | null;
 const USERS = "#/access/users";
 const groupHref = (group: Group) => `${USERS}/${group}`;
 /** Where one person, request or invitation opens: the root Home links its access requests here too. */
-export const itemHref = (group: Group, id: string) => `${USERS}/${group}/${encodeURIComponent(id)}`;
 
 function readSelection(): Selection {
   if (typeof window === "undefined") return null;
@@ -124,19 +124,19 @@ function AccessList({ model, selection }: Readonly<{ model: AccessModel; selecti
       id: "requests",
       label: t("access.requests"),
       end: <span>{candidates.length}</span>,
-      items: candidates.map((row) => <ListItemPerson account={row.account} accountIcon={providerIcon(row.candidate.platform)} current={current("requests", row.id)} href={itemHref("requests", row.id)} key={row.id} meta={<Ago at={row.candidate.requestedAt ?? row.candidate.firstSeenAt} />} name={row.candidate.displayName} photoUrl={row.candidate.photoUrl} tone="request" />),
+      items: candidates.map((row) => <ListItemPerson account={row.account} accountIcon={providerIcon(row.candidate.platform)} current={current("requests", row.id)} href={accessItemHash("requests", row.id)} key={row.id} meta={<Ago at={row.candidate.requestedAt ?? row.candidate.firstSeenAt} />} name={row.candidate.displayName} photoUrl={row.candidate.photoUrl} tone="request" />),
     }] : []),
     {
       id: "people",
       label: t("access.people"),
       end: <span>{members.length}</span>,
-      items: members.map((row) => <ListItemPerson account={firstAccount(row.member)} accountIcon={row.member.links[0] ? providerIcon(row.member.links[0].kind) : undefined} current={current("people", row.member.id)} href={itemHref("people", row.member.id)} key={row.member.id} meta={<Chip>{roleName(row.member.roleId)}</Chip>} name={row.member.name} photoUrl={row.member.photoUrl} />),
+      items: members.map((row) => <ListItemPerson account={firstAccount(row.member)} accountIcon={row.member.links[0] ? providerIcon(row.member.links[0].kind) : undefined} current={current("people", row.member.id)} href={accessItemHash("people", row.member.id)} key={row.member.id} meta={<Chip>{roleName(row.member.roleId)}</Chip>} name={row.member.name} photoUrl={row.member.photoUrl} />),
     },
     ...(invitations.length > 0 ? [{
       id: "invitations",
       label: t("access.invitations"),
       end: <span>{invitations.length}</span>,
-      items: invitations.map((row) => <ListItemPerson current={current("invitations", row.invitation.id)} href={itemHref("invitations", row.invitation.id)} key={row.invitation.id} meta={<Ago at={row.invitation.createdAt} />} name={recipientOf(row.invitation)} tone="request" />),
+      items: invitations.map((row) => <ListItemPerson current={current("invitations", row.invitation.id)} href={accessItemHash("invitations", row.invitation.id)} key={row.invitation.id} meta={<Ago at={row.invitation.createdAt} />} name={recipientOf(row.invitation)} tone="request" />),
     }] : []),
     {
       id: "settings",
@@ -170,13 +170,13 @@ const ACCESS: Crumb = { label: t("common.access"), href: USERS };
 function UsersPane({ model }: Readonly<{ model: UsersModel }>) {
   const candidates = model.candidates;
   const requestColumns: Column<CandidateRow>[] = [
-    { id: "person", header: t("common.person"), kind: "lead", render: (row) => <a href={itemHref("requests", row.id)}><Person detail={row.account} detailIcon={providerIcon(row.candidate.platform)} name={row.candidate.displayName} photoUrl={row.candidate.photoUrl} tone="request" /></a> },
+    { id: "person", header: t("common.person"), kind: "lead", render: (row) => <a href={accessItemHash("requests", row.id)}><Person detail={row.account} detailIcon={providerIcon(row.candidate.platform)} name={row.candidate.displayName} photoUrl={row.candidate.photoUrl} tone="request" /></a> },
     { id: "requested", header: t("common.requested"), render: (row) => <Ago at={row.candidate.requestedAt ?? row.candidate.firstSeenAt} /> },
     { id: "role", header: t("access.role"), render: (row) => <RoleSelect choice={row.role} label={t("access.roleCandidateDisplayName", { candidateDisplayName: row.candidate.displayName })} onChange={row.setRoleId} /> },
     { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <Decision approve={row.approve} dismiss={row.dismiss} /> },
   ];
   const peopleColumns: Column<MemberRow>[] = [
-    { id: "person", header: t("common.person"), kind: "lead", render: (row) => <a href={itemHref("people", row.member.id)}><Person name={row.member.name} photoUrl={row.member.photoUrl} /></a> },
+    { id: "person", header: t("common.person"), kind: "lead", render: (row) => <a href={accessItemHash("people", row.member.id)}><Person name={row.member.name} photoUrl={row.member.photoUrl} /></a> },
     { id: "accounts", header: t("access.accounts"), kind: "wide", render: (row) => firstAccount(row.member) ?? <span className="c-faint">—</span> },
     { id: "role", header: t("access.role"), render: (row) => <RoleSelect choice={row.role} label={t("access.roleCandidateDisplayName", { candidateDisplayName: row.member.name })} onChange={row.setRoleId} /> },
     { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <Overflow actions={row.remove ? [row.linkedAccounts, row.remove] : [row.linkedAccounts]} label={t("common.actionsMemberName", { memberName: row.member.name })} size="sm" /> },
@@ -251,7 +251,7 @@ function InvitationsCard({ model }: Readonly<{ model: InvitationsModel }>) {
   const list = model.list;
   type Row = Readonly<{ invitation: AccessInvitation; revoke: Action | null }>;
   const columns: Column<Row>[] = [
-    { id: "recipient", header: t("access.recipient"), kind: "lead", render: (row) => <a href={itemHref("invitations", row.invitation.id)}>{recipientOf(row.invitation)}</a> },
+    { id: "recipient", header: t("access.recipient"), kind: "lead", render: (row) => <a href={accessItemHash("invitations", row.invitation.id)}>{recipientOf(row.invitation)}</a> },
     { id: "status", header: t("common.status"), render: (row) => <Status status={invitationStatus(row.invitation.status)} /> },
     { id: "created", header: t("common.created"), render: (row) => <Ago at={row.invitation.createdAt} /> },
     { id: "expires", header: t("access.expires"), kind: "wide", render: (row) => <DateTime at={row.invitation.expiresAt} /> },

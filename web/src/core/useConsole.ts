@@ -508,8 +508,8 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
 
   // The assistant is an Owner's: assistant.use is reserved to the Owner role (ADR-0094, ADR-0096).
   const assistant = useAssistantChat(granted.has("assistant.use") && capabilities.has("assistant"), notify);
-  const gameName = useCallback((gameId: string) => games.find((item) => item.id === gameId)?.displayName ?? null, [games]);
-  const inbox = useInbox(inboxRevision, gameName);
+  const gameOf = useCallback((gameId: string) => games.find((item) => item.id === gameId) ?? null, [games]);
+  const inbox = useInbox(inboxRevision, gameOf);
 
   const shell: ShellModel = {
     navigation: [...navItems, { id: "profile" as const, label: t("common.profile"), href: "#/profile" }].map((item): NavigationItem => ({ ...item, current: item.id === page })),

@@ -29,6 +29,15 @@ export function statusTone(kind: StatusKind): StatusTone {
   return looks[kind].tone;
 }
 
+/**
+ * The tone a row's words take for its state where no mark says it (Needs attention's reason, a notification): only a
+ * warning or an error is toned; a calm state stays in the plain ink, so the toned words stand out.
+ */
+export function wordTone(kind: StatusKind): string | undefined {
+  const tone = statusTone(kind);
+  return tone === "warn" || tone === "err" ? `c-tone-${tone}` : undefined;
+}
+
 export function markShape(kind: StatusKind): MarkShape {
   return looks[kind].shape;
 }

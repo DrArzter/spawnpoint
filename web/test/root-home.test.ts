@@ -181,8 +181,8 @@ test("root Home: a row that leads somewhere is its link across the row; its butt
     status: "ready", running: [], hostCount: 0, hosts: null,
     games: [{ game: aGame({ id: "minecraft", displayName: "Minecraft" }), href: "#/home/minecraft", list: "#/worlds/minecraft", rows: [] }],
     attention: { status: "ready", value: [
-      { id: "build:minecraft:skyblock", status: { kind: "error", label: "Build failed" }, subject: "Skyblock", game: aGame({ id: "minecraft", displayName: "Minecraft" }), reason: "Release 1.0", since: null, href: "#/releases/minecraft", action: retry },
-      { id: "access", status: { kind: "pending", label: "Access requests" }, subject: "1 access request", game: null, reason: null, since: "2026-11-21T09:00:00.000Z", href: "#/access/users/requests/telegram%3A42", action: null },
+      { id: "build:minecraft:skyblock", status: { kind: "error", label: "Build failed" }, subject: "Skyblock", game: aGame({ id: "minecraft", displayName: "Minecraft" }), reason: "Build of 1.0 failed", href: "#/releases/minecraft", action: retry },
+      { id: "access", status: { kind: "pending", label: "Access requests" }, subject: "1 access request", game: null, reason: "Newest from Jordan", href: "#/access/users/requests/telegram%3A42", action: null },
     ] },
     notifications: { status: "ready", value: [] },
     refresh: { id: "refresh", label: "Refresh", run: () => undefined },
@@ -190,6 +190,38 @@ test("root Home: a row that leads somewhere is its link across the row; its butt
   const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
   assert.match(markup, /<a class="c-track-title" href="#\/home\/minecraft"><span class="c-game-name">/, "the game's row opens its home, the name a real link");
   assert.match(markup, /<a class="c-track-title" href="#\/access\/users\/requests\/telegram%3A42">1 access request<\/a>/, "the access row opens Access at the newest request");
-  assert.match(markup, /<a class="c-track-title" href="#\/releases\/minecraft">Skyblock<\/a>/, "a failed build's row opens Releases");
+  assert.match(markup, /<a class="c-track-title" href="#\/releases\/minecraft"><span class="c-game-name c-world-name"><span aria-label="Minecraft" class="c-world-name-mark" data-tip="Minecraft" role="img">/, "a failed build's row opens Releases, its game's mark before the name (owner rule)");
+  assert.match(markup, />Skyblock<\/span><\/span><\/a>/);
+  const attention = markup.slice(markup.indexOf('aria-label="Needs attention"'));
+  assert.doesNotMatch(attention.slice(0, attention.indexOf("Notifications")), /c-mark|c-indicator/, "no leading state mark: the reason says it in words (owner rule)");
+  assert.match(attention, /<span class="c-tone-err">Build of 1.0 failed<\/span>/, "the reason in its state's tone");
   assert.match(markup, /data-action="release.build"/, "Retry keeps its own action");
+});
+
+test("WorldName: the game's mark before the name, the game's name only in the mark's tooltip and spoken text; words toned only where they warn (owner rule)", async () => {
+  const { WorldName } = await import("../src/skins/console/ui/GameGlyph.tsx");
+  const { wordTone } = await import("../src/skins/console/ui/Status.tsx");
+  const markup = renderToStaticMarkup(createElement(WorldName, { game: aGame({ id: "minecraft", displayName: "Minecraft" }), name: "Survival" }));
+  assert.match(markup, /^<span class="c-game-name c-world-name"><span aria-label="Minecraft" class="c-world-name-mark" data-tip="Minecraft" role="img"><span aria-hidden="true" class="c-glyph c-glyph-sm/);
+  assert.match(markup, /<span class="c-game-name-text">Survival<\/span><\/span>$/);
+  assert.equal(markup.match(/Minecraft/g)?.length, 2, "the game's name is never written, only said");
+  assert.deepEqual(["ok", "info", "pending", "warning", "error"].map((kind) => wordTone(kind as never)), [undefined, undefined, undefined, "c-tone-warn", "c-tone-err"]);
+});
+
+test("root Home: Running now and Hosts name each world by WorldName and carry no Game column (owner rule)", () => {
+  const game = aGame({ id: "minecraft", displayName: "Minecraft" });
+  const world = { world: { id: "survival", displayName: "Survival", placement: "configured" }, game, href: "#/worlds/minecraft/survival", status: { kind: "ok", label: "Online" }, players: 3, launchedAt: null, address: null } as never;
+  const model: RootHomeModel = {
+    status: "ready", running: [world], games: [], hostCount: 1, attention: null,
+    hosts: { status: "ready", value: [{ id: "shared", name: "Shared game host", href: "#/worlds/minecraft/survival/metrics", worlds: 1, shape: null, cpu: { value: 10, peak: 10 }, memory: { value: 10, peak: 10 }, metrics: null, world } as never] },
+    notifications: { status: "ready", value: [] },
+    refresh: { id: "refresh", label: "Refresh", run: () => undefined },
+  };
+  const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
+  for (const card of ["Running now", "Hosts"]) {
+    const start = markup.indexOf(`aria-label="${card}"`);
+    assert.doesNotMatch(markup.slice(start, markup.indexOf("</section>", start)), /role="columnheader">Game</, `${card}: no Game column where the mark says it`);
+  }
+  assert.match(markup, /c-world-name-mark" data-tip="Minecraft" role="img">.*?Survival/s);
+  assert.match(markup, /c-world-name-mark" data-tip="Minecraft" role="img">.*?Shared game host/s);
 });

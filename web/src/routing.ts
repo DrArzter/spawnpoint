@@ -165,6 +165,11 @@ export function routeHash(route: Omit<AppRoute, "worldTab" | "worldsView"> & { w
   return `#/${parts.join("/")}`;
 }
 
+/** A record on Access > Users: a request, a person or an invitation, by its key. Every link to one is built here. */
+export function accessItemHash(group: "requests" | "people" | "invitations", id: string): string {
+  return `${routeHash({ page: "access", accessTab: "users", gameId: null, worldId: null })}/${group}/${encodeURIComponent(id)}`;
+}
+
 export function pushRoute(route: AppRoute): void {
   const nextHash = routeHash(route);
   if (window.location.hash !== nextHash) window.location.hash = nextHash;

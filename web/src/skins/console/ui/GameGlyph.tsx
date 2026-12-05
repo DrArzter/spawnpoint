@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { GamePresentation } from "../../../model";
 import { cx } from "../../../lib/cx";
 
@@ -34,4 +36,18 @@ export function GameGlyph({ game, size = "md", className }: Readonly<{ game: Gly
 export function GameName({ game, href }: Readonly<{ game: GlyphGame & Readonly<{ displayName: string }>; href?: string }>) {
   const content = <><GameGlyph game={game} size="sm" /><span className="c-game-name-text">{game.displayName}</span></>;
   return href ? <a className="c-game-name" href={href}>{content}</a> : <span className="c-game-name">{content}</span>;
+}
+
+/**
+ * A world, or another record of one game such as a preset, in a list across games (owner rule): its game's mark
+ * before its name on one line, the game's name not written but said by the mark's tooltip and spoken text. It is the
+ * row's one leading mark; the row says its state in words, by tone, never by a second mark.
+ */
+export function WorldName({ game, name }: Readonly<{ game: GlyphGame & Readonly<{ displayName: string }>; name: ReactNode }>) {
+  return (
+    <span className="c-game-name c-world-name">
+      <span aria-label={game.displayName} className="c-world-name-mark" data-tip={game.displayName} role="img"><GameGlyph game={game} size="sm" /></span>
+      <span className="c-game-name-text">{name}</span>
+    </span>
+  );
 }

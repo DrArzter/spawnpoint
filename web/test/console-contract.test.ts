@@ -58,7 +58,7 @@ const rootHome: RootHomeModel = {
   status: "ready",
   running: [],
   games: [],
-  attention: { status: "ready", value: [{ id: "build:minecraft:skyblock", status: { kind: "error", label: "Build failed" }, subject: "Skyblock", game, reason: "Release 1.0", since: null, href: "#/releases/minecraft", action: retry }] },
+  attention: { status: "ready", value: [{ id: "build:minecraft:skyblock", status: { kind: "error", label: "Build failed" }, subject: "Skyblock", game, reason: "Build of 1.0 failed", href: "#/releases/minecraft", action: retry }] },
   hosts: null, hostCount: 0,
   notifications: { status: "ready", value: [] },
   refresh,

@@ -5,6 +5,7 @@ import { useApi } from "../api/context";
 import { routeHash } from "../routing";
 import { action } from "./actions";
 import type { InboxModel, InboxRow, Loading } from "./models";
+import type { Game } from "../model";
 import { notificationStatus, notificationText } from "./notification-text";
 import { t } from "../i18n";
 
@@ -24,7 +25,8 @@ export function freshOf(entries: readonly Readonly<{ id: string; read: boolean }
  * marks them read. What was unread at that moment stays under New until the
  * panel closes, so the reader still sees what was new.
  */
-export function useInbox(revision: number, gameName: (gameId: string) => string | null): InboxModel {
+export function useInbox(revision: number, gameOf: (gameId: string) => Game | null): InboxModel {
+  const gameName = useCallback((gameId: string) => gameOf(gameId)?.displayName ?? null, [gameOf]);
   const api = useApi();
   const [unread, setUnread] = useState(0);
   const [shown, setShown] = useState(false);
@@ -77,6 +79,8 @@ export function useInbox(revision: number, gameName: (gameId: string) => string 
         id: entry.id,
         text: notificationText(entry, gameName),
         status: notificationStatus(entry.severity),
+        // An entry about a world carries its game, whose mark stands before the words (owner rule).
+        game: link?.worldId ? gameOf(link.gameId) : null,
         at: entry.at,
         open: link === null ? null : action(`inbox.open.${entry.id}`, t("inbox.open"), () => {
           close();
@@ -86,7 +90,7 @@ export function useInbox(revision: number, gameName: (gameId: string) => string 
     };
     const groups = inboxGroups(read.value.entries, fresh);
     return { status: "ready", value: { fresh: groups.fresh.map(row), earlier: groups.earlier.map(row) } };
-  }, [read, fresh, gameName, close]);
+  }, [read, fresh, gameName, gameOf, close]);
 
   return {
     open: action("inbox.show", unread > 0 ? t("inbox.openUnread", { count: unread }) : t("inbox.title"), () => setShown(true), { icon: "notifications" }),

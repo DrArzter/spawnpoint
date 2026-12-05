@@ -1,4 +1,4 @@
-import { identityDeletionRefusal, type AccessCandidate, type AccessIdentity, type AccessInvitation, type AccessRole, type AccessRoleDirectory, type AccessRoleDraft, type SpawnpointApi } from "../contract";
+import { identityDeletionRefusal, type AccessCandidate, type AccessIdentity, type AccessInvitation, type AccessInvitationCheck, type AccessRole, type AccessRoleDirectory, type AccessRoleDraft, type SpawnpointApi } from "../contract";
 import { request } from "./request";
 import { t } from "../../i18n";
 
@@ -27,9 +27,10 @@ export const accessApi = {
     await request<unknown>("/access/request", { method: "POST", failure: t("common.accessRequestCouldNot") });
   },
 
-  async checkAccessInvitation(token: string): Promise<{ valid: boolean; email: string | null }> {
-    const body = await request<{ valid?: unknown; email?: unknown }>("/auth/access-invitations/check", { method: "POST", renew: false, body: { token }, failure: t("access.invitationCouldNotChecked") });
-    return { valid: body.valid === true, email: typeof body.email === "string" ? body.email : null };
+  async checkAccessInvitation(token: string): Promise<AccessInvitationCheck> {
+    const body = await request<{ valid?: unknown; email?: unknown; inviterName?: unknown; roleName?: unknown }>("/auth/access-invitations/check", { method: "POST", renew: false, body: { token }, failure: t("access.invitationCouldNotChecked") });
+    const text = (value: unknown) => (typeof value === "string" && value.length > 0 ? value : null);
+    return { valid: body.valid === true, email: text(body.email), inviterName: text(body.inviterName), roleName: text(body.roleName) };
   },
 
   async redeemAccessInvitation(token: string, proof?: string): Promise<void> {

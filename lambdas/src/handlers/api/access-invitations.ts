@@ -1,6 +1,6 @@
 import { accessInvitationTokenHash, accessInvitationUsable, issueAccessInvitation, accessInvitationUrl, renderAccessInvitationEmail, renderAccessInvitationProofEmail } from "../../access/access-invitations.ts";
 import { type Identity, protectedRoleId } from "../../access/domain.ts";
-import { readDefaultRoleId } from "./role-store.ts";
+import { readDefaultRoleId, readRole } from "./role-store.ts";
 import { normalizeEmail } from "../../access/password-credential.ts";
 import { passwordProviderId } from "../../access/password-login-provider.ts";
 import { issueEmailAction, emailActionTokenHash } from "../../access/email-actions.ts";
@@ -9,13 +9,13 @@ import { type Caller, type Event, type Response, parseJsonObject, response, para
 import { accessTable, tableName } from "./access-store.ts";
 import { emailDeliveryProvider, emailSender } from "./aws-mail.ts";
 import { panelUrl } from "./origins.ts";
-import { observe, resolveIdentity } from "./identity-store.ts";
+import { identityById, observe, resolveIdentity } from "./identity-store.ts";
 import { createIdentity } from "../../access/identity-creation.ts";
 import { accessIndexName, accessInvitationKey, bootstrapKey, accessInvitationProofKey, createdAccessInvitationIndex } from "../../access/keys.ts";
 import { type Item } from "./access-store.ts";
 import { type EmailSender } from "../../email/email-sender.ts";
 import { isConditionFailure } from "./conditions.ts";
-import type { AccessInvitation, ApprovedIdentity, IssuedAccessInvitation } from "../../../../contract/access.ts";
+import type { AccessInvitation, AccessInvitationCheck, ApprovedIdentity, IssuedAccessInvitation } from "../../../../contract/access.ts";
 
 function invitationStatus(item: Item): AccessInvitation["status"] {
   if (accessInvitationUsable(item)) return "PENDING";
@@ -24,10 +24,18 @@ function invitationStatus(item: Item): AccessInvitation["status"] {
 }
 
 export async function checkAccessInvitation(event: Event): Promise<Response> {
+  const unusable: AccessInvitationCheck = { valid: false, email: null, inviterName: null, roleName: null };
   const tokenHash = accessInvitationTokenHash(parseJsonObject(event).token);
-  if (tokenHash === null) return response(200, { valid: false, email: null });
+  if (tokenHash === null) return response(200, unusable);
   const result = await accessTable.get({ TableName: tableName, Key: accessInvitationKey(tokenHash), ConsistentRead: true });
-  return response(200, { valid: accessInvitationUsable(result.Item), email: accessInvitationUsable(result.Item) ? result.Item!.delivery_email : null });
+  const item = result.Item;
+  if (!accessInvitationUsable(item)) return response(200, unusable);
+  // Who sent it and the role it gives, as Join says them; the role is read as redeeming would read it.
+  const bootstrap = item!.bootstrap === true;
+  const inviter = bootstrap || typeof item!.created_by !== "string" ? null : await identityById(item!.created_by);
+  const role = await readRole(bootstrap ? protectedRoleId : await readDefaultRoleId());
+  const check: AccessInvitationCheck = { valid: true, email: item!.delivery_email ?? null, inviterName: inviter?.displayName ?? null, roleName: role?.name ?? null };
+  return response(200, check);
 }
 
 export async function accessInvitations(): Promise<Response> {

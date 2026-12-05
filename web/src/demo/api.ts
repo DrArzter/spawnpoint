@@ -133,7 +133,11 @@ export const demoApi: SpawnpointApi = {
     await demoLatency();
   },
 
-  async checkAccessInvitation() { await demoLatency(); return { valid: true, email: accessInvitations[0]?.deliveryEmail ?? null }; },
+  async checkAccessInvitation() {
+    await demoLatency();
+    const directory = store.roles();
+    return { valid: true, email: accessInvitations[0]?.deliveryEmail ?? null, inviterName: "Demo owner", roleName: directory.roles.find((role) => role.id === directory.defaultRoleId)?.name ?? null };
+  },
   async redeemAccessInvitation(): Promise<void> { await demoLatency(); },
   async requestAccessInvitationProof(): Promise<void> { await demoLatency(); },
   async loadAccessInvitations() { await demoLatency(); return accessInvitations; },

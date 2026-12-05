@@ -4,7 +4,7 @@ import type { ConsoleEntry } from "../../../contract/console";
 import type { HostMetricPoint, HostMetrics, HostMetricSeries, MetricRange } from "../../../contract/metrics";
 import type { BackupEntry, BackupInventory } from "../../../contract/backups";
 import type { ApiErrorCode } from "../../../contract/errors";
-import type { AccessCandidate, AccessIdentity, AccessInvitation, AccessPermission, AccessRole, AccessRoleDirectory, AccountProfile, AppearancePreference, ApprovedIdentity, InvitationRecipient, InvitationSummary, IssuedAccessInvitation, LinkedLoginAccount, LinkedLoginAccounts, LoginOptions, RoleDefinition, SubscriptionState, VisitorSession, ActiveSession as ServedSession } from "../../../contract/access";
+import type { AccessCandidate, AccessIdentity, AccessInvitation, AccessInvitationCheck, AccessPermission, AccessRole, AccessRoleDirectory, AccountProfile, AppearancePreference, ApprovedIdentity, InvitationRecipient, InvitationSummary, IssuedAccessInvitation, LinkedLoginAccount, LinkedLoginAccounts, LoginOptions, RoleDefinition, SubscriptionState, VisitorSession, ActiveSession as ServedSession } from "../../../contract/access";
 import type { HostLogLine, OperationProgress, OperationStep } from "../../../contract/operations";
 import type { WorldLogRead } from "../../../contract/world-log";
 import type { Inbox, MarkRead } from "../../../contract/notifications";
@@ -15,7 +15,7 @@ import { t } from "../i18n";
 // Shapes the API and the panel share live in ../contract (review X2).
 export type { ApiErrorCode };
 /** What the access, session and profile routes send (contract/access.ts). */
-export type { AccessCandidate, AccessIdentity, AccessInvitation, AccessPermission, AccessRole, AccessRoleDirectory, AccountProfile, AppearancePreference, ApprovedIdentity, InvitationRecipient, InvitationSummary, IssuedAccessInvitation, LinkedLoginAccount, LinkedLoginAccounts, LoginOptions, RoleDefinition, SubscriptionState, VisitorSession };
+export type { AccessCandidate, AccessIdentity, AccessInvitation, AccessInvitationCheck, AccessPermission, AccessRole, AccessRoleDirectory, AccountProfile, AppearancePreference, ApprovedIdentity, InvitationRecipient, InvitationSummary, IssuedAccessInvitation, LinkedLoginAccount, LinkedLoginAccounts, LoginOptions, RoleDefinition, SubscriptionState, VisitorSession };
 /** A signed-in session; `demo` is set by a transport whose data is not real, so the panel can say so. */
 export type ActiveSession = ServedSession & Readonly<{ demo?: boolean }>;
 /** A world's recent log, and the owner's assistant (contract/world-log.ts, contract/assistant.ts). */
@@ -217,7 +217,7 @@ export type SpawnpointApi = Readonly<{
   removeAvatar(): Promise<void>;
 
   requestAccess(): Promise<void>;
-  checkAccessInvitation(token: string): Promise<{ valid: boolean; email: string | null }>;
+  checkAccessInvitation(token: string): Promise<AccessInvitationCheck>;
   redeemAccessInvitation(token: string, proof?: string): Promise<void>;
   requestAccessInvitationProof(token: string): Promise<void>;
   loadAccessInvitations(): Promise<AccessInvitation[]>;

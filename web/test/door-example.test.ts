@@ -79,3 +79,11 @@ test("sign-in with no way in at all says so as a fact, not an error in red", () 
   assert.match(source, /className="signin-note" role="status">\{t\("signin.deploymentOffersNoWay"\)\}/);
   assert.doesNotMatch(source, /providersOff|signin\.(telegram|google|telegramGoogle)Off\b/, "a sign-in way that is not offered is not mentioned (owner rule)");
 });
+
+test("Join says who sent the link and the role it gives (open item 2)", async () => {
+  const { joinLine } = await import("../src/screens/JoinScreen.tsx");
+  assert.equal(joinLine({ inviterName: "Riley", roleName: "Viewer" }), "Riley invited you to Spawnpoint as Viewer.");
+  assert.equal(joinLine({ inviterName: null, roleName: "Owner" }), "This invitation gives you Owner access.", "the owner's first link names nobody");
+  assert.equal(joinLine({ inviterName: "Riley", roleName: null }), "Riley invited you to Spawnpoint.");
+  assert.equal(joinLine({ inviterName: null, roleName: null }), null);
+});

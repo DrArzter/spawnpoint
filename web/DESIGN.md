@@ -252,8 +252,8 @@ fill rule (`styles/page.css`; `test/console-css.test.ts` refuses one anywhere el
 at least the screen high; the main area, a split page and its pane hand that height to the page. A `Page` is its
 `PageHeader` as the first child, then a column of blocks parted by `--c-sec`; layers (dialogs, side panels) go outside
 it. Exactly one block is wrapped in `Grow`: it takes the height that is left, keeps at least `--c-grow-min`, and its
-card bodies scroll inside it; two lists that both grow (Releases) share one `Grow`. A `Grow` holds only blocks
-that can grow: a still list (Needs attention, Release builds, People) is a full-width band at its content above it.
+card bodies scroll inside it. A `Grow` holds only blocks that can grow: a still list (Needs attention, Release
+builds, People, a game's presets) is a full-width band at its content above it.
 A preview list tells its `Grow` how tall it may be: `TrackList` writes `--c-grow-cap` (its card with every row, or
 the cap's slots), and from 1200px a `Grow` of one band of previews stops there, so a capped preview never stretches
 its rows. A world's tab panel carries the

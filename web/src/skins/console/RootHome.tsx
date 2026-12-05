@@ -112,6 +112,9 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
 }
 
 export function NeedsAttention({ attention }: Readonly<{ attention: NonNullable<RootHomeModel["attention"]> }>) {
+  // The game is said only where the rows span more than one; one game in every row would be a label in every row.
+  const rows = attention.status === "ready" ? attention.value : [];
+  const games = new Set(rows.map((row) => row.game?.id ?? null));
   return (
     <Card body="flush" count={attention.status === "ready" ? attention.value.length : undefined} title={t("home.needsAttention")}>
       {attention.status === "error" && <LoadError error={attention.error} kind={attention.kind} retry={attention.retry} size="sm" title={t("common.requestsCouldNotLoaded")} verb={t("common.readRequests")} />}
@@ -126,7 +129,7 @@ export function NeedsAttention({ attention }: Readonly<{ attention: NonNullable<
           tracks={[
             { id: "mark", header: t("common.state"), width: "auto", quietHeader: true, render: (row) => <Indicator status={row.status} /> },
             // The whole row opens where it is dealt with; the game is its second line.
-            { id: "subject", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.href} line={row.game ? <GameName game={row.game} /> : undefined} title={row.subject} /> },
+            { id: "subject", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.href} line={row.game && games.size > 1 ? <GameName game={row.game} /> : undefined} title={row.subject} /> },
             { id: "reason", header: t("home.reason"), width: "minmax(0, 1fr)", kind: "optional", render: (row) => row.reason ?? (row.since ? <Ago at={row.since} /> : <span className="c-faint">—</span>) },
             { id: "act", header: t("common.action"), width: "auto", kind: "end", quietHeader: true, blank: (row) => row.action === null, render: (row) => row.action && <ActionButton action={row.action} size="sm" /> },
           ]}

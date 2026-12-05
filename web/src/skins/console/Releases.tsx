@@ -47,8 +47,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
   return (
     <Page>
       {header}
-      {/* The two lists share the page's Grow, each scrolling inside its card. */}
-      <Grow>
+      {/* The presets are a still list at their content; the world pointers, which grow with the worlds, are the Grow. */}
         <Searchable
           columns={presets}
           empty={<Empty icon="inventory_2" size="sm" title={t("releases.noPresets")} />}
@@ -62,6 +61,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
           search={t("releases.searchPresets")}
           text={(row) => `${row.preset.displayName} ${row.preset.latestRelease ?? ""} ${row.preset.repository ?? ""}`}
         />
+      <Grow>
         <Searchable
           columns={pointers}
           empty={<Empty icon="public" size="sm" title={t("common.noWorlds")} />}

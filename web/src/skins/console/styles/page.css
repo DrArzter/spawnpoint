@@ -55,8 +55,7 @@ html[data-skin="console"] .c-settle > .c-settle-body {
   flex-direction: column;
 }
 
-/* The grow block takes what is left, and keeps at least --c-grow-min when the blocks above take the screen. Two
-   lists that can both grow (Releases) share it evenly. */
+/* The grow block takes what is left, and keeps at least --c-grow-min when the blocks above take the screen. */
 html[data-skin="console"] .c-grow {
   display: flex;
   flex: 1 1 0;

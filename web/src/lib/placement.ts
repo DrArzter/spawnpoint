@@ -161,12 +161,26 @@ export function applyPlacement(element: HTMLElement, placement: Placement): void
   element.style.setProperty("--tail", `${Math.round(placement.tail)}px`);
 }
 
+type Measured = { style: { left: string; top: string }; offsetWidth: number; offsetHeight: number };
+
+/**
+ * The popover's own size, measured from the screen's top left corner. A fixed
+ * popover shrinks to the room left of where it last stood, so a measure taken
+ * there would wrap its words near an edge and place the same anchor's popover
+ * somewhere else on the next show.
+ */
+export function naturalSize(element: Measured): Readonly<{ width: number; height: number }> {
+  element.style.left = "0px";
+  element.style.top = "0px";
+  return { width: element.offsetWidth, height: element.offsetHeight };
+}
+
 /** Measures the popover and the anchor, places it, and returns where it went. With `cover`, it takes the place that covers least (placeTip). */
 export function positionPopover(element: HTMLElement, anchor: Element, side: Side, align: Align, cover?: Cover): Placement {
   const rect = anchor.getBoundingClientRect();
   const request: PlacementRequest = {
     anchor: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-    popover: { width: element.offsetWidth, height: element.offsetHeight },
+    popover: naturalSize(element),
     side,
     align,
     bounds: screenBounds(),

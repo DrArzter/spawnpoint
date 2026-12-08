@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ACROSS_COST, POPOVER_GAP, POPOVER_MARGIN, type Box, placePopover, placeTip, tipCandidates } from "../src/lib/placement.ts";
+import { ACROSS_COST, POPOVER_GAP, POPOVER_MARGIN, type Box, naturalSize, placePopover, placeTip, tipCandidates } from "../src/lib/placement.ts";
 
 const screen = { left: 0, top: 60, width: 1000, height: 700 };
 const chip = { left: 300, top: 120, width: 80, height: 28 };
@@ -110,4 +110,13 @@ test("a tip goes beside its anchor only when above and below cost clearly more",
   assert.equal(placeTip(request, (box) => (vertical(box) ? ACROSS_COST : 0)).side, "top");
   // Above and below cover much more: the tip goes beside, right before left.
   assert.equal(placeTip(request, (box) => (vertical(box) ? ACROSS_COST + 1 : 0)).side, "right");
+});
+
+test("a popover is measured from the same corner every time, so where it last stood never changes its size", () => {
+  // A fixed box shrinks to the room on its right, as the browser does.
+  const element = { style: { left: "900px", top: "40px" }, get offsetWidth() { return Math.min(300, 1000 - Number.parseFloat(this.style.left)); }, offsetHeight: 30 };
+  const first = naturalSize(element);
+  element.style.left = "120px";
+  assert.deepEqual(naturalSize(element), first);
+  assert.equal(first.width, 300);
 });

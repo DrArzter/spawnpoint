@@ -22,27 +22,74 @@ def is_ancestor(ancestor: str, descendant: str) -> bool:
     return HISTORY.index(ancestor) <= HISTORY.index(descendant)
 
 
-def base(titles: list[str], head: str) -> str:
-    return choose_base(titles, head, is_ancestor, main=C)[0]
+REFUSAL = "Refuse manual work that cannot be verified automatically"
+
+
+def ok(revision: str) -> dict[str, object]:
+    return {"title": f"Deploy production {revision}", "conclusion": "success", "jobs": []}
+
+
+def failed(revision: str, jobs: list[dict[str, object]]) -> dict[str, object]:
+    return {"title": f"Deploy production {revision}", "conclusion": "failure", "jobs": jobs}
+
+
+def job(name: str, conclusion: str, *failed_steps: str) -> dict[str, object]:
+    steps = [{"name": "Set up job", "conclusion": "success"}]
+    steps += [{"name": step, "conclusion": "failure"} for step in failed_steps]
+    return {"name": name, "conclusion": conclusion, "steps": steps}
+
+
+def deployed_with(*manual_failures: str) -> list[dict[str, object]]:
+    return [
+        job("plan", "success"),
+        job("manual-review", "failure", *manual_failures),
+        job("infrastructure / deploy", "success"),
+        job("identity", "skipped"),
+    ]
+
+
+def base(runs: list[dict[str, object]], head: str) -> str:
+    return choose_base(runs, head, is_ancestor, main=C)[0]
 
 
 class DeploymentBaseTest(unittest.TestCase):
     def test_a_deploy_carries_every_change_since_the_last_successful_deploy(self) -> None:
         # b was merged and its deploy never ran; c's deploy carries b as well.
-        self.assertEqual(base([f"Deploy production {A}"], C), A)
+        self.assertEqual(base([ok(A)], C), A)
 
     def test_the_newest_titled_run_is_the_deployed_revision(self) -> None:
-        titles = ["Deploy production", f"Deploy production {B}", f"Deploy production {A}"]
-        self.assertEqual(last_deployed(titles), B)
-        self.assertEqual(base(titles, C), B)
+        runs = [{"title": "Deploy production", "conclusion": "success"}, ok(B), ok(A)]
+        self.assertEqual(last_deployed(runs), B)
+        self.assertEqual(base(runs, C), B)
+
+    def test_a_refusal_of_manual_work_alone_still_deployed_the_revision(self) -> None:
+        # Reported once, on the run that brought the work in; the next deploy is measured from it.
+        self.assertEqual(base([failed(B, deployed_with(REFUSAL)), ok(A)], C), B)
+
+    def test_a_failed_deploy_job_is_not_deployed(self) -> None:
+        jobs = [job("plan", "success"), job("manual-review", "failure", REFUSAL), job("infrastructure / deploy", "failure", "Apply")]
+        self.assertEqual(base([failed(B, jobs), ok(A)], C), A)
+
+    def test_a_manual_root_that_is_not_applied_keeps_failing(self) -> None:
+        jobs = deployed_with("Verify manually managed Terraform roots are applied", REFUSAL)
+        self.assertEqual(base([failed(B, jobs), ok(A)], C), A)
+
+    def test_a_run_whose_plan_failed_deployed_nothing(self) -> None:
+        jobs = [job("plan", "failure", "Classify the changes since that revision"), job("manual-review", "skipped")]
+        self.assertEqual(base([failed(B, jobs), ok(A)], C), A)
+        self.assertEqual(base([failed(B, []), ok(A)], C), A)
+
+    def test_a_cancelled_run_is_not_deployed(self) -> None:
+        cancelled = {"title": f"Deploy production {B}", "conclusion": "cancelled", "jobs": deployed_with(REFUSAL)}
+        self.assertEqual(base([cancelled, ok(A)], C), A)
 
     def test_a_rerun_of_an_older_deploy_deploys_nothing(self) -> None:
-        self.assertEqual(base([f"Deploy production {C}"], B), B)
-        self.assertEqual(base([f"Deploy production {C}"], C), C)
+        self.assertEqual(base([ok(C)], B), B)
+        self.assertEqual(base([ok(C)], C), C)
 
     def test_without_a_titled_run_every_unit_is_deployed(self) -> None:
         # A new installation has no deploy to measure from.
-        self.assertEqual(base(["Deploy production"], C), NOTHING_DEPLOYED)
+        self.assertEqual(base([{"title": "Deploy production", "conclusion": "success"}], C), NOTHING_DEPLOYED)
         self.assertEqual(base([], C), NOTHING_DEPLOYED)
 
     def test_the_plan_reads_nothing_deployed_as_the_whole_tree(self) -> None:
@@ -52,21 +99,24 @@ class DeploymentBaseTest(unittest.TestCase):
 
     def test_a_deployed_revision_outside_the_history_is_refused(self) -> None:
         with self.assertRaises(ValueError):
-            base([f"Deploy production {OTHER}"], C)
+            base([ok(OTHER)], C)
 
     def test_a_commit_that_is_not_on_main_is_refused(self) -> None:
         with self.assertRaises(ValueError):
-            base([f"Deploy production {A}"], OTHER)
+            base([ok(A)], OTHER)
 
     def test_only_a_full_revision_is_accepted_as_head(self) -> None:
         with self.assertRaises(ValueError):
-            base([f"Deploy production {A}"], "main")
+            base([ok(A)], "main")
 
     def test_the_workflow_names_each_run_after_the_revision_it_deploys(self) -> None:
         workflow = (REPOSITORY / ".github/workflows/deploy-production.yml").read_text()
         self.assertIn("run-name: Deploy production ${{ github.event.workflow_run.head_sha }}", workflow)
-        self.assertIn("status=success", workflow)
+        self.assertIn("status=completed", workflow)
         self.assertIn("scripts/deployment_base.py", workflow)
+        # The step whose failure alone still counts as deployed is named in both places.
+        self.assertIn(f"- name: {REFUSAL}", workflow)
+        self.assertIn("  manual-review:", workflow)
         # Scripts run from main, never from the commit that triggered the run.
         plan_job = workflow.split("\n  plan:\n", 1)[1].split("\n  manual-review:", 1)[0]
         self.assertIn("ref: main", plan_job)

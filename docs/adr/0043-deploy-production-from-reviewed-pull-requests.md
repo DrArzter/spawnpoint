@@ -126,3 +126,8 @@ of an older deploy, whose commit a newer deploy already contains, deploys nothin
 history of `main` stops the deploy for a person to look at. Until a titled run succeeds, every unit is deployed: a new
 installation has nothing to measure from. (Until 2026-11-23 this fallback was `a0caabc` (#98), which in a new account
 skipped every unit unchanged since then.)
+
+A run whose only failure is the step that refuses manual work no job can verify (a host user-data change, the
+bootstrap root) also counts as deployed: its deploy jobs ran. The refusal reports that work once, on the run that
+brought it in. Until 2026-12-08 such a run never counted, so the same refusal failed every later deploy. A manual root
+that is not applied still fails every deploy until it is.

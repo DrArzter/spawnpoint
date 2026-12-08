@@ -57,7 +57,7 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
         <Grid kind="name" label={t("common.players")}>
           {ready.rows.map((row) => (
             <div className={cx("c-wl-name", fresh.has(row.name) && ARRIVED)} key={row.name}>
-              <span className="c-mono" title={row.name}>{row.name}</span>
+              <span className="c-mono" data-cut={row.name}>{row.name}</span>
               <ActionButton action={{ ...row.remove, label: t("whitelist.removeName", { name: row.name }) }} iconOnly size="sm" />
             </div>
           ))}

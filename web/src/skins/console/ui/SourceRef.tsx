@@ -11,6 +11,6 @@ export function SourceRef({ repository = null, commit, href }: Readonly<{ reposi
   const text = commit ? `${name}@${shortCommit(commit)}` : name;
   const title = [repository, commit].filter(Boolean).join("@");
   return href
-    ? <a className="c-mono c-source" href={href} rel="noreferrer" target="_blank" title={title}>{text}</a>
-    : <span className="c-mono c-faint c-source" title={title}>{text}</span>;
+    ? <a className="c-mono c-source" href={href} rel="noreferrer" target="_blank" data-tip={title}>{text}</a>
+    : <span className="c-mono c-faint c-source" data-tip={title}>{text}</span>;
 }

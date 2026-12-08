@@ -39,8 +39,8 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
     { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <>{row.build && <ActionButton action={row.build} size="sm" />}{row.createWorld && <ActionButton action={row.createWorld} size="sm" />}</> },
   ];
   const pointers: Column<PointerRow>[] = [
-    { id: "world", header: t("common.world"), kind: "lead", className: "c-releases-world", render: (row) => <a href={row.href} title={row.world.displayName}>{row.world.displayName}</a> },
-    { id: "preset", header: t("common.preset"), clip: true, render: (row) => <span title={row.presetName}>{row.presetName}</span> },
+    { id: "world", header: t("common.world"), kind: "lead", className: "c-releases-world", render: (row) => <a href={row.href} data-cut={row.world.displayName}>{row.world.displayName}</a> },
+    { id: "preset", header: t("common.preset"), clip: true, render: (row) => <span data-cut={row.presetName}>{row.presetName}</span> },
     { id: "release", header: t("common.release"), render: (row) => <PointerRelease row={row} /> },
     { id: "wipe", header: t("common.wipe"), kind: "num", render: (row) => { const wipe = row.world.wipes.find((item) => item.state === "current"); return wipe ? `#${wipe.number}` : <span className="c-faint">—</span>; } },
   ];

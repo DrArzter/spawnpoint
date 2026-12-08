@@ -50,7 +50,7 @@ function Body({ model }: Readonly<{ model: BackupsModel }>) {
     { id: "size", header: t("common.size"), kind: "num", render: (entry) => formatBytes(entry.sizeBytes) },
     { id: "checksum", header: t("backups.checksum"), kind: "wide", render: (entry) => (
       <span className="c-sum">
-        <span className="c-mono" title={entry.checksum}>{entry.checksum.slice(0, 12)}</span>
+        <span className="c-mono" data-tip={entry.checksum}>{entry.checksum.slice(0, 12)}</span>
         <Copy value={entry.checksum} what={t("backups.checksum2")} />
       </span>
     ) },

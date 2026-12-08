@@ -22,7 +22,7 @@ function changeLabel(row: ConfigFileRow): string {
 }
 
 const columns: readonly Column<ConfigFileRow>[] = [
-  { id: "file", header: t("common.file"), kind: "lead", clip: true, render: (row) => <strong className="c-mono" title={row.path}>{row.path}</strong> },
+  { id: "file", header: t("common.file"), kind: "lead", clip: true, render: (row) => <strong className="c-mono" data-cut={row.path}>{row.path}</strong> },
   { id: "state", header: t("common.state"), render: (row) => (
     <span className="c-config-marks">
       {row.edited && <Indicator icon="edit" label={changeLabel(row)} />}

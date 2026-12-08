@@ -68,7 +68,7 @@ export function Menu({ label, icon = "more_vert", items, align = "end", size = "
 
   return (
     <>
-      {avatar && <button aria-controls={id} aria-expanded={open} aria-haspopup="menu" aria-label={label} className="appbar-avatar" onClick={() => (open ? hide() : show())} ref={trigger} title={label} type="button"><Avatar name={avatar.name} photoUrl={avatar.photoUrl} /></button>}
+      {avatar && <button aria-controls={id} aria-expanded={open} aria-haspopup="menu" aria-label={label} className="appbar-avatar" onClick={() => (open ? hide() : show())} ref={trigger} data-cut={label} type="button"><Avatar name={avatar.name} photoUrl={avatar.photoUrl} /></button>}
       {!avatar && <IconButton aria-controls={id} aria-expanded={open} aria-haspopup="menu" icon={icon} label={label} onClick={() => (open ? hide() : show())} ref={trigger} size={size} />}
       <div className="menu popover" data-layer="menu" data-open={open || undefined} id={id} onKeyDown={onKeyDown} popover="manual" ref={panel} role="menu" /* NOSONAR focus moves to the items, which carry the tab stop */>
         {items.map((item, index) => item === "separator" ? <hr key={`separator-${index}`} /> : ( // NOSONAR separators have no id; the list is rebuilt whole
@@ -79,7 +79,7 @@ export function Menu({ label, icon = "more_vert", items, align = "end", size = "
             key={item.id}
             onClick={() => { hide(); item.onSelect(); }}
             role="menuitem"
-            title={item.title}
+            data-tip={item.title}
             type="button"
           >
             {item.icon && <Icon name={item.icon} size={20} />}

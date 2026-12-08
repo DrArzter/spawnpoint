@@ -10,7 +10,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
   const presetColumns: readonly Col<PresetRow>[] = [
     { id: "preset", label: t("common.preset"), width: "26%", render: (row) => <strong>{row.preset.displayName}</strong> },
     { id: "build", label: t("common.build"), width: "96px", render: (row) => <span className="t-inline"><Indicator kind={row.status.kind} label={row.preset.build && !row.revision ? t("releases.statusLabelReleaseAttemptAttempt", { statusLabel: row.status.label, release: row.preset.build.release, attempt: row.preset.build.attempt }) : row.status.label} />{row.revision && <Indicator kind={row.revision.kind} label={row.preset.build ? t("releases.statusLabelReleaseAttemptAttempt", { statusLabel: row.revision.label, release: row.preset.build.release, attempt: row.preset.build.attempt }) : row.revision.label} />}</span> },
-    { id: "latest", label: t("releases.latestBuild"), width: "14%", render: (row) => (row.preset.latestRelease ? <code title={t("releases.immutableBuildIDNot")}>{row.preset.latestRelease}</code> : <Ghost>{t("releases.noneYet")}</Ghost>) },
+    { id: "latest", label: t("releases.latestBuild"), width: "14%", render: (row) => (row.preset.latestRelease ? <code data-tip={t("releases.immutableBuildIDNot")}>{row.preset.latestRelease}</code> : <Ghost>{t("releases.noneYet")}</Ghost>) },
     // The newest few, then a count: a preset accumulates releases forever.
     {
       id: "releases",
@@ -24,7 +24,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
         const shown = newest.slice(0, SHOWN_RELEASES);
         const rest = newest.length - shown.length;
         return (
-          <span className="t-release-list" title={newest.join(", ")}>
+          <span className="t-release-list" data-cut={newest.join(", ")}>
             {shown.map((release) => <code className={release === preset.latestRelease ? "t-tag t-tag-primary" : "t-tag"} key={release}>{release}</code>)}
             {rest > 0 && <small>+{rest}</small>}
           </span>
@@ -36,7 +36,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
       label: t("common.source"),
       width: "12%",
       render: ({ preset }) => (
-        <a className="t-source" href={commitUrl(preset.repository, preset.commit)} rel="noreferrer" target="_blank" title={`${repositoryName(preset.repository)} @ ${preset.commit}`}>
+        <a className="t-source" href={commitUrl(preset.repository, preset.commit)} rel="noreferrer" target="_blank" data-tip={`${repositoryName(preset.repository)} @ ${preset.commit}`}>
           <code>{shortCommit(preset.commit)}</code>
           <Icon name="open_in_new" size={16} />
         </a>
@@ -47,8 +47,8 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
   const pointerColumns: readonly Col<PointerRow>[] = [
     { id: "world", label: t("common.world"), width: "26%", render: (row) => <span className="t-inline"><a className="t-row-link" href={row.href}>{row.world.displayName}</a><Indicator kind={row.world.release.activeRelease === row.world.release.desiredRelease ? "ok" : "pending"} label={row.summary} /></span> },
     { id: "preset", label: t("common.preset"), width: "22%", render: (row) => row.presetName },
-    { id: "active", label: t("releases.runningBuild"), width: "140px", render: ({ world }) => (world.release.activeRelease ? <code title={t("releases.immutableBuildIDNot")}>{world.release.activeRelease}</code> : <Ghost>{t("releases.notStarted")}</Ghost>) },
-    { id: "desired", label: t("releases.nextBuild"), width: "140px", render: ({ world }) => (world.release.desiredRelease ? <code title={t("releases.immutableBuildIDNot")}>{world.release.desiredRelease}</code> : <Ghost>{t("releases.noneSelected")}</Ghost>) },
+    { id: "active", label: t("releases.runningBuild"), width: "140px", render: ({ world }) => (world.release.activeRelease ? <code data-tip={t("releases.immutableBuildIDNot")}>{world.release.activeRelease}</code> : <Ghost>{t("releases.notStarted")}</Ghost>) },
+    { id: "desired", label: t("releases.nextBuild"), width: "140px", render: ({ world }) => (world.release.desiredRelease ? <code data-tip={t("releases.immutableBuildIDNot")}>{world.release.desiredRelease}</code> : <Ghost>{t("releases.noneSelected")}</Ghost>) },
   ];
   const title = model.game ? t("releases.presetsGameDisplayName", { gameDisplayName: model.game.displayName }) : t("releases.presets");
   return (

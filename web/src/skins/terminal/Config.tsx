@@ -26,7 +26,7 @@ function Files({ model }: Readonly<{ model: ConfigFilesModel }>) {
   const ready = list.status === "ready" ? list.value : null;
   const filter = useFilter(ready?.rows ?? [], (row) => [row.path]);
   const columns: readonly Col<ConfigFileRow>[] = [
-    { id: "file", label: t("common.file"), truncate: true, render: (row) => <code className="t-clip" title={row.path}>{row.path}</code> },
+    { id: "file", label: t("common.file"), truncate: true, render: (row) => <code className="t-clip" data-cut={row.path}>{row.path}</code> },
     { id: "state", label: t("common.state"), width: "90px", render: (row) => (
       <span className="t-inline">
         {row.edited && <Indicator glyph={row.added ? "+" : "~"} label={changeLabel(row)} />}

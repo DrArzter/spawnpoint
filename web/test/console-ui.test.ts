@@ -111,7 +111,7 @@ test("MenuButton: a labelled menu is wrapped as c-menu-btn, so a header row shar
 test("PageHeader: the breadcrumb is the title, with a back button for the phone", () => {
   const markup = html(createElement(PageHeader, { trail: [{ label: "Minecraft", href: "#/home/minecraft", game: true }, { label: "Worlds", href: "#/worlds/minecraft" }], title: "Survival", count: 3, actions: "acts" }));
   assert.match(markup, /<nav aria-label="Breadcrumb"/);
-  assert.match(markup, /<h1 aria-current="page" tabindex="-1" title="Survival">Survival<span class="c-count">3<\/span><\/h1>/);
+  assert.match(markup, /<h1 aria-current="page" tabindex="-1" data-cut="Survival">Survival<span class="c-count">3<\/span><\/h1>/);
   assert.match(markup, /aria-label="Back to Worlds"/);
   assert.match(markup, /c-crumb c-crumb-game/);
   assert.equal((markup.match(/<h1/g) ?? []).length, 1);
@@ -839,7 +839,7 @@ test("A table's remembered widths come back only for the same columns at the sam
 
 test("SourceRef: the repository and short commit in mono, a link only when given one, cut to its cell", () => {
   const plain = html(createElement(SourceRef, { repository: "https://github.com/example/presets", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5" }));
-  assert.match(plain, /^<span class="c-mono c-faint c-source" title="https:\/\/github.com\/example\/presets@7f3c19ab4d0e52b8916cfa07d5e483126bd90af5">example\/presets@7f3c19a<\/span>$/);
+  assert.match(plain, /^<span class="c-mono c-faint c-source" data-tip="https:\/\/github.com\/example\/presets@7f3c19ab4d0e52b8916cfa07d5e483126bd90af5">example\/presets@7f3c19a<\/span>$/);
   const linked = html(createElement(SourceRef, { commit: "7f3c19ab4d0e52b8", href: "https://github.com/example/presets/commit/7f3c19ab4d0e52b8" }));
   assert.match(linked, /^<a class="c-mono c-source" href="https:\/\/github.com\/example\/presets\/commit\/7f3c19ab4d0e52b8" rel="noreferrer" target="_blank"[^>]*>@7f3c19a<\/a>$/);
   const sheet = readFileSync(new URL("../src/skins/console/styles/source.css", import.meta.url), "utf8");

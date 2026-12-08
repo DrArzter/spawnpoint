@@ -120,7 +120,7 @@ function Changes({ changes }: Readonly<{ changes: ReleaseChangesModel }>) {
           : (
             <Table
               columns={[
-                { id: "item", header: t("common.item"), kind: "lead", clip: true, render: (row) => <strong className="c-mono" title={row.name}>{row.name}</strong> },
+                { id: "item", header: t("common.item"), kind: "lead", clip: true, render: (row) => <strong className="c-mono" data-cut={row.name}>{row.name}</strong> },
                 { id: "change", header: t("common.change"), render: (row) => <Status status={changeStatus[row.change]} /> },
                 { id: "part", header: t("common.part"), render: (row) => row.part },
                 { id: "detail", header: t("common.detail"), kind: "wide", blank: (row) => row.detail === null, render: (row) => row.detail ?? <span className="c-faint">—</span> },
@@ -171,10 +171,10 @@ function Mods({ mods }: Readonly<{ mods: ModsModel }>) {
   // Whether players install their own set is a fact about the release, so it lives in the chip's tooltip.
   const head = <Chip tip={mods.split ? t("releases.releaseReleasePlayersInstall", { release: mods.release }) : t("common.releaseActiveRelease", { activeRelease: mods.release })}>{t("common.server")}</Chip>;
   const columns: Column<ModRow>[] = [
-    { id: "mod", header: t("releases.mod"), kind: "lead", ...sortable("name"), render: (row) => <strong title={row.file}>{row.file}</strong> },
+    { id: "mod", header: t("releases.mod"), kind: "lead", ...sortable("name"), render: (row) => <strong data-cut={row.file}>{row.file}</strong> },
     { id: "source", header: t("common.source"), ...sortable("source"), render: (row) => <SourceMark row={row} /> },
     { id: "size", header: t("common.size"), kind: "num", ...sortable("size"), render: (row) => formatBytes(row.bytes) },
-    { id: "sha", header: "SHA-256", kind: "wide", render: (row) => <span className="c-sum"><span className="c-mono" title={row.sha256}>{row.sha256.slice(0, 12)}</span><Copy value={row.sha256} what="SHA-256" /></span> },
+    { id: "sha", header: "SHA-256", kind: "wide", render: (row) => <span className="c-sum"><span className="c-mono" data-tip={row.sha256}>{row.sha256.slice(0, 12)}</span><Copy value={row.sha256} what="SHA-256" /></span> },
     { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <ActionButton action={row.download} size="sm" /> },
   ];
   return (

@@ -69,7 +69,7 @@ test("console: a failure keeps its status once, the error and the whole cause, a
   assert.match(markup, /data-status="error"/);
   assert.ok(markup.includes("Ec2.InsufficientInstanceCapacity"));
   assert.ok(markup.includes(LONG), "the cause is whole in the page");
-  assert.match(markup, /class="c-detail-wrap" title="The host could not/);
+  assert.match(markup, /class="c-detail-wrap" data-cut="The host could not/);
   for (const text of ["SessionStartFailed", "The host never reported ready.", "Caught at", "Starting on the new release", "0:30"]) assert.ok(markup.includes(text), text);
   assert.doesNotMatch(markup, /ETA|Taking longer/);
 });

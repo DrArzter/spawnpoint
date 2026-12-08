@@ -14,7 +14,7 @@ export function Timestamp({ value, fallback = t("ui.unknownTime"), className }: 
   const stamp = formatStamp(value);
   if (stamp === null) return <Ghost>{fallback}</Ghost>;
   return (
-    <time className={cx("timestamp num", className)} dateTime={stamp.iso} title={stamp.full}>
+    <time className={cx("timestamp num", className)} dateTime={stamp.iso} data-tip={stamp.full}>
       <span>{stamp.date}</span>
       <span>{stamp.time}</span>
     </time>

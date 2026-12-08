@@ -297,7 +297,7 @@ function PermissionList({ role, catalogue }: Readonly<{ role: Role; catalogue: r
 
 /** The catalogue's label, with its sentence in the tooltip; the id stays the accessible fallback for a permission the catalogue lacks. */
 function PermissionName({ permission }: Readonly<{ permission: PermissionInfo }>) {
-  return <span data-tip={permission.description || undefined} tabIndex={permission.description ? 0 : undefined /* NOSONAR focusable tooltip trigger */} title={permission.id}>{permission.label}</span>;
+  return <span data-tip={permission.description || undefined} tabIndex={permission.description ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>{permission.label}</span>;
 }
 
 function RequestPane({ row, roles, catalogue }: Readonly<{ row: CandidateRow; roles: readonly Role[]; catalogue: readonly PermissionInfo[] }>) {
@@ -367,7 +367,7 @@ function LinkedAccountList({ member }: Readonly<{ member: Member }>) {
       rows={member.links}
       tracks={[
         { id: "provider", header: t("access.provider"), width: "auto", kind: "plain", render: (link) => <span className="c-access-provider"><Icon name={providerIcon(link.kind)} size={18} /><span>{providerName(link.kind)}</span></span> },
-        { id: "account", header: t("common.account"), width: "minmax(0, 1fr)", kind: "stack", render: (link) => <TrackTitle title={<span title={link.label}>{link.label}</span>} /> },
+        { id: "account", header: t("common.account"), width: "minmax(0, 1fr)", kind: "stack", render: (link) => <TrackTitle title={<span data-cut={link.label}>{link.label}</span>} /> },
         { id: "state", header: t("common.state"), width: "auto", kind: "optional", render: (link) => <Status status={link.verified ? { kind: "ok", label: t("common.verified") } : { kind: "warning", label: t("access.unverified") }} /> },
         // An id that is not the account's name stays behind Copy.
         { id: "id", header: t("access.accountID"), width: "auto", kind: "end", quietHeader: true, blank: (link) => link.label === link.value, render: (link) => link.label !== link.value && <Copy value={link.value} what={t("access.accountID")} /> },

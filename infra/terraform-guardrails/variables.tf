@@ -52,3 +52,9 @@ variable "enable_anomaly_detection" {
   type        = bool
   default     = true
 }
+
+variable "adopt_hand_made_resources" {
+  description = "Import the hand-made topic, budget and anomaly resources (imports.tf). Off only in the unit tests, whose mock provider cannot import."
+  type        = bool
+  default     = true
+}

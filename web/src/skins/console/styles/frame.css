@@ -14,7 +14,8 @@ html[data-skin="console"] .c-topbar {
   align-items: center;
   gap: 14px;
   height: var(--c-bar);
-  padding: 0 var(--c-pad);
+  /* The logo stands on the rail's centre line: the rail less its right border, less the mark, halved. */
+  padding: 0 var(--c-pad) 0 calc((var(--c-rail) - var(--c-rule) - var(--c-brand-mark)) / 2);
   background: var(--c-band);
   color: var(--c-band-ink);
 }
@@ -44,8 +45,8 @@ html[data-skin="console"] .c-brand-mark {
   display: grid;
   place-items: center;
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: var(--c-brand-mark);
+  height: var(--c-brand-mark);
   border-radius: var(--c-r-ctl);
   background: var(--c-accent);
   color: var(--c-accent-ink);
@@ -173,7 +174,7 @@ html[data-skin="console"] .c-rail {
   gap: 6px;
   height: calc(100vh - var(--c-bar));
   padding: 12px 0;
-  border-right: 1px solid var(--c-line);
+  border-right: var(--c-rule) solid var(--c-line);
   background: var(--c-surface);
 }
 
@@ -367,8 +368,10 @@ html[data-skin="console"] .c-keys-row dd {
 }
 
 @media (max-width: 759px) {
+  /* No rail to line up with: the bar keeps the page's edge. */
   html[data-skin="console"] .c-topbar {
     gap: 8px;
+    padding-left: var(--c-pad);
   }
 
   html[data-skin="console"] .c-brand {

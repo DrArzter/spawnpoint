@@ -122,6 +122,7 @@ html:is([data-skin="console"], [data-door]) {
   --c-tint-line: 2px;
   --c-bar: 52px;
   --c-rail: 76px;
+  --c-brand-mark: 30px;
   --c-bottom: 60px;
   --c-lcol: clamp(320px, 21vw, 400px);
   --c-row: 44px;

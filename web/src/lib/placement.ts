@@ -47,13 +47,18 @@ function room(anchor: Box, bounds: Box): Readonly<Record<Side, number>> {
   };
 }
 
+/** Whether the popover fits on `side` with its gap and the screen margin. */
+function fits(request: PlacementRequest, side: Side): boolean {
+  const need = (vertical(side) ? request.popover.height : request.popover.width) + POPOVER_GAP + POPOVER_MARGIN;
+  return room(request.anchor, request.bounds)[side] >= need;
+}
+
 function chooseSide(request: PlacementRequest): Side {
   const space = room(request.anchor, request.bounds);
-  const need = (side: Side) => (vertical(side) ? request.popover.height : request.popover.width) + POPOVER_GAP + POPOVER_MARGIN;
   const preferred = request.side;
-  if (space[preferred] >= need(preferred)) return preferred;
+  if (fits(request, preferred)) return preferred;
   const other = OPPOSITE[preferred];
-  if (space[other] >= need(other)) return other;
+  if (fits(request, other)) return other;
   return space[other] > space[preferred] ? other : preferred;
 }
 
@@ -61,9 +66,8 @@ function clamp(value: number, low: number, high: number): number {
   return Math.min(Math.max(value, low), Math.max(low, high));
 }
 
-export function placePopover(request: PlacementRequest): Placement {
-  const { anchor, popover, bounds, align } = request;
-  const side = chooseSide(request);
+function placeOn(request: PlacementRequest, side: Side, align: Align): Placement {
+  const { anchor, popover, bounds } = request;
   const along = vertical(side);
   const anchorStart = along ? anchor.left : anchor.top;
   const anchorSize = along ? anchor.width : anchor.height;
@@ -78,6 +82,68 @@ export function placePopover(request: PlacementRequest): Placement {
         : anchor.left + anchor.width + POPOVER_GAP;
   const tail = clamp(anchorStart + anchorSize / 2 - cross, TAIL_INSET, size - TAIL_INSET);
   return along ? { left: cross, top: main, side, tail } : { left: main, top: cross, side, tail };
+}
+
+export function placePopover(request: PlacementRequest): Placement {
+  return placeOn(request, chooseSide(request), request.align);
+}
+
+/** How much of the page a popover would cover at `box`: lower is better, 0 covers nothing. */
+export type Cover = (box: Box) => number;
+
+const ALIGNS: readonly Align[] = ["center", "start", "end"];
+
+/**
+ * The places a tip may take, in the order that settles a tie: the side asked
+ * for, its opposite, then the two across; on each side the alignment asked
+ * for, then centre, start and end, so the tip slides along the edge and its
+ * tail keeps pointing at the anchor. Only places where the tip fits are listed.
+ */
+export function tipCandidates(request: PlacementRequest): readonly Placement[] {
+  const preferred = request.side;
+  const across: readonly Side[] = vertical(preferred) ? ["right", "left"] : ["bottom", "top"];
+  const sides = [preferred, OPPOSITE[preferred], ...across].filter((side) => fits(request, side));
+  const aligns = [request.align, ...ALIGNS.filter((align) => align !== request.align)];
+  const seen = new Set<string>();
+  const out: Placement[] = [];
+  for (const side of sides) {
+    for (const align of aligns) {
+      const placement = placeOn(request, side, align);
+      const key = `${side}:${Math.round(placement.left)}:${Math.round(placement.top)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(placement);
+    }
+  }
+  return out;
+}
+
+/**
+ * What a place across from the side asked for costs before it covers anything:
+ * beside its anchor a tip lies on the line it explains, so it goes there only
+ * when every place on the asked axis covers clearly more.
+ */
+export const ACROSS_COST = 4;
+
+/**
+ * The place that costs least among the places where the tip fits: what it
+ * covers (`cover`), plus ACROSS_COST beside the anchor. Deterministic: the same
+ * layout gives the same place, and a tie goes to the earlier candidate
+ * (tipCandidates). With no place that fits, the ordinary flip decides.
+ */
+export function placeTip(request: PlacementRequest, cover: Cover): Placement {
+  let best: Placement | null = null;
+  let bestCost = Number.POSITIVE_INFINITY;
+  for (const placement of tipCandidates(request)) {
+    const across = vertical(placement.side) !== vertical(request.side) ? ACROSS_COST : 0;
+    const cost = across + cover({ left: placement.left, top: placement.top, width: request.popover.width, height: request.popover.height });
+    if (cost < bestCost) {
+      best = placement;
+      bestCost = cost;
+      if (cost === 0) break;
+    }
+  }
+  return best ?? placePopover(request);
 }
 
 /** The viewport less the bars marked as covering the top of the screen (`data-covers-top`). */
@@ -95,16 +161,17 @@ export function applyPlacement(element: HTMLElement, placement: Placement): void
   element.style.setProperty("--tail", `${Math.round(placement.tail)}px`);
 }
 
-/** Measures the popover and the anchor, places it, and returns where it went. */
-export function positionPopover(element: HTMLElement, anchor: Element, side: Side, align: Align): Placement {
+/** Measures the popover and the anchor, places it, and returns where it went. With `cover`, it takes the place that covers least (placeTip). */
+export function positionPopover(element: HTMLElement, anchor: Element, side: Side, align: Align, cover?: Cover): Placement {
   const rect = anchor.getBoundingClientRect();
-  const placement = placePopover({
+  const request: PlacementRequest = {
     anchor: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
     popover: { width: element.offsetWidth, height: element.offsetHeight },
     side,
     align,
     bounds: screenBounds(),
-  });
+  };
+  const placement = cover ? placeTip(request, cover) : placePopover(request);
   applyPlacement(element, placement);
   return placement;
 }

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "reac
 import { useApi } from "./api/context";
 import type { AuthState } from "./api/contract";
 import { SnackbarProvider } from "./components/ui/Snackbar";
+import { TipLayer } from "./components/ui/TipLayer";
 import { ConsoleRoot } from "./core/Console";
 import { CONSOLE_HOME_HASH, isLandingHash, isRootHash, readAccessInvitationRoute, readEmailActionRoute, readMcpConnectRoute } from "./routing";
 import { AuthScreen } from "./screens/AuthScreen";
@@ -11,7 +12,7 @@ import { JoinScreen } from "./screens/JoinScreen";
 import { LandingScreen } from "./screens/LandingScreen";
 import { ConnectScreen } from "./screens/ConnectScreen";
 import { useBootCard } from "./shell/hooks";
-import { allowedSkins, chooseSkin, currentSkinId, isEnabledSkin, skinChoices, wearOnDocument, wearSkin } from "./skins";
+import { allowedSkins, chooseSkin, currentSkinId, isEnabledSkin, skinChoices, tipLook, wearOnDocument, wearSkin } from "./skins";
 import { t } from "./i18n";
 
 // The gate in front of the console: who is here, and which door they came
@@ -75,14 +76,18 @@ export function App() {
   // The session is settled before anything else is drawn. Deciding later is what
   // made the front door appear first and then rearrange itself: a sign-in button
   // arriving from nowhere, or a jump into the console a beat after landing.
-  if (emailAction !== null) return <EmailActionScreen action={emailAction} onAuth={handleAuth} />;
-  if (joinToken !== null) return <JoinScreen auth={auth} onAuth={handleAuth} proof={joinToken.proof} token={joinToken.token} />;
-  if (connectRequest !== null && auth.status !== "loading") return <ConnectScreen auth={auth} onAuth={handleAuth} request={connectRequest} />;
-  if (auth.status === "loading") {
-    return bootVisible ? <skin.Boot model={{ title: t("common.checkingSession") }} /> : null;
-  }
-  if (atLanding) return <LandingScreen auth={auth} onChange={handleAuth} />;
-  if (auth.status !== "authenticated") return <LandingScreen auth={auth} onChange={handleAuth} />;
-  if (auth.session.state !== "active") return <AuthScreen auth={auth} onChange={handleAuth} />;
-  return <SnackbarProvider render={skin.renderSnackbar}><ConsoleRoot continuesBootCard={bootVisible} looks={looks} session={auth.session} skin={skin} /></SnackbarProvider>;
+  const screen = (() => {
+    if (emailAction !== null) return <EmailActionScreen action={emailAction} onAuth={handleAuth} />;
+    if (joinToken !== null) return <JoinScreen auth={auth} onAuth={handleAuth} proof={joinToken.proof} token={joinToken.token} />;
+    if (connectRequest !== null && auth.status !== "loading") return <ConnectScreen auth={auth} onAuth={handleAuth} request={connectRequest} />;
+    if (auth.status === "loading") {
+      return bootVisible ? <skin.Boot model={{ title: t("common.checkingSession") }} /> : null;
+    }
+    if (atLanding) return <LandingScreen auth={auth} onChange={handleAuth} />;
+    if (auth.status !== "authenticated") return <LandingScreen auth={auth} onChange={handleAuth} />;
+    if (auth.session.state !== "active") return <AuthScreen auth={auth} onChange={handleAuth} />;
+    return <SnackbarProvider render={skin.renderSnackbar}><ConsoleRoot continuesBootCard={bootVisible} looks={looks} session={auth.session} skin={skin} /></SnackbarProvider>;
+  })();
+  // One tooltip layer for every surface; the face gives only its look.
+  return <>{screen}<TipLayer look={tipLook(skin.id, consoleSurface)} /></>;
 }

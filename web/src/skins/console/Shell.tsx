@@ -14,7 +14,6 @@ import { MOTION } from "./ui/motion";
 import { canTransition, runTransition } from "./ui/transition";
 import { Palette } from "./ui/Palette";
 import { ToastProvider } from "./ui/Toast";
-import { TooltipLayer } from "./ui/Tooltip";
 import { t } from "../../i18n";
 
 /*
@@ -273,7 +272,6 @@ export function Shell({ model, children }: Readonly<{ model: ShellModel; childre
             </dl>
           </Dialog>
         )}
-        <TooltipLayer />
       </div>
     </ToastProvider>
   );

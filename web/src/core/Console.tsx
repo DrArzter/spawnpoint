@@ -7,7 +7,7 @@ import type { Game, Host, Preset, ServerState, SessionStopFailure, World, WorldT
 import { routeHash, type WorldsView } from "../routing";
 import { configuredHosts, failedStop, operationsBlockingWorld, runningWorlds, worldSessionId, worldState, type SharedHostSession } from "../session";
 import { pendingFor, pendingOf } from "../shell/actions";
-import type { Skin } from "../skins/skin";
+import type { Skin } from "./skin-contract";
 import { action, type Action } from "./actions";
 import { failureView } from "./failure";
 import { releaseBuildCopy } from "./release-builds";

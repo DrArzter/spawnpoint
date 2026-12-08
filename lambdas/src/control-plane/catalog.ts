@@ -1,3 +1,4 @@
+import type { GameRules } from "../lifecycle/placement-coordinator.ts";
 import type { Footprint } from "../domain/placement.ts";
 import type { PresetObservation } from "./preset-catalog.ts";
 import type { WorldRecord } from "./world-registry.ts";
@@ -158,6 +159,15 @@ export function worldNeedsSlotZero(worldId: string, serverId?: string, catalog: 
   if (game === undefined) return false;
   const world = game.worlds.find((candidate) => candidate.id === worldId);
   return game.slottable === false || world === undefined || world.connectivity === "raw" || world.connectivity === "route53";
+}
+
+/** The game facts placement needs, from this catalog, so lifecycle never imports it. */
+export function catalogGameRules(catalog: readonly CatalogGame[] = gameCatalog): GameRules {
+  return {
+    footprint: (gameId) => gameFootprints[gameId],
+    spot: (gameId) => gameSpot[gameId] === true,
+    needsSlotZero: (worldId, gameId) => worldNeedsSlotZero(worldId, gameId, catalog),
+  };
 }
 
 // A world id is unique across games: the registry keys records by world id.

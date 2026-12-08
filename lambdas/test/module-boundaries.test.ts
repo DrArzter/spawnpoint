@@ -85,3 +85,29 @@ test("the Lambda sources have no import cycle", async () => {
   };
   for (const path of edges.keys()) visit(path);
 });
+
+// A file-level check misses two folders that use each other through different
+// files; the folders are the layers, so they must form no circle either.
+test("the top-level folders under src use each other in no circle", async () => {
+  const folderOf = (path: string) => path.includes("/") ? path.slice(0, path.indexOf("/")) : path;
+  const edges = new Map<string, Set<string>>();
+  for (const source of await sources()) {
+    const from = folderOf(source.path);
+    for (const target of source.local.filter((path) => path.endsWith(".ts") && !path.startsWith(".."))) {
+      const to = folderOf(target);
+      if (to !== from) edges.set(from, (edges.get(from) ?? new Set()).add(to));
+    }
+  }
+  const state = new Map<string, "open" | "done">();
+  const trail: string[] = [];
+  const visit = (folder: string): void => {
+    if (state.get(folder) === "done") return;
+    assert.notEqual(state.get(folder), "open", `folder cycle: ${[...trail.slice(trail.indexOf(folder)), folder].join(" -> ")}`);
+    state.set(folder, "open");
+    trail.push(folder);
+    for (const next of edges.get(folder) ?? []) visit(next);
+    trail.pop();
+    state.set(folder, "done");
+  };
+  for (const folder of edges.keys()) visit(folder);
+});

@@ -1,6 +1,7 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 
+import { catalogGameRules } from "../control-plane/catalog.ts";
 import { createLifecycleCoordinator, type CoordinatorInput } from "../lifecycle/coordinator.ts";
 import { dynamoLifecycleStores } from "../lifecycle/dynamo-lifecycle-stores.ts";
 import { createPlacementCoordinator, isPlacementInput, type PlacementInput } from "../lifecycle/placement-coordinator.ts";
@@ -16,7 +17,7 @@ const { store, placementStore, sessionHistoryStore, gameProofStore } = dynamoLif
 );
 
 const lifecycle = createLifecycleCoordinator(store);
-const placement = createPlacementCoordinator(placementStore);
+const placement = createPlacementCoordinator(placementStore, catalogGameRules());
 const sessionHistory = createSessionHistoryCoordinator(sessionHistoryStore, undefined, gameProofStore);
 
 export const handler = async (input: CoordinatorInput | PlacementInput | SessionHistoryInput) => {

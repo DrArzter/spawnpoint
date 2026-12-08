@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { InboxRow } from "../../core/models";
 import { inboxRow } from "../../core/inbox";
 import { DOOR_STILL_TICK, DOOR_TICK_MS, DOOR_TICKS, doorFrame, doorHostTime } from "../../core/door-timeline";
-import { initialState } from "../../demo/data";
+import type { Game } from "../../model";
 import { inboxTracks } from "./InboxPanel";
 import { Card } from "./ui/Card";
 import { DetailList } from "./ui/DetailList";
@@ -12,8 +12,6 @@ import { Grow, Page } from "./ui/Page";
 import { TrackList } from "./ui/TrackList";
 import { t } from "../../i18n";
 
-// The games Spawnpoint ships, with their own marks (server/games); the example names no figures.
-const GAMES = initialState().snapshot.games;
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
@@ -33,12 +31,13 @@ function useTick() {
  * and an inbox, all read from one timeline (core/door-timeline.ts), so they always agree; drawn with the console's
  * own primitives.
  */
-export function DoorExample() {
-  const game = GAMES[0]!;
+/** The games Spawnpoint ships, with their own marks, come from the screen; the example names no figures. */
+export function DoorExample({ games }: Readonly<{ games: readonly Game[] }>) {
+  const game = games[0]!;
   const world = game.worlds[0]?.displayName ?? game.displayName;
   const frame = doorFrame(useTick(), world, game.id);
   const now = Date.now();
-  const inbox: readonly InboxRow[] = frame.inbox.map((item) => inboxRow(item, (id) => GAMES.find((candidate) => candidate.id === id) ?? null, null));
+  const inbox: readonly InboxRow[] = frame.inbox.map((item) => inboxRow(item, (id) => games.find((candidate) => candidate.id === id) ?? null, null));
   return (
     // A page of its own inside the band: the inbox, the list that can grow, is its Grow.
     <Page label={t("landing.exampleData")}>
@@ -54,7 +53,7 @@ export function DoorExample() {
         />
       </Card>
       <Card title={t("common.games")}>
-        <span className="c-door-games">{GAMES.map((item) => <GameName game={item} key={item.id} />)}</span>
+        <span className="c-door-games">{games.map((item) => <GameName game={item} key={item.id} />)}</span>
       </Card>
       <Grow>
         <Card body="flush" title={t("inbox.title")}>

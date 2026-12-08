@@ -1,4 +1,4 @@
-import type { HostMetricSeries } from "../api/contract";
+import type { HostMetricSeries } from "../../../contract/metrics";
 import { intlLocale, t } from "../i18n";
 import { BYTE_DECIMALS, bytePower, byteUnit } from "./format";
 

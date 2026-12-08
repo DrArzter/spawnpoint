@@ -86,6 +86,36 @@ test("the import graph under src has no cycle", () => {
   assert.deepEqual(cycles(), []);
 });
 
+// A file-level check misses two folders that use each other through different
+// files; the folders are the layers (api below core below skins, the demo beside
+// the API), so they must form no circle either. A file at the root is its own unit.
+test("the folders under src use each other in no circle", () => {
+  const unitOf = (file: string) => {
+    const path = name(file).split("\\").join("/");
+    return path.includes("/") ? path.slice(0, path.indexOf("/")) : path;
+  };
+  const edges = new Map<string, Set<string>>();
+  for (const [file, targets] of graph) {
+    const from = unitOf(file);
+    for (const target of targets) {
+      const to = unitOf(target);
+      if (to !== from) edges.set(from, (edges.get(from) ?? new Set()).add(to));
+    }
+  }
+  const state = new Map<string, "open" | "done">();
+  const trail: string[] = [];
+  const visit = (unit: string): void => {
+    if (state.get(unit) === "done") return;
+    assert.notEqual(state.get(unit), "open", `folder cycle: ${[...trail.slice(trail.indexOf(unit)), unit].join(" -> ")}`);
+    state.set(unit, "open");
+    trail.push(unit);
+    for (const next of edges.get(unit) ?? []) visit(next);
+    trail.pop();
+    state.set(unit, "done");
+  };
+  for (const unit of edges.keys()) visit(unit);
+});
+
 test("only the composition root imports auth", () => {
   const auth = join(src, "auth.ts");
   const importers = files.filter((file) => (graph.get(file) ?? []).includes(auth)).map(name).sort();

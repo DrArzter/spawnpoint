@@ -8,10 +8,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { SnackbarProvider } from "../src/components/ui/Snackbar.tsx";
+import { OWN_LINE_WEIGHT, TipLayer, focusShowsTip, pointCost, samplePoints, touchOutcome, whenStill } from "../src/components/ui/TipLayer.tsx";
 import { Tooltip } from "../src/components/ui/Tooltip.tsx";
 import { Menu } from "../src/skins/console/ui/Menu.tsx";
 import { ToastProvider } from "../src/skins/console/ui/Toast.tsx";
-import { TooltipLayer, focusShowsTip, whenStill } from "../src/skins/console/ui/Tooltip.tsx";
 import { skinEnabled } from "./support/skins.ts";
 
 // Every floating layer (tip, menu, toast) is a manual popover shown through
@@ -68,10 +68,10 @@ test("a popover is always a marked layer, never light-dismiss, and only layer.ts
 test("the rendered layers carry the popover attribute", () => {
   assert.match(renderToStaticMarkup(createElement(SnackbarProvider, null, "page")), /<section[^>]*data-layer="toast"[^>]*popover="manual"/);
   assert.match(renderToStaticMarkup(createElement(ToastProvider, null, "page")), /data-layer="toast"[^>]*popover="manual"/);
-  assert.match(renderToStaticMarkup(createElement(TooltipLayer)), /data-layer="tip"[^>]*popover="manual"/);
+  assert.match(renderToStaticMarkup(createElement(TipLayer)), /data-layer="tip"[^>]*popover="manual"/);
   const menu = createElement(Menu, { id: "m", label: "More", groups: [], open: false, anchor: { current: null }, onClose: () => undefined });
   assert.match(renderToStaticMarkup(menu), /data-layer="menu"[^>]*popover="manual"/);
-  // The shared tooltip draws its tip only while it shows; the anchor itself is no layer.
+  // The tooltip anchor is no layer: the one TipLayer draws every tip.
   assert.doesNotMatch(renderToStaticMarkup(createElement(Tooltip, { text: "Why" }, "x")), /data-layer/);
 });
 
@@ -109,8 +109,43 @@ test("a tip waits for its drawer to stop moving before it is placed", async () =
 });
 
 test("the tip layer hides on a press and reads focus through focus-visible", () => {
-  const source = readFileSync(new URL("../src/skins/console/ui/Tooltip.tsx", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../src/components/ui/TipLayer.tsx", import.meta.url), "utf8");
   assert.match(source, /addEventListener\("pointerdown", press, true\)/);
   assert.match(source, /addEventListener\("focusin", focus\)/);
   assert.match(source, /:focus-visible/);
+});
+
+test("on a touch screen a tap toggles only a tip-only anchor's tip", () => {
+  assert.equal(touchOutcome(true, false), "show");
+  assert.equal(touchOutcome(true, true), "hide");
+  assert.equal(touchOutcome(false, false), "hide");
+});
+
+test("one tooltip layer serves every surface, and a skin gives only its look", () => {
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /<TipLayer look=\{tipLook\(skin\.id, consoleSurface\)\} \/>/);
+  const layers = files(root).filter((path) => /<TipLayer\b/.test(readFileSync(path, "utf8")));
+  assert.deepEqual(layers.map((path) => relative(root, path)), ["App.tsx"]);
+  assert.match(renderToStaticMarkup(createElement(TipLayer, { look: { className: "c-tip c-popover" } })), /class="c-tip c-popover" data-layer="tip" id="tip"/);
+  // The wrapper is only an anchor now: no tip of its own, no behaviour of its own.
+  const wrapped = renderToStaticMarkup(createElement(Tooltip, { text: "Why", side: "bottom" }, "x"));
+  assert.match(wrapped, /<span class="tip-anchor" data-tip="Why" data-tip-side="bottom" data-tip-tap="" tabindex="0">x<\/span>/);
+});
+
+test("a tip reads the page under it on a fixed grid inside its place", () => {
+  const points = samplePoints({ left: 0, top: 0, width: 60, height: 40 });
+  assert.equal(points.length, 15);
+  assert.deepEqual(points[0], { x: 10, y: 10 });
+  assert.deepEqual(points.at(-1), { x: 50, y: 30 });
+  assert.ok(points.every(({ x, y }) => x > 0 && x < 60 && y > 0 && y < 40));
+});
+
+test("covering the anchor's own line costs more than covering any other words", () => {
+  assert.equal(pointCost(false, true, false), 0);
+  assert.equal(pointCost(true, false, false), 1);
+  assert.equal(pointCost(true, true, false), OWN_LINE_WEIGHT);
+  assert.ok(OWN_LINE_WEIGHT > 1);
+  // Leaving the anchor's card costs even on empty page.
+  assert.equal(pointCost(false, false, true), 1);
+  assert.equal(pointCost(true, false, true), 2);
 });

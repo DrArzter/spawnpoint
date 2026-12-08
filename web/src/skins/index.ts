@@ -1,3 +1,4 @@
+import { DEFAULT_TIP_LOOK, type TipLook } from "../components/ui/TipLayer";
 import { applyTheme } from "../telegram";
 import { consoleSkin } from "./console";
 import { CHOOSABLE_SKIN_IDS, DEFAULT_SKIN, ENABLED_SKIN_IDS, type Skin, type SkinId } from "./skin";
@@ -67,6 +68,11 @@ export function currentSkinId(allowed: readonly SkinId[] = ENABLED_SKIN_IDS): Sk
  * remembered face before the first paint, so on a console route this only
  * confirms it; on the front door it undoes it.
  */
+/** The tooltip look of a surface: the worn face's, and on the front door the console's, whose look it wears. */
+export function tipLook(id: SkinId, worn: boolean): TipLook {
+  return (worn ? skins[id] : consoleSkin).tips ?? DEFAULT_TIP_LOOK;
+}
+
 export function wearOnDocument(id: SkinId, worn: boolean): void {
   const root = document.documentElement;
   // The front door wears the console's look (ADR-0115 step 7): its tokens through data-door, and the console

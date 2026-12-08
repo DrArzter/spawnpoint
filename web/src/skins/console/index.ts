@@ -33,4 +33,6 @@ export const consoleSkin: Skin = {
   shellRefresh: true,
   // The shell's flashbar draws the queue (useSnackbarQueue), so the default host is not drawn.
   renderSnackbar: () => null,
+  // A worded button's label is its first span; the screen-reader line beside it is not.
+  tips: { className: "c-tip c-popover", labelSelector: ".c-btn > span:not(.c-sr)" },
 };

@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 
 import type { SnackbarQueue } from "../components/ui/Snackbar";
+import type { TipLook } from "../components/ui/TipLayer";
 import type { AccessModel, BootModel, ConfirmationModel, CreateWorldModel, GameSettingsModel, InvitationModel, ProfileModel, ReleasesModel, ScopeModel, ShellModel, WorldModel, RootHomeModel, WorldsModel, WorldSettingsModel } from "./models";
 
 /**
@@ -35,6 +36,8 @@ export type Skin = Readonly<{
   shellRefresh?: boolean;
   /** A skin that draws the notification queue itself; the default host is drawn when absent. */
   renderSnackbar?: (queue: SnackbarQueue) => ReactNode;
+  /** How the one tooltip layer draws on this face; the shared look when absent. */
+  tips?: TipLook;
 }>;
 
 export type SkinId = "console" | "terminal";

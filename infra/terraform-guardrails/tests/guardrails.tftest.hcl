@@ -14,6 +14,13 @@ mock_provider "aws" {
       json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
     }
   }
+
+  override_data {
+    target = data.aws_iam_policy_document.alerts_key
+    values = {
+      json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
+    }
+  }
 }
 
 variables {
@@ -26,6 +33,11 @@ run "budget_and_topic_guard_the_account" {
   assert {
     condition     = aws_sns_topic.alerts.name == "spawnpoint-alert"
     error_message = "Every alerting service converges on the one spawnpoint-alert topic."
+  }
+
+  assert {
+    condition     = aws_kms_key.alerts.enable_key_rotation == true && aws_kms_alias.alerts.name == "alias/spawnpoint-alert"
+    error_message = "The alert topic is encrypted with its own rotating key; the AWS-managed SNS key would refuse every alerting service."
   }
 
   assert {

@@ -3,8 +3,65 @@ data "aws_caller_identity" "current" {}
 # --- Alert topic: the one place budgets, anomaly detection and later CloudWatch
 #     alarms and chat adapters converge on ---
 
+# The topic is encrypted at rest with a key of its own: the AWS-managed SNS key
+# cannot grant Budgets, Cost Anomaly Detection or CloudWatch the right to
+# publish, so every alert would be refused.
+data "aws_iam_policy_document" "alerts_key" {
+  statement {
+    sid       = "AccountAdministersTheKey"
+    effect    = "Allow"
+    actions   = ["kms:*"]
+    resources = ["*"]
+
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"]
+    }
+  }
+
+  statement {
+    sid       = "AlertingServicesEncryptForTheTopic"
+    effect    = "Allow"
+    actions   = ["kms:GenerateDataKey*", "kms:Decrypt"]
+    resources = ["*"]
+
+    principals {
+      type = "Service"
+      identifiers = [
+        "budgets.amazonaws.com",
+        "cloudwatch.amazonaws.com",
+        "costalerts.amazonaws.com",
+      ]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
+    }
+  }
+}
+
+resource "aws_kms_key" "alerts" {
+  description             = "Encrypts the spawnpoint-alert topic"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+  policy                  = data.aws_iam_policy_document.alerts_key.json
+
+  tags = {
+    Name    = "spawnpoint-alert"
+    Purpose = "alert-topic-encryption"
+  }
+}
+
+resource "aws_kms_alias" "alerts" {
+  name          = "alias/spawnpoint-alert"
+  target_key_id = aws_kms_key.alerts.key_id
+}
+
 resource "aws_sns_topic" "alerts" {
-  name = "spawnpoint-alert"
+  name              = "spawnpoint-alert"
+  kms_master_key_id = aws_kms_key.alerts.arn
 
   tags = {
     Name    = "spawnpoint-alert"

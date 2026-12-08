@@ -22,11 +22,11 @@ export function Person({ name, photoUrl, detail, detailIcon, tone = "person", si
       <Avatar name={name} photoUrl={photoUrl} size={size} tone={tone} />
       <span className="c-person-text">
         <span className="c-person-name-row">
-          <span className="c-person-name" title={name}>{name}</span>
+          <span className="c-person-name" data-cut={name}>{name}</span>
           {after}
         </span>
         {detail && (
-          <span className="c-person-detail" title={detail}>
+          <span className="c-person-detail" data-cut={detail}>
             <IconText icon={detailIcon}>{detail}</IconText>
           </span>
         )}

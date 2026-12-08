@@ -218,7 +218,7 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
       headerCell: <Checkbox checked={pageChecked(onPage, pageIds.length)} label={t("world.selectAllPage")} labelHidden onChange={(on) => setChosen((current) => { const next = new Set(current); for (const id of pageIds) { if (on) next.add(id); else next.delete(id); } return next; })} />,
       render: (row) => <Checkbox checked={chosen.has(row.world.id)} label={t("world.selectWorldDisplayName", { worldDisplayName: row.world.displayName })} labelHidden onChange={(on) => toggle(row.world.id, on)} />,
     },
-    { id: "name", header: t("common.name"), kind: "lead", ...sortable("name"), render: (row) => <span className="c-worlds-name"><a href={row.href} title={row.world.displayName}>{row.world.displayName}</a><HostingMark className="c-worlds-hostmark" row={row} /></span> },
+    { id: "name", header: t("common.name"), kind: "lead", ...sortable("name"), render: (row) => <span className="c-worlds-name"><a href={row.href} data-cut={row.world.displayName}>{row.world.displayName}</a><HostingMark className="c-worlds-hostmark" row={row} /></span> },
     { id: "status", header: t("common.status"), ...sortable("status"), render: (row) => <Status status={row.status} /> },
     { id: "players", header: t("common.players"), kind: "num", ...sortable("players"), render: (row) => <Players count={row.players} /> },
     { id: "release", header: t("world.presetRelease"), clip: true, ...sortable("release"), render: (row) => <ReleaseCell row={row} /> },
@@ -314,7 +314,7 @@ function ReleaseCell({ row }: Readonly<{ row: WorldRow }>) {
   const { activeRelease, desiredRelease } = row.world.release;
   return (
     <span className="c-worlds-release">
-      <span className="c-mono" title={`${row.presetName} · ${row.releaseSummary}`}>{row.presetName} · {row.releaseSummary}</span>
+      <span className="c-mono" data-cut={`${row.presetName} · ${row.releaseSummary}`}>{row.presetName} · {row.releaseSummary}</span>
       {desiredRelease !== null && desiredRelease !== activeRelease && <Chip tip={t("common.desiredDesiredRelease", { desiredRelease })}>→ {desiredRelease}</Chip>}
     </span>
   );

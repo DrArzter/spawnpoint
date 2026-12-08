@@ -188,7 +188,7 @@ function accountText(account: LinkedLoginAccount | null): ReactNode {
   const text = account.email ?? (account.username ? `@${account.username}` : account.displayName ?? "");
   return (
     <span className="c-profile-account">
-      <span className="c-profile-account-text" title={text}>{text}</span>
+      <span className="c-profile-account-text" data-cut={text}>{text}</span>
       {!account.verified && <Indicator status={{ kind: "pending", label: t("common.pendingVerification") }} />}
     </span>
   );

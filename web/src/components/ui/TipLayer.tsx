@@ -21,22 +21,27 @@ const TIP_ID = "tip";
 export type TipLook = Readonly<{
   /** The classes the tip is drawn with. */
   className: string;
-  /** A worded button's label, as a selector of the button's direct child: a cut label shows whole in the tip. */
-  labelSelector?: string;
 }>;
 
 export const DEFAULT_TIP_LOOK: TipLook = { className: "tip popover" };
 
 type Found = Readonly<{ element: HTMLElement; text: string }>;
 
-/** What a pointer or focus on `target` shows: its own `data-tip`, or the whole label of a worded button a narrow row has cut. */
-export function tipOf(target: Element, labelSelector?: string): Found | null {
+/** Whether an element, or anything in it, is cut short by its box: an ellipsis or a clipped line. */
+export function isCut(element: Element): boolean {
+  return [element, ...element.querySelectorAll("*")].some((part) => part.scrollWidth > part.clientWidth + 1);
+}
+
+/**
+ * What a pointer or focus on `target` shows: the nearest `data-tip`, always;
+ * or the whole value of a `data-cut` element, only while its box cuts it. The
+ * browser's own `title` is never used: it would draw a second tip beside this one.
+ */
+export function tipOf(target: Element): Found | null {
   const tipped = target.closest<HTMLElement>("[data-tip]");
-  if (tipped) return { element: tipped, text: tipped.dataset.tip ?? "" };
-  const button = labelSelector ? target.closest<HTMLElement>("button") : null;
-  const label = button ? [...button.querySelectorAll<HTMLElement>(labelSelector!)].find((element) => element.parentElement === button) : undefined;
-  if (!button || !label || label.scrollWidth <= label.clientWidth) return null;
-  return { element: button, text: label.textContent ?? "" };
+  const cut = target.closest<HTMLElement>("[data-cut]");
+  if (cut && (!tipped || tipped.contains(cut)) && isCut(cut)) return { element: cut, text: cut.dataset.cut || (cut.textContent ?? "") };
+  return tipped ? { element: tipped, text: tipped.dataset.tip ?? "" } : null;
 }
 
 /** A row link's hit area covers its row; a mark that lets a press through to it (`data-through`) still shows its tip under a pointer. */
@@ -120,7 +125,6 @@ export function TipLayer({ look = DEFAULT_TIP_LOOK }: Readonly<{ look?: TipLook 
   const [text, setText] = useState<string | null>(null);
   const tip = useRef<HTMLDivElement>(null);
   const anchor = useRef<HTMLElement | null>(null);
-  const labelSelector = look.labelSelector;
 
   useEffect(() => {
     const hide = () => {
@@ -136,7 +140,7 @@ export function TipLayer({ look = DEFAULT_TIP_LOOK }: Readonly<{ look?: TipLook 
       found.element.setAttribute("aria-describedby", TIP_ID);
       setText(found.text);
     };
-    const at = (target: EventTarget | null) => (target instanceof Element ? tipOf(target, labelSelector) : null);
+    const at = (target: EventTarget | null) => (target instanceof Element ? tipOf(target) : null);
     const over = (event: PointerEvent) => { if (event.pointerType !== "touch") show(at(event.target)); };
     // Under a row link's overlay the pointer never enters a pass-through mark, so the move is read against the point.
     const move = (event: PointerEvent) => {
@@ -184,7 +188,7 @@ export function TipLayer({ look = DEFAULT_TIP_LOOK }: Readonly<{ look?: TipLook 
       window.removeEventListener("scroll", hide, true);
       window.removeEventListener("resize", hide);
     };
-  }, [labelSelector]);
+  }, []);
 
   useLayer(tip, text !== null);
 

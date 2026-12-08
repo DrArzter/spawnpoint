@@ -70,7 +70,7 @@ export const ActionButton = forwardRef<HTMLButtonElement, Readonly<{ action: Act
       >
         {/* A worded button draws no icon (ADR-0115); the busy spinner keeps its slot. */}
         {action.busy ? <ProgressRing className="c-spin" size={18} /> : iconOnly && action.icon && <Icon name={action.icon} size={18} />}
-        {!iconOnly && <span>{action.label}</span>}
+        {!iconOnly && <span data-cut={action.label}>{action.label}</span>}
         {menu && !iconOnly && <Icon className="c-btn-caret" name="expand_more" size={18} />}
         {refused && action.hint && !reasonOf && <span className="c-sr">{t("ui.unavailableBecause", { reason: action.hint })}</span>}
       </button>

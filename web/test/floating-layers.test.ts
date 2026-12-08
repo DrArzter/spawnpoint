@@ -149,3 +149,34 @@ test("covering the anchor's own line costs more than covering any other words", 
   assert.equal(pointCost(false, false, true), 1);
   assert.equal(pointCost(true, false, true), 2);
 });
+
+/** The tag a `title=` at `at` belongs to: walk back over braces to the `<` that opens it. */
+export function tagOfAttribute(text: string, at: number): string {
+  let depth = 0;
+  for (let index = at - 1; index >= 0; index -= 1) {
+    const char = text[index];
+    if (char === "}") depth += 1;
+    else if (char === "{") depth -= 1;
+    else if (char === "<" && depth === 0) return /^[\w.-]+/.exec(text.slice(index + 1))?.[0] ?? "";
+  }
+  return "";
+}
+
+test("the scan names the element an attribute sits on, past props that hold markup", () => {
+  const text = `<Card actions={<a href="x" />} title="a" /><span title="b" />`;
+  assert.equal(tagOfAttribute(text, text.indexOf("title=")), "Card");
+  assert.equal(tagOfAttribute(text, text.lastIndexOf("title=")), "span");
+});
+
+test("no element carries the browser's own title: it would draw a second tip beside the layer's", () => {
+  const found: string[] = [];
+  for (const path of files(root).filter((name) => name.endsWith(".tsx"))) {
+    const text = readFileSync(path, "utf8");
+    for (const match of text.matchAll(/\stitle=[{"]/g)) {
+      const tag = tagOfAttribute(text, match.index);
+      // An intrinsic element is lowercase; a component's `title` prop is its own.
+      if (/^[a-z]/.test(tag)) found.push(`${relative(root, path)}:${text.slice(0, match.index).split("\n").length} <${tag}>`);
+    }
+  }
+  assert.deepEqual(found, [], "use data-tip for words shown always, data-cut for a value its box may cut");
+});

@@ -84,11 +84,11 @@ export function ListItemWorld({ href, current, name, players, hosting, status, l
   return (
     <Slot className={cx("c-listitem-slot", standalone && "c-listitem-standalone")}>
       <a aria-current={current || undefined} className="c-listitem c-listitem-world" href={href}>
-        <span className="c-listitem-name" title={name}>{name}</span>
+        <span className="c-listitem-name" data-cut={name}>{name}</span>
         <span className="c-listitem-players">{players === null ? "" : <IconText icon="group">{players}</IconText>}</span>
         <span className="c-listitem-hosting">{hosting}</span>
         <span className="c-listitem-status"><Status status={status} /></span>
-        <span className="c-listitem-line" title={line}>{line}</span>
+        <span className="c-listitem-line" data-cut={line}>{line}</span>
         {address && <span className="c-listitem-address">{address}</span>}
       </a>
     </Slot>
@@ -129,10 +129,10 @@ export function ListItemPerson({ href, current, name, photoUrl, meta, account, a
       <a aria-current={current || undefined} className={cx("c-listitem", "c-listitem-person")} href={href}>
         <span className="c-listitem-who">
           <Avatar name={name} photoUrl={photoUrl} size="sm" tone={tone} />
-          <span className="c-listitem-name" title={name}>{name}</span>
+          <span className="c-listitem-name" data-cut={name}>{name}</span>
         </span>
         <span className="c-listitem-meta">{meta}</span>
-        {account && <span className="c-listitem-account" title={account}><IconText icon={accountIcon}>{account}</IconText></span>}
+        {account && <span className="c-listitem-account" data-cut={account}><IconText icon={accountIcon}>{account}</IconText></span>}
       </a>
     </li>
   );
@@ -145,10 +145,10 @@ export function ListItemIcon({ href, current, icon, name, meta, line }: Readonly
       <a aria-current={current || undefined} className="c-listitem c-listitem-person" href={href}>
         <span className="c-listitem-who">
           <span aria-hidden="true" className="c-listitem-icon"><Icon name={icon} size={18} /></span>
-          <span className="c-listitem-name" title={name}>{name}</span>
+          <span className="c-listitem-name" data-cut={name}>{name}</span>
         </span>
         <span className="c-listitem-meta">{meta}</span>
-        {line && <span className="c-listitem-account" title={line}><IconText>{line}</IconText></span>}
+        {line && <span className="c-listitem-account" data-cut={line}><IconText>{line}</IconText></span>}
       </a>
     </li>
   );

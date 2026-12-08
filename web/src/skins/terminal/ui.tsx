@@ -159,7 +159,7 @@ export function Verb({ action, tone = "plain", size, className, tooltipWhenDisab
 /** An icon alone between brackets, for a control whose word is its label. */
 export function IconKey({ icon, label, size = "medium", className, ...props }: Omit<ComponentPropsWithRef<"button">, "children"> & Readonly<{ icon: IconName; label: string; size?: "small" | "medium" }>) {
   return (
-    <button aria-label={label} className={cx("t-verb", "t-verb-plain", "t-verb-icon-only", size === "small" && "t-verb-small", className)} title={label} type="button" {...props}>
+    <button aria-label={label} className={cx("t-verb", "t-verb-plain", "t-verb-icon-only", size === "small" && "t-verb-small", className)} data-tip={label} type="button" {...props}>
       <span aria-hidden="true" className="t-bracket">[</span>
       <Icon name={icon} size={16} />
       <span aria-hidden="true" className="t-bracket">]</span>
@@ -215,7 +215,7 @@ export function Choice({ pressed, children, className, ...props }: Omit<ButtonHT
 /** A switch as a terminal draws one: a box that is ticked or not. */
 export function Toggle({ action, checked, note, labelHidden = false, className }: Readonly<{ action: Action; checked: boolean; note?: string; labelHidden?: boolean; className?: string }>) {
   return (
-    <button aria-checked={checked} className={cx("t-toggle", checked && "t-toggle-on", className)} data-action={action.id} disabled={action.disabled} onClick={action.run} role="switch" title={action.hint} type="button">
+    <button aria-checked={checked} className={cx("t-toggle", checked && "t-toggle-on", className)} data-action={action.id} disabled={action.disabled} onClick={action.run} role="switch" data-tip={action.hint} type="button">
       <span aria-hidden="true" className="t-toggle-box">{checked ? "[x]" : "[ ]"}</span>
       <span className="t-toggle-copy">
         <span className={labelHidden ? "visually-hidden" : undefined}>{action.label}</span>
@@ -558,7 +558,7 @@ export function DetailsGroup({ title, items, level = 3, label, state, children }
 export function Address({ value, connectivity, network, copyLabel, size = "medium" }: Readonly<{ value: string; connectivity: "zerotier" | "route53" | "raw"; network: string; copyLabel?: string; size?: "small" | "medium" }>) {
   return (
     <span className="t-address">
-      <span className="t-address-net" title={network}><Icon name={connectivity === "zerotier" ? "dns" : "public"} size={16} /><span className="visually-hidden">{network}</span></span>
+      <span className="t-address-net" data-tip={network}><Icon name={connectivity === "zerotier" ? "dns" : "public"} size={16} /><span className="visually-hidden">{network}</span></span>
       <code className="t-address-value">{value}</code>
       {copyLabel && <Copy label={copyLabel} size={size} value={value} />}
     </span>
@@ -646,7 +646,7 @@ export function Overflow({ label, groups, size = "medium", className, menu = fal
           <div className="t-menu-group" key={group[0]?.id ?? groupIndex}>
             {groupIndex > 0 && <hr />}
             {group.map((action) => (
-              <button className={cx("t-menu-item", action.danger && "t-menu-item-danger")} data-action={action.id} disabled={action.disabled} key={action.id} onClick={() => { hide(); action.run(); }} role="menuitem" title={action.hint} type="button">
+              <button className={cx("t-menu-item", action.danger && "t-menu-item-danger")} data-action={action.id} disabled={action.disabled} key={action.id} onClick={() => { hide(); action.run(); }} role="menuitem" data-tip={action.hint} type="button">
                 <span aria-hidden="true" className="t-bracket">{action.icon ? <Icon name={action.icon} size={16} /> : "-"}</span>
                 <span className="t-menu-copy">{action.label}{action.detail && <small>{action.detail}</small>}</span>
               </button>

@@ -176,7 +176,7 @@ export function DialogFrame({ kind, title, cancel, actions, start, dirty = false
         />
       )}
       <div className={part.head}>
-        <h2 id={titleId} title={title}>{title}</h2>
+        <h2 id={titleId} data-cut={title}>{title}</h2>
         {/* One word for each control on every surface: the head's button closes, the footer's cancels. */}
         <IconButton data-action={cancels ? undefined : cancel.id} disabled={cancel.disabled} icon="close" label={t("common.close")} onClick={close} />
       </div>

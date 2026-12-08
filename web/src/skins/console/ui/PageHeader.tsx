@@ -92,7 +92,7 @@ export function PageHeader({ trail = [], title, count, lead, after, actions }: R
               <span aria-hidden="true" className="c-crumb-sep">/</span>
             </span>
           ))}
-          <h1 aria-current="page" tabIndex={-1} title={title}>
+          <h1 aria-current="page" tabIndex={-1} data-cut={title}>
             {title}
             {count !== undefined && <span className="c-count">{count}</span>}
           </h1>

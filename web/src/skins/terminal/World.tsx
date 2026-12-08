@@ -96,7 +96,7 @@ function detailValue(value: DetailValue): ReactNode {
     }
     case "preset": return <span className="t-inline">
       <span>{value.name}</span>
-      {value.source && <a className="t-source" href={value.source.href} rel="noreferrer" target="_blank" title={value.source.commit}><code>{value.source.short}</code><Icon name="open_in_new" size={16} /></a>}
+      {value.source && <a className="t-source" href={value.source.href} rel="noreferrer" target="_blank" data-tip={value.source.commit}><code>{value.source.short}</code><Icon name="open_in_new" size={16} /></a>}
     </span>;
     case "meter": return <span>{t("home.percent", { value: Math.round(value.value) })}</span>;
     default: return <Address connectivity={value.address.connectivity} network={value.address.network} value={value.address.value} />;
@@ -145,7 +145,7 @@ function WipesTab({ rows, worldName }: Readonly<{ rows: WorldModel["wipes"]; wor
 
 function BackupsTab({ model, worldName }: Readonly<{ model: BackupsModel; worldName: string }>) {
   const columns: readonly Col<BackupEntry>[] = [
-    { id: "archive", label: t("world.archive"), truncate: true, render: (entry) => <code className="t-clip" title={entry.archiveName}>{entry.archiveName}</code> },
+    { id: "archive", label: t("world.archive"), truncate: true, render: (entry) => <code className="t-clip" data-cut={entry.archiveName}>{entry.archiveName}</code> },
     { id: "wipe", label: t("common.wipe"), width: "90px", render: (entry) => { const number = model.wipeNumber(entry.generationId); return number !== undefined ? <span>#{number}</span> : <Ghost>{t("world.legacy")}</Ghost>; } },
     { id: "stored", label: t("world.stored"), width: "170px", render: (entry) => <Timestamp value={entry.storedAt} /> },
     { id: "size", label: t("common.size"), width: "130px", align: "end", render: (entry) => formatBytes(entry.sizeBytes) },
@@ -189,13 +189,13 @@ function BackupsTab({ model, worldName }: Readonly<{ model: BackupsModel; worldN
 
 // A SHA-256: its start in a narrow column, all of it where there is room.
 function Digest({ value }: Readonly<{ value: string }>) {
-  return <code className="t-checksum" title={value}><span className="t-checksum-short">{shortDigest(value)}</span><span className="t-checksum-full">{value}</span></code>;
+  return <code className="t-checksum" data-tip={value}><span className="t-checksum-short">{shortDigest(value)}</span><span className="t-checksum-full">{value}</span></code>;
 }
 
 function ReleasesTab({ releases, worldName }: Readonly<{ releases: WorldModel["releases"]; worldName: string }>) {
   const columns: readonly Col<ReleaseRow>[] = [
     { id: "release", label: t("common.release"), render: (row) => <span className="t-release-line">
-      {row.sourceRepository ? <a className="t-source" href={row.sourceRepository} rel="noreferrer" target="_blank" title={t("world.openPresetRepository")}><code>{row.name}</code><Icon name="open_in_new" size={16} /></a> : <code>{row.name}</code>}
+      {row.sourceRepository ? <a className="t-source" href={row.sourceRepository} rel="noreferrer" target="_blank" data-tip={t("world.openPresetRepository")}><code>{row.name}</code><Icon name="open_in_new" size={16} /></a> : <code>{row.name}</code>}
       <Indicator kind={row.downloadable ? "ok" : "pending"} label={row.downloadable ? row.status : t("world.desiredNotYetActive")} />
       {row.downloads.length > 0 && <Verbs align="end">{row.downloads.map((pack) => <Verb action={pack} key={pack.id} size="small" />)}</Verbs>}
     </span> },
@@ -219,7 +219,7 @@ const changeStates: Readonly<Record<ChangeRow["change"], Readonly<{ kind: Status
 function ChangesPanel({ changes, worldName }: Readonly<{ changes: ReleaseChangesModel; worldName: string }>) {
   const columns: readonly Col<ChangeRow>[] = [
     { id: "change", label: t("common.change"), width: "130px", render: (row) => <State kind={changeStates[row.change].kind} label={changeStates[row.change].label} /> },
-    { id: "item", label: t("common.item"), truncate: true, render: (row) => <code className="t-clip" title={row.name}>{row.name}</code> },
+    { id: "item", label: t("common.item"), truncate: true, render: (row) => <code className="t-clip" data-cut={row.name}>{row.name}</code> },
     { id: "part", label: t("common.part"), width: "130px", render: (row) => row.part },
     { id: "detail", label: t("common.detail"), secondary: true, optional: true, render: (row) => row.detail ?? "—" },
   ];
@@ -258,7 +258,7 @@ const modSorts = (["name", "source", "size"] as const).flatMap((key) => (["ascen
 // ADR-0069), one page at a time; the packs that sort them are on the release row.
 function ModsPanel({ mods, worldName }: Readonly<{ mods: ModsModel; worldName: string }>) {
   const columns: readonly Col<ModRow>[] = [
-    { id: "file", label: t("common.file"), truncate: true, render: (row) => <code className="t-clip" title={row.file}>{row.file}</code> },
+    { id: "file", label: t("common.file"), truncate: true, render: (row) => <code className="t-clip" data-cut={row.file}>{row.file}</code> },
     { id: "source", label: t("common.source"), width: "90px", render: (row) => <SourceMark source={row.source} /> },
     { id: "size", label: t("common.size"), width: "110px", align: "end", render: (row) => formatBytes(row.bytes) },
     { id: "checksum", label: "SHA-256", secondary: true, width: "180px", render: (row) => <Digest value={row.sha256} /> },

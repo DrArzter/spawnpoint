@@ -22,7 +22,7 @@ export function Shell({ model, children }: Readonly<{ model: ShellModel; childre
           <SpawnpointMark size={24} />
           <strong>Spawnpoint</strong>
         </a>
-        <button aria-haspopup="dialog" className="t-scope" data-action={model.scope.show.id} disabled={model.scope.show.disabled} onClick={model.scope.show.run} title={model.scope.show.hint} type="button">
+        <button aria-haspopup="dialog" className="t-scope" data-action={model.scope.show.id} disabled={model.scope.show.disabled} onClick={model.scope.show.run} data-tip={model.scope.show.hint} type="button">
           <span aria-hidden="true" className="t-bracket">[</span>
           <span className="t-scope-name">{model.scope.show.label}</span>
           <span aria-hidden="true" className="t-scope-caret">▾</span>
@@ -42,7 +42,7 @@ export function Shell({ model, children }: Readonly<{ model: ShellModel; childre
           {/* The Owner's assistant opens over any page (ADR-0096). */}
           {model.assistant && <Verb action={model.assistant.open} size="small" />}
           {model.demo && <span className="t-demo">{t("shell.demoData")}</span>}
-          <button aria-label={model.openProfile.label} className="t-bar-avatar" data-action={model.openProfile.id} onClick={model.openProfile.run} title={model.viewer.displayName} type="button">
+          <button aria-label={model.openProfile.label} className="t-bar-avatar" data-action={model.openProfile.id} onClick={model.openProfile.run} data-tip={model.viewer.displayName} type="button">
             <Avatar name={model.viewer.displayName} photoUrl={model.viewer.photoUrl} size="small" />
           </button>
         </div>

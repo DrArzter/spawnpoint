@@ -162,7 +162,8 @@ resource "aws_ce_anomaly_monitor" "services" {
 resource "aws_ce_anomaly_subscription" "services" {
   count = var.enable_anomaly_detection ? 1 : 0
 
-  name             = "spawnpoint-anomalies"
+  # The name it was created with by hand; a new name would replace it.
+  name             = "Default-Services-Subscription"
   frequency        = "IMMEDIATE"
   monitor_arn_list = [aws_ce_anomaly_monitor.services[0].arn]
 

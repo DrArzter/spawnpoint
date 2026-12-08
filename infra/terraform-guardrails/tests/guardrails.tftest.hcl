@@ -24,7 +24,8 @@ mock_provider "aws" {
 }
 
 variables {
-  alert_email = "owner@example.com"
+  alert_email               = "owner@example.com"
+  adopt_hand_made_resources = false
 }
 
 run "budget_and_topic_guard_the_account" {

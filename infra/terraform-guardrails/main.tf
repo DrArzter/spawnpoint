@@ -76,12 +76,13 @@ data "aws_iam_policy_document" "alerts" {
     actions   = ["SNS:Publish"]
     resources = [aws_sns_topic.alerts.arn]
 
-    # Each alerting service is a distinct principal: Budgets and Cost Anomaly
-    # Detection. One statement lists both.
+    # Each alerting service is a distinct principal: Budgets, Cost Anomaly
+    # Detection and the CloudWatch alarms of ../terraform. One statement lists them.
     principals {
       type = "Service"
       identifiers = [
         "budgets.amazonaws.com",
+        "cloudwatch.amazonaws.com",
         "costalerts.amazonaws.com",
       ]
     }
@@ -113,7 +114,8 @@ resource "aws_sns_topic_subscription" "alerts_email" {
 # --- Budget: forecasted catches a runaway days early, actual is the backstop ---
 
 resource "aws_budgets_budget" "monthly" {
-  name         = "spawnpoint-monthly"
+  # The name the budget was created with by hand; a new name would replace it.
+  name         = "20$/Month"
   budget_type  = "COST"
   limit_amount = tostring(var.monthly_budget_usd)
   limit_unit   = "USD"
@@ -160,7 +162,8 @@ resource "aws_ce_anomaly_monitor" "services" {
 resource "aws_ce_anomaly_subscription" "services" {
   count = var.enable_anomaly_detection ? 1 : 0
 
-  name             = "spawnpoint-anomalies"
+  # The name it was created with by hand; a new name would replace it.
+  name             = "Default-Services-Subscription"
   frequency        = "IMMEDIATE"
   monitor_arn_list = [aws_ce_anomaly_monitor.services[0].arn]
 

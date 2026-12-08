@@ -11,7 +11,7 @@ import { SnackbarProvider } from "../src/components/ui/Snackbar.tsx";
 import { Tooltip } from "../src/components/ui/Tooltip.tsx";
 import { Menu } from "../src/skins/console/ui/Menu.tsx";
 import { ToastProvider } from "../src/skins/console/ui/Toast.tsx";
-import { TooltipLayer } from "../src/skins/console/ui/Tooltip.tsx";
+import { TooltipLayer, focusShowsTip, whenStill } from "../src/skins/console/ui/Tooltip.tsx";
 import { skinEnabled } from "./support/skins.ts";
 
 // Every floating layer (tip, menu, toast) is a manual popover shown through
@@ -87,4 +87,30 @@ test("the layers' stylesheet owners keep no stacking of their own", () => {
       assert.doesNotMatch(block, /z-index/, `${sheet}: ${selector}sets z-index`);
     }
   }
+});
+
+test("a tip shows on keyboard focus only, so a drawer's focus after a click shows none", () => {
+  assert.equal(focusShowsTip(true), true);
+  assert.equal(focusShowsTip(false), false);
+});
+
+test("a tip waits for its drawer to stop moving before it is placed", async () => {
+  let land = () => {};
+  const sliding = { playState: "running", finished: new Promise<void>((resolve) => { land = resolve; }) };
+  const done = { playState: "finished", finished: new Promise<void>(() => {}) };
+  let still = false;
+  const waiting = whenStill([sliding, done]).then(() => { still = true; });
+  await Promise.resolve();
+  assert.equal(still, false);
+  land();
+  await waiting;
+  assert.equal(still, true);
+  await whenStill([]);
+});
+
+test("the tip layer hides on a press and reads focus through focus-visible", () => {
+  const source = readFileSync(new URL("../src/skins/console/ui/Tooltip.tsx", import.meta.url), "utf8");
+  assert.match(source, /addEventListener\("pointerdown", press, true\)/);
+  assert.match(source, /addEventListener\("focusin", focus\)/);
+  assert.match(source, /:focus-visible/);
 });

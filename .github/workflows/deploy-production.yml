@@ -42,16 +42,28 @@ jobs:
 
       # Measured from the last successful deploy, not from the push before this
       # one: a cancelled Check, a replaced queued deploy or a failed deploy
-      # leaves its changes for this run to carry.
+      # leaves its changes for this run to carry. A failed run's jobs are read
+      # because a refusal of manual work alone still deployed its revision.
       - name: Find the last deployed revision
         id: base
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/deploy-production.yml/runs?branch=main&status=success&per_page=50" \
-            --jq '.workflow_runs[].display_title' > deployed-titles.txt
-          base="$(python3 scripts/deployment_base.py "${HEAD_SHA}" < deployed-titles.txt)"
+          runs="repos/${GITHUB_REPOSITORY}/actions/workflows/deploy-production.yml/runs?branch=main&status=completed&per_page=50"
+          gh api "${runs}" --jq '.workflow_runs[] | [.id, .conclusion, .display_title] | @tsv' > completed-runs.tsv
+          while IFS=$'\t' read -r id conclusion title; do
+            jobs='[]'
+            if [[ "${conclusion}" == failure ]]; then
+              jobs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/jobs?per_page=100" \
+                --jq '[.jobs[] | {name, conclusion, steps: [.steps[]? | {name, conclusion}]}]')"
+            fi
+            jq -cn --arg title "${title}" --arg conclusion "${conclusion}" --argjson jobs "${jobs}" \
+              '{title: $title, conclusion: $conclusion, jobs: $jobs}'
+            # Newer runs come first: a success ends the search.
+            [[ "${conclusion}" != success ]] || break
+          done < completed-runs.tsv | jq -s . > deployed-runs.json
+          base="$(python3 scripts/deployment_base.py "${HEAD_SHA}" < deployed-runs.json)"
           echo "base=${base}" >> "${GITHUB_OUTPUT}"
 
       - name: Classify the changes since that revision

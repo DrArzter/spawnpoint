@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { SnackbarProvider } from "../src/components/ui/Snackbar.tsx";
-import { OWN_LINE_WEIGHT, TipLayer, focusShowsTip, pointCost, samplePoints, touchOutcome, whenStill } from "../src/components/ui/TipLayer.tsx";
+import { OWN_LINE_WEIGHT, TipLayer, fittedWidth, focusShowsTip, pointCost, samplePoints, touchOutcome, whenStill } from "../src/components/ui/TipLayer.tsx";
 import { Tooltip } from "../src/components/ui/Tooltip.tsx";
 import { Menu } from "../src/skins/console/ui/Menu.tsx";
 import { ToastProvider } from "../src/skins/console/ui/Toast.tsx";
@@ -179,4 +179,11 @@ test("no element carries the browser's own title: it would draw a second tip bes
     }
   }
   assert.deepEqual(found, [], "use data-tip for words shown always, data-cut for a value its box may cut");
+});
+
+test("a tip whose words wrap hugs its widest line; one that fits keeps its width", () => {
+  // A 300px box, content edge at 289: lines end at 240 and 262, so 27px of blank band goes.
+  assert.equal(fittedWidth(300, 289, [240, 262]), 273);
+  assert.equal(fittedWidth(300, 289, [289]), 300);
+  assert.equal(fittedWidth(300, 289, []), 300);
 });

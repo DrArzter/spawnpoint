@@ -144,6 +144,8 @@ html[data-skin="console"] .c-leaving {
 html[data-skin="console"] .c-tip {
   max-width: 300px;
   padding: 7px 11px;
+  /* A link or a hash is one word wider than the tip: it breaks rather than run past the edge. */
+  overflow-wrap: anywhere;
   border-radius: var(--c-r-sm);
   background: var(--c-tip);
   color: var(--c-tip-ink);

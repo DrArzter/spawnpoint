@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 
 import type { AuthState } from "../api/contract";
 import { inspectOAuthAuthorization, decideOAuthAuthorization, type OAuthAuthorizationSummary } from "../api/live/oauth";
+import { demoEnabled } from "../demo";
+import { decideDemoOAuthAuthorization, inspectDemoOAuthAuthorization } from "../demo/oauth";
 import { SignInPanel } from "../components/SignIn";
 import { ActionRow, Button } from "../components/ui/Button";
 import { Icon } from "../icons";
@@ -28,7 +30,7 @@ export function ConnectScreen({ auth, request, onAuth }: ConnectScreenProps) {
   useEffect(() => {
     if (!active) return;
     let current = true;
-    inspectOAuthAuthorization(request)
+    (demoEnabled ? inspectDemoOAuthAuthorization() : inspectOAuthAuthorization(request))
       .then((value) => { if (current) setSummary(value); })
       .catch((reason: unknown) => { if (current) setError(reason instanceof Error ? reason.message : t("connect.connectionRequestNoLonger")); });
     return () => { current = false; };
@@ -38,7 +40,7 @@ export function ConnectScreen({ auth, request, onAuth }: ConnectScreenProps) {
     setSubmitting(true);
     setError("");
     try {
-      window.location.assign(await decideOAuthAuthorization(request, approved));
+      window.location.assign(await (demoEnabled ? decideDemoOAuthAuthorization() : decideOAuthAuthorization(request, approved)));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("connect.couldNotFinishConnection"));
       setSubmitting(false);

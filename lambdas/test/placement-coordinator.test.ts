@@ -5,7 +5,10 @@ import { configuredCatalog } from "./support/configured-worlds.ts";
 
 import { PlacementConflict, SYSTEM_RESERVE_MIB } from "../src/domain/placement.ts";
 import type { HostRecord, HostShape } from "../src/domain/placement.ts";
+import { catalogGameRules } from "../src/control-plane/catalog.ts";
 import { createPlacementCoordinator, resolveFootprint, type PlacementStore, type VersionedHost } from "../src/lifecycle/placement-coordinator.ts";
+
+const games = catalogGameRules();
 
 class MemoryFleet implements PlacementStore {
   hosts = new Map<string, VersionedHost>();
@@ -45,18 +48,18 @@ const VANILLA = { memoryMiB: 3 * 1024, cores: 0.5 };
 
 function coordinator(fleet: MemoryFleet) {
   let now = 1_789_000_000;
-  return createPlacementCoordinator(fleet, () => now++);
+  return createPlacementCoordinator(fleet, games, () => now++);
 }
 
 test("a footprint comes from the request, else the game, and a world nobody can size is refused", () => {
-  assert.deepEqual(resolveFootprint({ sessionId: "s", worldId: "world", serverId: "minecraft" }), { memoryMiB: 7 * 1024, cores: 1 });
-  assert.deepEqual(resolveFootprint({ sessionId: "s", worldId: "made-later", serverId: "factorio" }), { memoryMiB: 2 * 1024, cores: 0.5 });
-  assert.deepEqual(resolveFootprint({ sessionId: "s", worldId: "world", footprint: { memoryMiB: 1024, cores: 0.25 } }), { memoryMiB: 1024, cores: 0.25 });
-  assert.throws(() => resolveFootprint({ sessionId: "s", worldId: "made-later" }), PlacementConflict);
-  assert.throws(() => resolveFootprint({ sessionId: "s", worldId: "made-later", serverId: "chess" }), PlacementConflict);
+  assert.deepEqual(resolveFootprint({ sessionId: "s", worldId: "world", serverId: "minecraft" }, games), { memoryMiB: 7 * 1024, cores: 1 });
+  assert.deepEqual(resolveFootprint({ sessionId: "s", worldId: "made-later", serverId: "factorio" }, games), { memoryMiB: 2 * 1024, cores: 0.5 });
+  assert.deepEqual(resolveFootprint({ sessionId: "s", worldId: "world", footprint: { memoryMiB: 1024, cores: 0.25 } }, games), { memoryMiB: 1024, cores: 0.25 });
+  assert.throws(() => resolveFootprint({ sessionId: "s", worldId: "made-later" }, games), PlacementConflict);
+  assert.throws(() => resolveFootprint({ sessionId: "s", worldId: "made-later", serverId: "chess" }, games), PlacementConflict);
   // ADR-0062: the server id may be a fleet world's own record, which is no game.
-  assert.deepEqual(resolveFootprint({ sessionId: "s", worldId: "made-later", gameId: "factorio", serverId: "world#made-later" }), { memoryMiB: 2 * 1024, cores: 0.5 });
-  assert.throws(() => resolveFootprint({ sessionId: "s", worldId: "made-later", serverId: "world#made-later" }), PlacementConflict);
+  assert.deepEqual(resolveFootprint({ sessionId: "s", worldId: "made-later", gameId: "factorio", serverId: "world#made-later" }, games), { memoryMiB: 2 * 1024, cores: 0.5 });
+  assert.throws(() => resolveFootprint({ sessionId: "s", worldId: "made-later", serverId: "world#made-later" }, games), PlacementConflict);
 });
 
 test("registering the host that exists today is idempotent, and it is ready", async () => {

@@ -3,7 +3,6 @@
 // revision. Two starts that race for the last gigabyte both compute a fit;
 // one write lands; the other takes its next candidate.
 
-import { gameFootprints, gameSpot, worldNeedsSlotZero } from "../control-plane/catalog.ts";
 import {
   PlacementConflict,
   drainDecision,
@@ -104,10 +103,10 @@ function requireMarket(value: unknown): void {
 }
 
 // A Spot host takes a session only when the session may lose its host (ADR-0102).
-function sessionSpotEligible(request: SessionRequest): boolean {
+function sessionSpotEligible(games: GameRules, request: SessionRequest): boolean {
   if (request.market === "on-demand") return false;
   const gameId = requestGame(request);
-  return spotEligible(request.policy ?? "cold", gameId !== undefined && gameSpot[gameId] === true);
+  return spotEligible(request.policy ?? "cold", gameId !== undefined && games.spot(gameId));
 }
 
 // A world's warm choice arrives from the start input; anything else is refused, never read as cold.
@@ -121,17 +120,25 @@ function requestGame(request: SessionRequest): string | undefined {
   return request.gameId ?? request.serverId;
 }
 
-export function resolveFootprint(request: SessionRequest): Footprint {
+export function resolveFootprint(request: SessionRequest, games: GameRules): Footprint {
   // A workflow sends null for "the game's"; placement checks whichever it gets.
   if (request.footprint) return request.footprint;
   const gameId = requestGame(request);
-  const byGame = gameId === undefined ? undefined : gameFootprints[gameId];
+  const byGame = gameId === undefined ? undefined : games.footprint(gameId);
   if (byGame) return byGame;
   throw new PlacementConflict(`no footprint for world ${request.worldId}`);
 }
 
+/** What placement needs to know about games; the Lambda entry builds it from the game catalog. */
+export type GameRules = Readonly<{
+  footprint: (gameId: string) => Footprint | undefined;
+  spot: (gameId: string) => boolean;
+  needsSlotZero: (worldId: string, gameId: string | undefined) => boolean;
+}>;
+
 type CoordinatorContext = Readonly<{
   store: PlacementStore;
+  games: GameRules;
   nowEpochSeconds: () => number;
 }>;
 
@@ -166,8 +173,8 @@ function existingReservation(hosts: readonly VersionedHost[], sessionId: string)
 }
 
 // A public world and a game that names its own ports take slot zero only.
-function pinnedSlot(request: SessionRequest): number | undefined {
-  return worldNeedsSlotZero(request.worldId, requestGame(request)) ? 0 : undefined;
+function pinnedSlot(games: GameRules, request: SessionRequest): number | undefined {
+  return games.needsSlotZero(request.worldId, requestGame(request)) ? 0 : undefined;
 }
 
 // One conditional write per candidate; a lost write moves to the next host
@@ -178,14 +185,14 @@ async function reserveOnFirst(
   request: SessionRequest,
   footprint: Footprint,
 ): Promise<PlacementOutcome | null> {
-  const slot = pinnedSlot(request);
+  const slot = pinnedSlot(context.games, request);
   for (const candidate of candidates) {
     const record = reserve(candidate.record, {
       sessionId: request.sessionId,
       worldId: request.worldId,
       footprint,
       policy: request.policy ?? "cold",
-      spotEligible: sessionSpotEligible(request),
+      spotEligible: sessionSpotEligible(context.games, request),
       ...(slot === undefined ? {} : { slot }),
     }, context.nowEpochSeconds());
     if (await context.store.compareAndSetHost(candidate.record.hostId, candidate.revision, record)) {
@@ -219,6 +226,7 @@ async function registerHost(
 }
 
 function rankedCandidates(
+  games: GameRules,
   hosts: readonly VersionedHost[],
   request: SessionRequest,
   footprint: Footprint,
@@ -228,8 +236,8 @@ function rankedCandidates(
     eligible.map((host) => host.record),
     footprint,
     request.worldId,
-    pinnedSlot(request),
-    sessionSpotEligible(request),
+    pinnedSlot(games, request),
+    sessionSpotEligible(games, request),
   );
   return ranked.map((record) => {
     const candidate = eligible.find((host) => host.record.hostId === record.hostId);
@@ -238,8 +246,8 @@ function rankedCandidates(
   });
 }
 
-function noCandidateOutcome(request: SessionRequest, footprint: Footprint): PlacementOutcome {
-  return { kind: "launch", requirements: requirementsFor(footprint), spot: sessionSpotEligible(request) };
+function noCandidateOutcome(games: GameRules, request: SessionRequest, footprint: Footprint): PlacementOutcome {
+  return { kind: "launch", requirements: requirementsFor(footprint), spot: sessionSpotEligible(games, request) };
 }
 
 async function placeSession(context: CoordinatorContext, request: SessionRequest): Promise<PlacementOutput> {
@@ -247,13 +255,13 @@ async function placeSession(context: CoordinatorContext, request: SessionRequest
   requireId("worldId", request.worldId);
   requirePolicy(request.policy);
   requireMarket(request.market);
-  const footprint = resolveFootprint(request);
+  const footprint = resolveFootprint(request, context.games);
   for (let attempt = 0; attempt < MAX_CAS_ATTEMPTS; attempt += 1) {
     const hosts = await context.store.listHosts();
     const already = existingReservation(hosts, request.sessionId);
     if (already) return { placement: already };
-    const candidates = rankedCandidates(hosts, request, footprint);
-    if (candidates.length === 0) return { placement: noCandidateOutcome(request, footprint) };
+    const candidates = rankedCandidates(context.games, hosts, request, footprint);
+    if (candidates.length === 0) return { placement: noCandidateOutcome(context.games, request, footprint) };
     const taken = await reserveOnFirst(context, candidates, request, footprint);
     if (taken) return { placement: taken };
   }
@@ -269,7 +277,7 @@ async function reserveOnHost(
   requireId("worldId", input.worldId);
   requirePolicy(input.policy);
   requireMarket(input.market);
-  const footprint = resolveFootprint(input);
+  const footprint = resolveFootprint(input, context.games);
   for (let attempt = 0; attempt < MAX_CAS_ATTEMPTS; attempt += 1) {
     const current = await loadRequired(context, hostId);
     const already = existingReservation([current], input.sessionId);
@@ -349,8 +357,9 @@ async function coordinate(context: CoordinatorContext, input: PlacementInput): P
 
 export function createPlacementCoordinator(
   store: PlacementStore,
+  games: GameRules,
   nowEpochSeconds: () => number = () => Math.floor(Date.now() / 1_000),
 ): (input: PlacementInput) => Promise<PlacementOutput> {
-  const context = { store, nowEpochSeconds };
+  const context = { store, games, nowEpochSeconds };
   return (input) => coordinate(context, input);
 }

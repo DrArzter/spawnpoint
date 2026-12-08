@@ -1,5 +1,6 @@
 import { type Identity, roleOf } from "../../access/domain.ts";
 import { defaultSubscriptions, validateSubscriptions } from "../../access/subscriptions.ts";
+import { gameCatalog } from "../../control-plane/catalog.ts";
 import { validateAppearance, defaultAppearance } from "../../access/appearance.ts";
 import { type Response, response, parseJsonObject, errorResponse } from "./http.ts";
 import { accessTable, tableName } from "./access-store.ts";
@@ -9,13 +10,13 @@ import { sessionIdentity, sessionRole } from "./session.ts";
 
 export async function subscriptions(identity: Identity): Promise<Response> {
   const stored = await accessTable.get({ TableName: tableName, Key: identitySettingKey(identity.id, "SUBSCRIPTIONS"), ConsistentRead: true });
-  const body: Readonly<{ subscriptions: SubscriptionState }> = { subscriptions: { ...defaultSubscriptions(), ...stored.Item?.subscriptions as Record<string, boolean> | undefined } };
+  const body: Readonly<{ subscriptions: SubscriptionState }> = { subscriptions: { ...defaultSubscriptions(gameCatalog), ...stored.Item?.subscriptions as Record<string, boolean> | undefined } };
   return response(200, body);
 }
 
 export async function updateSubscriptions(identity: Identity, body: string | undefined): Promise<Response> {
   const parsed = parseJsonObject({ body });
-  const next = validateSubscriptions(parsed.subscriptions);
+  const next = validateSubscriptions(parsed.subscriptions, gameCatalog);
   if (next === null) return errorResponse(400, "invalid_subscriptions");
   await accessTable.put({ TableName: tableName, Item: {
     ...identitySettingKey(identity.id, "SUBSCRIPTIONS"), subscriptions: next, updated_at: new Date().toISOString(),

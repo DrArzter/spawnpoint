@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { defaultSubscriptions, subscriptionKeys, validateSubscriptions } from "../src/access/subscriptions.ts";
+import { gameCatalog } from "../src/control-plane/catalog.ts";
 
 test("subscription keys follow the deployed game catalog", () => {
-  assert.deepEqual(subscriptionKeys(), [
+  assert.deepEqual(subscriptionKeys(gameCatalog), [
     "minecraft.started",
     "minecraft.stopped",
     "factorio.started",
@@ -18,18 +19,18 @@ test("subscription keys follow the deployed game catalog", () => {
     "invitation.broadcast",
     "invitation.direct",
   ]);
-  assert.equal(Object.values(defaultSubscriptions()).every((value) => value === false), true);
+  assert.equal(Object.values(defaultSubscriptions(gameCatalog)).every((value) => value === false), true);
 });
 
 test("partial subscription updates normalize to a complete safe document", () => {
-  const parsed = validateSubscriptions({ "minecraft.started": true, "invitation.direct": true });
+  const parsed = validateSubscriptions({ "minecraft.started": true, "invitation.direct": true }, gameCatalog);
   assert.equal(parsed?.["minecraft.started"], true);
   assert.equal(parsed?.["minecraft.stopped"], false);
   assert.equal(parsed?.["invitation.direct"], true);
 });
 
 test("unknown keys and non-boolean values are rejected", () => {
-  assert.equal(validateSubscriptions({ "minecraft.started": "yes" }), null);
-  assert.equal(validateSubscriptions({ "project-zomboid.started": true }), null);
-  assert.equal(validateSubscriptions([]), null);
+  assert.equal(validateSubscriptions({ "minecraft.started": "yes" }, gameCatalog), null);
+  assert.equal(validateSubscriptions({ "project-zomboid.started": true }, gameCatalog), null);
+  assert.equal(validateSubscriptions([], gameCatalog), null);
 });

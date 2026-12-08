@@ -9,6 +9,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { DOOR_STEPS, DOOR_STILL_TICK, DOOR_TICKS, doorFrame, doorHostTime } from "../src/core/door-timeline.ts";
 import { relativeTime } from "../src/skins/console/ui/Ago.tsx";
 import { DoorExample } from "../src/skins/console/DoorExample.tsx";
+import { initialState } from "../src/demo/data.ts";
+
+const games = initialState().snapshot.games;
 
 // Step 7, open item 2: the sign-in pages' band is the console's own example, one timeline driving every part.
 
@@ -61,7 +64,7 @@ test("the door's example and the inbox build their rows by one builder, which de
 });
 
 test("the door's example: no Example data chip, a world's state as a status mark, the host and the budget meter, the games by their marks, an inbox that fills", () => {
-  const markup = renderToStaticMarkup(createElement(DoorExample));
+  const markup = renderToStaticMarkup(createElement(DoorExample, { games }));
   assert.doesNotMatch(markup, /class="c-chip"/, "no visible Example data chip");
   assert.match(markup, /aria-label="Example data"/, "the band is still named as example to a screen reader");
   assert.match(markup, /class="c-status[^"]*"/, "the lifecycle is a console status mark");

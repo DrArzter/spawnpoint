@@ -9,7 +9,11 @@ import { Button, IconButton } from "../components/ui/Button";
 import { Menu } from "../components/ui/Menu";
 import { Banner } from "../components/ui/Surfaces";
 import { demoUrl } from "../demo";
+import { initialState } from "../demo/data";
 import { CONSOLE_HOME_HASH } from "../routing";
+
+// The games Spawnpoint ships, for the example on the front door.
+const DOOR_GAMES = initialState().snapshot.games;
 import { Icon, IconName } from "../icons";
 import { DemoBadge, SpawnpointMark } from "../shell/AppBar";
 import { useAppearance } from "../shell/hooks";
@@ -120,7 +124,7 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
             {auth.status === "error" && <Banner actions={<Button onClick={() => onChange({ status: "signed-out" })} variant="text">{t("common.dismiss")}</Button>} description={auth.message} title={t("landing.signInDidNotComplete")} tone="error" />}
           </div>
           {/* The console's own example, the same one the sign-in pages play, as the landing's preview. */}
-          <div className="landing-preview"><DoorExample /></div>
+          <div className="landing-preview"><DoorExample games={DOOR_GAMES} /></div>
         </section>
 
         <section aria-labelledby="what-the-console-does-title" className="landing-section" id="what-the-console-does">
@@ -178,7 +182,7 @@ function SignInPage({ mode, onChange, onModeChange }: Readonly<{ mode: SignInMod
     <main className="door-split" id="main">
       <section className="door-band">
         <a className="door-brand" href="#/"><SpawnpointMark size={32} /><strong>Spawnpoint</strong></a>
-        <DoorExample />
+        <DoorExample games={DOOR_GAMES} />
       </section>
       <section aria-label={SIGN_IN_TITLE[mode]} className="door-form">
         <div className="door-form-inner">

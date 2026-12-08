@@ -41,7 +41,8 @@ if [[ ! -x ${COMPOSE_TARGET} ]]; then
   install -d -m 0755 "$(dirname "${COMPOSE_TARGET}")"
   compose_download="$(mktemp /tmp/docker-compose.XXXXXX)"
   trap 'rm -f -- "${compose_download:-}"' EXIT
-  curl --fail --silent --show-error --location \
+  # The download and every redirect stay on HTTPS; the checksum below still decides.
+  curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
     "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-x86_64" \
     -o "${compose_download}"
   printf '%s  %s\n' "${COMPOSE_SHA256}" "${compose_download}" | sha256sum --check

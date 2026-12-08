@@ -28,6 +28,47 @@ mock_provider "aws" {
       json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
     }
   }
+
+  override_data {
+    target = data.aws_iam_policy_document.access_logs_bucket
+    values = {
+      json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
+    }
+  }
+}
+
+run "state_worlds_and_releases_log_every_access_for_90_days" {
+  command = plan
+
+  assert {
+    condition     = aws_s3_bucket.access_logs.bucket == "spawnpoint-access-logs-123456789012"
+    error_message = "The access-log bucket name is deterministic per account."
+  }
+
+  assert {
+    condition = (
+      aws_s3_bucket_logging.backups.target_prefix == "backups/" &&
+      aws_s3_bucket_logging.releases.target_prefix == "releases/" &&
+      aws_s3_bucket_logging.tfstate.bucket == "spawnpoint-tfstate-123456789012" &&
+      aws_s3_bucket_logging.tfstate.target_prefix == "tfstate/"
+    )
+    error_message = "The state, backups and releases buckets each log under their own prefix."
+  }
+
+  assert {
+    condition     = one(one(aws_s3_bucket_lifecycle_configuration.access_logs.rule).expiration).days == 90
+    error_message = "Access logs are kept 90 days, then expire."
+  }
+
+  assert {
+    condition = (
+      aws_s3_bucket_public_access_block.access_logs.block_public_acls &&
+      aws_s3_bucket_public_access_block.access_logs.block_public_policy &&
+      aws_s3_bucket_public_access_block.access_logs.restrict_public_buckets &&
+      one(aws_s3_bucket_ownership_controls.access_logs.rule).object_ownership == "BucketOwnerEnforced"
+    )
+    error_message = "The access-log bucket is private and owner-enforced."
+  }
 }
 
 run "avatars_are_private_and_unversioned" {

@@ -275,6 +275,8 @@
 .tip {
   max-width: 264px;
   padding: 6px 8px;
+  /* A link or a hash is one word wider than the tip: it breaks rather than run past the edge. */
+  overflow-wrap: anywhere;
   border-radius: var(--c-r-ctl);
   background: var(--c-tip);
   color: var(--c-tip-ink);

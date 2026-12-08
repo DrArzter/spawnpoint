@@ -116,6 +116,31 @@ function coverFor(anchor: Element): Cover {
 
 type Running = Readonly<{ playState: string; finished: Promise<unknown> }>;
 
+/**
+ * The width a tip keeps once it hugs its widest line. A box whose words wrap
+ * keeps its full max-width, so a long link broken at its slashes leaves a
+ * blank band on the right; the slack between that line and the content edge goes.
+ */
+export function fittedWidth(width: number, contentRight: number, lineRights: readonly number[]): number {
+  if (lineRights.length === 0) return width;
+  const slack = Math.floor(contentRight - Math.max(...lineRights));
+  return slack > 0 ? width - slack : width;
+}
+
+/** Sizes the tip to its words, measured from the screen's corner so where it last stood does not count. */
+function fitToLines(element: HTMLElement): void {
+  element.style.width = "";
+  element.style.left = "0px";
+  element.style.top = "0px";
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  const box = element.getBoundingClientRect();
+  const style = getComputedStyle(element);
+  const contentRight = box.right - Number.parseFloat(style.paddingRight) - Number.parseFloat(style.borderRightWidth);
+  const width = fittedWidth(box.width, contentRight, [...range.getClientRects()].map((line) => line.right));
+  if (width < box.width) element.style.width = `${width}px`;
+}
+
 /** Resolves once the surface that holds an anchor stops moving: a drawer slides in, and a tip placed during the slide would stay where the anchor was. */
 export async function whenStill(animations: readonly Running[]): Promise<void> {
   await Promise.allSettled(animations.filter((animation) => animation.playState === "running").map((animation) => animation.finished));
@@ -201,6 +226,7 @@ export function TipLayer({ look = DEFAULT_TIP_LOOK }: Readonly<{ look?: TipLook 
     const align = (target.closest<HTMLElement>("[data-tip-align]")?.dataset.tipAlign ?? "center") as Align;
     const moving = target.closest("dialog")?.getAnimations?.().filter((animation) => animation.playState === "running") ?? [];
     element.style.visibility = "";
+    fitToLines(element);
     if (moving.length === 0) {
       positionPopover(element, target, side, align, coverFor(target));
       return;

@@ -17,7 +17,7 @@ locals {
   state_bucket_name = "spawnpoint-tfstate-${data.aws_caller_identity.current.account_id}"
 }
 
-resource "aws_s3_bucket" "terraform_state" {
+resource "aws_s3_bucket" "terraform_state" { # NOSONAR access logs are on: ../terraform-storage configures them (aws_s3_bucket_logging.tfstate), as this root keeps local state and runs by hand
   bucket = local.state_bucket_name
 
   tags = {

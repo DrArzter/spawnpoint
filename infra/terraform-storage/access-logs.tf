@@ -124,22 +124,6 @@ resource "aws_s3_bucket_policy" "access_logs" {
   depends_on = [aws_s3_bucket_public_access_block.access_logs]
 }
 
-resource "aws_s3_bucket_logging" "backups" {
-  bucket        = aws_s3_bucket.backups.id
-  target_bucket = aws_s3_bucket.access_logs.id
-  target_prefix = "backups/"
-
-  depends_on = [aws_s3_bucket_policy.access_logs]
-}
-
-resource "aws_s3_bucket_logging" "releases" {
-  bucket        = aws_s3_bucket.releases.id
-  target_bucket = aws_s3_bucket.access_logs.id
-  target_prefix = "releases/"
-
-  depends_on = [aws_s3_bucket_policy.access_logs]
-}
-
 # The state bucket belongs to ../terraform-bootstrap, which keeps local state
 # and runs by hand; its logging lives here so the pipeline applies it.
 resource "aws_s3_bucket_logging" "tfstate" {

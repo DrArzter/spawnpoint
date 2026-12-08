@@ -139,6 +139,23 @@ resource "aws_s3_bucket" "releases" {
   }
 }
 
+# Access logs go to the bucket in access-logs.tf; kept beside the buckets they log.
+resource "aws_s3_bucket_logging" "backups" {
+  bucket        = aws_s3_bucket.backups.id
+  target_bucket = aws_s3_bucket.access_logs.id
+  target_prefix = "backups/"
+
+  depends_on = [aws_s3_bucket_policy.access_logs]
+}
+
+resource "aws_s3_bucket_logging" "releases" {
+  bucket        = aws_s3_bucket.releases.id
+  target_bucket = aws_s3_bucket.access_logs.id
+  target_prefix = "releases/"
+
+  depends_on = [aws_s3_bucket_policy.access_logs]
+}
+
 resource "aws_s3_bucket_ownership_controls" "backups" {
   bucket = aws_s3_bucket.backups.id
 

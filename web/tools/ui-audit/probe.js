@@ -176,6 +176,19 @@ function scrollableAncestor(ctx, el) {
   return false;
 }
 
+// A box past the edge inside a parent that clips it (overflow hidden or clip)
+// and stays on the screen shows nothing past the edge: a progress stripe that
+// slides through its track is one.
+function clippedOnScreen(ctx, el) {
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    const cs = style(ctx, node);
+    if (cs.overflowX !== "hidden" && cs.overflowX !== "clip") continue;
+    const r = node.getBoundingClientRect();
+    return !pastRight(r, ctx.width) && !pastLeft(r);
+  }
+  return false;
+}
+
 function signed(n) {
   return n > 0 ? `+${n}` : String(n);
 }
@@ -420,7 +433,7 @@ function pastLeft(r) {
 function checkOverflow(ctx, el, rect) {
   const { width } = ctx;
   const right = pastRight(rect, width);
-  if (!(right || pastLeft(rect)) || scrollableAncestor(ctx, el)) return;
+  if (!(right || pastLeft(rect)) || scrollableAncestor(ctx, el) || clippedOnScreen(ctx, el)) return;
   const parent = el.parentElement;
   const pr = parent?.getBoundingClientRect();
   // Report the outermost box that sticks out, not each of its children.

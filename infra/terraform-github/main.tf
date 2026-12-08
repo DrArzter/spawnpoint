@@ -206,6 +206,11 @@ data "aws_iam_policy_document" "github_deploy_iam" {
       "fis:List*",
       "iam:Get*",
       "iam:List*",
+      "kms:DescribeKey",
+      "kms:GetKeyPolicy",
+      "kms:GetKeyRotationStatus",
+      "kms:ListAliases",
+      "kms:ListResourceTags",
       "lambda:Get*",
       "lambda:List*",
       "logs:Describe*",
@@ -300,6 +305,8 @@ data "aws_iam_policy_document" "github_deploy_iam" {
       "route53:ChangeTagsForResource",
       "route53:CreateHostedZone",
       "s3:CreateBucket",
+      # S3 access logs of the state, backups and releases buckets.
+      "s3:PutBucketLogging",
       "s3:PutLifecycleConfiguration",
       "s3:PutBucketOwnershipControls",
       "s3:PutBucketPolicy",
@@ -330,6 +337,49 @@ data "aws_iam_policy_document" "github_deploy_iam" {
       "sqs:TagQueue",
     ]
     resources = ["arn:aws:sqs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:spawnpoint-*"]
+  }
+
+  # The alert topic's own key (terraform-guardrails). Creating, aliasing and
+  # configuring only keys that root tags; no key can be scheduled for deletion.
+  statement {
+    sid       = "CreateOnlyGuardrailsKeys"
+    effect    = "Allow"
+    actions   = ["kms:CreateKey"]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/ManagedBy"
+      values   = ["terraform-guardrails"]
+    }
+  }
+
+  statement {
+    sid    = "ConfigureOnlyGuardrailsKeys"
+    effect = "Allow"
+    actions = [
+      "kms:CreateAlias",
+      "kms:EnableKeyRotation",
+      "kms:PutKeyPolicy",
+      "kms:TagResource",
+      "kms:UntagResource",
+      "kms:UpdateAlias",
+      "kms:UpdateKeyDescription",
+    ]
+    resources = ["arn:aws:kms:${var.aws_region}:${data.aws_caller_identity.current.account_id}:key/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/ManagedBy"
+      values   = ["terraform-guardrails"]
+    }
+  }
+
+  statement {
+    sid       = "AliasOnlySpawnpointKeys"
+    effect    = "Allow"
+    actions   = ["kms:CreateAlias", "kms:UpdateAlias"]
+    resources = ["arn:aws:kms:${var.aws_region}:${data.aws_caller_identity.current.account_id}:alias/spawnpoint-*"]
   }
 
   # The SES sender identity of the access-api root. Creating and tagging
@@ -686,6 +736,11 @@ data "aws_iam_policy_document" "github_plan_iam" {
       "fis:List*",
       "iam:Get*",
       "iam:List*",
+      "kms:DescribeKey",
+      "kms:GetKeyPolicy",
+      "kms:GetKeyRotationStatus",
+      "kms:ListAliases",
+      "kms:ListResourceTags",
       "lambda:Get*",
       "lambda:List*",
       "logs:Describe*",

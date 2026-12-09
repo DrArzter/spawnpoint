@@ -17,6 +17,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A pull request that changes only documentation runs the static checks and
+  # nothing else. A push to main always runs every shard: the production gate
+  # reads that run.
+  changes:
+    name: What changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - name: Check out the commit under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Decide whether anything but documentation changed
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ "${EVENT}" != "pull_request" ]]; then
+            echo "code=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          code=false
+          while IFS= read -r file; do
+            case "${file}" in
+              "") ;;
+              # Markdown that a test reads is code for this purpose.
+              docs/measurements.md | server/games/ICONS.md) code=true ;;
+              *.md) ;;
+              *) code=true ;;
+            esac
+          done < <(git diff --name-only "${BASE}...${HEAD}")
+          echo "code=${code}" | tee -a "${GITHUB_OUTPUT}"
+
   static:
     name: Static checks
     runs-on: ubuntu-24.04
@@ -40,6 +78,8 @@ jobs:
 
   lambda-build:
     name: Lambda typecheck and bundles
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -70,6 +110,8 @@ jobs:
 
   lambda-tests:
     name: Lambda tests (${{ matrix.shard }}/4)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -96,6 +138,8 @@ jobs:
 
   web:
     name: Web checks
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -118,6 +162,8 @@ jobs:
 
   ui:
     name: Breakpoint gate
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     # Every page, state and width in English and in Russian (ADR-0098).
     timeout-minutes: 25
@@ -160,6 +206,8 @@ jobs:
 
   mcp:
     name: MCP checks
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -182,6 +230,8 @@ jobs:
 
   server-tests:
     name: Server tests (${{ matrix.shard }}/4)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -197,6 +247,8 @@ jobs:
 
   server-host:
     name: Server host tests
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -208,7 +260,8 @@ jobs:
 
   terraform:
     name: Terraform (${{ matrix.root }})
-    needs: [static, lambda-build]
+    needs: [changes, static, lambda-build]
+    if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -231,7 +284,7 @@ jobs:
   check:
     name: scripts/check.sh
     if: always()
-    needs: [static, lambda-build, lambda-tests, web, ui, mcp, server-tests, server-host, terraform]
+    needs: [changes, static, lambda-build, lambda-tests, web, ui, mcp, server-tests, server-host, terraform]
     permissions:
       contents: read
       pull-requests: write
@@ -244,6 +297,8 @@ jobs:
       - name: Aggregate shard results
         id: checks
         env:
+          CODE_CHANGED: ${{ needs.changes.outputs.code }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
           STATIC_RESULT: ${{ needs.static.result }}
           LAMBDA_BUILD_RESULT: ${{ needs.lambda-build.result }}
           LAMBDA_TESTS_RESULT: ${{ needs.lambda-tests.result }}
@@ -261,6 +316,8 @@ jobs:
             result="${pair#*:}"
             if [[ "${result}" == "success" ]]; then
               echo "ok  ${name}" | tee -a check-output.log
+            elif [[ "${result}" == "skipped" && "${name}" != "static" && "${CHANGES_RESULT}" == "success" && "${CODE_CHANGED}" == "false" ]]; then
+              echo "ok  ${name} (documentation only: not run)" | tee -a check-output.log
             else
               echo "FAIL ${name} (${result})" | tee -a check-output.log
               failed=1

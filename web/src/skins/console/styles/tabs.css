@@ -97,7 +97,8 @@ html[data-skin="console"][data-transition="tab"] .c-tabpanel {
   view-transition-name: c-pane;
 }
 
-@supports not (view-transition-name: none) {
+/* Where the transition does not run (no view transitions, or no transition classes), the panel fades in itself. */
+@supports not (view-transition-class: move) {
   html[data-skin="console"] .c-tabpanel {
     animation: c-tab-in var(--c-d2) var(--c-ease);
   }

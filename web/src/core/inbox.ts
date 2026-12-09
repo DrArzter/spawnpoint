@@ -7,7 +7,7 @@ import { action } from "./actions";
 import type { Action } from "./actions";
 import type { InboxModel, InboxRow, Loading } from "./models";
 import type { Game } from "../model";
-import { notificationStatus, notificationText } from "./notification-text";
+import { entrySeverity, notificationStatus, notificationText } from "./notification-text";
 import { t } from "../i18n";
 
 /** What was unread when the panel opened stays under New; the rest is Earlier. */
@@ -35,7 +35,7 @@ export function inboxRow(entry: InboxEntry, gameOf: (gameId: string) => Game | n
   return {
     id: entry.id,
     text: notificationText(entry, (id) => gameOf(id)?.displayName ?? null),
-    status: notificationStatus(entry.severity),
+    status: notificationStatus(entrySeverity(entry)),
     game: gameId === null ? null : gameOf(gameId),
     topic: entry.topic,
     at: entry.at,

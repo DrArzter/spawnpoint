@@ -1,0 +1,22 @@
+{
+  "client_files": [],
+  "game": "factorio",
+  "preset": "factorio-modded",
+  "server_files": [
+    {
+      "bytes": 5,
+      "path": "mods/graftorio2_0.4.20.zip",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  ],
+  "source": {
+    "kind": "github-snapshot",
+    "origin": "https://github.com/example/factorio",
+    "revision": "3333333333333333333333333333333333333333"
+  },
+  "spec": {
+    "runtime_image": "registry.example.invalid/factorio:2.0.77@sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "version": "2.0.77"
+  },
+  "world_data": []
+}

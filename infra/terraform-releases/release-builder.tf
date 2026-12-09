@@ -45,6 +45,17 @@ data "archive_file" "release_builder_source" {
     filename = "server/scripts/_common.sh"
   }
 
+  # The release manifest reader (ADR-0116) and its jq definitions.
+  source {
+    content  = file("${path.module}/../../server/scripts/_release-manifest.sh")
+    filename = "server/scripts/_release-manifest.sh"
+  }
+
+  source {
+    content  = file("${path.module}/../../server/scripts/release-manifest.jq")
+    filename = "server/scripts/release-manifest.jq"
+  }
+
   source {
     content  = file("${path.module}/../../server/scripts/_s3.sh")
     filename = "server/scripts/_s3.sh"

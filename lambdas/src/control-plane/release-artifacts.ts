@@ -1,3 +1,5 @@
+import { clientFiles, manifestSpec, serverFilesIn } from "./release-manifest.ts";
+
 const ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const RELEASE = /^\d+\.\d+$/;
 
@@ -56,15 +58,25 @@ function manifestMods(value: unknown): readonly ManifestMod[] {
     : [];
 }
 
+// A mod's file, read through the release manifest reader (ADR-0116), with where the build fetched it.
+function withSource(manifest: unknown, files: readonly Readonly<{ name: string; sha256: string; bytes: number }>[]): readonly ManifestMod[] {
+  const sources = (manifestSpec(manifest).sources ?? {}) as Readonly<Record<string, unknown>>;
+  return files.map(({ name, sha256, bytes }) => {
+    const source = manifestModSource(sources[sha256]);
+    return { file: name, sha256, bytes, ...(source ? { source } : {}) };
+  });
+}
+
 /** The server's mods as the manifest records them; entries without a file, digest and size are left out. */
 export function manifestServerMods(manifest: unknown): readonly ManifestMod[] {
-  return manifestMods((manifest as { server?: { mods?: unknown } } | null)?.server?.mods);
+  return withSource(manifest, serverFilesIn(manifest, "mods"));
 }
 
 /** The players' mod set when a release records one apart from the server's; null when they install the server's. */
 export function manifestClientMods(manifest: unknown): readonly ManifestMod[] | null {
-  const client = (manifest as { client?: { kind?: unknown; mods?: unknown } } | null)?.client;
-  return client?.kind === "mod-set" ? manifestMods(client.mods) : null;
+  if (manifestSpec(manifest).client_kind !== "mod-set") return null;
+  return withSource(manifest, clientFiles(manifest).flatMap((file) =>
+    file.path.startsWith("client-mods/") ? [{ ...file, name: file.path.slice("client-mods/".length) }] : []));
 }
 
 export type AddonSide = "both" | "server" | "client";
@@ -72,9 +84,9 @@ export type ManifestAddon = Readonly<ManifestMod & { side: AddonSide }>;
 
 /** The extra mods a modpack release pins on top of its pack (ADR-0077); empty when it has none. */
 export function manifestClientAddons(manifest: unknown): readonly ManifestAddon[] {
-  const client = (manifest as { client?: { kind?: unknown; addons?: unknown } } | null)?.client;
-  if (client?.kind !== "curseforge-modpack" || !Array.isArray(client.addons)) return [];
-  return client.addons.flatMap((entry) => {
+  const spec = manifestSpec(manifest);
+  if (spec.client_kind !== "curseforge-modpack" || !Array.isArray(spec.addons)) return [];
+  return spec.addons.flatMap((entry) => {
     const side = (entry as { side?: unknown } | null)?.side;
     if (side !== "both" && side !== "server" && side !== "client") return [];
     return manifestMods([entry]).map((mod) => ({ ...mod, side }));
@@ -87,7 +99,7 @@ export function manifestClientAddons(manifest: unknown): readonly ManifestAddon[
  * addon, is in client-mods/. Publication refuses a shared name with two digests.
  */
 export function releaseModLocation(manifest: unknown, sha256: string): Readonly<{ file: string; store: ModStore }> | null {
-  const onServer = manifestMods((manifest as { server?: { mods?: unknown } } | null)?.server?.mods).find((mod) => mod.sha256 === sha256);
+  const onServer = manifestServerMods(manifest).find((mod) => mod.sha256 === sha256);
   if (onServer) return { file: onServer.file, store: "mods" };
   const forPlayers = [...manifestClientMods(manifest) ?? [], ...manifestClientAddons(manifest).filter((addon) => addon.side === "client")]
     .find((mod) => mod.sha256 === sha256);

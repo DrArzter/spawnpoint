@@ -375,9 +375,10 @@ cp -- "${fixture}/factorio-pack/manifest.json" "${fixture}/factorio-installed/.s
   prepare_game_runtime
   [[ "${SPAWNPOINT_GAME_IMAGE}" == "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" ]]
 )
-jq '.loader.version = "2.0.54"' "${fixture}/factorio-pack/manifest.json" >"${fixture}/factorio-pack/mismatched-manifest.json"
-expect_failure "a factorio runtime whose manifest disagrees with its loader" \
-  bash -c "source '${GAMES}/factorio/game.sh'; game_prepare_runtime '${fixture}/factorio-pack/mismatched-manifest.json'"
+# Factorio has no loader (ADR-0116): the engine version alone selects the runtime, and a release without one is refused.
+jq 'del(.minecraft_version)' "${fixture}/factorio-pack/manifest.json" >"${fixture}/factorio-pack/versionless-manifest.json"
+expect_failure "a factorio runtime whose manifest names no engine version" \
+  bash -c "source '${GAMES}/factorio/game.sh'; game_prepare_runtime '${fixture}/factorio-pack/versionless-manifest.json'"
 
 RELEASE_SOURCE_DIR="${fixture}/factorio-pack" \
   "${SCRIPTS}/upload-release.sh" "${fixture}/factorio-pack/manifest.json" >/dev/null

@@ -182,6 +182,13 @@ grep -Fxq 'scripts/config-sources/github-snapshot.sh' <<<"${packaged}" || {
   printf 'error: the release bundle does not package the enabled preset source adapter\n' >&2
   exit 1
 }
+# The manifest reader loads its jq definitions by name, not by a path this scan sees.
+if grep -Fxq 'server/scripts/_release-manifest.sh' <<<"${packaged}"; then
+  grep -Fxq 'server/scripts/release-manifest.jq' <<<"${packaged}" || {
+    printf 'error: the release bundle packages the manifest reader without its jq definitions\n' >&2
+    exit 1
+  }
+fi
 while IFS= read -r entry; do
   [[ "${entry}" == *.sh && -f "${repository_root}/${entry}" ]] || continue
   while IFS= read -r reference; do

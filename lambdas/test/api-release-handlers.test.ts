@@ -80,7 +80,8 @@ test("manifest text fields cannot stringify objects or arrays into misleading me
   const data = JSON.parse(result.body);
   assert.deepEqual(data.loader, { type: "", version: "" });
   assert.deepEqual(data.source, { presetId: "", repository: "", commit: "" });
-  assert.deepEqual(data.mods, [{ file: "", sha256: "", bytes: 1 }]);
+  // A mod without a file name and digest is left out by the release manifest reader.
+  assert.deepEqual(data.mods, []);
   assert.ok(!result.body.includes("[object Object]"));
 });
 

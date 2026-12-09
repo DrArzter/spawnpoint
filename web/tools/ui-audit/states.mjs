@@ -37,6 +37,8 @@ export const STATES = [
   { name: "assistant", route: WORLD, steps: [{ action: "assistant.show" }] },
   // The notification inbox opens over any page: what was new, then the rest (ADR-0113).
   { name: "inbox", route: WORLD, steps: [{ action: "inbox.show" }] },
+  // An alarm notification opens its drawer: what it means, what to do, where to look.
+  { name: "alarm", route: WORLD, steps: [{ action: "inbox.show" }, { click: "dialog[open] [data-action^='inbox.open.'][data-action$='#e1']" }] },
   { name: "wipe", route: `${WORLD}/wipes`, steps: [{ action: "world.wipe" }] },
   { name: "restore", route: `${WORLD}/backups`, steps: [{ action: "backup.restore" }] },
   { name: "promote", route: "/?demo&latency=0#/worlds/minecraft/minecraft-creative-5e1c9a07", steps: [{ action: "world.promote" }] },
@@ -83,6 +85,7 @@ export const SURFACES = {
     "ConfigSheet.tsx": { ConfigFileSheet: ["config-file"] },
     "AssistantPanel.tsx": { AssistantPanel: ["assistant"] },
     "InboxPanel.tsx": { InboxPanel: ["inbox"] },
+    "AlarmPanel.tsx": { AlarmPanel: ["alarm"] },
     "Access.tsx": { LinkedAccountsPanel: ["linked-accounts"], RolesPane: ["role"], RoleEditorPanel: ["role-create", "role-edit"] },
     "Scope.tsx": { ScopeDialog: ["scope"] },
     "Profile.tsx": { PasswordPanel: ["password"] },

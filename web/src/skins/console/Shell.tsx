@@ -7,6 +7,7 @@ import { useSnackbarQueue, type SnackbarQueue } from "../../components/ui/Snackb
 import { ScopeSwitcher } from "./Scope";
 import { Dialog } from "./ui/Dialog";
 import { AssistantPanel } from "./AssistantPanel";
+import { AlarmPanel } from "./AlarmPanel";
 import { InboxPanel } from "./InboxPanel";
 import { Flashbar, type FlashItem } from "./ui/Flashbar";
 import { BottomBar, Rail, TopBar } from "./ui/Frame";
@@ -265,6 +266,7 @@ export function Shell({ model, children }: Readonly<{ model: ShellModel; childre
         {palette && <Palette model={model} onClose={() => setPalette(false)} />}
         {model.assistant?.shown && <AssistantPanel model={model.assistant} />}
         {model.inbox?.shown && <InboxPanel model={model.inbox} />}
+        {model.inbox?.alarm && <AlarmPanel alarm={model.inbox.alarm} />}
         {keys && (
           <Dialog cancel={action("shortcuts.close", t("common.close"), () => setKeys(false))} title={t("shell.keyboardShortcuts")}>
             <dl className="c-keys">

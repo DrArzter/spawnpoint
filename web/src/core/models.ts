@@ -109,7 +109,23 @@ export type InboxModel = Readonly<{
   close: Action;
   shown: boolean;
   unread: number;
+  /** The alarm whose drawer is open: what it means and what to do; null while none is. */
+  alarm: AlarmView | null;
   rows: Loading<Readonly<{ fresh: readonly InboxRow[]; earlier: readonly InboxRow[] }>>;
+}>;
+
+/** An alarm notification opened in its drawer. */
+export type AlarmView = Readonly<{
+  /** The alarm's name in AWS, as CloudWatch and its logs know it. */
+  name: string;
+  problem: string;
+  status: StatusDescriptor;
+  at: string;
+  meaning: string;
+  steps: string;
+  /** The log group, queue or state machine to read; null when the alarm names none. */
+  where: string | null;
+  close: Action;
 }>;
 
 /** One line of a conversation as both skins draw it (ADR-0096). */
@@ -245,7 +261,7 @@ export type DetailValue =
   | Readonly<{ type: "preset"; name: string; source: Readonly<{ commit: string; short: string; href: string }> | null }>;
 
 /** What a detail is about, so a skin that shows a fact elsewhere can leave it out here. */
-export type DetailKey = "session" | "host" | "launched" | "players" | "observed" | "world-id" | "availability" | "preset" | "release" | "wipe" | "address" | "hosting" | "connection" | "game-settings" | "cause" | "caught-cause" | "operation";
+export type DetailKey = "meaning" | "steps" | "where" | "alarm" | "session" | "host" | "launched" | "players" | "observed" | "world-id" | "availability" | "preset" | "release" | "wipe" | "address" | "hosting" | "connection" | "game-settings" | "cause" | "caught-cause" | "operation";
 
 export type Detail = Readonly<{
   key?: DetailKey;

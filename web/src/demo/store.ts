@@ -1432,7 +1432,7 @@ function demoInbox(): InboxEntry[] {
     entry("e4", "worlds.invited_you", "info", "notification.worldsInvitedYou", { sender: "Sam", gameName: "Minecraft", world }, 180, false),
     entry("e3", "releases.promoted", "success", "notification.releasesPromoted", { release: "1.3" }, 60 * 26, true, false),
     entry("e2", "costs.budget", "critical", "notification.costsBudget", { subject: "AWS Budgets: spawnpoint-monthly has exceeded 80%" }, 60 * 50, true, false),
-    entry("e1", "alarms.state_changed", "warning", "notification.alarmsStateChanged", { alarm: "spawnpoint-running-hours", state: "ALARM" }, 60 * 74, true, false),
+    entry("e1", "alarms.state_changed", "warning", "notification.alarmsStateChanged", { alarm: "spawnpoint-session-volume-survived", state: "ALARM" }, 60 * 74, true, false),
     // An older, read fortnight: enough entries that a tall Notifications cell on the root Home fills.
     ...Array.from({ length: 14 }, (_, index) => {
       const minutes = 60 * (96 + index * 20);

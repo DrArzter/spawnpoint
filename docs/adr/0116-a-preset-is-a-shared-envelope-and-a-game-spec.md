@@ -1,6 +1,6 @@
 # ADR-0116 — A preset is a shared envelope and a game's own spec
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-09
 - Milestone: M6
 - Amends: [ADR-0047](0047-normalize-preset-sources-before-building.md) (the first source that is not Git, and the

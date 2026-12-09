@@ -7,6 +7,9 @@
     "type": "forge",
     "version": "47.4.10"
   },
+  "created_at": "2026-11-02T00:00:00Z",
+  "created_by": "test",
+  "changelog": "players",
   "source_profile": {
     "id": "players",
     "repository": "https://github.com/example/presets",

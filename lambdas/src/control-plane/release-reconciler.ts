@@ -4,6 +4,7 @@ import {
   digestOfObjectKey, isSha256, manifestPackObject, manifestUsesObjects, type FileItemState, type ReleaseItemState,
 } from "./release-objects.ts";
 import { manifestClientAddons, manifestClientMods } from "./release-artifacts.ts";
+import { clientFiles, serverFiles } from "./release-manifest.ts";
 import type { ReleaseState } from "./release-state.ts";
 import type { WorldRecord } from "./world-registry.ts";
 
@@ -71,12 +72,18 @@ function listOf(value: unknown): readonly unknown[] {
 
 /** Every digest an objects-v1 manifest names, with the path that names it. */
 export function namedDigests(manifest: unknown): readonly Named[] {
-  const server = (manifest as { server?: { mods?: unknown; overrides?: unknown } } | null)?.server;
   const named: Named[] = [];
-  for (const mod of listOf(server?.mods)) named.push({ sha256: (mod as { sha256?: unknown } | null)?.sha256, path: `mods/${(mod as { file?: unknown } | null)?.file}` });
-  for (const item of listOf(server?.overrides)) named.push({ sha256: (item as { sha256?: unknown } | null)?.sha256, path: `overrides/${(item as { path?: unknown } | null)?.path}` });
-  for (const mod of manifestClientMods(manifest) ?? []) named.push({ sha256: mod.sha256, path: `client-mods/${mod.file}` });
-  for (const addon of manifestClientAddons(manifest)) named.push({ sha256: addon.sha256, path: `client-mods/${addon.file}` });
+  // A schema 1 entry with no valid digest is still named, so the run reports it.
+  const raw = manifest as { schema_version?: unknown; server?: { mods?: unknown; overrides?: unknown } } | null;
+  if (raw?.schema_version === 2) {
+    // Every file of the release, whatever the game (ADR-0116).
+    for (const file of [...serverFiles(manifest), ...clientFiles(manifest)]) named.push({ sha256: file.sha256, path: file.path });
+  } else {
+    for (const mod of listOf(raw?.server?.mods)) named.push({ sha256: (mod as { sha256?: unknown } | null)?.sha256, path: `mods/${(mod as { file?: unknown } | null)?.file}` });
+    for (const item of listOf(raw?.server?.overrides)) named.push({ sha256: (item as { sha256?: unknown } | null)?.sha256, path: `overrides/${(item as { path?: unknown } | null)?.path}` });
+    for (const mod of manifestClientMods(manifest) ?? []) named.push({ sha256: mod.sha256, path: `client-mods/${mod.file}` });
+    for (const addon of manifestClientAddons(manifest)) named.push({ sha256: addon.sha256, path: `client-mods/${addon.file}` });
+  }
   for (const pack of ["client", "server", "full"] as const) {
     const object = manifestPackObject(manifest, pack);
     if (object !== null) named.push({ sha256: object.sha256, path: `pack#${pack}` });

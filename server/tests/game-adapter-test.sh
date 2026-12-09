@@ -389,6 +389,34 @@ reconcile_output="$(
 grep -qx 'result=reconciled' <<<"${reconcile_output}"
 cmp -- "${fixture}/factorio-pack/mods/example-mod_1.0.0.zip" "${fixture}/factorio-live/mods/example-mod_1.0.0.zip"
 
+# The same release in manifest schema 2 (ADR-0116): an envelope, its files and
+# the Factorio spec, with no loader. It is published, downloaded, reconciled
+# and selects its runtime like schema 1.
+jq -L "${SCRIPTS}" --from-file "${REPOSITORY_ROOT}/server/tests/fixtures/release-manifest/to-v2.jq" "${fixture}/factorio-pack/manifest.json" |
+  jq '.release = "9.2"' >"${fixture}/factorio-pack/manifest-v2.json"
+jq -e '.spec | has("loader") | not' "${fixture}/factorio-pack/manifest-v2.json" >/dev/null
+RELEASE_SOURCE_DIR="${fixture}/factorio-pack" \
+  "${SCRIPTS}/upload-release.sh" "${fixture}/factorio-pack/manifest-v2.json" >/dev/null
+download_output="$("${SCRIPTS}/download-release.sh" factorio adapter-test 9.2 "${fixture}/cache/9.2")"
+grep -qx 'downloaded=1' <<<"${download_output}"
+mkdir -p -- "${fixture}/factorio-live-v2/mods"
+reconcile_output="$(
+  RECONCILE_ALLOW_NON_MODS_TARGET=false \
+    "${SCRIPTS}/reconcile-release.sh" "${fixture}/cache/9.2/manifest.json" "${fixture}/factorio-live-v2/mods"
+)"
+grep -qx 'result=reconciled' <<<"${reconcile_output}"
+cmp -- "${fixture}/factorio-pack/mods/example-mod_1.0.0.zip" "${fixture}/factorio-live-v2/mods/example-mod_1.0.0.zip"
+(
+  source "${GAMES}/factorio/game.sh"
+  game_prepare_runtime "${fixture}/cache/9.2/manifest.json"
+  [[ "${SPAWNPOINT_GAME_IMAGE}" == "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" ]]
+)
+# A schema 2 release with a placeholder loader is refused before it is published.
+jq '.release = "9.3" | .spec.loader = {type: "factorio", version: "2.0.55"}' \
+  "${fixture}/factorio-pack/manifest-v2.json" >"${fixture}/factorio-pack/placeholder-v2.json"
+expect_failure "a schema 2 release with a placeholder loader" \
+  env RELEASE_SOURCE_DIR="${fixture}/factorio-pack" "${SCRIPTS}/upload-release.sh" "${fixture}/factorio-pack/placeholder-v2.json"
+
 mkdir -p -- "${fixture}/empty/mods"
 RELEASE_GAME=factorio \
 RELEASE_RUNTIME_IMAGE=registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \

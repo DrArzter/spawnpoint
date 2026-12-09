@@ -455,6 +455,10 @@ refusal world-data-nested "invalid addons file" "one world_data path inside anot
 jq '.server.world_data = ["config/prominence.json"]' "${manifest}" >"${fixture}/world-data-forged.json"
 refuses "invalid release manifest" "a forged manifest with world_data over a shipped file" \
   env RELEASE_SOURCE_DIR="${payload}" "${scripts}/upload-release.sh" "${fixture}/world-data-forged.json"
+# world_data clear of every shipped override is accepted beside them.
+jq '.release = "9.9" | .server.world_data = ["config/spark/data"]' "${manifest}" >"${fixture}/world-data-clear.json"
+RELEASE_SOURCE_DIR="${payload}" "${scripts}/upload-release.sh" "${fixture}/world-data-clear.json" >/dev/null ||
+  { printf 'FAIL: world_data beside a shipped override was refused\n' >&2; exit 1; }
 
 # --- github_release (ADR-0079): an asset of a GitHub release, from any repository ---
 gh_repository=DrArzter/SophisticatedBackpacks

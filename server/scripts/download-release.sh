@@ -68,9 +68,11 @@ s3_cli get-object \
   --key "${manifest_key}" \
   "${manifest_tmp}" >/dev/null || die "release ${release} is not published: s3://${RELEASE_BUCKET}/${manifest_key}"
 
-# The release's game states whether its releases carry a runtime image (ADR-0088).
-download_runtime_required="$(game_fact "$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_game(empty)" "${manifest_tmp}")" '.release.runtime_image_required // false' 2>/dev/null || printf 'false')"
-jq -e --argjson runtime_required "${download_runtime_required}" '
+# The release's game states its loaders and whether its releases carry a runtime image (ADR-0088).
+download_rules="$(game_fact "$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_game(empty)" "${manifest_tmp}")" '.release // {}' 2>/dev/null || printf '{}')"
+release_manifest_jq -e --argjson rules "${download_rules}" "${RELEASE_MANIFEST}"'
+  ($rules.runtime_image_required // false) as $runtime_required |
+  if manifest_v2 then manifest_v2_shape($rules) else
   .schema_version == 1 and
   (.game | type == "string") and
   (.release | type == "string") and
@@ -103,7 +105,8 @@ jq -e --argjson runtime_required "${download_runtime_required}" '
       test("^(config|defaultconfigs|kubejs|scripts|global_packs|openloader)(/[^/]+)+$") and
       (split("/") | all(. != "." and . != ".."))) and
     ([.server.world_data[] as $path | (.server.overrides // [])[] |
-      select(.path == $path or (.path | startswith($path + "/")) or ($path | startswith(.path + "/")))] | length == 0)))
+      select(.path == $path or (.path | startswith($path + "/")) or (.path as $file | $path | startswith($file + "/")))] | length == 0)))
+  end
 ' "${manifest_tmp}" >/dev/null || die "invalid manifest for release ${release}"
 [[ "$(jq -r '.release' "${manifest_tmp}")" == "${release}" ]] || die "manifest names a different release"
 [[ "$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_game(null)" "${manifest_tmp}")" == "${game}" ]] || die "manifest names a different game"

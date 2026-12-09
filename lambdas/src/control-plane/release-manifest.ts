@@ -4,7 +4,7 @@
 
 export type ManifestFile = Readonly<{ path: string; sha256: string; bytes: number }>;
 export type NamedManifestFile = Readonly<ManifestFile & { name: string }>;
-export type ManifestSource = Readonly<{ kind: string; origin: string | null; revision: string | null }>;
+export type ManifestSource = Readonly<{ kind: string; origin: string | null; revision: string | null; profile_digest?: string }>;
 /** The game's own part. Only the keys a game has are present. */
 export type ManifestSpec = Readonly<Record<string, unknown>>;
 
@@ -61,7 +61,9 @@ export function manifestSource(manifest: unknown): ManifestSource | null {
   const value = record(manifest) ?? {};
   if (isV2(value)) {
     const source = record(value.source);
-    return source && typeof source.kind === "string" ? { kind: source.kind, origin: text(source.origin), revision: text(source.revision) } : null;
+    if (!source || typeof source.kind !== "string") return null;
+    const digest = text(source.profile_digest);
+    return { kind: source.kind, origin: text(source.origin), revision: text(source.revision), ...(digest ? { profile_digest: digest } : {}) };
   }
   const profile = record(value.source_profile);
   return profile ? { kind: "github-snapshot", origin: text(profile.repository), revision: text(profile.commit) } : null;
@@ -134,5 +136,36 @@ export function releaseManifestView(manifest: unknown, legacy: string | null): R
     world_data: worldDataPaths(manifest),
     client_files: clientFiles(manifest),
     spec: manifestSpec(manifest),
+  };
+}
+
+/** The modpack's client pack (`client.zip`) when the release names one. */
+export function manifestClientPack(manifest: unknown): Readonly<{ sha256: string; bytes: number }> | null {
+  const pack = clientFiles(manifest).find((file) => file.path === "client.zip");
+  return pack ? { sha256: pack.sha256, bytes: pack.bytes } : null;
+}
+
+const byPath = (a: ManifestFile, b: ManifestFile): number => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+
+/**
+ * What the immutability gate compares (`manifest_gate` in release-manifest.jq):
+ * the files and the game's spec, in either schema. mod_index and where a file
+ * was fetched only describe the release.
+ */
+export function manifestGate(manifest: unknown, legacy: string | null): unknown {
+  const { mod_index: _index, sources: _sources, ...spec } = manifestSpec(manifest);
+  const addons = Array.isArray(spec.addons)
+    ? { addons: spec.addons.map((addon) => {
+      const { source: _source, ...rest } = (record(addon) ?? {}) as Record<string, unknown>;
+      return rest;
+    }).sort((a, b) => String(a.file) < String(b.file) ? -1 : String(a.file) > String(b.file) ? 1 : 0) }
+    : {};
+  return {
+    game: manifestGame(manifest, legacy),
+    release: record(manifest)?.release ?? null,
+    server_files: [...serverFiles(manifest)].sort(byPath),
+    world_data: [...worldDataPaths(manifest)].sort(),
+    client_files: [...clientFiles(manifest)].sort(byPath),
+    spec: { ...spec, ...addons },
   };
 }

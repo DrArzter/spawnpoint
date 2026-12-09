@@ -4,6 +4,7 @@ import { lstat } from "node:fs/promises";
 import { join } from "node:path";
 
 import { LEGACY_GAME_ID } from "../control-plane/game-modules.ts";
+import { clientFiles, manifestClientPack, manifestGate, serverFiles } from "../control-plane/release-manifest.ts";
 import { isSha256, manifestPackObject, objectKey, OBJECT_LAYOUT, type ManifestPack } from "../control-plane/release-objects.ts";
 import { holderKey, type ClaimOptions, type FileClaim, type ObjectMode, type ReleaseRef } from "../control-plane/release-refs.ts";
 import { type ReleaseRefs } from "../control-plane/dynamo-release-refs.ts";
@@ -123,22 +124,25 @@ export function manifestEntries(manifest: Manifest, sourceDir: string): Entry[] 
     if (known === undefined) found.set(sha256, { sha256, bytes, path, sources: sources.map((source) => join(sourceDir, source)), checked: false });
     else known.sources.push(...sources.map((source) => join(sourceDir, source)));
   };
-  for (const mod of manifest.server?.mods ?? []) add(mod, `mods/${mod.file}`, [`mods/${mod.file}`]);
-  for (const override of manifest.server?.overrides ?? []) add(override, `overrides/${override.path}`, [`overrides/${override.path}`]);
-  // A players file is in client-mods/, or shares the server's file (ADR-0069).
-  for (const mod of manifest.client?.mods ?? []) add(mod, `client-mods/${mod.file}`, [`client-mods/${mod.file}`, `mods/${mod.file}`]);
-  for (const addon of manifest.client?.addons ?? []) add(addon, `client-mods/${addon.file}`, [`client-mods/${addon.file}`, `mods/${addon.file}`]);
+  // Read through the release manifest reader (ADR-0116), so both schemas write the same objects.
+  for (const file of serverFiles(manifest)) add(file, file.path, [file.path]);
+  // A players file is in client-mods/, or shares the server's file (ADR-0069). The client pack is a pack.
+  for (const file of clientFiles(manifest)) {
+    if (!file.path.startsWith("client-mods/")) continue;
+    const name = file.path.slice("client-mods/".length);
+    add(file, file.path, [file.path, `mods/${name}`]);
+  }
   return [...found.values()];
 }
 
 /** A modpack names its client pack in `client`, inside the immutability gate. */
 function clientPackInManifest(manifest: Manifest): boolean {
-  return isSha256(manifest.client?.sha256);
+  return isSha256(manifestClientPack(manifest)?.sha256);
 }
 
 /**
- * The manifest of an objects-v1 release. `client`, `server`, `loader` and
- * `runtime` stay as they are: they are inside the immutability gate.
+ * The manifest of an objects-v1 release. Its files and the game's spec stay as
+ * they are: they are inside the immutability gate.
  */
 export function withObjectLayout(manifest: Manifest, packs: WriteResult["packs"]): Manifest {
   const entries: Record<string, { sha256: string; bytes: number }> = {};
@@ -166,8 +170,7 @@ function byCodeUnit(a: string, b: string): number {
 
 /** What the immutability gate compares (`canonical_manifest` in upload-release.sh). */
 export function gateProjection(manifest: Manifest): string {
-  const { game, release, minecraft_version, loader, runtime, server, client } = manifest;
-  return JSON.stringify(sorted({ game: game ?? LEGACY_GAME_ID, release, minecraft_version, loader, runtime, server, client }));
+  return JSON.stringify(sorted(manifestGate(manifest, LEGACY_GAME_ID)));
 }
 
 async function regularFile(path: string): Promise<boolean> {
@@ -232,7 +235,7 @@ export async function writeObjects(deps: WriterDeps, options: WriteOptions): Pro
   for (const entry of packList) if (entry.pack !== undefined) packs[entry.pack] = { sha256: entry.sha256, bytes: entry.bytes };
   // The modpack's client pack is in the manifest already; without --pack it is the payload's client.zip.
   if (clientPackInManifest(options.manifest) && !packList.some((entry) => entry.path === "client.zip")) {
-    const stored = digestOf(options.manifest.client as Digested, "client");
+    const stored = digestOf(manifestClientPack(options.manifest) ?? undefined, "client");
     packList.push({ sha256: stored.sha256, bytes: stored.bytes, path: "client.zip", sources: [join(options.sourceDir, "client.zip")], checked: false });
   }
   // One entry for each digest; a pack equal to a payload file adds a source.

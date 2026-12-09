@@ -111,8 +111,8 @@ const PAGE_WIDTHS = [360, 599, 600, 759, 760, 839, 840, 959, 960, 1023, 1024, 11
 // Dialogs dock to the bottom under 760px (console) and 600px (terminal).
 const OVERLAY_WIDTHS = [360, 599, 600, 759, 760, 1440, 2560];
 const DARK_WIDTHS = new Set([360, 1440]);
-// A skeleton is held to its content at a desktop width. 360 joins when the phone's stacked rows match (UI run 2).
-const SKELETON_WIDTHS = [1440];
+// A skeleton is held to its content at a phone and a desktop width.
+const SKELETON_WIDTHS = [360, 1440];
 // The demo's delay for a skeleton job: long enough to measure the placeholders before the content arrives.
 const SKELETON_LATENCY = 2500;
 const STRESS_WIDTHS = new Set([360, 840, 1440]);

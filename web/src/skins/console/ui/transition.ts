@@ -5,9 +5,16 @@ export type TransitionDirection = "forward" | "back" | "none";
 
 type ViewTransitionDocument = Document & { startViewTransition?: (update: () => Promise<void>) => { finished?: Promise<void> } | undefined };
 
-/** Whether this browser runs view transitions and the person did not ask for less motion. */
+/**
+ * Whether this browser runs the console's view transitions and the person did not ask for less motion. The
+ * choreography names its groups by class (`view-transition-class`, Chromium 125+). A browser with view transitions
+ * but no classes (Samsung Internet on an older Chromium) drops every rule that names a class, the root's stillness
+ * with them, so the whole screen cross-fades and a scrolled tab bar shows twice: it switches without them.
+ */
 export function canTransition(): boolean {
-  return typeof (document as ViewTransitionDocument).startViewTransition === "function" && !reducedMotion();
+  return typeof (document as ViewTransitionDocument).startViewTransition === "function"
+    && typeof CSS !== "undefined" && CSS.supports("view-transition-class", "move")
+    && !reducedMotion();
 }
 
 /**
@@ -19,7 +26,7 @@ export function canTransition(): boolean {
  */
 export function runTransition(kind: TransitionKind, direction: TransitionDirection, update: (arrived: () => void) => void): void {
   const start = (document as ViewTransitionDocument).startViewTransition;
-  if (!start || reducedMotion()) {
+  if (!start || !canTransition()) {
     update(() => undefined);
     return;
   }

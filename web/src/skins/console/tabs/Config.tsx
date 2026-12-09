@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { ConfigFileRow, ConfigFilesModel } from "../../../core/models";
 import { formatBytes } from "../../../lib/format";
 import { ActionButton } from "../ui/ActionButton";
-import { Card } from "../ui/Card";
+import { Card, countOf } from "../ui/Card";
 import { Chip } from "../ui/Chip";
 import { shortDateTime } from "../ui/DetailList";
 import { Empty, LoadError } from "../ui/Empty";
@@ -53,7 +53,7 @@ function Files({ model }: Readonly<{ model: ConfigFilesModel }>) {
   const desired = ready?.release && ready.release !== model.world.release.activeRelease ? ready.release : null;
   return (
     <Grow>
-    <Card actions={desired ? <Chip>{t("common.desiredDesiredRelease", { desiredRelease: desired })}</Chip> : undefined} body="flush" count={ready?.rows.length} title={t("config.configFiles")}>
+    <Card actions={desired ? <Chip>{t("common.desiredDesiredRelease", { desiredRelease: desired })}</Chip> : undefined} body="flush" count={countOf(list, (value) => value.rows.length)} title={t("config.configFiles")}>
       {list.status === "error"
         ? <LoadError error={list.error} kind={list.kind} retry={list.retry} title={t("config.configFilesCouldNot")} verb={t("config.editConfigFiles")} />
         : (

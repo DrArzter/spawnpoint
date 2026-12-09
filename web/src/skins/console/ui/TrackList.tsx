@@ -32,6 +32,8 @@ export type Track<Row> = Readonly<{
   quietHeader?: boolean;
   /** How many lines a stack cell holds, so its placeholder keeps the row's height; two by default. */
   lines?: 1 | 2;
+  /** A one-line stack whose title carries a second line under 1024px (`TrackTitle`'s `compactLine`): its placeholder holds that line too. */
+  compactLine?: boolean;
   /** The cell's placeholder while the list loads, at the loaded cell's size, where a text line would not keep it (a Meter). */
   placeholder?: ReactNode;
   /** The cell says nothing for this row; a track blank in every row is not drawn. */
@@ -169,7 +171,7 @@ function usePreview(preview: PreviewMore | undefined, total: number) {
   return { box, shown, more, style };
 }
 
-export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty, header = true, loading = false, arrivals = false, preview, className }: Readonly<{
+export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty, header = true, loading = false, expected, least, arrivals = false, preview, className }: Readonly<{
   label: string;
   tracks: readonly Track<Row>[];
   rows: readonly Row[];
@@ -179,6 +181,10 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
   header?: boolean;
   /** Placeholder rows on the same tracks, as many as the list showed last time. */
   loading?: boolean;
+  /** While loading, the rows the list will hold when the snapshot already says, so the skeleton draws that many. */
+  expected?: number;
+  /** While loading, the rows the list holds at least when the snapshot says so; the skeleton draws no fewer. */
+  least?: number;
   /**
    * Rows that arrived while the view is open (A9). `true` works them out from
    * the rows shown, for a list that shows every row; a paged or filtered list
@@ -202,7 +208,8 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
     "--c-tracks": tracks.map((track) => track.width).join(" "),
     "--c-tracks-compact": tracks.filter((track) => track.kind !== "optional").map((track) => track.compactWidth ?? track.width).join(" "),
   } as CSSProperties;
-  const placeholders = useSkeletonRows(label, rows.length, loading);
+  const capped = (value: number | undefined) => (value === undefined || preview === undefined || "whole" in preview ? value : Math.min(value, PREVIEW_CAP));
+  const placeholders = useSkeletonRows(label, rows.length, loading, { exact: capped(expected), least: capped(least) });
   // Empty means the list has no rows, not that a preview's one slot holds only its more-row.
   if (!loading && every.length === 0 && empty !== undefined) return <>{empty}</>;
   // The box measures the list's own width, so a narrow card drops optional tracks as a narrow window does.
@@ -221,7 +228,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
         {loading && Array.from({ length: placeholders }, (_, row) => (
           <div className="c-tracklist-row" data-from="1024" data-layout="one-line" key={row} role="row">
             {tracks.map((track, index) => (
-              <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="cell">{placeholder(track, tracks.some((other) => other.kind === "optional"))}</span>
+              <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="cell">{placeholder(track)}</span>
             ))}
           </div>
         ))}
@@ -248,17 +255,17 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
 
 /**
  * A cell's placeholder: the track's own where it names one, a title and its line for a stack, a small block at the
- * end edge, else one line. A one-line stack in a list with optional tracks
- * also holds the second line those tracks move to under 1024px, as its rows do.
+ * end edge, else one line. A one-line stack whose title has a compact line also
+ * holds the second line its rows show under 1024px.
  */
-function placeholder<Row>(track: Track<Row>, optional: boolean) {
+function placeholder<Row>(track: Track<Row>) {
   if (track.placeholder !== undefined) return track.placeholder;
   if (track.kind === "stack") {
     return (
       <span className="c-track-stack-body">
         <Skeleton text width="55%" />
         {track.lines !== 1 && <Skeleton text width="35%" />}
-        {track.lines === 1 && optional && <span className="c-track-line c-track-compact"><Skeleton text width="35%" /></span>}
+        {track.lines === 1 && track.compactLine && <span className="c-track-line c-track-compact"><Skeleton text width="35%" /></span>}
       </span>
     );
   }

@@ -532,19 +532,20 @@ test("Decision: every request row decides the same way, two named icon buttons o
   }
 });
 
-test("Loading lists keep their rows' shape: a one-line stack holds the compact line, an action column holds its controls", () => {
-  const stack = (lines: 1 | 2) => html(createElement(TrackList<Row>, {
-    label: `Methods ${lines}`,
+test("Loading lists keep their rows' shape: a one-line stack holds the compact line its title has, an action column holds its controls", () => {
+  const stack = (lines: 1 | 2, compactLine?: boolean) => html(createElement(TrackList<Row>, {
+    label: `Methods ${lines} ${compactLine}`,
     loading: true,
     rows: [],
     rowKey: (row) => row.id,
     tracks: [
-      { id: "what", header: "Method", width: "minmax(0, 1fr)", kind: "stack", lines, render: () => "" },
+      { id: "what", header: "Method", width: "minmax(0, 1fr)", kind: "stack", lines, compactLine, render: () => "" },
       { id: "when", header: "Added", width: "120px", kind: "optional", render: () => "" },
     ],
   }));
-  // The optional track moves to a compact second line under 1024px; the placeholder draws it too.
-  assert.match(stack(1), /<span class="c-track-line c-track-compact"><span aria-hidden="true" class="c-skeleton c-skeleton-text"/);
+  // A title with a compact line shows it under 1024px; the placeholder draws it too. A title without one does not.
+  assert.match(stack(1, true), /<span class="c-track-line c-track-compact"><span aria-hidden="true" class="c-skeleton c-skeleton-text"/);
+  assert.doesNotMatch(stack(1), /c-track-compact/, "a one-line title with no compact line keeps one line, whatever tracks are optional");
   assert.doesNotMatch(stack(2), /c-track-compact/);
   const table = html(createElement(Table<Row>, {
     label: "Backups first visit",

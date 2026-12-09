@@ -2,7 +2,7 @@ import type { BackupEntry } from "../../../api/contract";
 import type { BackupsModel } from "../../../core/models";
 import { formatBytes } from "../../../lib/format";
 import { ActionButton } from "../ui/ActionButton";
-import { Card } from "../ui/Card";
+import { Card, countOf } from "../ui/Card";
 import { Copy } from "../ui/Copy";
 import { shortDateTime } from "../ui/DetailList";
 import { Empty, LoadError } from "../ui/Empty";
@@ -27,7 +27,7 @@ export function BackupsTab({ model }: Readonly<{ model: BackupsModel }>) {
   );
   return (
     <Grow>
-    <Card actions={model.canRead ? filter : undefined} body="flush" count={model.canRead && model.inventory.status === "ready" ? model.inventory.value.entries.length : undefined} title={t("common.backups")}>
+    <Card actions={model.canRead ? filter : undefined} body="flush" count={model.canRead ? countOf(model.inventory, (inventory) => inventory.entries.length) : undefined} title={t("common.backups")}>
       <Body model={model} />
     </Card>
     </Grow>

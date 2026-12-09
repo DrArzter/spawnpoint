@@ -141,6 +141,7 @@ const access: AccessModel = {
     bootstrap: { state: "unclaimed", telegramId: null },
     bootstrapDescription: undefined,
     candidates: { status: "ready", value: [] },
+    membersLoading: false,
     members: [{ member, role: roleChoice([player], "player", false), setRoleId: noop, changing: false, linkedAccounts: spy("access.linked", "Linked accounts"), remove: null }],
     roles: [player],
     invitations: null,

@@ -65,7 +65,7 @@ function fake(over: Partial<DirectoryApi> = {}) {
 }
 
 const self: Member = aMember({ id: "self", name: "Self", canDelete: false });
-const view = (store: AccessDirectoryStore, canManage = true) => readDirectory(store.snapshot(), { self, ownRole: null, canManage }, { people: () => undefined, roles: () => undefined });
+const view = (store: AccessDirectoryStore, canManage = true) => readDirectory(store.snapshot(), { self, ownRole: null, canRead: true, canManage }, { people: () => undefined, roles: () => undefined });
 const keys = (store: AccessDirectoryStore) => {
   const { candidates } = view(store);
   return candidates.status === "ready" ? candidates.value.map(candidateKey) : [];

@@ -111,6 +111,10 @@ const PAGE_WIDTHS = [360, 599, 600, 759, 760, 839, 840, 959, 960, 1023, 1024, 11
 // Dialogs dock to the bottom under 760px (console) and 600px (terminal).
 const OVERLAY_WIDTHS = [360, 599, 600, 759, 760, 1440, 2560];
 const DARK_WIDTHS = new Set([360, 1440]);
+// A skeleton is held to its content at a desktop width. 360 joins when the phone's stacked rows match (UI run 2).
+const SKELETON_WIDTHS = [1440];
+// The demo's delay for a skeleton job: long enough to measure the placeholders before the content arrives.
+const SKELETON_LATENCY = 2500;
 const STRESS_WIDTHS = new Set([360, 840, 1440]);
 // A table changes layout at its container's width, not the viewport's: a 40px
 // stride finds what falls between the steps. Light only, resized in place.
@@ -181,6 +185,7 @@ const KINDS = {
   dimShut: "dim press closed a confirmation",
   stateTwice: "state said twice",
   covered: "floating layer under a dialog",
+  skeletonShift: "skeleton not the content's height",
   error: "probe or state failed",
 };
 const ADVISORY = {
@@ -243,6 +248,13 @@ function seasonJobs(skin, palette, routes) {
   return jobs.map((job) => ({ ...job, palette, locale: "en", name: `${job.name}~${palette}` }));
 }
 
+// A console route that loads its parts after the page shows, at a phone and a desktop width: the skeleton must
+// stand at the content's height. The front door and the failures have no skeleton of their own.
+function skeletonJobs(skin, name, route) {
+  if (skin !== "console" || name.startsWith("landing") || route.includes("failure=") || !route.includes("latency=0")) return [];
+  return SKELETON_WIDTHS.filter(widthOk).map((width) => ({ type: "skeleton", skin, name: `${name} loading`, route, width, theme: "light" }));
+}
+
 function plan() {
   const jobs = [];
   const routes = ROUTES.filter(([name]) => !onlyRoutes || onlyRoutes.has(name));
@@ -251,6 +263,7 @@ function plan() {
       if (!PALETTES.includes("iris")) continue;
       const own = [];
       for (const [name, route] of routes) own.push(...pageJobs(skin, name, route), ...strideJobs(skin, name, route));
+      if (locale === "en") for (const [name, route] of routes) own.push(...skeletonJobs(skin, name, route));
       own.push(...stateJobs(skin));
       jobs.push(...own.map((job) => ({ ...job, locale, name: named(job.name, locale) })));
     }
@@ -530,6 +543,54 @@ async function pressDim(tab) {
   };
 }
 
+// The page's blocks while its parts load, then with their content: every block of the page column and the cells
+// of its grids, by position. A block in the Grow is left out, as the Grow's height does not follow its content.
+const BLOCKS = `(() => {
+  const page = document.querySelector("main [data-layout=page]");
+  if (!page) return null;
+  const out = [];
+  const add = (el, path) => {
+    const r = el.getBoundingClientRect();
+    out.push({ path, h: Math.round(r.height), x: Math.round(r.left), y: Math.round(r.top + scrollY), w: Math.round(r.width) });
+  };
+  const name = (el, i) => (el.className && typeof el.className === "string" ? el.className.split(" ")[0] : el.tagName.toLowerCase()) + "#" + i;
+  const walk = (el, path, depth) => {
+    add(el, path);
+    if (depth === 0 || el.matches("[data-layout=grow]")) return;
+    Array.from(el.children).forEach((child, i) => walk(child, path + ">" + name(child, i), depth - 1));
+  };
+  Array.from(page.children).forEach((child, i) => walk(child, name(child, i), child.matches("[data-layout=grid], .c-settle") ? 3 : 2));
+  return { busy: Boolean(page.querySelector("[aria-busy=true]")), blocks: out };
+})()`;
+
+// Opens the route twice: once to read it whole (the lists remember their row counts, as on a revisit), then with
+// the demo slowed, to measure the skeleton and then the content in one load.
+async function runSkeleton(tab, job) {
+  await open(tab, job, job.width);
+  const slow = { ...job, route: job.route.replace("latency=0", `latency=${SKELETON_LATENCY}`) };
+  pass += 1;
+  const [path, hash = ""] = slow.route.split("#");
+  await tab.goto(`${base}${path}&probe=${pass}&skin=${job.skin}&lang=en${hash ? "#" + hash : ""}`);
+  await tab.evaluate(`(async () => { const until = performance.now() + 8000; while (performance.now() < until && !document.querySelector("main [data-layout=page]")) await new Promise((r) => setTimeout(r, 20)); })()`, true).catch(() => undefined);
+  await tab.evaluate(`(async () => { const until = performance.now() + 1200; while (performance.now() < until && document.getAnimations().some((a) => a.playState === "running" && a.effect && a.effect.getTiming().iterations !== Infinity)) await new Promise((r) => setTimeout(r, 20)); })()`, true).catch(() => undefined);
+  const before = await tab.evaluate(BLOCKS);
+  if (!before?.busy) return {};
+  await tab.evaluate(`(async () => { const until = performance.now() + ${SKELETON_LATENCY * 4}; while (performance.now() < until && document.querySelector("main [aria-busy=true]")) await new Promise((r) => setTimeout(r, 50)); })()`, true).catch(() => undefined);
+  await settle(tab);
+  const after = await tab.evaluate(BLOCKS);
+  if (!after) return { error: [{ key: "skeleton", sel: job.route, by: "the page went away" }] };
+  const now = new Map(after.blocks.map((block) => [block.path, block]));
+  const shifted = [];
+  for (const block of before.blocks) {
+    const end = now.get(block.path);
+    if (!end || Math.abs(end.h - block.h) <= 2) continue;
+    // Report the outermost block that changed: its own children changed with it.
+    if (shifted.some((item) => block.path.startsWith(item.path + ">"))) continue;
+    shifted.push({ path: block.path, key: block.path, sel: block.path, box: { x: end.x, y: end.y, w: end.w, h: end.h }, by: `${block.h}px loading, ${end.h}px loaded` });
+  }
+  return { skeletonShift: shifted.map(({ path, ...item }) => item) };
+}
+
 // One record per probe: what it measured and where.
 function record(job, width, found, extra = {}) {
   return { skin: job.skin, name: job.name, width, theme: job.theme, ...extra, found };
@@ -549,6 +610,8 @@ async function runJob(tab, job, records) {
       if (job.menus) {
         for (const menu of await walkMenus(tab, job.width)) records.push(record({ ...job, name: `${job.name} menu` }, job.width, menu.found, { menu: menu.label }));
       }
+    } else if (job.type === "skeleton") {
+      records.push(record(job, job.width, await runSkeleton(tab, job)));
     } else if (job.type === "stride") {
       await open(tab, job, job.widths[0]);
       for (const width of job.widths) {

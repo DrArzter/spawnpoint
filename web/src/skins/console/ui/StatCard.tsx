@@ -27,15 +27,16 @@ export function StatCard({ label, value, unit, tip, detail, children }: Readonly
 
 /**
  * A stat that is still loading, on the same shell: a label, the two parts of
- * its detail (which wrap as the real ones do) and the value with its unit,
- * each one line.
+ * its detail and the value with its unit, each one line. The detail's parts are
+ * as wide as "Peak 0.7 cores at 11:23" and "Avg 0.4 cores", so they wrap where
+ * the real ones do.
  */
 export function StatSkeleton() {
   return (
     <Card body="bare" className="c-stat">
       <div className="c-stat-head">
         <span className="c-stat-label"><Skeleton text width="40%" /></span>
-        <span className="c-stat-detail"><Skeleton text width="10em" /><Skeleton text width="5.5em" /></span>
+        <span className="c-stat-detail"><Skeleton text width="10.75em" /><Skeleton text width="6em" /></span>
       </div>
       <div className="c-stat-value"><Skeleton text width="45%" /></div>
     </Card>

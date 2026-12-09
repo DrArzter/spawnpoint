@@ -194,6 +194,8 @@ export type AccessDirectory = Readonly<{
   candidates: Loading<readonly AccessCandidate[]>;
   /** The identities, or the signed-in one alone until they are read (or where the caller may not read them). */
   members: readonly Member[];
+  /** The identities are being read: `members` holds the signed-in one alone until then. */
+  membersLoading: boolean;
   setMembers: (members: Member[]) => void;
   /** The role list as served; the signed-in role alone until it is read. */
   roles: RoleDirectory;
@@ -211,12 +213,12 @@ export type AccessDirectory = Readonly<{
   changeRole: (member: Member, roleId: string) => Promise<void>;
 }>;
 
-type Reading = Readonly<{ self: Member; ownRole: ActiveSession["role"]; canManage: boolean }>;
+type Reading = Readonly<{ self: Member; ownRole: ActiveSession["role"]; canRead: boolean; canManage: boolean }>;
 
 /** What a page reads of the state: the same values for every page, whatever it draws. */
-export function readDirectory(state: DirectoryState, reading: Reading, retry: Readonly<{ people: () => void; roles: () => void }>): Pick<AccessDirectory, "candidates" | "members" | "roles" | "rolesState" | "requestCount" | "working"> {
+export function readDirectory(state: DirectoryState, reading: Reading, retry: Readonly<{ people: () => void; roles: () => void }>): Pick<AccessDirectory, "candidates" | "members" | "membersLoading" | "roles" | "rolesState" | "requestCount" | "working"> {
   const { people, roles: served } = state;
-  const { self, ownRole, canManage } = reading;
+  const { self, ownRole, canRead, canManage } = reading;
   let candidates: Loading<readonly AccessCandidate[]> = { status: "loading" };
   if (!canManage) candidates = { status: "error", error: t("access.roleCannotReadAccess"), kind: "forbidden", retry: action("access.candidates.retry", t("common.tryAgain"), () => undefined) };
   else if (people.status === "error") candidates = { status: "error", error: people.error, kind: people.kind, retry: action("access.candidates.retry", t("common.tryAgain"), retry.people) };
@@ -231,6 +233,7 @@ export function readDirectory(state: DirectoryState, reading: Reading, retry: Re
   return {
     candidates,
     members: people.status === "ready" ? people.value.members : [self],
+    membersLoading: canRead && people.status === "loading",
     roles: served.status === "ready" ? served.value : { roles: own, permissions: [], defaultRoleId: null },
     rolesState,
     requestCount: canManage && candidates.status === "ready" ? candidates.value.length : null,
@@ -251,7 +254,7 @@ export function useAccessDirectory(opts: Readonly<{ session: ActiveSession; canR
   const refresh = useCallback(() => { if (canManage) void store.readPeople(true); }, [store, canManage]);
   const self = useMemo<Member>(() => ({ id: session.identity.id, name: session.identity.displayName, roleId: session.identity.roleId, links: [], canDelete: false, photoUrl: session.profile.photoUrl }), [session]);
   return {
-    ...readDirectory(state, { self, ownRole: session.role, canManage }, { people: () => void store.readPeople(false), roles: () => void store.readRoles(false) }),
+    ...readDirectory(state, { self, ownRole: session.role, canRead, canManage }, { people: () => void store.readPeople(false), roles: () => void store.readRoles(false) }),
     setMembers: (members) => store.setMembers(members),
     refresh,
     refreshRoles: () => store.readRoles(true),

@@ -16,10 +16,12 @@ export function SkeletonGroup({ label = t("common.loading"), flow = false, class
 /**
  * One placeholder block. A `text` block is one line of its container's text:
  * it is exactly as tall as the line it stands for, so a card, a row or a stat
- * keeps the height of the real thing. A `fill` block takes the free height of
- * its column, as a filling text area does. Any other block gives its final size.
+ * keeps the height of the real thing; an `inline` one sits inside a line of
+ * text, as the word it stands for does (a card's count after its title). A
+ * `fill` block takes the free height of its column, as a filling text area
+ * does. Any other block gives its final size.
  */
-export function Skeleton({ width = "100%", height = 16, text = false, fill = false, className }: Readonly<{ width?: number | string; height?: number | string; text?: boolean; fill?: boolean; className?: string }>) {
-  const style: CSSProperties = text || fill ? { width } : { width, height };
-  return <span aria-hidden="true" className={cx("c-skeleton", text && "c-skeleton-text", fill && "c-skeleton-fill", className)} style={style} />;
+export function Skeleton({ width = "100%", height = 16, text = false, inline = false, fill = false, className }: Readonly<{ width?: number | string; height?: number | string; text?: boolean; inline?: boolean; fill?: boolean; className?: string }>) {
+  const style: CSSProperties = text || inline || fill ? { width } : { width, height };
+  return <span aria-hidden="true" className={cx("c-skeleton", (text || inline) && "c-skeleton-text", inline && "c-skeleton-inline", fill && "c-skeleton-fill", className)} style={style} />;
 }

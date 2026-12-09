@@ -36,7 +36,7 @@ export function attentionRows(input: Readonly<{
   if (!attentionShown(granted)) return null;
   const releases = granted.has("release.read");
   const access = granted.has("access.manage") ? requests : null;
-  if (access && access.status !== "ready") return access;
+  if (access?.status === "error") return access;
   const worldHref = (game: Game, world: World, worldTab?: "releases") => routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: world.id, ...(worldTab ? { worldTab } : {}) });
   const stops: AttentionRow[] = granted.has("status.read") ? games.flatMap((game) => game.worlds.flatMap((world) => {
     const failure = failedStop(game, world, operationsBlockingWorld(snapshot, world));
@@ -60,5 +60,7 @@ export function attentionRows(input: Readonly<{
     id: "access", status: { kind: "pending", label: t("common.accessRequests") }, subject: t("home.requestsCount", { count: waiting.length }), game: null,
     reason: t("home.newestRequest", { name: newest.displayName }), href: accessItemHash("requests", newest.id), action: null,
   }];
+  // The snapshot's rows are known before the requests arrive, so the skeleton draws at least those; the access row is not known yet.
+  if (access && access.status === "loading") return { status: "loading", least: stops.length + builds.length + drifting.length };
   return { status: "ready", value: [...stops, ...builds, ...drifting, ...people] };
 }

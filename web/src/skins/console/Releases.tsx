@@ -115,7 +115,7 @@ function Searchable<Row>({ label, search, placeholder, columns, rows, rowKey, lo
   const [tokens, setTokens] = useState<readonly FilterToken[]>([]);
   const shown = applyFilter(rows, tokens, read, text);
   return (
-    <Card body="flush" count={loading ? undefined : rows.length} title={label}>
+    <Card body="flush" count={loading ? null : rows.length} title={label}>
       {(loading || rows.length > 0) && <FilterBar disabled={loading} label={search} matches={shown.length} onChange={setTokens} placeholder={placeholder} properties={properties} tokens={tokens} />}
       <Table columns={columns} empty={rows.length > 0 ? <Empty icon="search" size="sm" title={t("common.noMatches")} /> : empty} label={label} loading={loading} rowKey={rowKey} rows={shown} />
     </Card>

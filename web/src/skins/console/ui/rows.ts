@@ -1,18 +1,48 @@
 import { useEffect, useLayoutEffect, type RefObject } from "react";
 
-const shown = new Map<string, number>();
+// The rows each list showed, kept for the tab's session so a reload draws as many placeholders as the list held.
+const SHOWN_KEY = "spawnpoint.skeleton-rows";
+const shown = new Map<string, number>(readShown());
+
+function readShown(): [string, number][] {
+  try {
+    const raw = JSON.parse(window.sessionStorage.getItem(SHOWN_KEY) ?? "{}") as unknown;
+    return raw && typeof raw === "object" ? Object.entries(raw).filter((entry): entry is [string, number] => typeof entry[1] === "number") : [];
+  } catch {
+    return [];
+  }
+}
+
+function remember(label: string, count: number) {
+  if (shown.get(label) === count) return;
+  shown.set(label, count);
+  try {
+    window.sessionStorage.setItem(SHOWN_KEY, JSON.stringify(Object.fromEntries(shown)));
+  } catch {
+    // Storage is full or blocked: the counts stay for this page only.
+  }
+}
 
 /**
  * How many placeholder rows a list draws while it loads: the rows it already
- * knows (a fixed list), else as many as it showed the last time in this
- * session, else a few. A list that comes back (another world's backups) is then
- * as tall in its skeleton as in its content.
+ * knows (a fixed list), else the count the snapshot gave before the rows
+ * (`known.exact`), else as many as it showed the last time in this tab's
+ * session, else a few; never fewer than `known.least`, the rows the snapshot
+ * says it holds at least. A list that comes back (another world's backups) is
+ * then as tall in its skeleton as in its content.
  */
-export function useSkeletonRows(label: string, count: number, loading: boolean, fallback = 3): number {
+export function useSkeletonRows(label: string, count: number, loading: boolean, known: Readonly<{ exact?: number; least?: number }> = {}, fallback = 3): number {
   useEffect(() => {
-    if (!loading) shown.set(label, count);
+    if (!loading) remember(label, count);
   }, [label, count, loading]);
-  return Math.max(1, (count > 0 ? count : shown.get(label)) ?? fallback);
+  return skeletonRows(count, known, shown.get(label), fallback);
+}
+
+/** The rule `useSkeletonRows` keeps, given the count the list showed last time (`remembered`). */
+export function skeletonRows(count: number, known: Readonly<{ exact?: number; least?: number }>, remembered: number | undefined, fallback = 3): number {
+  if (count > 0) return count;
+  if (known.exact !== undefined) return Math.max(1, known.exact);
+  return Math.max(1, known.least ?? 0, remembered ?? known.least ?? fallback);
 }
 
 /**

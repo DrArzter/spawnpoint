@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import type { WhitelistModel } from "../../../core/models";
 import { cx } from "../../../lib/cx";
 import { ActionButton } from "../ui/ActionButton";
-import { Card } from "../ui/Card";
+import { Card, countOf } from "../ui/Card";
 import { shortDateTime } from "../ui/DetailList";
 import { Empty, LoadError } from "../ui/Empty";
 import { FieldAction, TextInput } from "../ui/Fields";
@@ -41,7 +41,7 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
   );
   return (
     <Grow>
-    <Card actions={form} body="flush" count={ready?.rows.length} title={t("common.whitelist")} titleTip={changed}>
+    <Card actions={form} body="flush" count={countOf(list, (value) => value.rows.length)} title={t("common.whitelist")} titleTip={changed}>
       {list.status === "error" && <LoadError error={list.error} kind={list.kind} retry={list.retry} title={t("whitelist.whitelistCouldNotLoaded")} verb={t("whitelist.readWhitelist")} />}
       {list.status === "loading" && (
         <SkeletonGroup>

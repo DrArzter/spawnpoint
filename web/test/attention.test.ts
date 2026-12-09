@@ -56,3 +56,8 @@ test("Needs attention: each row by its own permission", () => {
   assert.deepEqual(releases?.status === "ready" ? releases.value.map((row) => row.id) : [], ["build:minecraft:skyblock", "release:minecraft:island"], "release.read: builds and releases; stops need status.read");
   assert.equal(attentionRows(input(["release.read", "access.manage"], true))?.status, "loading", "the requests still load: the card holds its skeleton");
 });
+
+test("Needs attention: while the requests load, the skeleton draws at least the rows the snapshot already gives", () => {
+  const loading = attentionRows(input(["status.read", "release.read", "access.manage"], true));
+  assert.deepEqual(loading, { status: "loading", least: 3 }, "a stop, a failed build and a drift are known; the access row is not yet");
+});

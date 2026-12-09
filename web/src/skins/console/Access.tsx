@@ -11,7 +11,7 @@ import { ConfirmationDialog } from "./Dialogs";
 import { providerIcon, providerName } from "./providers";
 import { ActionButton } from "./ui/ActionButton";
 import { Ago } from "./ui/Ago";
-import { Card } from "./ui/Card";
+import { Card, countOf } from "./ui/Card";
 import { Chip } from "./ui/Chip";
 import { Copy } from "./ui/Copy";
 import { Decision } from "./ui/Decision";
@@ -25,7 +25,7 @@ import { Notice } from "./ui/Notice";
 import { Overflow } from "./ui/Overflow";
 import { Grow, Page } from "./ui/Page";
 import { PageHeader, type Crumb } from "./ui/PageHeader";
-import { Person } from "./ui/Person";
+import { Person, PersonSkeleton } from "./ui/Person";
 import { SidePanel } from "./ui/SidePanel";
 import { Skeleton, SkeletonGroup } from "./ui/Skeleton";
 import { SplitPage } from "./ui/SplitPage";
@@ -159,6 +159,9 @@ function firstAccount(member: Member): string | undefined {
 const recipientOf = (invitation: AccessInvitation) => invitation.deliveryEmail ?? t("access.oneTimeLink");
 
 
+// A role picker while the list loads: the inline select's own height.
+const ROLE_PLACEHOLDER = <Skeleton height={38} width="9em" />;
+
 function RoleSelect({ label, choice, onChange }: Readonly<{ label: string; choice: RoleChoice; onChange: (roleId: string) => void }>) {
   return <Select aria-label={label} disabled={choice.disabled} inline onChange={(event) => onChange(event.target.value)} options={[...choice.options]} value={choice.value} />;
 }
@@ -170,23 +173,23 @@ const ACCESS: Crumb = { label: t("common.access"), href: USERS };
 function UsersPane({ model }: Readonly<{ model: UsersModel }>) {
   const candidates = model.candidates;
   const requestColumns: Column<CandidateRow>[] = [
-    { id: "person", header: t("common.person"), kind: "lead", render: (row) => <a href={accessItemHash("requests", row.id)}><Person detail={row.account} detailIcon={providerIcon(row.candidate.platform)} name={row.candidate.displayName} photoUrl={row.candidate.photoUrl} tone="request" /></a> },
+    { id: "person", header: t("common.person"), kind: "lead", placeholder: <PersonSkeleton detail />, render: (row) => <a href={accessItemHash("requests", row.id)}><Person detail={row.account} detailIcon={providerIcon(row.candidate.platform)} name={row.candidate.displayName} photoUrl={row.candidate.photoUrl} tone="request" /></a> },
     { id: "requested", header: t("common.requested"), render: (row) => <Ago at={row.candidate.requestedAt ?? row.candidate.firstSeenAt} /> },
-    { id: "role", header: t("access.role"), render: (row) => <RoleSelect choice={row.role} label={t("access.roleCandidateDisplayName", { candidateDisplayName: row.candidate.displayName })} onChange={row.setRoleId} /> },
+    { id: "role", header: t("access.role"), placeholder: ROLE_PLACEHOLDER, render: (row) => <RoleSelect choice={row.role} label={t("access.roleCandidateDisplayName", { candidateDisplayName: row.candidate.displayName })} onChange={row.setRoleId} /> },
     { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <Decision approve={row.approve} dismiss={row.dismiss} /> },
   ];
   const peopleColumns: Column<MemberRow>[] = [
-    { id: "person", header: t("common.person"), kind: "lead", render: (row) => <a href={accessItemHash("people", row.member.id)}><Person name={row.member.name} photoUrl={row.member.photoUrl} /></a> },
+    { id: "person", header: t("common.person"), kind: "lead", placeholder: <PersonSkeleton />, render: (row) => <a href={accessItemHash("people", row.member.id)}><Person name={row.member.name} photoUrl={row.member.photoUrl} /></a> },
     { id: "accounts", header: t("access.accounts"), kind: "wide", render: (row) => firstAccount(row.member) ?? <span className="c-faint">—</span> },
-    { id: "role", header: t("access.role"), render: (row) => <RoleSelect choice={row.role} label={t("access.roleCandidateDisplayName", { candidateDisplayName: row.member.name })} onChange={row.setRoleId} /> },
+    { id: "role", header: t("access.role"), placeholder: ROLE_PLACEHOLDER, render: (row) => <RoleSelect choice={row.role} label={t("access.roleCandidateDisplayName", { candidateDisplayName: row.member.name })} onChange={row.setRoleId} /> },
     { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <Overflow actions={row.remove ? [row.linkedAccounts, row.remove] : [row.linkedAccounts]} label={t("common.actionsMemberName", { memberName: row.member.name })} size="sm" /> },
   ];
   const showRequests = candidates.status !== "ready" || candidates.value.length > 0;
   return (
     <Page>
-      <PageHeader count={model.members.length} title={t("access.users")} trail={[ACCESS]} />
+      <PageHeader count={model.membersLoading ? undefined : model.members.length} title={t("access.users")} trail={[ACCESS]} />
         {showRequests && (
-          <Card body="flush" count={candidates.status === "ready" ? candidates.value.length : undefined} title={t("access.requests")}>
+          <Card body="flush" count={countOf(candidates, (rows) => rows.length)} title={t("access.requests")}>
             {candidates.status === "error"
               ? <LoadError error={candidates.error} kind={candidates.kind} retry={candidates.retry} size="sm" title={t("common.requestsCouldNotLoaded")} verb={t("common.readRequests")} />
               : <Table arrivals columns={requestColumns} label={t("access.requests")} loading={candidates.status === "loading"} rowKey={(row) => row.id} rows={candidates.status === "ready" ? candidates.value : []} />}
@@ -196,19 +199,19 @@ function UsersPane({ model }: Readonly<{ model: UsersModel }>) {
             grows, and a still Grow ends the page. */}
         {model.invitations ? (
           <>
-            <PeopleCard columns={peopleColumns} members={model.members} />
+            <PeopleCard columns={peopleColumns} loading={model.membersLoading} members={model.members} />
             <InviteCard model={model.invitations} />
             <Grow><InvitationsCard model={model.invitations} /></Grow>
           </>
-        ) : <Grow still><PeopleCard columns={peopleColumns} members={model.members} /></Grow>}
+        ) : <Grow still><PeopleCard columns={peopleColumns} loading={model.membersLoading} members={model.members} /></Grow>}
     </Page>
   );
 }
 
-function PeopleCard({ columns, members }: Readonly<{ columns: Column<MemberRow>[]; members: readonly MemberRow[] }>) {
+function PeopleCard({ columns, members, loading }: Readonly<{ columns: Column<MemberRow>[]; members: readonly MemberRow[]; loading: boolean }>) {
   return (
-    <Card body="flush" count={members.length} title={t("access.people")}>
-      <Table arrivals columns={columns} empty={<Empty icon="group" size="sm" title={t("access.noPeople")} />} label={t("access.people")} rowKey={(row) => row.member.id} rows={members} />
+    <Card body="flush" count={loading ? null : members.length} title={t("access.people")}>
+      <Table arrivals columns={columns} empty={<Empty icon="group" size="sm" title={t("access.noPeople")} />} label={t("access.people")} loading={loading} rowKey={(row) => row.member.id} rows={loading ? [] : members} />
     </Card>
   );
 }
@@ -258,7 +261,7 @@ function InvitationsCard({ model }: Readonly<{ model: InvitationsModel }>) {
     { id: "actions", header: t("common.actions"), kind: "act", render: (row) => row.revoke && <ActionButton action={row.revoke} size="sm" /> },
   ];
   return (
-    <Card body="flush" count={list.status === "ready" ? list.value.length : undefined} title={t("access.invitations")}>
+    <Card body="flush" count={countOf(list, (rows) => rows.length)} title={t("access.invitations")}>
       {list.status === "error"
         ? <LoadError error={list.error} kind={list.kind} retry={list.retry} size="sm" title={t("access.invitationsCouldNotLoaded2")} verb={t("common.readInvitations")} />
         : <Table arrivals columns={columns} empty={<Empty icon="mail" size="sm" title={t("access.noInvitations")} />} label={t("access.invitations")} loading={list.status === "loading"} rowKey={(row) => row.invitation.id} rows={list.status === "ready" ? list.value : []} />}

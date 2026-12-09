@@ -36,6 +36,8 @@ export type Column<Row> = Readonly<{
   headerCell?: ReactNode;
   /** The cell says nothing for this row; a column blank in every row is not drawn. */
   blank?: (row: Row) => boolean;
+  /** The cell's placeholder while the table loads, at the loaded cell's size, where a text line would not keep it (a person, a picker). */
+  placeholder?: ReactNode;
 }>;
 
 export type TableVariant = "default" | "fixed" | "matrix";
@@ -127,7 +129,7 @@ function LoadingBody<Row>({ columns, count }: Readonly<{ columns: readonly Colum
         <tr key={row}>
           {columns.map((column, index) => (
             <td className={cx(column.kind && `c-col-${column.kind}`, column.clip && "c-col-clip", column.className)} data-col={column.kind === "act" ? "actions" : undefined} data-label={column.kind === "act" || column.kind === "lead" || column.kind === "check" ? undefined : column.header} data-rail={index === 0 ? "" : undefined} key={column.id}>
-              {placeholder(column.kind)}
+              {column.placeholder ?? placeholder(column.kind)}
             </td>
           ))}
         </tr>

@@ -3,7 +3,8 @@ import { useMediaQuery } from "../../../shell/hooks";
 import { ActionButton } from "../ui/ActionButton";
 import { Card } from "../ui/Card";
 import { DetailList } from "../ui/DetailList";
-import { Empty, LoadError } from "../ui/Empty";
+import { Empty, EmptySkeleton, LoadError } from "../ui/Empty";
+import { useShownRows } from "../ui/rows";
 import { Grid } from "../ui/Grid";
 import { TrackList, TrackTitle } from "../ui/TrackList";
 import { RunningTime } from "../ui/Flashbar";
@@ -61,11 +62,16 @@ export function DetailsTab({ model }: Readonly<{ model: WorldModel }>) {
   );
 }
 
-/** The newest backup in a few facts, and the way to all of them. */
+/**
+ * The newest backup in a few facts, and the way to all of them. While it loads, the empty state's shape where this
+ * world had no backups last time, else the facts' shape.
+ */
 function BackupCard({ model, overview }: Readonly<{ model: WorldModel; overview: NonNullable<WorldModel["backupOverview"]> }>) {
+  const shown = useShownRows(`${t("world.latestBackup")} ${model.world.id}`, overview.status === "ready" ? overview.value.length : 0, overview.status === "loading");
   return (
     <Card actions={<ActionButton action={model.showBackups} size="sm" />} body="kv" title={t("world.latestBackup")}>
-      {overview.status === "loading" && <DetailList columns="band" details={[{ label: t("world.stored"), value: { type: "loading" } }, { label: t("common.size"), value: { type: "loading" } }]} />}
+      {overview.status === "loading" && shown === 0 && <EmptySkeleton size="sm" />}
+      {overview.status === "loading" && shown !== 0 && <DetailList columns="band" details={[{ label: t("world.stored"), value: { type: "loading" } }, { label: t("common.size"), value: { type: "loading" } }]} />}
       {overview.status === "error" && <LoadError error={overview.error} kind={overview.kind} retry={overview.retry} size="sm" title={t("world.latestBackup")} verb={t("common.backups")} />}
       {overview.status === "ready" && (overview.value.length === 0 ? <Empty icon="cloud_off" size="sm" title={t("backups.noBackups")} /> : <DetailList columns="band" details={overview.value} />)}
     </Card>

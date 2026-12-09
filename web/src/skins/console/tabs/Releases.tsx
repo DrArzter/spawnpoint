@@ -7,7 +7,7 @@ import type { StatusDescriptor } from "../../../core/status";
 import { formatBytes } from "../../../lib/format";
 import { action } from "../../../core/actions";
 import { ActionButton } from "../ui/ActionButton";
-import { Card } from "../ui/Card";
+import { Card, countOf } from "../ui/Card";
 import { Chip } from "../ui/Chip";
 import { SourceRef } from "../ui/SourceRef";
 import { Copy } from "../ui/Copy";
@@ -110,9 +110,10 @@ const changeStatus: Readonly<Record<ChangeRow["change"], StatusDescriptor>> = {
 function Changes({ changes }: Readonly<{ changes: ReleaseChangesModel }>) {
   const state = changes.changes;
   const value = state.status === "ready" ? state.value : null;
-  const head = value && <Chip tip={t("releases.unchangedFilesUnchanged", { unchanged: value.unchanged })}>{value.from === null ? t("releases.firstReleaseRelease", { release: changes.release }) : `${value.from} → ${changes.release}`}</Chip>;
+  // While the changes load, a placeholder chip keeps the pair's place, so the head does not wrap when it arrives.
+  const head = value ? <Chip tip={t("releases.unchangedFilesUnchanged", { unchanged: value.unchanged })}>{value.from === null ? t("releases.firstReleaseRelease", { release: changes.release }) : `${value.from} → ${changes.release}`}</Chip> : state.status === "loading" ? <Chip><Skeleton text width="6em" /></Chip> : null;
   return (
-    <Card actions={head ?? undefined} body="flush" count={value?.rows.length} title={t("releases.changes")}>
+    <Card actions={head ?? undefined} body="flush" count={countOf(state, (found) => found?.rows.length)} title={t("releases.changes")}>
       {state.status === "error"
         ? <LoadError error={state.error} kind={state.kind} retry={state.retry} size="sm" title={t("releases.changesCouldNotLoaded")} verb={t("common.readChanges")} />
         : state.status === "ready" && state.value === null
@@ -178,7 +179,7 @@ function Mods({ mods }: Readonly<{ mods: ModsModel }>) {
     { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <ActionButton action={row.download} size="sm" /> },
   ];
   return (
-    <Card actions={head} body="flush" count={ready?.all} title={t("releases.mods")}>
+    <Card actions={head} body="flush" count={countOf(files, (found) => found.all)} title={t("releases.mods")}>
       {files.status === "error"
         ? <LoadError error={files.error} kind={files.kind} retry={files.retry} size="sm" title={t("releases.modsCouldNotLoaded")} verb={t("common.readMods")} />
         : (

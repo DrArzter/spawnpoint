@@ -20,7 +20,8 @@ import type { Action } from "./actions";
  * reach back into the API or into the domain helpers to finish a sentence.
  */
 
-export type Loading<T> = Readonly<{ status: "loading" } | { status: "ready"; value: T } | { status: "error"; error: string; kind: ApiFailureKind; retry: Action }>;
+/** `least`, while loading: the rows the list holds at least, when the snapshot already says, so its skeleton draws no fewer. */
+export type Loading<T> = Readonly<{ status: "loading"; least?: number } | { status: "ready"; value: T } | { status: "error"; error: string; kind: ApiFailureKind; retry: Action }>;
 
 // --- shell -----------------------------------------------------------------
 
@@ -592,6 +593,8 @@ export type UsersModel = Readonly<{
   bootstrapDescription: string | undefined;
   candidates: Loading<readonly CandidateRow[]>;
   members: readonly MemberRow[];
+  /** The people are being read: `members` is not the list yet. */
+  membersLoading: boolean;
   roles: readonly Role[];
   invitations: InvitationsModel | null;
   managed: Member | null;

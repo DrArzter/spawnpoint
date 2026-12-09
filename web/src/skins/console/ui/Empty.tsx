@@ -5,6 +5,7 @@ import type { WorldsModel } from "../../../core/models";
 import { Icon, type IconName } from "../../../icons";
 import { cx } from "../../../lib/cx";
 import { ActionButton } from "./ActionButton";
+import { Skeleton } from "./Skeleton";
 import { t } from "../../../i18n";
 
 /**
@@ -25,6 +26,17 @@ export function Empty({ icon, title, action, size = "md", tone = "plain", messag
       <strong className="c-empty-title">{title}</strong>
       {message && message !== title && <span className="c-empty-message">{message}</span>}
       {action && <ActionButton action={action} size="sm" />}
+    </div>
+  );
+}
+
+/** An empty state while its list loads, on the same shell: the icon's square and the title's line, no words. */
+export function EmptySkeleton({ size = "md" }: Readonly<{ size?: "md" | "sm" }>) {
+  const icon = size === "sm" ? 20 : 28;
+  return (
+    <div className={cx("c-empty", size === "sm" && "c-empty-sm")} data-layout="centred">
+      <span aria-hidden="true" className="c-empty-icon"><Skeleton height={icon} width={icon} /></span>
+      <strong className="c-empty-title"><Skeleton inline width="8em" /></strong>
     </div>
   );
 }

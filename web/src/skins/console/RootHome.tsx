@@ -5,7 +5,7 @@ import { ByState, ByStateKey } from "./Home";
 import { inboxTracks } from "./InboxPanel";
 import { Players, Uptime } from "./WorldFacts";
 import { Address } from "./ui/Address";
-import { Card } from "./ui/Card";
+import { Card, countOf } from "./ui/Card";
 import { Empty, LoadError } from "./ui/Empty";
 import { GameName, WorldName } from "./ui/GameGlyph";
 import { Meter, MeterSkeleton } from "./ui/Meter";
@@ -48,13 +48,14 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
     </Card>
   );
   const hosts = model.hosts && (
-    <Card body="flush" count={model.hosts.status === "ready" ? model.hosts.value.length : undefined} title={t("home.hosts")}>
+    <Card body="flush" count={countOf(model.hosts, (rows) => rows.length)} title={t("home.hosts")}>
       {model.hosts.status === "error"
         ? <LoadError error={model.hosts.error} kind={model.hosts.kind} retry={model.hosts.retry} size="sm" title={t("home.hosts")} verb={t("home.hosts")} />
         : (
           <TrackList
             empty={<Empty icon="dns" size="sm" title={t("app.nothingOnline")} />}
             label={t("home.hosts")}
+            expected={model.hostCount}
             loading={model.hosts.status === "loading"}
             preview={{ href: "#/worlds" }}
             rowKey={(row) => row.id}
@@ -76,7 +77,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
   );
   const attention = model.attention && <NeedsAttention attention={model.attention} />;
   const notifications = (
-    <Card body="flush" count={model.notifications.status === "ready" ? model.notifications.value.length : undefined} title={t("inbox.title")}>
+    <Card body="flush" count={countOf(model.notifications, (rows) => rows.length)} title={t("inbox.title")}>
       {model.notifications.status === "error"
         ? <LoadError error={model.notifications.error} kind={model.notifications.kind} retry={model.notifications.retry} size="sm" title={t("inbox.couldNotLoad")} verb={t("inbox.title")} />
         : <TrackList empty={<Empty icon="notifications" size="sm" title={t("inbox.empty")} />} header={false} label={t("inbox.title")} loading={model.notifications.status === "loading"} preview={model.openInbox ? { action: model.openInbox } : undefined} rowKey={(row) => row.id} rows={model.notifications.status === "ready" ? model.notifications.value : []} tracks={inboxTracks} />}
@@ -116,12 +117,13 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
 
 export function NeedsAttention({ attention }: Readonly<{ attention: NonNullable<RootHomeModel["attention"]> }>) {
   return (
-    <Card body="flush" count={attention.status === "ready" ? attention.value.length : undefined} title={t("home.needsAttention")}>
+    <Card body="flush" count={countOf(attention, (rows) => rows.length)} title={t("home.needsAttention")}>
       {attention.status === "error" && <LoadError error={attention.error} kind={attention.kind} retry={attention.retry} size="sm" title={t("common.requestsCouldNotLoaded")} verb={t("common.readRequests")} />}
       {attention.status !== "error" && (
         <TrackList
           arrivals
           empty={<Empty icon="done_all" size="sm" title={t("home.nothingNeedsAttention")} />}
+          least={attention.status === "loading" ? attention.least : undefined}
           label={t("home.needsAttention")}
           loading={attention.status === "loading"}
           rowKey={(row) => row.id}
@@ -129,7 +131,7 @@ export function NeedsAttention({ attention }: Readonly<{ attention: NonNullable<
           tracks={[
             // The whole row opens where it is dealt with. Its one mark is the game's, before the subject (owner rule);
             // the reason says what is wrong in words, in its state's tone, and is the second line on a phone.
-            { id: "subject", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle compactLine={<Reason row={row} />} href={row.href} title={row.game ? <WorldName game={row.game} name={row.subject} /> : <WorldName icon="group" label={t("common.accessRequests")} name={row.subject} />} /> },
+            { id: "subject", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, compactLine: true, render: (row) => <TrackTitle compactLine={<Reason row={row} />} href={row.href} title={row.game ? <WorldName game={row.game} name={row.subject} /> : <WorldName icon="group" label={t("common.accessRequests")} name={row.subject} />} /> },
             { id: "reason", header: t("home.reason"), width: "minmax(0, 1.4fr)", kind: "optional", render: (row) => <Reason row={row} /> },
             { id: "act", header: t("common.action"), width: "auto", kind: "end", quietHeader: true, blank: (row) => row.action === null, render: (row) => row.action && <ActionButton action={row.action} size="sm" /> },
           ]}

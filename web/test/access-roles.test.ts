@@ -93,6 +93,7 @@ const model: AccessModel = {
     bootstrap: { state: "unclaimed", telegramId: null },
     bootstrapDescription: undefined,
     candidates: { status: "ready", value: [candidate] },
+    membersLoading: false,
     members: [
       row({ id: "m-free", name: "Deletable", roleId: "role-open", canDelete: true, photoUrl: "https://t.me/i/userpic/320/deletable.jpg" }),
       row({ id: "m-kept", name: "Kept", roleId: "role-closed", canDelete: false }),

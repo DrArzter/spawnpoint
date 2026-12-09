@@ -214,6 +214,7 @@ const tracks: readonly Track<MethodRow>[] = [
     compactWidth: "minmax(8em, 1fr)",
     kind: "stack",
     lines: 1,
+    compactLine: true,
     render: (row) => {
       const look = provider(row.provider);
       return <TrackTitle compactLine={accountText(row.account)} icon={look.icon} title={look.label} />;

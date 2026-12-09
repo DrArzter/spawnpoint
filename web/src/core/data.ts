@@ -677,6 +677,7 @@ export function useUsers(opts: Readonly<{ bootstrap: OwnerBootstrap; canInvite: 
     bootstrap: opts.bootstrap,
     bootstrapDescription: bootstrapDescription(opts.bootstrap),
     candidates,
+    membersLoading: directory.membersLoading,
     members: members.map((member) => ({
       member,
       role: roleChoice(roles, member.roleId, working === member.id),

@@ -34,6 +34,12 @@ html[data-skin="console"] .c-skeleton-text {
   background-clip: padding-box;
 }
 
+/* A word inside a line of text: it stands in the line from its top, so the line keeps its height. */
+html[data-skin="console"] .c-skeleton-inline {
+  display: inline-block;
+  vertical-align: top;
+}
+
 html[data-skin="console"] .c-progress {
   position: relative;
   display: block;

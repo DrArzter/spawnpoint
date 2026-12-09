@@ -27,6 +27,7 @@ browser; the self-test proves both. A gate stopped by a signal stops its Chrome 
 | Themes | light everywhere; dark at 360 and 1440 |
 | Failures | the backups tab and the worlds list with `?failure=forbidden.<call>` and `?failure=unavailable.<call>` (`src/demo/flag.ts`): the box a role without the permission sees, and the box an API that did not answer shows with Retry |
 | Data | the demo, and `?demo&fixture=stress` (80-character names, more rows) at 360, 840 and 1440 |
+| Loading | every console route but the front door and the failures, at 1440 (360 follows), light, in English: loaded once whole, then again with the demo slowed (`latency=2500`) to measure it while its parts load and again with their content |
 
 The runner waits for fonts and finished animations before it probes. It runs up to 4 tabs in parallel: four, or the number of cores when the machine has fewer.
 
@@ -57,6 +58,7 @@ The runner waits for fonts and finished animations before it probes. It runs up 
 | `fieldAction` | keyed on the DOM, on every route, state and open surface: a button that stands beside a visible text input or select in one row (it overlaps the field box's height, no more than 24px across, within three levels up and short of a table cell or list row) whose top or bottom is more than 0.5px from the field box's; from 760px, a `FieldAction` button under its input |
 | `headLine` | rule 8: in one row of a ruled panel, card heads whose heights, or table header rows whose tops, differ by more than 0.5px |
 | `tallCell` | rule 14: from 760px a grid row whose every card stands more than 24px under its content, unless the row is in the page's `Grow` (its last row, or a row whose list overflows), or is the last row of a still `Grow`; in the front door's example band, any one card of a row that stands more than 24px under its content beside a taller one |
+| `skeletonShift` | owner rule: a block of the page column, or a cell of its grids or of a world's tab, whose height while its part loads differs by more than 2px from its height with the content, on the second load of the route (a list draws the rows the snapshot counts, else the rows it showed last time); blocks in the `Grow` are left out, as their content scrolls inside it |
 | `cutRow` | owner rule: a list or table row that its nearest clipping ancestor (overflow hidden or clip, not a scroll container) cuts across its bottom edge |
 | `previewMore` | owner rule: a `TrackList` preview whose shown rows and more-row count do not add up to its `data-total`, or that holds more slots than its `data-cap`, or that shows no entry while its `data-total` is above 0 |
 | `listGap` | owner rule: from 1200px, a complete `TrackList` (no more-row) or a table in a `Grow` that holds more than one card, whose card body ends more than 8px under its last row; a still list is a band of its own above the Grow |

@@ -1,5 +1,7 @@
 import { useContext, type ReactNode } from "react";
 
+import type { Loading } from "../../../core/models";
+
 import { cx } from "../../../lib/cx";
 import { Icon } from "../../../icons";
 import { InGrid } from "./Grid";
@@ -22,7 +24,8 @@ export function Card({ title, titleHref, meta, count, titleTip, actions, body = 
   titleHref?: string;
   /** A fact after the title on the same line: "· 3 players". */
   meta?: ReactNode;
-  count?: number;
+  /** The rows it holds; `null` while they load, which keeps the count's place so the head does not wrap when it arrives. */
+  count?: number | null;
   /** A short definition of the title, shown as its tooltip. */
   titleTip?: string;
   actions?: ReactNode;
@@ -41,7 +44,7 @@ export function Card({ title, titleHref, meta, count, titleTip, actions, body = 
         <header className="c-card-head" data-layout={actions ? "spread" : undefined}>
           <h2 data-rail="" data-tip={titleTip} tabIndex={titleTip ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>
             {title && titleHref ? <a className="c-card-title-link" href={titleHref}>{title}<Icon name="chevron_right" size={16} /></a> : title || <Skeleton text width="7em" />}
-            {count !== undefined && <span className="c-count"><Tick value={count} /></span>}
+            {count === null ? <span className="c-count"><Skeleton inline width="2ch" /></span> : count !== undefined && <span className="c-count"><Tick value={count} /></span>}
           </h2>
           {meta && <span className="c-card-meta">{meta}</span>}
           {actions && <div className="c-card-actions">{actions}</div>}
@@ -50,4 +53,10 @@ export function Card({ title, titleHref, meta, count, titleTip, actions, body = 
       {body === "bare" ? children : <div className={cx("c-card-body", `c-card-body-${body}`)}><InGrid.Provider value={false}>{children}</InGrid.Provider></div>}
     </section>
   );
+}
+
+/** A card's count from what it loads: the number once read, its place kept while loading, none after a failure. */
+export function countOf<T>(state: Loading<T>, count: (value: T) => number | undefined): number | null | undefined {
+  if (state.status === "loading") return null;
+  return state.status === "ready" ? count(state.value) : undefined;
 }

@@ -231,7 +231,8 @@ html[data-skin="console"] .c-copy::before {
   }
 }
 
-/* GameName: the mark and the name on one line, as in the top bar. */
+/* GameName: the mark and the name on one line, as in the top bar. It stands from the top of its line, so a line that
+   holds it is one line high (a list's title, and the placeholder that stands for it). */
 html[data-skin="console"] .c-game-name {
   display: inline-flex;
   align-items: center;
@@ -239,6 +240,7 @@ html[data-skin="console"] .c-game-name {
   min-width: 0;
   max-width: 100%;
   color: inherit;
+  vertical-align: top;
 }
 
 /* WorldName: the game's mark before a world's name; the mark holds the game's name as its tooltip. A long name is cut

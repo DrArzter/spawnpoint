@@ -59,6 +59,13 @@ html[data-skin="console"] .c-tracklist-row {
   transition: background var(--c-d1);
 }
 
+/* A list with an end column: every row holds a small control, its padding and its line, whether or not it has a
+   control, so rows keep one height when a coarse pointer raises the controls to a touch target, and the placeholder
+   rows stand as tall as the real ones. */
+html[data-skin="console"] .c-tracklist-row:has(> .c-track-end) {
+  min-height: max(var(--c-gl-row), calc(var(--c-ctl-sm) + 19px));
+}
+
 html[data-skin="console"] .c-tracklist-row:is(:has(:is(a, button).c-track-title:focus-visible), :has(.c-track-title[aria-current="true"])) {
   background: var(--c-surface-2);
 }

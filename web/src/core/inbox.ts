@@ -5,7 +5,8 @@ import { useApi } from "../api/context";
 import { routeHash } from "../routing";
 import { action } from "./actions";
 import type { Action } from "./actions";
-import type { InboxModel, InboxRow, Loading } from "./models";
+import type { AlarmView, InboxModel, InboxRow, Loading } from "./models";
+import { alarmGuide, alarmState, alarmStateLabel } from "./alarm-text";
 import type { Game } from "../model";
 import { entrySeverity, notificationStatus, notificationText } from "./notification-text";
 import { t } from "../i18n";
@@ -43,6 +44,21 @@ export function inboxRow(entry: InboxEntry, gameOf: (gameId: string) => Game | n
   };
 }
 
+function isExplainedAlarm(entry: InboxEntry): boolean {
+  return entry.topic === "alarms.state_changed" && alarmGuide(entry.args.alarm ?? "") !== null;
+}
+
+const ALARM_TONE = { raised: "warning", resolved: "ok", noData: "info" } as const;
+
+/** An alarm entry as its drawer shows it, or null for an alarm the panel cannot explain. */
+export function alarmView(entry: InboxEntry, close: Action): AlarmView | null {
+  const name = entry.args.alarm ?? "";
+  const guide = alarmGuide(name);
+  if (guide === null) return null;
+  const state = alarmState(entry.args.state ?? "");
+  return { name, problem: guide.problem, status: { kind: ALARM_TONE[state], label: alarmStateLabel(state) }, at: entry.at, meaning: guide.meaning, steps: guide.steps, where: guide.where, close };
+}
+
 export function useInbox(revision: number, gameOf: (gameId: string) => Game | null): InboxModel {
   const api = useApi();
   const [unread, setUnread] = useState(0);
@@ -51,6 +67,7 @@ export function useInbox(revision: number, gameOf: (gameId: string) => Game | nu
   // State, not a ref: closing clears it and the groups are drawn again at once.
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
   const [opened, setOpened] = useState(0);
+  const [alarmEntry, setAlarmEntry] = useState<InboxEntry | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,6 +109,13 @@ export function useInbox(revision: number, gameOf: (gameId: string) => Game | nu
     if (read.status !== "ready") return read;
     const row = (entry: InboxEntry): InboxRow => {
       const link = entry.link;
+      // An alarm the panel can explain opens its drawer; the inbox closes, so one drawer stands at a time.
+      if (link === null && isExplainedAlarm(entry)) {
+        return inboxRow(entry, gameOf, action(`inbox.open.${entry.id}`, t("inbox.open"), () => {
+          close();
+          setAlarmEntry(entry);
+        }, { icon: "chevron_right" }));
+      }
       return inboxRow(entry, gameOf, link === null ? null : action(`inbox.open.${entry.id}`, t("inbox.open"), () => {
         close();
         window.location.hash = routeHash({ page: "worlds", accessTab: "users", gameId: link.gameId, worldId: link.worldId }).slice(1);
@@ -101,7 +125,10 @@ export function useInbox(revision: number, gameOf: (gameId: string) => Game | nu
     return { status: "ready", value: { fresh: groups.fresh.map(row), earlier: groups.earlier.map(row) } };
   }, [read, fresh, gameOf, close]);
 
+  const alarm = useMemo(() => (alarmEntry === null ? null : alarmView(alarmEntry, action("alarm.close", t("common.close"), () => setAlarmEntry(null)))), [alarmEntry]);
+
   return {
+    alarm,
     open: action("inbox.show", unread > 0 ? t("inbox.openUnread", { count: unread }) : t("inbox.title"), () => setShown(true), { icon: "notifications" }),
     close: action("inbox.close", t("common.close"), close),
     shown,

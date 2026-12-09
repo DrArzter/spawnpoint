@@ -1,6 +1,7 @@
 import type { InboxEntry, NotificationSeverity } from "../api/contract";
 import type { StatusDescriptor } from "./status";
 import { t } from "../i18n";
+import { alarmText } from "./alarm-text";
 
 /*
  * An inbox entry's words (ADR-0113). The router stores a topic's message id and
@@ -33,7 +34,7 @@ const MESSAGES: Readonly<Record<string, (args: Args, world: string) => string>> 
   "notification.accessApproved": (args) => t("notification.accessApproved", { role: args.role ?? "" }),
   "notification.costsBudget": (args) => t("notification.costsBudget", { subject: args.subject ?? "" }),
   "notification.costsAnomaly": () => t("notification.costsAnomaly"),
-  "notification.alarmsStateChanged": (args) => t("notification.alarmsStateChanged", { alarm: args.alarm ?? "", state: args.state ?? "" }),
+  "notification.alarmsStateChanged": (args) => alarmText(args.alarm ?? "", args.state ?? ""),
   "notification.alarmsOther": (args) => t("notification.alarmsOther", { subject: args.subject ?? "" }),
 };
 
@@ -58,6 +59,11 @@ const SEVERITY: Readonly<Record<NotificationSeverity, StatusDescriptor>> = {
   warning: { kind: "warning", label: t("inbox.warning") },
   critical: { kind: "error", label: t("inbox.critical") },
 };
+
+/** An entry's tone. The router sends every alarm change as a warning; a resolved one is good news. */
+export function entrySeverity(entry: Pick<InboxEntry, "topic" | "severity" | "args">): NotificationSeverity {
+  return entry.topic === "alarms.state_changed" && entry.args.state === "OK" ? "success" : entry.severity;
+}
 
 export function notificationStatus(severity: NotificationSeverity): StatusDescriptor {
   return SEVERITY[severity] ?? SEVERITY.info;

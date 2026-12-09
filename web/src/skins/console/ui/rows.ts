@@ -38,6 +38,18 @@ export function useSkeletonRows(label: string, count: number, loading: boolean, 
   return skeletonRows(count, known, shown.get(label), fallback);
 }
 
+/**
+ * How many rows a list held the last time it showed in this tab's session, or
+ * undefined: a card whose skeleton takes a different shape when the list was
+ * empty (an empty state, not rows) reads it while it loads.
+ */
+export function useShownRows(label: string, count: number, loading: boolean): number | undefined {
+  useEffect(() => {
+    if (!loading) remember(label, count);
+  }, [label, count, loading]);
+  return shown.get(label);
+}
+
 /** The rule `useSkeletonRows` keeps, given the count the list showed last time (`remembered`). */
 export function skeletonRows(count: number, known: Readonly<{ exact?: number; least?: number }>, remembered: number | undefined, fallback = 3): number {
   if (count > 0) return count;

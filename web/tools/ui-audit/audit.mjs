@@ -572,6 +572,8 @@ async function runSkeleton(tab, job) {
   const [path, hash = ""] = slow.route.split("#");
   await tab.goto(`${base}${path}&probe=${pass}&skin=${job.skin}&lang=en${hash ? "#" + hash : ""}`);
   await tab.evaluate(`(async () => { const until = performance.now() + 8000; while (performance.now() < until && !document.querySelector("main [data-layout=page]")) await new Promise((r) => setTimeout(r, 20)); })()`, true).catch(() => undefined);
+  // Fonts first: a placeholder measured in a fallback face is not the height it has once the fonts load.
+  await tab.evaluate(`Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])`, true).catch(() => undefined);
   await tab.evaluate(`(async () => { const until = performance.now() + 1200; while (performance.now() < until && document.getAnimations().some((a) => a.playState === "running" && a.effect && a.effect.getTiming().iterations !== Infinity)) await new Promise((r) => setTimeout(r, 20)); })()`, true).catch(() => undefined);
   const before = await tab.evaluate(BLOCKS);
   if (!before?.busy) return {};

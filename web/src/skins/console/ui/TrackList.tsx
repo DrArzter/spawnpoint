@@ -269,7 +269,8 @@ function placeholder<Row>(track: Track<Row>) {
       </span>
     );
   }
-  if (track.kind === "end") return <Skeleton height={28} width={track.quietHeader ? 72 : 48} />;
+  // A small control's height, which grows to a touch target on a coarse pointer as the row's buttons do.
+  if (track.kind === "end") return <Skeleton height="var(--c-ctl-sm)" width={track.quietHeader ? 72 : 48} />;
   return <Skeleton text width={track.kind === "num" ? "3em" : "60%"} />;
 }
 

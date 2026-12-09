@@ -1,0 +1,4 @@
+{"schema_version":2,"game":"minecraft","preset":"vanilla-1-21","release":"1.0","created_at":"2026-12-09T00:00:00Z","created_by":"panel","changelog":"first",
+ "source":{"kind":"panel","origin":"panel","revision":"5555555555555555555555555555555555555555555555555555555555555555"},
+ "server":{"files":[]},
+ "spec":{"version":"1.21.4"}}

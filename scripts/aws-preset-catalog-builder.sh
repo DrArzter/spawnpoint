@@ -11,6 +11,8 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../server/games/_leg
 repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=scripts/_config-source.sh
 source "${repository_root}/scripts/_config-source.sh"
+# shellcheck source=server/scripts/_release-manifest.sh
+source "${repository_root}/server/scripts/_release-manifest.sh"
 # shellcheck source=scripts/_release-holders.sh
 source "${repository_root}/scripts/_release-holders.sh"
 
@@ -159,10 +161,11 @@ discover_published_releases() {
     jq -e --arg id "${id}" '.presets | any(.id == $id)' "${catalog}" >/dev/null || continue
     manifest="${workspace}/discovered-manifest.json"
     aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${key}" "${manifest}" >/dev/null 2>&1 || continue
-    jq -ce --arg legacy_game "${LEGACY_GAME_ID}" --arg game "${game}" --arg id "${id}" --arg release "${release}" --argjson listed "${listed}" '
-      select((.game // $legacy_game) == $game and .release == $release and .source_profile.id == $id
-        and (.source_profile.commit | type == "string" and test("^[0-9a-f]{40}$")) and (.created_at | type == "string"))
-      | {id: $id, release: $release, created_at: .created_at, source_commit: .source_profile.commit, listed: $listed}
+    release_manifest_jq -ce --arg legacy_game "${LEGACY_GAME_ID}" --arg game "${game}" --arg id "${id}" --arg release "${release}" --argjson listed "${listed}" "${RELEASE_MANIFEST}"'
+      manifest_source.revision as $revision |
+      select(manifest_game($legacy_game) == $game and .release == $release and manifest_preset == $id
+        and ($revision | type == "string" and test("^[0-9a-f]{40}$")) and (.created_at | type == "string"))
+      | {id: $id, release: $release, created_at: .created_at, source_commit: $revision, listed: $listed}
     ' "${manifest}" >>"${found}" || true
   done <<<"${listing}"
   # releases is oldest first: a build appends, and promotion offers only the

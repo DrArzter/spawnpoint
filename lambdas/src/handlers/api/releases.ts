@@ -1,5 +1,6 @@
 import { type Identity } from "../../access/domain.ts";
-import { manifestClientAddons, manifestClientMods, manifestModSource, RELEASE_PACKS, releaseModLocation, type ReleaseLinks, type ReleasePack } from "../../control-plane/release-artifacts.ts";
+import { manifestClientAddons, manifestClientMods, manifestServerMods, RELEASE_PACKS, releaseModLocation, type ReleaseLinks, type ReleasePack } from "../../control-plane/release-artifacts.ts";
+import { manifestPreset, manifestSource, manifestSpec } from "../../control-plane/release-manifest.ts";
 import { type ControlPlaneSources } from "../../control-plane/read-model.ts";
 import { manifestUsesObjects } from "../../control-plane/release-objects.ts";
 import { parseModListQuery, releaseModPage } from "../../control-plane/release-mod-list.ts";
@@ -144,26 +145,21 @@ export function releasesFeature({ sources, links, startBuild, retirement }: Rele
     if (list.kind === "query") {
       return response(200, { gameId, presetId, release: typeof value.release === "string" ? value.release : version, ...releaseModPage(manifest, list.query) });
     }
-    const server = value.server as { mods?: unknown } | undefined;
-    const loader = value.loader as { type?: unknown; version?: unknown } | undefined;
-    const runtime = value.runtime as { image?: unknown } | undefined;
-    const profile = value.source_profile as { id?: unknown; repository?: unknown; commit?: unknown } | undefined;
-    const mods = Array.isArray(server?.mods) ? server.mods : [];
+    // Read through the release manifest reader (ADR-0116); the wire keys stay as they were.
+    const spec = manifestSpec(manifest);
+    const loader = spec.loader as { type?: unknown; version?: unknown } | undefined;
+    const source = manifestSource(manifest);
     return response(200, {
       gameId,
       presetId,
       release: typeof value.release === "string" ? value.release : version,
-      gameVersion: typeof value.minecraft_version === "string" ? value.minecraft_version : null,
+      gameVersion: typeof spec.version === "string" ? spec.version : null,
       loader: loader ? { type: manifestText(loader.type), version: manifestText(loader.version) } : null,
       createdAt: typeof value.created_at === "string" ? value.created_at : null,
       changelog: typeof value.changelog === "string" && value.changelog !== "" ? value.changelog : null,
-      runtimeImage: typeof runtime?.image === "string" ? runtime.image : null,
-      source: profile ? { presetId: manifestText(profile.id), repository: manifestText(profile.repository), commit: manifestText(profile.commit) } : null,
-      mods: mods.map((entry) => {
-        const mod = entry as Record<string, unknown>;
-        const source = manifestModSource(mod.source);
-        return { file: manifestText(mod.file), sha256: manifestText(mod.sha256), bytes: Number(mod.bytes ?? 0), ...(source ? { source } : {}) };
-      }),
+      runtimeImage: typeof spec.runtime_image === "string" ? spec.runtime_image : null,
+      source: source ? { presetId: manifestText(manifestPreset(manifest)), repository: manifestText(source.origin), commit: manifestText(source.revision) } : null,
+      mods: manifestServerMods(manifest),
       // What players install when it is not the server's set (ADR-0069).
       clientMods: manifestClientMods(manifest),
       // Extra mods on top of a modpack, with their side (ADR-0077).

@@ -1,0 +1,15 @@
+{
+  "client_files": [],
+  "game": "minecraft",
+  "preset": "vanilla-1-21",
+  "server_files": [],
+  "source": {
+    "kind": "panel",
+    "origin": "panel",
+    "revision": "5555555555555555555555555555555555555555555555555555555555555555"
+  },
+  "spec": {
+    "version": "1.21.4"
+  },
+  "world_data": []
+}

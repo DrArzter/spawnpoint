@@ -11,6 +11,8 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=_common.sh
 source "${SCRIPT_DIR}/_common.sh"
+# shellcheck source=_release-manifest.sh
+source "${SCRIPT_DIR}/_release-manifest.sh"
 
 manifest="${1:-}"
 target_data="${2:-${SPAWNPOINT_WORLD_DATA_DIRECTORY:-}}"
@@ -48,7 +50,7 @@ jq -e "
 
 release="$(jq -r '.release' "${manifest}")"
 marker="${target_data}/.spawnpoint-overrides.json"
-current_roots="$(jq -c '[((.server.overrides // [])[].path | split("/")[0])] | unique | sort' "${manifest}")"
+current_roots="$(release_manifest_jq -c "${RELEASE_MANIFEST} [server_files_in(\"overrides\")[].name | split(\"/\")[0]] | unique | sort" "${manifest}")"
 previous_roots='[]'
 previous_world_data='[]'
 if [[ -e "${marker}" || -L "${marker}" ]]; then
@@ -60,10 +62,10 @@ fi
 all_roots="$(jq -cn --argjson current "${current_roots}" --argjson previous "${previous_roots}" '$current + $previous | unique | sort')"
 # A path stays world data once a release declared it: a later release that
 # ships a file there stops the start, and nothing is changed or deleted.
-kept_world_data="$(jq -c --argjson previous "${previous_world_data}" '(.server.world_data // []) + $previous | unique | sort' "${manifest}")"
-conflict="$(jq -r --argjson kept "${kept_world_data}" '
+kept_world_data="$(release_manifest_jq -c --argjson previous "${previous_world_data}" "${RELEASE_MANIFEST} world_data_paths + \$previous | unique | sort" "${manifest}")"
+conflict="$(release_manifest_jq -r --argjson kept "${kept_world_data}" "${RELEASE_MANIFEST}"'
   def overlaps($a; $b): $a == $b or ($a | startswith($b + "/")) or ($b | startswith($a + "/"));
-  first($kept[] as $path | (.server.overrides // [])[] | select(overlaps(.path; $path)) | "\(.path) (world data: \($path))") // empty
+  first($kept[] as $path | server_files_in("overrides")[] | select(overlaps(.name; $path)) | "\(.name) (world data: \($path))") // empty
 ' "${manifest}")"
 [[ -z "${conflict}" ]] ||
   die "release ${release} ships a file where the world keeps its own data: ${conflict}; nothing was changed"
@@ -154,7 +156,7 @@ while IFS=$'\t' read -r path expected_sha expected_bytes; do
   mkdir -p -- "$(dirname -- "${destination}")"
   cp -- "${source_file}" "${destination}"
   chmod 0644 -- "${destination}"
-done < <(jq -r '(.server.overrides // [])[] | [.path, .sha256, (.bytes | tostring)] | @tsv' "${manifest}")
+done < <(release_manifest_jq -r "${RELEASE_MANIFEST} server_files_in(\"overrides\")[] | [.name, .sha256, (.bytes | tostring)] | @tsv" "${manifest}")
 
 while IFS= read -r root; do
   live="${target_data}/${root}"
@@ -207,5 +209,5 @@ committed=true
 printf 'result=reconciled\n'
 printf 'release=%s\n' "${release}"
 printf 'roots=%s\n' "$(jq -r 'length' <<<"${current_roots}")"
-printf 'files=%s\n' "$(jq -r '(.server.overrides // []) | length' "${manifest}")"
+printf 'files=%s\n' "$(release_manifest_jq -r "${RELEASE_MANIFEST} server_files_in(\"overrides\") | length" "${manifest}")"
 printf 'world_data=%s\n' "${#moved_world_data[@]}"

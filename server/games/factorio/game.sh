@@ -23,6 +23,8 @@ GAME_COMPOSE_SERVICE="factorio"
 # - footprint: a native server; a couple of gigabytes hold a large base.
 
 FACTORIO_GAME_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../scripts/_release-manifest.sh
+source "${FACTORIO_GAME_DIR}/../../scripts/_release-manifest.sh"
 FACTORIO_DATA_DIR="${FACTORIO_DATA_DIR:-${SPAWNPOINT_WORLD_DATA_DIRECTORY:-${FACTORIO_GAME_DIR}/data}}"
 FACTORIO_RCON_HOST="${FACTORIO_RCON_HOST:-127.0.0.1}"
 
@@ -45,14 +47,13 @@ factorio_mods_dir() {
 }
 
 # The preset release, not Spawnpoint, selects the immutable container image
-# that opens this save. Version metadata still has to agree with itself; the
-# digest-addressed image is carried independently as runtime.image.
+# that opens this save: the release's Factorio part (ADR-0116) names the engine
+# version and the digest-addressed image.
 game_prepare_runtime() {
-  local manifest="$1" version loader_version image
-  version="$(jq -r 'select(.game == "factorio") | .minecraft_version // empty' "${manifest}")"
-  loader_version="$(jq -r 'select(.loader.type == "factorio") | .loader.version // empty' "${manifest}")"
-  image="$(jq -r '.runtime.image // empty' "${manifest}")"
-  [[ "${version}" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ && "${loader_version}" == "${version}" ]] || {
+  local manifest="$1" version image
+  version="$(release_manifest_jq -r "${RELEASE_MANIFEST} select(manifest_game(null) == \"factorio\") | manifest_spec.version // empty" "${manifest}")"
+  image="$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_spec.runtime_image // empty" "${manifest}")"
+  [[ "${version}" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || {
     printf 'error: factorio release does not select one valid engine version: %s\n' "${manifest}" >&2
     return 1
   }

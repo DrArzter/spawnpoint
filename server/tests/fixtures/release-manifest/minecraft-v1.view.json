@@ -1,0 +1,67 @@
+{
+  "client_files": [
+    {
+      "bytes": 900,
+      "path": "client.zip",
+      "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    {
+      "bytes": 12,
+      "path": "client-mods/map.jar",
+      "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+  ],
+  "game": "minecraft",
+  "preset": "industrial",
+  "server_files": [
+    {
+      "bytes": 30,
+      "path": "mods/ae2-1.0.jar",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "bytes": 21,
+      "path": "mods/jei-15.1.jar",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "bytes": 1,
+      "path": "overrides/config/a.toml",
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+  ],
+  "source": {
+    "kind": "github-snapshot",
+    "origin": "https://github.com/example/presets",
+    "revision": "ffffffffffffffffffffffffffffffffffffffff"
+  },
+  "spec": {
+    "addons": [
+      {
+        "bytes": 12,
+        "file": "map.jar",
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "side": "client",
+        "source": "modrinth"
+      }
+    ],
+    "client_kind": "curseforge-modpack",
+    "loader": {
+      "type": "forge",
+      "version": "47.4.10"
+    },
+    "mod_index": {
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": [
+        "ae2"
+      ]
+    },
+    "sources": {
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "curseforge",
+      "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee": "modrinth"
+    },
+    "version": "1.20.1"
+  },
+  "world_data": [
+    "config/waystones"
+  ]
+}

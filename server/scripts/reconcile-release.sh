@@ -10,6 +10,8 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../games/_manifest.s
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=_common.sh
 source "${SCRIPT_DIR}/_common.sh"
+# shellcheck source=_release-manifest.sh
+source "${SCRIPT_DIR}/_release-manifest.sh"
 # shellcheck source=_object-cache.sh
 source "${SCRIPT_DIR}/_object-cache.sh"
 
@@ -49,7 +51,7 @@ mkdir -p -- "${target_parent}"
 [[ ! -L "${target_dir}" ]] || die "target mod directory must not be a symlink: ${target_dir}"
 
 # The release's game states which loaders and runtime its releases may carry (ADR-0088).
-release_game="$(jq -r --arg legacy_game "${LEGACY_GAME_ID}" '.game // $legacy_game' "${manifest}")"
+release_game="$(release_manifest_jq -r --arg legacy_game "${LEGACY_GAME_ID}" "${RELEASE_MANIFEST} manifest_game(\$legacy_game)" "${manifest}")"
 release_rules="$(game_fact "${release_game}" '.release // {loader_types: [], runtime_image_required: false}')" ||
   die "release names an unknown game: ${release_game}"
 if ! jq -e --argjson rules "${release_rules}" '
@@ -101,7 +103,7 @@ start_check="${OBJECT_CACHE_START_CHECK:-hash}"
   die "OBJECT_CACHE_START_CHECK must be hash or size, not '${start_check}'"
 
 release="$(jq -r '.release' "${manifest}")"
-expected_count="$(jq -r '.server.mods | length' "${manifest}")"
+expected_count="$(release_manifest_jq -r "${RELEASE_MANIFEST} server_files_in(\"mods\") | length" "${manifest}")"
 lock_file="${target_parent}/.spawnpoint-${target_name}.reconcile.lock"
 exec 9>"${lock_file}"
 flock -n 9 || die "another reconciliation is already changing ${target_dir}"
@@ -196,7 +198,7 @@ while IFS=$'\t' read -r filename expected_sha expected_bytes; do
   copied_sha="$(sha256sum -- "${stage_dir}/${filename}")"
   copied_sha="${copied_sha%% *}"
   [[ "${copied_sha}" == "${expected_sha}" ]] || die "SHA-256 mismatch for ${filename}"
-done < <(jq -r '.server.mods[] | [.file, .sha256, (.bytes | tostring)] | @tsv' "${manifest}")
+done < <(release_manifest_jq -r "${RELEASE_MANIFEST} server_files_in(\"mods\")[] | [.name, .sha256, (.bytes | tostring)] | @tsv" "${manifest}")
 
 actual_count="$(find "${stage_dir}" -maxdepth 1 -type f \( -name '*.jar' -o -name '*.zip' \) | wc -l)"
 [[ "${actual_count}" == "${expected_count}" ]] || die "staged mod count mismatch: expected ${expected_count}, got ${actual_count}"

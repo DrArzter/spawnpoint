@@ -19,6 +19,8 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../games/_manifest.s
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=_common.sh
 source "${SCRIPT_DIR}/_common.sh"
+# shellcheck source=_release-manifest.sh
+source "${SCRIPT_DIR}/_release-manifest.sh"
 # shellcheck source=_s3.sh
 source "${SCRIPT_DIR}/_s3.sh"
 
@@ -205,9 +207,9 @@ write_install_notes() {
   [[ -f "${notes}" && ! -L "${notes}" ]] || die "no install notes for game: ${game}"
   text="$(<"${notes}")"
   text="${text//\{\{release\}\}/${release}}"
-  text="${text//\{\{game_version\}\}/$(jq -r '.minecraft_version' "${manifest}")}"
-  text="${text//\{\{loader_type\}\}/$(jq -r '.loader.type' "${manifest}")}"
-  text="${text//\{\{loader_version\}\}/$(jq -r '.loader.version' "${manifest}")}"
+  text="${text//\{\{game_version\}\}/$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_spec.version // empty" "${manifest}")}"
+  text="${text//\{\{loader_type\}\}/$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_spec.loader.type // empty" "${manifest}")}"
+  text="${text//\{\{loader_version\}\}/$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_spec.loader.version // empty" "${manifest}")}"
   printf '%s\n' "${text}" >"${target}"
 }
 
@@ -230,7 +232,7 @@ stage_client_pack() {
   else
     while IFS= read -r filename; do
       cp -- "${source_dir}/mods/${filename}" "${directory}/${filename}"
-    done < <(jq -r '.server.mods[].file' "${manifest}")
+    done < <(release_manifest_jq -r "${RELEASE_MANIFEST} server_files_in(\"mods\")[].name" "${manifest}")
   fi
   write_install_notes "${directory}/INSTALL.txt"
 }
@@ -246,8 +248,8 @@ publish_pack() {
     pack_zip="${source_dir}/client.zip"
     [[ -f "${pack_zip}" && ! -L "${pack_zip}" ]] || die "release client pack is missing or is a symlink"
     pack_digest="$(file_sha256 "${pack_zip}")"
-    expected_bytes="$(jq -r '.client.bytes' "${manifest}")"
-    [[ "${pack_digest}" == "$(jq -r '.client.sha256' "${manifest}")" && "$(stat --format '%s' -- "${pack_zip}")" == "${expected_bytes}" ]] ||
+    expected_bytes="$(release_manifest_jq -r "${RELEASE_MANIFEST} first(client_files[] | select(.path == \"client.zip\") | .bytes) // empty" "${manifest}")"
+    [[ "${pack_digest}" == "$(release_manifest_jq -r "${RELEASE_MANIFEST} first(client_files[] | select(.path == \"client.zip\") | .sha256) // empty" "${manifest}")" && "$(stat --format '%s' -- "${pack_zip}")" == "${expected_bytes}" ]] ||
       die "release client pack does not match the manifest"
     upload_release_object "${pack_key}" "${pack_zip}" "${pack_digest}" "client.zip" head
     printf 'uploaded'
@@ -558,7 +560,7 @@ while IFS=$'\t' read -r filename expected_sha expected_bytes; do
   [[ "${actual_sha}" == "${expected_sha}" ]] || die "SHA-256 mismatch for ${filename}"
 
   queue_upload "${release_prefix}/mods/${filename}" "${source_file}" "${expected_sha}" "${filename}"
-done < <(jq -r '.server.mods[] | [.file, .sha256, (.bytes | tostring)] | @tsv' "${manifest}")
+done < <(release_manifest_jq -r "${RELEASE_MANIFEST} server_files_in(\"mods\")[] | [.name, .sha256, (.bytes | tostring)] | @tsv" "${manifest}")
 
 while IFS=$'\t' read -r path expected_sha expected_bytes; do
   source_file="${source_dir}/overrides/${path}"
@@ -569,7 +571,7 @@ while IFS=$'\t' read -r path expected_sha expected_bytes; do
   actual_sha="${actual_sha%% *}"
   [[ "${actual_sha}" == "${expected_sha}" ]] || die "SHA-256 mismatch for override ${path}"
   queue_upload "${release_prefix}/overrides/${path}" "${source_file}" "${expected_sha}" "$(basename -- "${path}")"
-done < <(jq -r '(.server.overrides // [])[] | [.path, .sha256, (.bytes | tostring)] | @tsv' "${manifest}")
+done < <(release_manifest_jq -r "${RELEASE_MANIFEST} server_files_in(\"overrides\")[] | [.name, .sha256, (.bytes | tostring)] | @tsv" "${manifest}")
 
 # A players mod the server does not run is stored beside the server mods, so a
 # single file can be handed out by its digest (ADR-0065) whichever set holds it.
@@ -582,9 +584,11 @@ while IFS=$'\t' read -r filename expected_sha expected_bytes; do
   actual_sha="${actual_sha%% *}"
   [[ "${actual_sha}" == "${expected_sha}" ]] || die "SHA-256 mismatch for players mod ${filename}"
   queue_upload "${release_prefix}/client-mods/${filename}" "${source_file}" "${expected_sha}" "${filename}"
-done < <(jq -r '
-  [.server.mods[].file] as $server |
-  (if .client.kind == "mod-set" then .client.mods else [(.client.addons // [])[] | select(.side == "client")] end)[] |
+done < <(release_manifest_jq -r "${RELEASE_MANIFEST}"'
+  [server_files_in("mods")[].name] as $server |
+  (if manifest_spec.client_kind == "mod-set"
+    then [client_files[] | select(.path | startswith("client-mods/")) | {file: (.path | ltrimstr("client-mods/")), sha256, bytes}]
+    else [(manifest_spec.addons // [])[] | select(.side == "client")] end)[] |
   select(.file as $file | $server | index($file) | not) |
   [.file, .sha256, (.bytes | tostring)] | @tsv' "${manifest}")
 

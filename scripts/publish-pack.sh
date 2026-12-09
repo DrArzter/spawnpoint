@@ -11,6 +11,8 @@ set -Eeuo pipefail
 
 REPOSITORY_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SERVER_SCRIPTS="${REPOSITORY_ROOT}/server/scripts"
+# shellcheck source=server/scripts/_release-manifest.sh
+source "${SERVER_SCRIPTS}/_release-manifest.sh"
 
 [[ $# -eq 3 ]] || {
   cat >&2 <<'EOF'
@@ -85,11 +87,12 @@ while IFS=$'\t' read -r file sha256; do
     printf 'error: SHA-256 mismatch for players mod %s\n' "${file}" >&2
     exit 1
   }
-done < <(jq -r '
-  [.server.mods[].file] as $server |
-  (if .client.kind == "mod-set" then .client.mods else [] end)[] |
-  select(.file as $file | $server | index($file) | not) |
-  [.file, .sha256] | @tsv' "${payload_manifest}")
+done < <(release_manifest_jq -r "${RELEASE_MANIFEST}"'
+  [server_files_in("mods")[].name] as $server |
+  (if manifest_spec.client_kind == "mod-set" then client_files else [] end)[] |
+  select(.path | startswith("client-mods/")) | (.path | ltrimstr("client-mods/")) as $file |
+  select($server | index($file) | not) |
+  [$file, .sha256] | @tsv' "${payload_manifest}")
 
 RELEASE_SOURCE_DIR="${staging}/payload" \
   "${SERVER_SCRIPTS}/upload-release.sh" "${staging}/payload/manifest.json"

@@ -14,6 +14,8 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../games/_manifest.s
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=_common.sh
 source "${SCRIPT_DIR}/_common.sh"
+# shellcheck source=_release-manifest.sh
+source "${SCRIPT_DIR}/_release-manifest.sh"
 # shellcheck source=_s3.sh
 source "${SCRIPT_DIR}/_s3.sh"
 # shellcheck source=_object-cache.sh
@@ -67,7 +69,7 @@ s3_cli get-object \
   "${manifest_tmp}" >/dev/null || die "release ${release} is not published: s3://${RELEASE_BUCKET}/${manifest_key}"
 
 # The release's game states whether its releases carry a runtime image (ADR-0088).
-download_runtime_required="$(game_fact "$(jq -r '.game // empty' "${manifest_tmp}")" '.release.runtime_image_required // false' 2>/dev/null || printf 'false')"
+download_runtime_required="$(game_fact "$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_game(empty)" "${manifest_tmp}")" '.release.runtime_image_required // false' 2>/dev/null || printf 'false')"
 jq -e --argjson runtime_required "${download_runtime_required}" '
   .schema_version == 1 and
   (.game | type == "string") and
@@ -104,8 +106,8 @@ jq -e --argjson runtime_required "${download_runtime_required}" '
       select(.path == $path or (.path | startswith($path + "/")) or ($path | startswith(.path + "/")))] | length == 0)))
 ' "${manifest_tmp}" >/dev/null || die "invalid manifest for release ${release}"
 [[ "$(jq -r '.release' "${manifest_tmp}")" == "${release}" ]] || die "manifest names a different release"
-[[ "$(jq -r '.game' "${manifest_tmp}")" == "${game}" ]] || die "manifest names a different game"
-[[ "$(jq -r '.source_profile.id' "${manifest_tmp}")" == "${preset_id}" ]] || die "manifest names a different preset"
+[[ "$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_game(null)" "${manifest_tmp}")" == "${game}" ]] || die "manifest names a different game"
+[[ "$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_preset" "${manifest_tmp}")" == "${preset_id}" ]] || die "manifest names a different preset"
 
 layout="legacy"
 if [[ "$(jq -r '(.storage // {}) | has("layout")' "${manifest_tmp}")" == "true" ]]; then
@@ -191,7 +193,7 @@ download_objects_v1() {
     [[ -z "${bytes_of[${sha}]:-}" || "${bytes_of[${sha}]}" == "${bytes}" ]] ||
       die "manifest of release ${release} names digest ${sha} with two sizes"
     bytes_of["${sha}"]="${bytes}"
-  done < <(jq -r '(.server.mods[], (.server.overrides // [])[]) | [.sha256, (.bytes | tostring)] | @tsv' "${manifest_tmp}")
+  done < <(release_manifest_jq -r "${RELEASE_MANIFEST} server_files[] | [.sha256, (.bytes | tostring)] | @tsv" "${manifest_tmp}")
 
   while read -r sha; do
     bytes="${bytes_of[${sha}]}"
@@ -289,11 +291,7 @@ download_objects_v1() {
     fi
     mv -f -- "${tmp}" "${target}"
     downloaded=$((downloaded + 1))
-  done < <(jq -r '
-    (.server.mods[] | ["mods/" + .file, .sha256, (.bytes | tostring)]),
-    ((.server.overrides // [])[] | ["overrides/" + .path, .sha256, (.bytes | tostring)])
-    | @tsv
-    ' "${manifest_tmp}")
+  done < <(release_manifest_jq -r "${RELEASE_MANIFEST} server_files[] | [.path, .sha256, (.bytes | tostring)] | @tsv" "${manifest_tmp}")
 }
 
 if [[ "${layout}" == "objects-v1" ]]; then
@@ -334,16 +332,9 @@ if [[ "$(basename -- "${payload_dir}")" == "${release}" &&
     [[ "${sibling_dir}" != "${payload_dir}" ]] || continue
     while IFS=$'\t' read -r sha relative; do
       [[ -n "${reuse_by_sha[${sha}]:-}" ]] || reuse_by_sha["${sha}"]="${sibling_dir}/${relative}"
-    done < <(jq -r '
-      (.server.mods // [])[] | select((.file | type == "string") and (.sha256 | type == "string")) |
-      [.sha256, "mods/" + .file] | @tsv
-      ' "${sibling_manifest}" 2>/dev/null || true)
-    while IFS=$'\t' read -r sha relative; do
-      [[ -n "${reuse_by_sha[${sha}]:-}" ]] || reuse_by_sha["${sha}"]="${sibling_dir}/${relative}"
-    done < <(jq -r '
-      (.server.overrides // [])[] | select((.path | type == "string") and (.sha256 | type == "string")) |
-      [.sha256, "overrides/" + .path] | @tsv
-      ' "${sibling_manifest}" 2>/dev/null || true)
+    done < <(release_manifest_jq -r "${RELEASE_MANIFEST}
+      server_files[] | select((.path | type == \"string\") and (.sha256 | type == \"string\")) | [.sha256, .path] | @tsv
+      " "${sibling_manifest}" 2>/dev/null || true)
   done
 fi
 
@@ -390,11 +381,7 @@ while IFS=$'\t' read -r relative expected_sha expected_bytes; do
     continue
   fi
   missing+=("${relative}"$'\t'"${expected_sha}"$'\t'"${expected_bytes}")
-done < <(jq -r '
-  (.server.mods[] | ["mods/" + .file, .sha256, (.bytes | tostring)]),
-  ((.server.overrides // [])[] | ["overrides/" + .path, .sha256, (.bytes | tostring)])
-  | @tsv
-  ' "${manifest_tmp}")
+done < <(release_manifest_jq -r "${RELEASE_MANIFEST} server_files[] | [.path, .sha256, (.bytes | tostring)] | @tsv" "${manifest_tmp}")
 
 # One concurrent copy of the missing mods/ and overrides/ keys. The client.zip,
 # server.zip and full.zip packs sit beside them and are never included.
@@ -418,7 +405,7 @@ plan_folder_copy() {
   local -A named=() wanted=()
   while IFS= read -r relative; do
     named["${relative}"]=1
-  done < <(jq -r '(.server.mods[] | "mods/" + .file), ((.server.overrides // [])[] | "overrides/" + .path)' "${manifest_tmp}")
+  done < <(release_manifest_jq -r "${RELEASE_MANIFEST} server_files[].path" "${manifest_tmp}")
   for entry in "${missing[@]}"; do
     wanted["${entry%%$'\t'*}"]=1
   done

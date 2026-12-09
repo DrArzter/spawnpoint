@@ -30,6 +30,8 @@ GAME_COMPOSE_SERVICE="mc"
 # world created from a preset has an id such as minecraft-rostik-1a2b3c4d.
 MINECRAFT_LEVEL_NAME="world"
 MINECRAFT_GAME_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../scripts/_release-manifest.sh
+source "${MINECRAFT_GAME_DIR}/../../scripts/_release-manifest.sh"
 
 # A legacy world's mods live where the pre-adapter scripts kept them: the
 # server's own mods folder, whatever the world's mods directory says.
@@ -46,9 +48,10 @@ game_apply_release_overrides() {
 
 game_prepare_runtime() {
   local manifest="$1" loader_type loader_version minecraft_version
-  loader_type="$(jq -r '.loader.type' "${manifest}")"
-  loader_version="$(jq -r '.loader.version' "${manifest}")"
-  minecraft_version="$(jq -r '.minecraft_version' "${manifest}")"
+  # The release's Minecraft part (ADR-0116): the game version and the loader.
+  loader_type="$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_spec.loader.type // empty" "${manifest}")"
+  loader_version="$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_spec.loader.version // empty" "${manifest}")"
+  minecraft_version="$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_spec.version // empty" "${manifest}")"
   case "${loader_type}" in
     vanilla | forge | neoforge | fabric | quilt) ;;
     *)

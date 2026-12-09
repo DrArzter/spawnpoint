@@ -10,6 +10,8 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR
 # shellcheck source=_common.sh
 source "${SCRIPT_DIR}/_common.sh"
+# shellcheck source=_release-manifest.sh
+source "${SCRIPT_DIR}/_release-manifest.sh"
 
 usage() {
   printf 'usage: verify-installed-release.sh <manifest.json> [installed-mod-directory]\n' >&2
@@ -45,7 +47,7 @@ jq -e '
 ' "${manifest}" >/dev/null || die "invalid release manifest: ${manifest}"
 
 release="$(jq -r '.release' "${manifest}")"
-expected_count="$(jq -r '.server.mods | length' "${manifest}")"
+expected_count="$(release_manifest_jq -r "${RELEASE_MANIFEST} server_files_in(\"mods\") | length" "${manifest}")"
 verified_bytes=0
 
 while IFS=$'\t' read -r filename expected_sha expected_bytes; do
@@ -60,7 +62,7 @@ while IFS=$'\t' read -r filename expected_sha expected_bytes; do
   actual_sha="${actual_sha%% *}"
   [[ "${actual_sha}" == "${expected_sha}" ]] || die "installed SHA-256 mismatch for ${filename}"
   verified_bytes=$((verified_bytes + actual_bytes))
-done < <(jq -r '.server.mods[] | [.file, .sha256, (.bytes | tostring)] | @tsv' "${manifest}")
+done < <(release_manifest_jq -r "${RELEASE_MANIFEST} server_files_in(\"mods\")[] | [.name, .sha256, (.bytes | tostring)] | @tsv" "${manifest}")
 
 actual_count="$(find "${mods_dir}" -maxdepth 1 -type f \( -name '*.jar' -o -name '*.zip' \) -printf '.' | wc -c)"
 [[ "${actual_count}" == "${expected_count}" ]] ||

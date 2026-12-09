@@ -560,8 +560,22 @@ const BLOCKS = `(() => {
     Array.from(el.children).forEach((child, i) => walk(child, path + ">" + name(child, i), depth - 1));
   };
   Array.from(page.children).forEach((child, i) => walk(child, name(child, i), child.matches("[data-layout=grid], .c-settle") ? 3 : 2));
-  return { busy: Boolean(page.querySelector("[aria-busy=true]")), blocks: out };
+  // Every element under the page, to name the innermost one that changed when a block fails.
+  const deep = [];
+  const dig = (el, path) => Array.from(el.children).forEach((child, i) => {
+    const at = path + ">" + name(child, i);
+    deep.push([at, Math.round(child.getBoundingClientRect().height)]);
+    dig(child, at);
+  });
+  dig(page, "");
+  return { busy: Boolean(page.querySelector("[aria-busy=true]")), blocks: out, deep };
 })()`;
+
+// The first few innermost changed elements under a block, for the finding's text.
+function innermost(leaves, path, deepNow) {
+  const under = leaves.filter(([at]) => at.startsWith(`>${path}>`));
+  return under.length === 0 ? "" : `; inside: ${under.slice(0, 3).map(([at, h]) => `${at.split(">").slice(-3).join(">")} ${h}->${deepNow.get(at)}px`).join(", ")}`;
+}
 
 // Opens the route twice: once to read it whole (the lists remember their row counts, as on a revisit), then with
 // the demo slowed, to measure the skeleton and then the content in one load.
@@ -582,13 +596,17 @@ async function runSkeleton(tab, job) {
   const after = await tab.evaluate(BLOCKS);
   if (!after) return { error: [{ key: "skeleton", sel: job.route, by: "the page went away" }] };
   const now = new Map(after.blocks.map((block) => [block.path, block]));
+  const deepNow = new Map(after.deep);
+  // The innermost elements that changed height: a skeleton's own parts are replaced, so only paths in both loads count.
+  const inner = before.deep.filter(([at, h]) => deepNow.has(at) && Math.abs(deepNow.get(at) - h) > 2);
+  const leaves = inner.filter(([at]) => !inner.some(([other]) => other.startsWith(at + ">")));
   const shifted = [];
   for (const block of before.blocks) {
     const end = now.get(block.path);
     if (!end || Math.abs(end.h - block.h) <= 2) continue;
     // Report the outermost block that changed: its own children changed with it.
     if (shifted.some((item) => block.path.startsWith(item.path + ">"))) continue;
-    shifted.push({ path: block.path, key: block.path, sel: block.path, box: { x: end.x, y: end.y, w: end.w, h: end.h }, by: `${block.h}px loading, ${end.h}px loaded` });
+    shifted.push({ path: block.path, key: block.path, sel: block.path, box: { x: end.x, y: end.y, w: end.w, h: end.h }, by: `${block.h}px loading, ${end.h}px loaded${innermost(leaves, block.path, deepNow)}` });
   }
   return { skeletonShift: shifted.map(({ path, ...item }) => item) };
 }

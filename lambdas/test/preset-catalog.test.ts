@@ -27,8 +27,7 @@ test("parses a versioned per-game preset catalog", () => {
     id: "factorio-vanilla",
     displayName: "Factorio vanilla 2.0",
     gameId: "factorio",
-    repository: document.source.repository,
-    commit: document.source.commit,
+    source: { kind: "github-snapshot" as const, repository: document.source.repository, commit: document.source.commit },
     profileDigest: "1".repeat(64),
     releases: ["1.0"],
     buildStatus: "ready",
@@ -55,6 +54,24 @@ test("a schema 3 catalog reads like its schema 2 twin", () => {
   for (const catalog of refused) assert.equal(parsePresetCatalog(catalog, "factorio"), null);
 });
 
+// A console preset (ADR-0116 section 4): its revision is its digest, and its
+// file sits under the one key its game, id and digest name.
+test("a schema 3 catalog reads a console preset", () => {
+  const revision = "3".repeat(64);
+  const source = { kind: "panel", origin: "panel", revision, snapshot: { key: `preset-sources/panel/factorio/factorio-vanilla/${revision}.json`, sha256: "4".repeat(64) } };
+  const entry = { ...document.presets[0], source, built_from: { "1.0": { profile_digest: "1".repeat(64), revision } } };
+  const catalog = { schema_version: 3, game: "factorio", presets: [entry] };
+  assert.deepEqual(parsePresetCatalog(catalog, "factorio")?.[0]?.source, { kind: "panel", revision });
+  for (const wrong of [
+    { ...source, origin: "github" },
+    { ...source, revision: "main" },
+    { ...source, snapshot: { ...source.snapshot, key: `preset-sources/panel/factorio/other/${revision}.json` } },
+    { ...source, snapshot: { ...source.snapshot, key: `preset-sources/panel/minecraft/factorio-vanilla/${revision}.json` } },
+  ]) assert.equal(parsePresetCatalog({ ...catalog, presets: [{ ...entry, source: wrong }] }, "factorio"), null);
+  assert.equal(parsePresetCatalog({ ...catalog, presets: [{ ...entry, built_from: { "1.0": { profile_digest: "1".repeat(64) } } }] }, "factorio"), null);
+  assert.equal(parsePresetCatalog({ ...catalog, presets: [{ ...entry, built_from: { "1.0": { profile_digest: "1".repeat(64), revision, source_commit: "a".repeat(40) } } }] }, "factorio"), null);
+});
+
 // ADR-0054: a heavy preset names what its sessions need; a broken one is not read at all.
 test("a preset's own footprint is read, and a malformed one makes the catalog unreadable, as any broken preset does", () => {
   const withFootprint = (footprint: unknown) => ({ ...document, presets: [{ ...document.presets[0], footprint }] });
@@ -68,7 +85,7 @@ test("a preset's own footprint is read, and a malformed one makes the catalog un
 test("uses each profile revision rather than the repository catalog revision", () => {
   const commit = "a".repeat(40);
   const preset = { ...document.presets[0], source_commit: commit };
-  assert.equal(parsePresetCatalog({ ...document, presets: [preset] }, "factorio")?.[0]?.commit, commit);
+  assert.deepEqual(parsePresetCatalog({ ...document, presets: [preset] }, "factorio")?.[0]?.source, { kind: "github-snapshot", repository: document.source.repository, commit });
   for (const source_commit of [null, "main", "", 123]) {
     assert.equal(parsePresetCatalog({ ...document, presets: [{ ...preset, source_commit }] }, "factorio"), null);
   }

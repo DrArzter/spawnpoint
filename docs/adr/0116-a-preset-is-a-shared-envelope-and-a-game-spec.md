@@ -83,6 +83,12 @@ The catalog builder writes schema 3. A publish replaces the presets of its own s
 every other preset of the catalog as it was. It fails, and leaves the catalog unchanged, when its source names an id
 that another source holds.
 
+Worlds accept a console preset before the console can make one. The catalog reader accepts `panel` provenance
+(`origin: "panel"`, the digest as `revision`, the file under `preset-sources/panel/<game>/<id>/<digest>.json`), and a
+release of it records `revision` in `built_from` instead of `source_commit`. A world record stores such a preset as
+`origin` and `revision`, and a GitHub preset as `repository` and `commit`, as before. The API sends each preset's
+`source`; it still sends `repository` and `commit` for a GitHub preset, for a console page loaded before the deploy.
+
 ### 4. The second source: the console
 
 The `panel` adapter materializes a preset that the API wrote to the release bucket. The API validates the envelope and

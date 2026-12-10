@@ -130,7 +130,7 @@ test("a game without a config repository cannot be built, whatever repository it
 });
 
 test("legacy GitHub failures retain their candidate identity and exact pins when adopted", () => {
-  const preset = { id: "main", gameId: "minecraft", displayName: "Main", repository: source.configRepositoryUrl, commit: source.configCommit, profileDigest: input.profileDigest, releases: [], latestRelease: null, buildStatus: "unbuilt" as const };
+  const preset = { id: "main", gameId: "minecraft", displayName: "Main", source: { kind: "github-snapshot" as const, repository: source.configRepositoryUrl, commit: source.configCommit }, profileDigest: input.profileDigest, releases: [], latestRelease: null, buildStatus: "unbuilt" as const };
   const catalog = { schema_version: 2, game: "minecraft", source: { repository: source.configRepositoryUrl, commit: source.configCommit, snapshot: { key: source.configSourceKey, sha256: source.configSourceSha256 } }, presets: [catalogEntry] };
   const entry = (name: string, seconds: number): DescribeExecutionCommandOutput => ({
     $metadata: {}, executionArn: `arn:aws:states:eu-central-1:123456789012:execution:spawnpoint-build-release:${name}`, stateMachineArn: "arn:aws:states:eu-central-1:123456789012:stateMachine:spawnpoint-build-release",

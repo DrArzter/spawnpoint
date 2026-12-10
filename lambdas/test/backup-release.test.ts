@@ -11,7 +11,7 @@ const OPEN = `gen-${"a".repeat(32)}`;
 const CLOSED = `gen-${"b".repeat(32)}`;
 const record = {
   worldId: "prom", gameId: "minecraft", displayName: "Prom", status: "active", placement: "fleet", connectivity: "raw", auth: "game",
-  preset: { id: "prominence", repository: "https://github.com/x/y", commit: "a".repeat(40), profileDigest: "b".repeat(64) },
+  preset: { id: "prominence", source: { kind: "github-snapshot" as const, repository: "https://github.com/x/y", commit: "a".repeat(40) }, profileDigest: "b".repeat(64) },
   currentGeneration: { id: OPEN, release: "4.4", createdAt: "2026-11-01T00:00:00Z", source: { kind: "preset" } },
   previousGenerations: [
     { id: CLOSED, release: "1.0", createdAt: "2026-09-01T00:00:00Z", closedAt: "2026-11-01T00:00:00Z", source: { kind: "preset" } },

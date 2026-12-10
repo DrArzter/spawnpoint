@@ -9,6 +9,7 @@ import type { SessionReason } from "../session";
 import type { Theme, ThemePreference, ViewerProfile } from "../telegram";
 import type { Palette } from "../styles/palette";
 import type { Action } from "./actions";
+import type { SourceView } from "./preset-source";
 
 /*
  * The bones hand each surface one of these. A model carries facts and
@@ -259,7 +260,7 @@ export type DetailValue =
   | Readonly<{ type: "release"; active: string | null; desired: string | null }>
   | Readonly<{ type: "address"; address: AddressFacts }>
   /** A preset's name and, when it was built from Git, the commit it came from. */
-  | Readonly<{ type: "preset"; name: string; source: Readonly<{ commit: string; short: string; href: string }> | null }>;
+  | Readonly<{ type: "preset"; name: string; source: SourceView | null }>;
 
 /** What a detail is about, so a skin that shows a fact elsewhere can leave it out here. */
 export type DetailKey = "meaning" | "steps" | "where" | "alarm" | "session" | "host" | "launched" | "players" | "observed" | "world-id" | "availability" | "preset" | "release" | "wipe" | "address" | "hosting" | "connection" | "game-settings" | "cause" | "caught-cause" | "operation";
@@ -293,7 +294,7 @@ export type BackupsModel = Readonly<{
  * and full packs. `packsPending`: the manifest that says which is not read yet;
  * `downloads` holds the client pack meanwhile.
  */
-export type ReleaseRow = Readonly<{ name: string; status: string; downloadable: boolean; sourceHref: string | null; sourceRepository: string | null; sourceCommit: string | null; downloads: readonly Action[]; packsPending?: boolean }>;
+export type ReleaseRow = Readonly<{ name: string; status: string; downloadable: boolean; source: SourceView | null; downloads: readonly Action[]; packsPending?: boolean }>;
 
 /** One player on a world's whitelist, and the way off it (ADR-0066). */
 export type WhitelistRow = Readonly<{ name: string; remove: Action }>;

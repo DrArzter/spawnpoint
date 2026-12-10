@@ -15,7 +15,7 @@ const pointer: ReleaseState = {
 };
 const record: WorldRecord = {
   gameId: "minecraft", worldId: WORLD, displayName: "Prominence", status: "active", placement: "fleet", connectivity: "raw", auth: "game",
-  preset: { id: "prominence", repository: "https://github.com/example/config", commit: "a".repeat(40), profileDigest: "b".repeat(64) },
+  preset: { id: "prominence", source: { kind: "github-snapshot" as const, repository: "https://github.com/example/config", commit: "a".repeat(40) }, profileDigest: "b".repeat(64) },
   currentGeneration: { id: GENERATION, release: "39127124115.1", createdAt: "2026-11-21T10:00:00Z", source: { kind: "preset" } },
   previousGenerations: [],
 };

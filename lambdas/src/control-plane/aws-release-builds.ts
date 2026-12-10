@@ -40,7 +40,8 @@ async function legacyCandidate(preset: PresetObservation, catalog: unknown, fres
 
 export function legacyBuildCandidate(preset: PresetObservation, catalog: unknown, history: readonly DescribeExecutionCommandOutput[]): BuildRequest | null {
   const current = catalogBuildSource(catalog, preset.gameId, preset.id);
-  if (!current) return null;
+  const own = preset.source;
+  if (!current || own.kind !== "github-snapshot") return null;
   const candidates = history.flatMap((entry) => {
     let value: Record<string, unknown>;
     try { value = JSON.parse(entry.input ?? "null") as typeof value; } catch { return []; }
@@ -50,8 +51,8 @@ export function legacyBuildCandidate(preset: PresetObservation, catalog: unknown
       repository: value.configRepositoryUrl, commit: value.configCommit,
       snapshot: { key: value.configSourceKey, sha256: value.configSourceSha256 },
     }, preset.gameId);
-    if (source?.configRepositoryUrl.replace(/\.git$/, "") !== preset.repository.replace(/\.git$/, "") ||
-      (source.configCommit !== current.configCommit && source.configCommit !== preset.commit)) return [];
+    if (source === null || source.configRepositoryUrl.replace(/\.git$/, "") !== own.repository.replace(/\.git$/, "") ||
+      (source.configCommit !== current.configCommit && source.configCommit !== own.commit)) return [];
     return [{ entry, source, release: value.release }];
   }).sort((a, b) => b.entry.startDate!.getTime() - a.entry.startDate!.getTime());
   const latest = candidates[0];
@@ -64,6 +65,10 @@ export function legacyBuildCandidate(preset: PresetObservation, catalog: unknown
 }
 
 type RunningBuild = Readonly<{ profileId: string; repository: string; name: string }>;
+
+// The repository a running build of this preset would name; a console preset has none.
+const presetRepository = (preset: PresetObservation): string | null =>
+  preset.source.kind === "github-snapshot" ? preset.source.repository.replace(/\.git$/, "") : null;
 export async function runningReleaseBuilds(): Promise<readonly RunningBuild[]> {
   const stateMachineArn = process.env.BUILD_RELEASE_STATE_MACHINE_ARN;
   if (!stateMachineArn) return [];
@@ -176,7 +181,7 @@ export async function presetBuildView(preset: PresetObservation, catalog: unknow
   const saved = await adapter.read();
   const request = saved?.request ?? await legacyCandidate(preset, catalog, false);
   const stored = request ? { request } : null;
-  if (running.some((build) => build.repository === preset.repository.replace(/\.git$/, "") && build.profileId === preset.id && build.name !== stored?.request.name)) {
+  if (running.some((build) => build.repository === presetRepository(preset) && build.profileId === preset.id && build.name !== stored?.request.name)) {
     return { ...preset, buildAvailable: source !== null, buildStatus: "building" };
   }
   if (stored === null) return { ...preset, buildAvailable: source !== null };
@@ -206,6 +211,6 @@ export async function startPresetBuild(gameId: string, profileId: string, reques
     : preset.profileDigest !== expected.profileDigest) throw new Error("build_changed");
   const source = catalogBuildSource(catalog, gameId, profileId);
   if (!source) throw new Error("build_not_available");
-  if ((await runningReleaseBuilds()).some((build) => build.repository === preset.repository.replace(/\.git$/, "") && build.profileId === profileId)) throw new Error("build_in_progress");
+  if ((await runningReleaseBuilds()).some((build) => build.repository === presetRepository(preset) && build.profileId === profileId)) throw new Error("build_in_progress");
   return requestReleaseBuild({ gameId, profileId, profileDigest: expected.profileDigest, source, requestedBy, now: new Date(), nonce: randomUUID(), ...(expected.retryRelease ? { retryRelease: expected.retryRelease } : {}) }, adapter);
 }

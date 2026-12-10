@@ -47,7 +47,7 @@ const OWN = [3, 4, 5, 6].map(digest);
 
 const RECORD: WorldRecord = {
   worldId: "world", gameId: "minecraft", displayName: "World", status: "active", placement: "configured", connectivity: "zerotier",
-  preset: { id: "prominence", repository: "https://github.com/example/presets", commit: "0".repeat(40), profileDigest: "1".repeat(64) },
+  preset: { id: "prominence", source: { kind: "github-snapshot" as const, repository: "https://github.com/example/presets", commit: "0".repeat(40) }, profileDigest: "1".repeat(64) },
   currentGeneration: { id: GEN, release: "1.3", createdAt: "2026-08-01T00:00:00.000Z", source: { kind: "preset" } },
   previousGenerations: [],
 };
@@ -78,7 +78,7 @@ function markInput(overrides: Partial<MarkInput> = {}): MarkInput {
     manifestsListed: true, manifests: [], worlds: [RECORD], pointers: [{ worldId: "world", state: POINTER }],
     archives: [{ worldId: "world", key: ARCHIVE, versionId: "v1", metadata: { release: "1.5", releaseSource: "active", storedAt: "2026-11-01T00:00:00.000Z" } }],
     catalogs: [{ gameId: "minecraft", presets: [{
-      id: "prominence", displayName: "Prominence", gameId: "minecraft", repository: "r", commit: "0".repeat(40), profileDigest: "1".repeat(64),
+      id: "prominence", displayName: "Prominence", gameId: "minecraft", source: { kind: "github-snapshot" as const, repository: "r", commit: "0".repeat(40) }, profileDigest: "1".repeat(64),
       releases: ["1.3", "1.4", "1.5"], latestRelease: "1.5", buildStatus: "ready",
     }] }],
     retired: new Set(), failures: [],

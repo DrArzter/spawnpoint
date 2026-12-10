@@ -8,7 +8,7 @@ import type { PresetObservation } from "../src/control-plane/preset-catalog.ts";
 
 const preset: PresetObservation = {
   id: "industrial", displayName: "Industrial", gameId: "minecraft",
-  repository: "https://github.com/DrArzter/config", commit: "a".repeat(40), profileDigest: "b".repeat(64),
+  source: { kind: "github-snapshot" as const, repository: "https://github.com/DrArzter/config", commit: "a".repeat(40) }, profileDigest: "b".repeat(64),
   buildStatus: "ready", releases: ["1.2", "1.3"], latestRelease: "1.3",
 };
 const initial = newWorldRecord(preset, { worldId: "rostik", displayName: "Rostik", release: "1.2" },

@@ -10,7 +10,7 @@ import { archiveWorldRecord, newWorldRecord } from "../src/control-plane/world-r
 
 const preset = {
   id: "minecraft-industrial", displayName: "Industrial", gameId: "minecraft",
-  repository: "https://github.com/example/minecraft", commit: "1".repeat(40), profileDigest: "2".repeat(64),
+  source: { kind: "github-snapshot" as const, repository: "https://github.com/example/minecraft", commit: "1".repeat(40) }, profileDigest: "2".repeat(64),
   buildStatus: "ready", releases: ["1.2"], latestRelease: "1.2",
 } as const;
 const rostik = newWorldRecord(preset, { worldId: "minecraft-rostik-12345678", displayName: "Rostik", release: "1.2" }, "12345678-1234-1234-1234-1234567890ab", "2026-09-08T00:00:00.000Z");

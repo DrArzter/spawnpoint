@@ -47,7 +47,7 @@ export function DetailValueView({ value }: Readonly<{ value: DetailValue }>) {
       return (
         <span className="c-detail-preset">
           <span className="c-detail-text">{value.name}</span>
-          {value.source && <SourceRef commit={value.source.commit} href={value.source.href} />}
+          {value.source && <SourceRef source={value.source} bare />}
         </span>
       );
   }

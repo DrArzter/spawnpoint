@@ -13,7 +13,7 @@ const record = {
   status: "active",
   placement: "configured",
   connectivity: "zerotier",
-  preset: { id: "industrial", repository: "https://github.com/x/y", commit: "a".repeat(40), profileDigest: "b".repeat(64) },
+  preset: { id: "industrial", source: { kind: "github-snapshot" as const, repository: "https://github.com/x/y", commit: "a".repeat(40) }, profileDigest: "b".repeat(64) },
   currentGeneration: { id: current, release: "1.3", createdAt: "2026-09-14T00:00:00Z", source: { kind: "preset" } },
   previousGenerations: [
     { id: previous, release: "1.2", createdAt: "2026-09-01T00:00:00Z", closedAt: "2026-09-14T00:00:00Z", source: { kind: "preset" } },

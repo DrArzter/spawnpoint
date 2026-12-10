@@ -4,7 +4,7 @@ import { useApi, useSignInConfig } from "../api/context";
 import type { AuthState } from "../api/contract";
 import { endSession } from "../api/end-session";
 import { SignInMode, SignInPanel } from "../components/SignIn";
-import { DOOR_GAMES, DoorPage } from "../components/DoorPage";
+import { DOOR_GAMES, DoorPage } from "./DoorPage";
 import { DoorExample } from "../skins/console/DoorExample";
 import { Button, IconButton } from "../components/ui/Button";
 import { Menu } from "../components/ui/Menu";

@@ -6,7 +6,7 @@ import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/Fields";
 import { PASSWORD_MAXIMUM_LENGTH, PASSWORD_MINIMUM_LENGTH } from "../lib/signin";
 import { CONSOLE_HOME_HASH, type EmailActionRoute } from "../routing";
-import { DoorPage } from "../components/DoorPage";
+import { DoorPage } from "./DoorPage";
 import { t } from "../i18n";
 
 function screenTitle(kind: EmailActionRoute["kind"], status: "working" | "form" | "done" | "error"): string {

@@ -113,7 +113,7 @@ if aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${catalog_key}" "${e
       if $previous == null then .
       else
         ($previous.releases // (if $previous.latest_release == null then [] else [$previous.latest_release] end)) as $releases |
-        ($previous.source_commit // $old[0].source.commit) as $previous_commit |
+        ($previous.source_commit // $previous.source.revision // $old[0].source.commit) as $previous_commit |
         ($previous.built_from // {}) as $recorded |
         (reduce $releases[] as $release ({};
           .[$release] = ($recorded[$release] // {profile_digest: $previous.profile_digest, source_commit: $previous_commit}))) as $built_from |

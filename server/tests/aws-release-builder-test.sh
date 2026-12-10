@@ -316,6 +316,34 @@ jq -e --arg digest "${factorio_digest}" --arg commit "${factorio_commit}" '
     and .built_from["5.1"] == {profile_digest: $digest, source_commit: $commit}
 ' "${factorio_catalog}" >/dev/null
 
+# catalog schema 3 (ADR-0116): the source is on each preset. A build keeps the
+# schema and records the preset's revision.
+jq '.schema_version = 3 | .source as $source | del(.source)
+  | .presets |= map(del(.source_commit) | .source = {kind: "github-snapshot", origin: $source.repository, revision: $source.commit, snapshot: $source.snapshot})' \
+  "${factorio_catalog}" >"${factorio_catalog}.v3"
+mv -- "${factorio_catalog}.v3" "${factorio_catalog}"
+factorio_third="$(
+  env \
+    PATH="${fixture}/bin:${PATH}" \
+    CONFIG_REPOSITORY_URL="${factorio_url}" \
+    CONFIG_COMMIT="${factorio_commit}" \
+    CONFIG_SOURCE_KEY="${factorio_source_key}" \
+    CONFIG_SOURCE_SHA256="${factorio_source_sha256}" \
+    PROFILE_ID=factorio-vanilla \
+    RELEASE=5.2 \
+    RELEASE_BUCKET=spawnpoint-test-releases \
+    FAKE_FACTORIO_ROOT="${FAKE_FACTORIO_ROOT}" \
+    FACTORIO_USERNAME=arzter \
+    FACTORIO_TOKEN=portal-token \
+    "${builder}"
+)"
+grep -qx 'preset_catalog=updated' <<<"${factorio_third}"
+jq -e --arg digest "${factorio_digest}" --arg commit "${factorio_commit}" '
+  .schema_version == 3 and (has("source") | not) and (.presets[] | select(.id == "factorio-vanilla")
+  | .releases == ["5.0", "5.1", "5.2"] and .latest_release == "5.2" and .source.revision == $commit
+    and .built_from["5.2"] == {profile_digest: $digest, source_commit: $commit})
+' "${factorio_catalog}" >/dev/null
+
 # the CurseForge key is a minecraft requirement, enforced once the profile is
 # known rather than for every game
 if minecraft_without_key="$(

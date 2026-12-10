@@ -37,6 +37,24 @@ test("parses a versioned per-game preset catalog", () => {
   }]);
 });
 
+// ADR-0116 section 3: schema 3 moves the source onto each preset; the reader gives the same presets.
+test("a schema 3 catalog reads like its schema 2 twin", () => {
+  const repository = document.source.repository;
+  const commit = document.source.commit;
+  const source = { kind: "github-snapshot", origin: repository, revision: commit, snapshot: { key: `config-sources/DrArzter/my-docker-factorio-server-config/${commit}.tar.gz`, sha256: "2".repeat(64) } };
+  const v3 = { schema_version: 3, game: "factorio", presets: document.presets.map((preset) => ({ ...preset, source })) };
+  assert.deepEqual(parsePresetCatalog(v3, "factorio"), parsePresetCatalog(document, "factorio"));
+  const refused = [
+    { ...v3, source: document.source },
+    { ...v3, presets: document.presets },
+    { ...v3, presets: [{ ...v3.presets[0], source: { ...source, kind: "panel" } }] },
+    { ...v3, presets: [{ ...v3.presets[0], source: { ...source, origin: "https://example.com/repo" } }] },
+    { ...v3, presets: [{ ...v3.presets[0], source: { ...source, revision: "main" } }] },
+    { ...v3, presets: [{ ...v3.presets[0], source: { ...source, snapshot: { key: source.snapshot.key } } }] },
+  ];
+  for (const catalog of refused) assert.equal(parsePresetCatalog(catalog, "factorio"), null);
+});
+
 // ADR-0054: a heavy preset names what its sessions need; a broken one is not read at all.
 test("a preset's own footprint is read, and a malformed one makes the catalog unreadable, as any broken preset does", () => {
   const withFootprint = (footprint: unknown) => ({ ...document, presets: [{ ...document.presets[0], footprint }] });

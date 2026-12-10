@@ -68,6 +68,11 @@ presets from several sources.
 The new attributes are `origin` and `revision`. The stored `repository`, `commit` and `source_commit` keep their names
 and their values for existing presets and releases; they are not renamed (AGENTS.md, data formats).
 
+Schema 3 is read before it is written. `preset-catalog.ts` reads each preset's source in schema 3 and the catalog's in
+schema 2, and a build takes its source from its own preset. The release builder keeps a schema 3 catalog at schema 3,
+and the catalog builder carries a preset's revision over from either schema. Until worlds can record a console preset,
+the readers accept only `github-snapshot` provenance.
+
 ### 4. The second source: the console
 
 The `panel` adapter materializes a preset that the API wrote to the release bucket. The API validates the envelope and

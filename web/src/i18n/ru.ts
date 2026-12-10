@@ -546,6 +546,7 @@ export const ru: Catalogue = {
   "error.invalid_mod_query": "Этот поиск модов недействителен.",
   "error.invalid_operation": "Эта операция недействительна.",
   "error.verification_password_mismatch": "Введите пароль, с которым вы регистрировались.",
+  "error.config_files_limit": "В этом мире уже 200 своих файлов. Сначала сбросьте один.",
   "error.invalid_or_expired_email_action": "Эта ссылка недействительна, истекла или уже использована.",
   "error.invalid_or_expired_google_login": "Google не смог подтвердить этот вход. Начните заново.",
   "error.invalid_or_expired_invitation": "Это приглашение недействительно или истекло.",

@@ -144,6 +144,9 @@ export function worldConfigFeature({ sources, worlds, files, now }: WorldConfigD
         return errorResponse(400, "invalid_json");
       }
       if (!textExtension(path, found.rules) || insideWorldData(path, found.worldData)) return errorResponse(409, "config_file_not_editable");
+      // The world record carries each edited file, so their number has a ceiling.
+      const own = found.record.configFiles ?? {};
+      if (!(path in own) && Object.keys(own).length >= MAX_EDITED_CONFIG_FILES) return errorResponse(409, "config_files_limit");
       const bytes = new TextEncoder().encode(text);
       const checked = configText(bytes, found.rules);
       if (!checked.ok) return errorResponse(checked.error === "config_file_too_large" ? 413 : 400, checked.error);
@@ -186,6 +189,8 @@ export function worldConfigFeature({ sources, worlds, files, now }: WorldConfigD
     },
   };
 }
+
+const MAX_EDITED_CONFIG_FILES = 200;
 
 function refused(result: Awaited<ReturnType<WorldRecords["updateConfigFiles"]>>): Response | null {
   switch (result) {

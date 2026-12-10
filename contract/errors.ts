@@ -24,6 +24,7 @@ export const API_ERROR_CODES = [
   "caller_changed",
   "candidate_unavailable",
   "config_file_changed",
+  "config_files_limit",
   "config_file_not_editable",
   "config_file_not_text",
   "config_file_too_large",

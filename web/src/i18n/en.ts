@@ -545,6 +545,7 @@ export const en = {
   "error.invalid_mod_query": "This mod search is not valid.",
   "error.invalid_operation": "This operation is not valid.",
   "error.verification_password_mismatch": "Enter the password you registered with.",
+  "error.config_files_limit": "This world already keeps its own version of 200 files. Reset one first.",
   "error.invalid_or_expired_email_action": "This link is invalid, expired or already used.",
   "error.invalid_or_expired_google_login": "Google could not verify this sign-in. Please start again.",
   "error.invalid_or_expired_invitation": "This invitation is invalid or has expired.",

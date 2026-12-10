@@ -166,6 +166,7 @@ export const API_ERROR_TEXT: Readonly<Record<ApiErrorCode, string>> = {
 
   // Config files (ADR-0093)
   config_file_changed: t("error.config_file_changed"),
+  config_files_limit: t("error.config_files_limit"),
   config_file_not_editable: t("error.config_file_not_editable"),
   config_file_not_text: t("error.config_file_not_text"),
   config_file_too_large: t("error.config_file_too_large"),

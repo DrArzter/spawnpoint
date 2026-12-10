@@ -1,0 +1,351 @@
+[
+ {
+  "name": "no manifest leaves the preset as it is",
+  "catalog": {
+   "presets": [
+    {
+     "id": "space",
+     "build_status": "built",
+     "releases": [
+      "1.0"
+     ],
+     "latest_release": "1.0"
+    }
+   ]
+  },
+  "found": [],
+  "expected": {
+   "presets": [
+    {
+     "id": "space",
+     "build_status": "built",
+     "releases": [
+      "1.0"
+     ],
+     "latest_release": "1.0"
+    }
+   ]
+  }
+ },
+ {
+  "name": "listed manifests reorder by created_at",
+  "catalog": {
+   "presets": [
+    {
+     "id": "space",
+     "build_status": "built",
+     "releases": [
+      "1.1",
+      "1.0"
+     ],
+     "latest_release": "1.1"
+    }
+   ]
+  },
+  "found": [
+   {
+    "id": "space",
+    "release": "1.0",
+    "created_at": "2026-01-01T00:00:00Z",
+    "listed": true,
+    "revision": {
+     "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+   },
+   {
+    "id": "space",
+    "release": "1.1",
+    "created_at": "2026-02-01T00:00:00Z",
+    "listed": true,
+    "revision": {
+     "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+   }
+  ],
+  "expected": {
+   "presets": [
+    {
+     "id": "space",
+     "build_status": "built",
+     "releases": [
+      "1.0",
+      "1.1"
+     ],
+     "latest_release": "1.1"
+    }
+   ]
+  }
+ },
+ {
+  "name": "a forgotten release is recovered before the kept ones",
+  "catalog": {
+   "presets": [
+    {
+     "id": "space",
+     "build_status": "built",
+     "releases": [
+      "1.2"
+     ],
+     "latest_release": "1.2",
+     "built_from": {
+      "1.2": {
+       "profile_digest": "1",
+       "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+     }
+    }
+   ]
+  },
+  "found": [
+   {
+    "id": "space",
+    "release": "1.2",
+    "created_at": "2026-03-01T00:00:00Z",
+    "listed": true,
+    "revision": {
+     "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+   },
+   {
+    "id": "space",
+    "release": "1.1",
+    "created_at": "2026-02-01T00:00:00Z",
+    "listed": false,
+    "revision": {
+     "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+   },
+   {
+    "id": "space",
+    "release": "1.0",
+    "created_at": "2026-01-01T00:00:00Z",
+    "listed": false,
+    "revision": {
+     "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+   }
+  ],
+  "expected": {
+   "presets": [
+    {
+     "id": "space",
+     "build_status": "built",
+     "releases": [
+      "1.0",
+      "1.1",
+      "1.2"
+     ],
+     "latest_release": "1.2",
+     "built_from": {
+      "1.2": {
+       "profile_digest": "1",
+       "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+      },
+      "1.0": {
+       "profile_digest": null,
+       "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+      },
+      "1.1": {
+       "profile_digest": null,
+       "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "a listed release without a manifest keeps its place at the front",
+  "catalog": {
+   "presets": [
+    {
+     "id": "space",
+     "build_status": "built",
+     "releases": [
+      "0.9",
+      "1.2"
+     ],
+     "latest_release": "1.2"
+    }
+   ]
+  },
+  "found": [
+   {
+    "id": "space",
+    "release": "1.2",
+    "created_at": "2026-03-01T00:00:00Z",
+    "listed": true,
+    "revision": {
+     "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+   },
+   {
+    "id": "space",
+    "release": "1.0",
+    "created_at": "2026-01-01T00:00:00Z",
+    "listed": false,
+    "revision": {
+     "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+   }
+  ],
+  "expected": {
+   "presets": [
+    {
+     "id": "space",
+     "build_status": "built",
+     "releases": [
+      "0.9",
+      "1.0",
+      "1.2"
+     ],
+     "latest_release": "1.2",
+     "built_from": {
+      "1.0": {
+       "profile_digest": null,
+       "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "a preset with no releases takes the newest recovered as latest",
+  "catalog": {
+   "presets": [
+    {
+     "id": "space",
+     "build_status": "built",
+     "releases": [],
+     "latest_release": null
+    },
+    {
+     "id": "rail",
+     "build_status": "built",
+     "latest_release": null
+    }
+   ]
+  },
+  "found": [
+   {
+    "id": "space",
+    "release": "1.1",
+    "created_at": "2026-02-01T00:00:00Z",
+    "listed": false,
+    "revision": {
+     "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+   },
+   {
+    "id": "space",
+    "release": "1.0",
+    "created_at": "2026-01-01T00:00:00Z",
+    "listed": false,
+    "revision": {
+     "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+   },
+   {
+    "id": "rail",
+    "release": "2.0",
+    "created_at": "2026-01-05T00:00:00Z",
+    "listed": false,
+    "revision": {
+     "revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    }
+   }
+  ],
+  "expected": {
+   "presets": [
+    {
+     "id": "space",
+     "build_status": "built",
+     "releases": [
+      "1.0",
+      "1.1"
+     ],
+     "latest_release": "1.1",
+     "built_from": {
+      "1.0": {
+       "profile_digest": null,
+       "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+      },
+      "1.1": {
+       "profile_digest": null,
+       "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+     }
+    },
+    {
+     "id": "rail",
+     "build_status": "built",
+     "latest_release": "2.0",
+     "releases": [
+      "2.0"
+     ],
+     "built_from": {
+      "2.0": {
+       "profile_digest": null,
+       "revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "equal created_at keeps the list order",
+  "catalog": {
+   "presets": [
+    {
+     "id": "space",
+     "build_status": "built",
+     "releases": [
+      "1.1"
+     ],
+     "latest_release": "1.1"
+    }
+   ]
+  },
+  "found": [
+   {
+    "id": "space",
+    "release": "1.1",
+    "created_at": "2026-01-01T00:00:00Z",
+    "listed": true,
+    "revision": {
+     "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+   },
+   {
+    "id": "space",
+    "release": "1.0",
+    "created_at": "2026-01-01T00:00:00Z",
+    "listed": false,
+    "revision": {
+     "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+    }
+   }
+  ],
+  "expected": {
+   "presets": [
+    {
+     "id": "space",
+     "build_status": "built",
+     "releases": [
+      "1.1",
+      "1.0"
+     ],
+     "latest_release": "1.1",
+     "built_from": {
+      "1.0": {
+       "profile_digest": null,
+       "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+     }
+    }
+   ]
+  }
+ }
+]

@@ -76,10 +76,15 @@ const refusals: [string, string, (spec: Spec) => void][] = [
   ["addons without a modpack", "minecraft-modpack-v2", (spec) => { delete spec.mods?.resolver; }],
   ["addons without a loader", "minecraft-modpack-v2", (spec) => { delete spec.loader; }],
   ["factorio loader", "factorio-v2", (spec) => { spec.loader = { type: "factorio", version: "2.0.77" }; }],
-  ["factorio without runtime", "factorio-v2", (spec) => { delete spec.runtime_image; }],
   ["factorio mutable runtime", "factorio-v2", (spec) => { spec.runtime_image = "factorio:latest"; }],
   ["zomboid mods", "zomboid-v2", (spec) => { spec.mods = { source: "extras/workshop.txt" }; }],
 ];
+test("a Factorio spec may leave out its image: the builder pins the one its schema names for the version", () => {
+  const preset = structuredClone(presetFixture("factorio-v2"));
+  delete (preset.spec as Spec).runtime_image;
+  assert.deepEqual(specErrors(preset), []);
+});
+
 for (const [name, fixture, edit] of refusals) {
   test(`the game's schema refuses: ${name}`, () => {
     const preset = structuredClone(presetFixture(fixture));

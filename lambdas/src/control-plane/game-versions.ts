@@ -8,7 +8,8 @@
 export type VersionSource =
   | Readonly<{ kind: "mojang"; url: string; types: readonly string[] }>
   | Readonly<{ kind: "fabric-meta"; url: string }>
-  | Readonly<{ kind: "forge-maven"; url: string; key: string }>;
+  | Readonly<{ kind: "forge-maven"; url: string; key: string }>
+  | Readonly<{ kind: "docker-hub-tags"; url: string; pattern: string }>;
 
 /** One source, or the source that the value at `by` picks. */
 export type VersionList = Readonly<{ source: VersionSource } | { by: string; sources: Readonly<Record<string, VersionSource>> }>;
@@ -40,6 +41,12 @@ function sourceOf(value: unknown, gameId: string): VersionSource {
     }
     case "fabric-meta":
       return { kind: "fabric-meta", url };
+    case "docker-hub-tags": {
+      const pattern = declared.pattern;
+      if (typeof pattern !== "string" || !pattern.startsWith("^") || !pattern.endsWith("$")) throw fail();
+      try { new RegExp(pattern); } catch { throw fail(); }
+      return { kind: "docker-hub-tags", url, pattern };
+    }
     case "forge-maven":
       if (typeof declared.key !== "string" || declared.key === "") throw fail();
       return { kind: "forge-maven", url, key: declared.key };
@@ -112,6 +119,29 @@ export function forgeVersions(document: unknown, key: string): readonly GameVers
     .reverse();
 }
 
+const versionParts = (id: string) => id.split(/[^0-9]+/).filter(Boolean).map(Number);
+function newerFirst(a: string, b: string): number {
+  const left = versionParts(a), right = versionParts(b);
+  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+    const difference = (right[index] ?? 0) - (left[index] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+
+/** An image's tags on Docker Hub that name a version, newest version first. Other tags (latest, a variant) are left out. */
+export function dockerHubVersions(document: unknown, pattern: string): readonly GameVersion[] {
+  const results = record(document)?.results;
+  if (!Array.isArray(results)) throw new Error("the Docker Hub tag list has no results");
+  const named = new RegExp(pattern);
+  return results.flatMap((entry) => {
+    const tag = record(entry);
+    const id = tag?.name;
+    if (typeof id !== "string" || !named.test(id)) return [];
+    return [{ id, releasedAt: typeof tag?.last_updated === "string" ? tag.last_updated : null }];
+  }).sort((a, b) => newerFirst(a.id, b.id));
+}
+
 /** The versions a field may name, given the values of the fields its list needs. */
 export async function listVersions(list: VersionList, values: Readonly<Record<string, string>>, documents: VersionDocuments): Promise<readonly GameVersion[]> {
   let source: VersionSource | undefined;
@@ -126,5 +156,6 @@ export async function listVersions(list: VersionList, values: Readonly<Record<st
     case "mojang": return mojangVersions(document, source.types);
     case "fabric-meta": return fabricVersions(document);
     case "forge-maven": return forgeVersions(document, fill(source.key, values, false));
+    case "docker-hub-tags": return dockerHubVersions(document, source.pattern);
   }
 }

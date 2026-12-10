@@ -114,6 +114,15 @@ fi
 
 game_version="$(jq -r '.version' <<<"${spec}")"
 runtime_image="$(jq -r '.runtime_image // empty' <<<"${spec}")"
+# A spec without an image takes the one its game's schema names for the version, pinned now (ADR-0116).
+runtime_image_template="$(jq -r '.properties.runtime_image["x-runtime-image"] // empty' "${PRESET_SCHEMA_FILE}")"
+if [[ -z "${runtime_image}" && -n "${runtime_image_template}" ]]; then
+  [[ "${game_version}" =~ ^[A-Za-z0-9._-]+$ ]] || {
+    printf 'error: cannot name an image tag from the version: %s\n' "${game_version}" >&2
+    exit 1
+  }
+  runtime_image="$("${SCRIPT_DIR}/pin-runtime-image.sh" "${runtime_image_template//\{version\}/${game_version}}")"
+fi
 loader_type="$(jq -r --arg bare "${PROFILE_BARE_LOADER_TYPE}" '.loader.type // $bare' <<<"${spec}")"
 payload_root="$(dirname -- "${resolved_mods_directory}")"
 overrides_directory=""

@@ -521,6 +521,13 @@ const DEMO_VERSIONS = [
   { id: "1.20.1", releasedAt: "2023-06-12T13:25:51+00:00" },
 ] as const;
 
+// Factorio's image tags that name a version, newest first (server/games/factorio/preset.schema.json).
+const DEMO_FACTORIO_VERSIONS = [
+  { id: "2.0.77", releasedAt: "2026-11-20T10:00:00+00:00" },
+  { id: "2.0.76", releasedAt: "2026-10-30T10:00:00+00:00" },
+  { id: "2.0.60", releasedAt: "2026-07-01T10:00:00+00:00" },
+] as const;
+
 // A loader's builds for a game version, newest first, as Fabric's and Forge's lists give them.
 const DEMO_LOADERS: Readonly<Record<string, (version: string) => readonly string[]>> = {
   fabric: () => ["0.16.10", "0.16.9", "0.15.11"],
@@ -528,8 +535,8 @@ const DEMO_LOADERS: Readonly<Record<string, (version: string) => readonly string
 };
 
 // The demo's lists, by field path, read with the values the form sends.
-function demoList(field: string, values: Readonly<Record<string, string>>): readonly { id: string; releasedAt: string | null }[] | null {
-  if (field === "version") return DEMO_VERSIONS;
+function demoList(field: string, values: Readonly<Record<string, string>>, gameId = "minecraft"): readonly { id: string; releasedAt: string | null }[] | null {
+  if (field === "version") return gameId === "factorio" ? DEMO_FACTORIO_VERSIONS : DEMO_VERSIONS;
   const loader = values["loader.type"];
   if (field !== "loader.version" || loader === undefined || !Object.hasOwn(DEMO_LOADERS, loader) || values.version === undefined) return null;
   return DEMO_LOADERS[loader]!(values.version).map((id) => ({ id, releasedAt: null }));
@@ -537,7 +544,7 @@ function demoList(field: string, values: Readonly<Record<string, string>>): read
 
 export function gameVersions(gameId: string, field: string, values: Readonly<Record<string, string>>): GameVersionList {
   if (!game(gameId).presetForm?.some((formField) => formField.path === field)) refuse(404, "game_has_no_version_list");
-  const versions = demoList(field, values);
+  const versions = demoList(field, values, gameId);
   if (versions === null) refuse(400, "invalid_version_query");
   return { gameId, field, latest: versions[0]?.id ?? null, versions };
 }
@@ -549,9 +556,9 @@ export function createPreset(gameId: string, draft: PresetDraft): { presetId: st
   if (owner.presetForm === null) refuse(404, "game_has_no_presets");
   const { version, loader } = draft.spec as { version?: string; loader?: { type?: string; version?: string } };
   const loaderListed = loader === undefined
-    || (demoList("loader.version", { "loader.type": loader.type ?? "", version: version ?? "" }) ?? []).some((listed) => listed.id === loader.version);
+    || (demoList("loader.version", { "loader.type": loader.type ?? "", version: version ?? "" }, gameId) ?? []).some((listed) => listed.id === loader.version);
   if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(draft.id) || draft.displayName.trim() === "" || [...draft.displayName].length > 80
-    || !DEMO_VERSIONS.some((listed) => listed.id === version) || !loaderListed) refuse(400, "invalid_preset");
+    || !(demoList("version", {}, gameId) ?? []).some((listed) => listed.id === version) || !loaderListed) refuse(400, "invalid_preset");
   if (owner.presets.some((preset) => preset.id === draft.id)) refuse(409, "preset_exists");
   const revision = demoDigest(JSON.stringify({ gameId, ...draft }));
   owner.presets.push({

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findGameModule } from "../src/control-plane/game-modules.ts";
-import { fabricVersions, forgeVersions, listVersions, mojangVersions, VersionQueryError } from "../src/control-plane/game-versions.ts";
+import { dockerHubVersions, fabricVersions, forgeVersions, listVersions, mojangVersions, VersionQueryError } from "../src/control-plane/game-versions.ts";
 import { presetFormOf } from "../src/control-plane/preset-form.ts";
 import { versionDocumentStore } from "../src/control-plane/version-document-store.ts";
 import { gameVersionsFeature } from "../src/handlers/api/game-versions.ts";
@@ -27,7 +27,7 @@ test("Minecraft's schema describes its form: a version, a loader or none, and th
     { path: "loader.version", label: "Loader version", kind: "list", options: [], none: null, dependsOn: ["loader.type", "version"] },
   ]);
   assert.deepEqual(form?.lists.version, { source: { kind: "mojang", url: MOJANG, types: ["release"] } });
-  assert.equal(findGameModule("factorio")?.presetForm, null);
+  assert.equal(findGameModule("zomboid")?.presetForm, null);
   assert.equal(findGameModule("valheim")?.presetForm, null);
 });
 
@@ -70,6 +70,36 @@ test("Fabric gives its stable loaders, Forge its builds of the game version, new
   assert.throws(() => fabricVersions({}), /not a list/);
 });
 
+test("Docker Hub gives the tags that name a version, newest version first", () => {
+  const tags = { results: [
+    { name: "2.1.26-rootless", last_updated: "2026-12-01T15:06:09Z" },
+    { name: "latest", last_updated: "2026-12-01T15:03:14Z" },
+    { name: "2.0.9", last_updated: "2024-01-01T00:00:00Z" },
+    { name: "2.1.26", last_updated: "2026-12-01T15:03:16Z" },
+    { name: "2.0.77" },
+  ] };
+  assert.deepEqual(dockerHubVersions(tags, "^[0-9]+\\.[0-9]+\\.[0-9]+$"), [
+    { id: "2.1.26", releasedAt: "2026-12-01T15:03:16Z" },
+    { id: "2.0.77", releasedAt: null },
+    { id: "2.0.9", releasedAt: "2024-01-01T00:00:00Z" },
+  ]);
+  assert.throws(() => dockerHubVersions({}, "^x$"), /no results/);
+});
+
+test("a Factorio preset is made in the console from its version alone; the builder pins the image", async () => {
+  const factorio = findGameModule("factorio");
+  assert.ok(factorio?.presetSchema);
+  const form = presetFormOf(factorio.presetSchema, "factorio");
+  assert.deepEqual(form?.fields.map((field) => [field.path, field.kind]), [["version", "list"]]);
+  const versions = await listVersions(form!.lists.version!, {}, { read: async (url) => {
+    assert.match(url, /^https:\/\/hub\.docker\.com\/v2\/repositories\/factoriotools\/factorio\/tags/);
+    return { results: [{ name: "2.0.77" }, { name: "stable" }] };
+  } });
+  assert.deepEqual(versions.map((version) => version.id), ["2.0.77"]);
+  const runtime = (factorio.presetSchema as { properties: { runtime_image: Record<string, unknown> } }).properties.runtime_image;
+  assert.equal(runtime["x-runtime-image"], "docker.io/factoriotools/factorio:{version}");
+});
+
 test("Mojang's manifest gives the declared types, newest first", () => {
   assert.deepEqual(mojangVersions(manifest, ["release"]), [
     { id: "1.21.4", releasedAt: "2024-12-03T10:12:57+00:00" },
@@ -86,7 +116,7 @@ test("the route answers the list, a game without one, and an unavailable list", 
     gameId: "minecraft", field: "version", latest: "1.21.4",
     versions: [{ id: "1.21.4", releasedAt: "2024-12-03T10:12:57+00:00" }, { id: "1.21.3", releasedAt: "2024-10-23T12:28:15+00:00" }],
   });
-  assert.equal(JSON.parse((await feature.listGameVersions("factorio", undefined)).body).error, "game_has_no_version_list");
+  assert.equal(JSON.parse((await feature.listGameVersions("zomboid", undefined)).body).error, "game_has_no_version_list");
   assert.equal(JSON.parse((await feature.listGameVersions("minecraft", { field: "mods.source" })).body).error, "game_has_no_version_list");
   assert.equal((await feature.listGameVersions("quake", undefined)).statusCode, 404);
   assert.equal(JSON.parse((await feature.listGameVersions("minecraft", { field: "loader.version", values: '{"version":"1.21.4"}' })).body).error, "invalid_version_query");

@@ -24,6 +24,8 @@ export const FIXTURES = [
   { miss: "F2", file: "field-wrap.html", widths: [1440], expect: ["fieldAction"] },
   { miss: "R14s", file: "split-fill.html", widths: [1440], expect: ["pageFill"] },
   { miss: "F1", file: "field-action.html", widths: [1440], expect: ["fieldAction"] },
+  { miss: "C1", file: "mark-off-centre.html", widths: [1440], expect: ["markOffCentre"] },
+  { miss: "C1", file: "mark-centred.html", widths: [1440], expect: [], clean: ["markOffCentre"] },
   { miss: "F4", file: "lcol-filter.html", widths: [1440], expect: ["fieldAction"] },
   { miss: "R8h", file: "head-line.html", widths: [1440], expect: ["headLine"] },
   { miss: "R14f", file: "fill-short.html", widths: [1440], expect: ["tallCell"] },

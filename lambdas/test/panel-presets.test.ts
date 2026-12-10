@@ -76,8 +76,14 @@ test("a console preset is refused with every problem it has", () => {
 function ports(ids: readonly string[] = []) {
   const written: PanelPreset[] = [];
   const published: PanelPreset[] = [];
+  const claims = new Map<string, string>();
   const store: PanelPresetPorts = {
     presetIds: async () => ids,
+    claim: async (preset) => {
+      const held = claims.get(preset.id) ?? preset.digest;
+      claims.set(preset.id, held);
+      return held === preset.digest;
+    },
     write: async (preset) => { written.push(preset); },
     publish: async (preset) => { published.push(preset); },
   };
@@ -107,6 +113,12 @@ test("creating a preset refuses a taken id, an unlisted version and a bad body",
   const image = await feature.createPreset(identity, "minecraft", body({ id: "new", displayName: "V", spec: { version: "1.21.4", runtime_image: `example.invalid/x@sha256:${"0".repeat(64)}` } }));
   assert.equal(image.statusCode, 400);
   assert.match(image.body, /spec\.runtime_image: not set from the console/, "a runtime image comes only from a reviewed Git preset");
+  const racing = presetsFeature(ports().store, documents);
+  const [first, second] = await Promise.all([
+    racing.createPreset(identity, "minecraft", body({ id: "same", displayName: "One", spec })),
+    racing.createPreset(identity, "minecraft", body({ id: "same", displayName: "Two", spec })),
+  ]);
+  assert.deepEqual([first.statusCode, second.statusCode].sort(), [202, 409], "two new presets with one id: the first keeps it");
   await assert.rejects(feature.createPreset(identity, "minecraft", "not json"), InvalidBodyError, "the dispatcher answers it 400 invalid_json");
   assert.equal((await feature.createPreset(identity, "no-such-game", body({}))).statusCode, 404);
   const offline = presetsFeature(ports().store, { read: async () => { throw new Error("offline"); } });

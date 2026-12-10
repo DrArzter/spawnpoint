@@ -43,6 +43,8 @@ export function presetsFeature(ports: PanelPresetPorts, documents: VersionDocume
         if (!versions.some((listed) => listed.id === value)) return errorResponse(400, "invalid_preset", { problems: [`spec.${path}: not a listed version`] });
       }
       if ((await ports.presetIds(gameId)).includes(preset.id)) return errorResponse(409, "preset_exists");
+      // Two requests for one new id: the first revision to claim it keeps it.
+      if (!await ports.claim(preset)) return errorResponse(409, "preset_exists");
       try {
         await ports.write(preset);
         await ports.publish(preset);

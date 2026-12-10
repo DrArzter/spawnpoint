@@ -2,11 +2,14 @@ import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3
 import { SFNClient, StartExecutionCommand } from "@aws-sdk/client-sfn";
 import { panelPublishInput, type PanelPreset } from "./panel-presets.ts";
 import { parsePresetCatalog } from "./preset-catalog.ts";
+import { panelPresetClaimKey } from "./preset-sources.ts";
 
 /** What making a console preset needs (ADR-0116 section 4). */
 export type PanelPresetPorts = Readonly<{
   /** The ids a game's catalog holds, of any source; empty without a catalog. */
   presetIds(gameId: string): Promise<readonly string[]>;
+  /** Holds the id for this revision; false when another revision holds it. A retry of the same one holds it again. */
+  claim(preset: PanelPreset): Promise<boolean>;
   /** Writes the file once. Its key names its digest, so a file already there is this one. */
   write(preset: PanelPreset): Promise<void>;
   /** Asks the catalog builder to publish the preset. */
@@ -28,6 +31,21 @@ export function s3PanelPresets(s3: S3Client, sfn: SFNClient, env: () => Readonly
         if (missing(error)) return [];
         throw error;
       }
+    },
+    async claim(preset) {
+      const Key = panelPresetClaimKey(preset.gameId, preset.id);
+      try {
+        await s3.send(new PutObjectCommand({
+          Bucket: env().bucket, Key, Body: JSON.stringify({ digest: preset.digest }), ContentType: "application/json",
+          ServerSideEncryption: "AES256", IfNoneMatch: "*",
+        }));
+        return true;
+      } catch (error) {
+        if (!present(error)) throw error;
+      }
+      const held = await s3.send(new GetObjectCommand({ Bucket: env().bucket, Key }));
+      const value = JSON.parse(await held.Body!.transformToString()) as { digest?: unknown };
+      return value.digest === preset.digest;
     },
     async write(preset) {
       try {

@@ -71,3 +71,23 @@ test("a refresh token of a deleted identity mints nothing", async (t) => {
   assert.equal(sent.filter((command) => command.constructor.name === "PutCommand").length, 0);
   assert.equal([...table.keys()].filter((key) => key.startsWith("OAUTH#REFRESH#")).length, 1);
 });
+
+test("a rotated refresh token used again revokes the token its chain ends in", async (t) => {
+  const { accessTable } = await import("./access-table.ts");
+  const { document, ssm } = await import("../src/handlers/api/aws-clients.ts");
+  const { oauthToken } = await import("../src/handlers/api/oauth.ts");
+  t.mock.method(ssm, "send", async () => ({ Parameter: { Value: secret } }));
+  const old = issueOpaqueCredential();
+  const middle = issueOpaqueCredential();
+  const current = issueOpaqueCredential();
+  const base = { sk: "REFRESH", identity_id: "00000000-0000-4000-8000-0000000000b2", client_id: "client-1", resource: "https://api.example/mcp", scope: "spawnpoint.read", expires_at: Math.floor(Date.now() / 1000) + 3600 };
+  const { table } = accessTable(t, document, [
+    { ...base, pk: `OAUTH#REFRESH#${old.hash}`, status: "ROTATED", successor_hash: middle.hash },
+    { ...base, pk: `OAUTH#REFRESH#${middle.hash}`, status: "ROTATED", successor_hash: current.hash },
+    { ...base, pk: `OAUTH#REFRESH#${current.hash}`, status: "ACTIVE" },
+  ]);
+  const result = await oauthToken({ body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: old.token, client_id: "client-1" }).toString() });
+  assert.equal(result.statusCode, 400);
+  const status = [...table.entries()].find(([key]) => key.includes(current.hash))?.[1]?.status;
+  assert.equal(status, "REVOKED", "the copy and the client both lose the connection; the person connects again");
+});

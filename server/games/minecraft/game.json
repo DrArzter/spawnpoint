@@ -40,6 +40,9 @@
       "stop",
       "save-off"
     ],
+    "command_chain_words": [
+      "run"
+    ],
     "suggestions": [
       "list",
       "save-all",

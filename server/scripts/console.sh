@@ -38,6 +38,12 @@ if [[ -z "${command//[[:space:]]/}" || "${#command}" -gt "${MAX_COMMAND_LENGTH}"
   exit 2
 fi
 
+# A leading dash would reach the RCON client as its own option.
+if [[ "${command}" == -* ]]; then
+  printf 'error: a console command does not start with a dash\n' >&2
+  exit 2
+fi
+
 # shellcheck source=../games/_dispatch.sh
 source "${SERVER_DIR}/games/_dispatch.sh"
 resolve_game

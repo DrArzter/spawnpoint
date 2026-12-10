@@ -7,6 +7,7 @@
 import type { WorldLogRead, WorldLogStatus } from "../../../contract/world-log.ts";
 import hostOutput from "../../../server/scripts/host-output.json" with { type: "json" };
 import type { ConsoleInvocation } from "./console.ts";
+import { EMAIL, IPV4, IPV6_CANDIDATE, isIpv6 } from "../domain/addresses.ts";
 
 export type { WorldLogRead, WorldLogStatus };
 
@@ -40,21 +41,11 @@ const PLAYER_PATTERNS: readonly RegExp[] = [
   /(\S{2,32}) lost connection/g,
   /<(\S{2,32})> /g,
 ];
-const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
-const IPV4 = /\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b/g;
-// Hex groups joined by colons. A clock time has at most three groups, so an
-// IPv6 address is told apart by a double colon or at least four colons.
-const IPV6_CANDIDATE = /[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}/g;
 const CHAT = /<(player-\d+)> .*$/;
 
 function escapeRegExp(text: string): string {
   return text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-}
-
-function isIpv6(candidate: string): boolean {
-  const colons = candidate.split(":").length - 1;
-  return candidate.includes("::") ? colons >= 2 && /[0-9A-Fa-f]/.test(candidate) : colons >= 4;
 }
 
 /** The player names a log mentions, in the order it first mentions them. */

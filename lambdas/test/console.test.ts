@@ -13,10 +13,13 @@ test("a command is one line of text, at most 256 characters, trimmed", () => {
     assert.deepEqual(checkConsoleCommand("minecraft", raw), { ok: false, reason: "invalid_command" }, JSON.stringify(raw));
   }
   assert.equal(checkConsoleCommand("minecraft", "say привет, мир").ok, true, "a line in any language is text");
+  for (const raw of ["--host=evil.example", "-h", "- list"]) {
+    assert.deepEqual(checkConsoleCommand("minecraft", raw), { ok: false, reason: "invalid_command" }, `${raw}: a dash would reach the RCON client as its option`);
+  }
 });
 
 test("a command that stops the game outside its lifecycle is refused, per game", () => {
-  for (const raw of ["stop", "/stop", "STOP", "save-off", "stop now"]) {
+  for (const raw of ["stop", "/stop", "STOP", "save-off", "stop now", "minecraft:stop", "execute run stop", "execute as @a at @s run minecraft:save-off", "/execute run /stop"]) {
     assert.deepEqual(checkConsoleCommand("minecraft", raw), { ok: false, reason: "lifecycle_command" }, raw);
   }
   assert.deepEqual(checkConsoleCommand("factorio", "/quit"), { ok: false, reason: "lifecycle_command" });
@@ -24,7 +27,7 @@ test("a command that stops the game outside its lifecycle is refused, per game",
   for (const raw of ["shutdown", "shutdown 30", "Stop", "/stop"]) {
     assert.deepEqual(checkConsoleCommand("palworld", raw), { ok: false, reason: "lifecycle_command" }, raw);
   }
-  for (const [game, raw] of [["minecraft", "say stop"], ["minecraft", "save-all flush"], ["minecraft", "stopsound @a"], ["factorio", "/players online"], ["zomboid", "players"], ["factorio", "stop"], ["valheim", "save"], ["palworld", "save"], ["palworld", "announce Server stops soon"], ["palworld", "metrics"]] as const) {
+  for (const [game, raw] of [["minecraft", "say stop"], ["minecraft", "save-all flush"], ["minecraft", "stopsound @a"], ["minecraft", "execute run say stop"], ["factorio", "/players online"], ["zomboid", "players"], ["factorio", "stop"], ["valheim", "save"], ["palworld", "save"], ["palworld", "announce Server stops soon"], ["palworld", "metrics"]] as const) {
     assert.equal(checkConsoleCommand(game, raw).ok, true, `${game}: ${raw}`);
   }
 });
@@ -79,4 +82,9 @@ test("the record store answers a deleted person's command with no name", async (
   assert.deepEqual(entries.map((entry) => [entry.id, entry.identityId, entry.displayName]).sort(), [
     ["c1", "identity-gone", null], ["c2", "identity-owner", "DrArzter"],
   ]);
+});
+
+test("a kept reply carries no player's address", () => {
+  const result = consoleResult({ status: "Success", responseCode: 0, output: "Banned IPs: 203.0.113.7, 2001:db8::1 and Steve", error: "" });
+  assert.equal(result.output, "Banned IPs: <ip>, <ip> and Steve");
 });

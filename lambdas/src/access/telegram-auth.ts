@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 import { verifyIdToken, type JwksFetcher, type OidcClaims, type OidcIssuer } from "./oidc.ts";
 

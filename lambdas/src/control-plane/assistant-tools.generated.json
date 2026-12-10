@@ -909,6 +909,27 @@
     }
   },
   {
+    "name": "list_game_versions",
+    "title": "List game versions",
+    "description": "List the game versions a preset of this game may name, newest first, from the list its module declares (Mojang's releases for Minecraft).",
+    "effect": "read",
+    "destructive": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        }
+      },
+      "required": [
+        "gameId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "list_identities",
     "title": "List people",
     "description": "List the people with access to the panel, their roles, direct grants and linked accounts.",

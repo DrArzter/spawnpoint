@@ -1,4 +1,5 @@
 import type { InboxModel, InboxRow } from "../../core/models";
+import { AlarmDetail, asTitle } from "./AlarmPanel";
 import type { IconName } from "../../icons";
 import { cx } from "../../lib/cx";
 import { Ago } from "./ui/Ago";
@@ -42,18 +43,21 @@ function Section({ title, rows, loading = false }: Readonly<{ title: string; row
 
 /**
  * The notification inbox (ADR-0113), over any page: what was new when it
- * opened, then the rest. An entry about a world opens that world.
+ * opened, then the rest. An entry about a world opens that world; an alarm
+ * opens in this same drawer, in place of the list, with the way back.
  */
 export function InboxPanel({ model }: Readonly<{ model: InboxModel }>) {
   const rows = model.rows;
+  const alarm = model.alarm;
   return (
-    <SidePanel cancel={model.close} title={t("inbox.title")}>
+    <SidePanel cancel={model.close} title={alarm ? asTitle(alarm.problem) : t("inbox.title")}>
       <div className="c-inbox">
-        {rows.status === "loading" && <Section loading rows={[]} title={t("inbox.title")} />}
-        {rows.status === "error" && <LoadError error={rows.error} kind={rows.kind} retry={rows.retry} title={t("inbox.couldNotLoad")} verb={t("inbox.title")} />}
-        {rows.status === "ready" && rows.value.fresh.length === 0 && rows.value.earlier.length === 0 && <Empty icon="notifications" title={t("inbox.empty")} />}
-        {rows.status === "ready" && rows.value.fresh.length > 0 && <Section rows={rows.value.fresh} title={t("inbox.fresh")} />}
-        {rows.status === "ready" && rows.value.earlier.length > 0 && <Section rows={rows.value.earlier} title={t("inbox.earlier")} />}
+        {alarm && <AlarmDetail alarm={alarm} />}
+        {!alarm && rows.status === "loading" && <Section loading rows={[]} title={t("inbox.title")} />}
+        {!alarm && rows.status === "error" && <LoadError error={rows.error} kind={rows.kind} retry={rows.retry} title={t("inbox.couldNotLoad")} verb={t("inbox.title")} />}
+        {!alarm && rows.status === "ready" && rows.value.fresh.length === 0 && rows.value.earlier.length === 0 && <Empty icon="notifications" title={t("inbox.empty")} />}
+        {!alarm && rows.status === "ready" && rows.value.fresh.length > 0 && <Section rows={rows.value.fresh} title={t("inbox.fresh")} />}
+        {!alarm && rows.status === "ready" && rows.value.earlier.length > 0 && <Section rows={rows.value.earlier} title={t("inbox.earlier")} />}
       </div>
     </SidePanel>
   );

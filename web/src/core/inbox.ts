@@ -51,12 +51,12 @@ function isExplainedAlarm(entry: InboxEntry): boolean {
 const ALARM_TONE = { raised: "warning", resolved: "ok", noData: "info" } as const;
 
 /** An alarm entry as its drawer shows it, or null for an alarm the panel cannot explain. */
-export function alarmView(entry: InboxEntry, close: Action): AlarmView | null {
+export function alarmView(entry: InboxEntry, back: Action): AlarmView | null {
   const name = entry.args.alarm ?? "";
   const guide = alarmGuide(name);
   if (guide === null) return null;
   const state = alarmState(entry.args.state ?? "");
-  return { name, problem: guide.problem, status: { kind: ALARM_TONE[state], label: alarmStateLabel(state) }, at: entry.at, meaning: guide.meaning, steps: guide.steps, where: guide.where, close };
+  return { name, problem: guide.problem, status: { kind: ALARM_TONE[state], label: alarmStateLabel(state) }, at: entry.at, meaning: guide.meaning, steps: guide.steps, where: guide.where, back };
 }
 
 export function useInbox(revision: number, gameOf: (gameId: string) => Game | null): InboxModel {
@@ -103,18 +103,17 @@ export function useInbox(revision: number, gameOf: (gameId: string) => Game | nu
   // kept entries all read as earlier until the new read says what is new.
   const close = useCallback(() => {
     setFresh(new Set());
+    setAlarmEntry(null);
     setShown(false);
   }, []);
   const rows = useMemo((): InboxModel["rows"] => {
     if (read.status !== "ready") return read;
     const row = (entry: InboxEntry): InboxRow => {
       const link = entry.link;
-      // An alarm the panel can explain opens its drawer; the inbox closes, so one drawer stands at a time.
+      // An alarm the panel can explain opens in the same drawer, in place of the list: the drawer never closes and
+      // opens again (owner rule).
       if (link === null && isExplainedAlarm(entry)) {
-        return inboxRow(entry, gameOf, action(`inbox.open.${entry.id}`, t("inbox.open"), () => {
-          close();
-          setAlarmEntry(entry);
-        }, { icon: "chevron_right" }));
+        return inboxRow(entry, gameOf, action(`inbox.open.${entry.id}`, t("inbox.open"), () => setAlarmEntry(entry), { icon: "chevron_right" }));
       }
       return inboxRow(entry, gameOf, link === null ? null : action(`inbox.open.${entry.id}`, t("inbox.open"), () => {
         close();
@@ -125,7 +124,7 @@ export function useInbox(revision: number, gameOf: (gameId: string) => Game | nu
     return { status: "ready", value: { fresh: groups.fresh.map(row), earlier: groups.earlier.map(row) } };
   }, [read, fresh, gameOf, close]);
 
-  const alarm = useMemo(() => (alarmEntry === null ? null : alarmView(alarmEntry, action("alarm.close", t("common.close"), () => setAlarmEntry(null)))), [alarmEntry]);
+  const alarm = useMemo(() => (alarmEntry === null ? null : alarmView(alarmEntry, action("alarm.back", t("ui.backBackLabel", { backLabel: t("inbox.title") }), () => setAlarmEntry(null)))), [alarmEntry]);
 
   return {
     alarm,

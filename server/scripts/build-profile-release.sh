@@ -80,8 +80,9 @@ profile_id="$(jq -er '.id' "${profile}")"
 game="$(profile_game "${profile}")"
 profile_game_facts "${game}"
 validate_profile_metadata "${profile}"
+spec="$(profile_spec "${profile}")"
 
-mods_source="$(jq -r '.mods.source // empty' "${profile}")"
+mods_source="$(jq -r '.mods.source // empty' <<<"${spec}")"
 mod_count="$(find "${resolved_mods_directory}" -maxdepth 1 -type f -name "*.${PROFILE_MOD_EXTENSION}" | wc -l)"
 if [[ -n "${mods_source}" ]]; then
   [[ -f "${profile_directory}/${mods_source}" ]] || {
@@ -99,9 +100,9 @@ else
   }
 fi
 
-game_version="$(jq -r --arg field "${PROFILE_VERSION_FIELD}" '.[$field]' "${profile}")"
-runtime_image="$(jq -r '.runtime.image // empty' "${profile}")"
-loader_type="$(jq -r '.loader.type' "${profile}")"
+game_version="$(jq -r '.version' <<<"${spec}")"
+runtime_image="$(jq -r '.runtime_image // empty' <<<"${spec}")"
+loader_type="$(jq -r --arg bare "${PROFILE_BARE_LOADER_TYPE}" '.loader.type // $bare' <<<"${spec}")"
 payload_root="$(dirname -- "${resolved_mods_directory}")"
 overrides_directory=""
 client_pack=""
@@ -113,7 +114,7 @@ client_addons=""
 client_addons_directory=""
 mod_index=""
 addons_directory="${payload_root}/addons"
-if [[ -n "$(jq -r '.mods.addons // empty' "${profile}")" ]]; then
+if [[ -n "$(jq -r '.mods.addons // empty' <<<"${spec}")" ]]; then
   [[ -d "${addons_directory}" && ! -L "${addons_directory}" && -f "${addons_directory}/addons-lock.json" ]] || {
     printf 'error: profile %s declares addons but the resolver produced no addons directory\n' "${profile_id}" >&2
     exit 1
@@ -149,7 +150,7 @@ else
 fi
 # Players' own mod set exists exactly when the profile declares a side list
 # (ADR-0069); either without the other is a resolver output from another profile.
-side_lists="$(jq -r '[.mods.server_only, .mods.client_only] | map(select(. != null)) | length' "${profile}")"
+side_lists="$(jq -r '[.mods.server_only, .mods.client_only] | map(select(. != null)) | length' <<<"${spec}")"
 if (( side_lists > 0 )); then
   [[ -n "${client_mods_directory}" ]] || {
     printf 'error: profile %s declares side lists but the resolver produced no client-mods\n' "${profile_id}" >&2
@@ -161,21 +162,13 @@ else
     exit 1
   }
 fi
-# Every game's manifest carries its version in the minecraft_version field
-# (the recorded wart in ADR-0034), and a game that is its own loader repeats
-# the engine version there rather than inventing a second vocabulary.
-# A bare loader (the game with no mod loader) is versioned by the game itself.
-if jq -e --arg loader "${loader_type}" '.bare_loader_types | index($loader) != null' <<<"${PROFILE_RULES}" >/dev/null; then
-  loader_version="${game_version}"
-elif [[ "${PROFILE_LOADER_VERSIONED}" == true ]]; then
-  loader_version="$(jq -r '.loader.version' "${profile}")"
-else
-  loader_version="${game_version}"
-fi
+# A spec without a loader runs on the bare loader or the game itself, which
+# the game's own version versions; the manifest records no loader for it.
+loader_version="$(jq -r --arg game_version "${game_version}" '.loader.version // $game_version' <<<"${spec}")"
 
 # Where the resolver fetched the mods, for the manifest's descriptive source field.
 mod_source=""
-mods_resolver="$(jq -r '.mods.resolver // empty' "${profile}")"
+mods_resolver="$(jq -r '.mods.resolver // empty' <<<"${spec}")"
 case "${mods_resolver:-${PROFILE_RESOLVER}}" in
   curseforge-files | curseforge-modpack) mod_source="curseforge" ;;
 esac

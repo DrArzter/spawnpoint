@@ -189,6 +189,24 @@ if grep -Fxq 'server/scripts/_release-manifest.sh' <<<"${packaged}"; then
     exit 1
   }
 fi
+# The preset reader is loaded by name too, and every game with a release block
+# brings the schema its presets' spec is checked against (ADR-0116).
+grep -Fxq 'server/scripts/preset.jq' <<<"${packaged}" || {
+  printf 'error: the release bundle does not package the preset reader\n' >&2
+  exit 1
+}
+grep -Fq '"*/preset.schema.json"' "${repository_root}/infra/terraform-releases/release-builder.tf" || {
+  printf 'error: the release bundle does not package the games'"'"' preset schemas\n' >&2
+  exit 1
+}
+for game_manifest in "${repository_root}"/server/games/*/game.json; do
+  if jq -e '.release | type == "object"' "${game_manifest}" >/dev/null; then
+    [[ -f "$(dirname -- "${game_manifest}")/preset.schema.json" ]] || {
+      printf 'error: %s has a release block but no preset.schema.json\n' "${game_manifest}" >&2
+      exit 1
+    }
+  fi
+done
 while IFS= read -r entry; do
   [[ "${entry}" == *.sh && -f "${repository_root}/${entry}" ]] || continue
   while IFS= read -r reference; do

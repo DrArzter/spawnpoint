@@ -50,22 +50,13 @@ game=""
 for profile in "${profiles[@]}"; do
   directory="$(dirname -- "${profile}")"
   directory_id="$(basename -- "${directory}")"
-  jq -e --arg legacy_game "${LEGACY_GAME_ID}" --arg id "${directory_id}" '
-    .schema_version == 1
-    and .id == $id
-    and (.id | test("^[a-z0-9][a-z0-9-]{0,31}$"))
-    and (.display_name | type == "string" and length > 0 and length <= 80)
-    and ((.game // $legacy_game) | test("^[a-z0-9][a-z0-9-]{0,31}$"))
-    and ((has("footprint") | not) or (
-      (.footprint | type == "object" and (keys - ["memory_mib", "cores"] | length == 0)) and
-      (.footprint.memory_mib | type == "number" and . == floor and . > 0) and
-      (.footprint.cores | type == "number" and . > 0)
-    ))
-  ' "${profile}" >/dev/null || {
+  # The envelope only (ADR-0116); the release builder checks the game's spec.
+  jq -L "${repository_root}/server/scripts" -e --arg legacy_game "${LEGACY_GAME_ID}" --arg id "${directory_id}" \
+    'include "preset"; preset_envelope_shape($legacy_game; $id) and (.display_name | preset_display_name_shape)' "${profile}" >/dev/null || {
     printf 'error: invalid profile metadata: %s\n' "${directory_id}" >&2
     exit 1
   }
-  profile_game="$(jq -r --arg legacy_game "${LEGACY_GAME_ID}" '.game // $legacy_game' "${profile}")"
+  profile_game="$(jq -L "${repository_root}/server/scripts" -r --arg legacy_game "${LEGACY_GAME_ID}" 'include "preset"; preset_game($legacy_game)' "${profile}")"
   if [[ -z "${game}" ]]; then
     game="${profile_game}"
   elif [[ "${profile_game}" != "${game}" ]]; then

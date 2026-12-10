@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Factorio preset spec",
+  "description": "The spec of a Factorio preset (ADR-0116). Factorio has no mod loader.",
+  "type": "object",
+  "required": ["version", "runtime_image"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"type": "string", "minLength": 1, "description": "The Factorio engine version."},
+    "runtime_image": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$"
+    },
+    "mods": {
+      "type": "object",
+      "required": ["source"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {"type": "string", "minLength": 1, "description": "A pin list inside the preset."},
+        "resolver": {"const": "factorio-portal"}
+      }
+    }
+  }
+}

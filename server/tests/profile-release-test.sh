@@ -159,6 +159,24 @@ jq -e '
   and .server.files == []
 ' "${zomboid_manifest}" >/dev/null
 
+# Its schema 2 twin (ADR-0116) builds the same release: the envelope and the
+# game's spec, with no placeholder loader to fill.
+cat >"${zomboid_repo}/profiles/zomboid-vanilla/profile.json" <<'EOF'
+{"schema_version":2,"game":"zomboid","id":"zomboid-vanilla","display_name":"Zomboid","spec":{"version":"42.20"}}
+EOF
+git -C "${zomboid_repo}" -c user.name=Spawnpoint-Test -c user.email=spawnpoint@example.invalid commit --quiet -am 'schema 2'
+"${scripts}/build-profile-release.sh" \
+  "${zomboid_repo}/profiles/zomboid-vanilla" 3.0 "${fixture}/zomboid-mods" "${fixture}/zomboid-v2-manifest.json" >/dev/null
+[[ "$(jq -cS '{game, preset, server, spec}' "${fixture}/zomboid-v2-manifest.json")" == \
+  "$(jq -cS '{game, preset, server, spec}' "${zomboid_manifest}")" ]]
+# A schema 2 preset is checked against its game's schema: Zomboid has no mods.
+jq '.spec.mods = {source: "extras/workshop.txt"}' "${zomboid_repo}/profiles/zomboid-vanilla/profile.json" >"${fixture}/zomboid-mods.json"
+cp -- "${fixture}/zomboid-mods.json" "${zomboid_repo}/profiles/zomboid-vanilla/profile.json"
+git -C "${zomboid_repo}" -c user.name=Spawnpoint-Test -c user.email=spawnpoint@example.invalid commit --quiet -am 'mods'
+expect_failure "a zomboid preset with a mod list" \
+  "${scripts}/build-profile-release.sh" \
+    "${zomboid_repo}/profiles/zomboid-vanilla" 3.1 "${fixture}/zomboid-mods" "${fixture}/zomboid-refused.json"
+
 # a minecraft-shaped profile that claims factorio is refused by the game's own
 # loader contract rather than passing through with the wrong vocabulary
 mkdir -p -- "${config_repo}/profiles/mislabelled"

@@ -77,7 +77,7 @@ profile_directory="${config_checkout}/profiles/${PROFILE_ID}"
   exit 1
 }
 
-game="$(jq -r --arg legacy_game "${LEGACY_GAME_ID}" '.game // $legacy_game' "${profile_directory}/profile.json")"
+game="$(jq -L "${repository_root}/server/scripts" -r --arg legacy_game "${LEGACY_GAME_ID}" 'include "preset"; preset_game($legacy_game) // empty' "${profile_directory}/profile.json")"
 if [[ "$(game_fact "${game}" '.release.requires_curseforge_key // false')" == true ]]; then
   [[ -n "${CF_API_KEY:-}" && "${CF_API_KEY}" != "REQUIRED_BY_CALLER" ]] || {
     printf 'error: CF_API_KEY is required for a %s profile\n' "${game}" >&2

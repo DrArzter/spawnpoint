@@ -92,6 +92,12 @@ the preset repositories can move to schema 2 one commit at a time. The reader go
 schema 1 file. A schema 1 file without `game` is read as Minecraft by that reader only, until the repositories name
 their game; new input never gets that default.
 
+That reader is `server/scripts/preset.jq`, used by `_profiles.sh`, the release builder, the mod resolver and the catalog
+builder. It is held to the twin fixtures in `server/tests/fixtures/preset`. It checks a `spec` against its game's
+`preset.schema.json` with a small JSON Schema subset written in jq, so the host and the builder need no new tool. A
+keyword the subset does not know is an error, never skipped. The module's `release` block stays in `game.json` while
+the compatibility reader needs its version field and loader rules, and the release manifest rules still read it.
+
 ### 7. A release manifest is split the same way
 
 A release manifest (schema 1) mixes platform facts with Minecraft words: `minecraft_version`, a `loader` that every

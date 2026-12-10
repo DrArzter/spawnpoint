@@ -7,6 +7,8 @@ data "archive_file" "bot_bundle" {
 }
 
 resource "aws_iam_role" "bot" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-telegram-bot"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 

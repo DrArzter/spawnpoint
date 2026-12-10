@@ -14,6 +14,8 @@ data "aws_sns_topic" "alerts" {
 }
 
 resource "aws_iam_role" "notifier" {
+  permissions_boundary = local.workload_boundary_arn
+
   count              = var.enable_notifications ? 1 : 0
   name               = "spawnpoint-notifier"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json

@@ -24,6 +24,8 @@ data "aws_iam_policy_document" "ec2_assume_role" {
 }
 
 resource "aws_iam_role" "game_host" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-game-host"
   assume_role_policy = data.aws_iam_policy_document.ec2_assume_role.json
 

@@ -81,6 +81,8 @@ data "aws_iam_policy_document" "lambda_assume_role" {
 }
 
 resource "aws_iam_role" "router" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = local.router_name
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 }

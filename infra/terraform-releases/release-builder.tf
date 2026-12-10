@@ -210,6 +210,8 @@ data "aws_iam_policy_document" "codebuild_assume_role" {
 }
 
 resource "aws_iam_role" "release_builder" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-release-builder"
   assume_role_policy = data.aws_iam_policy_document.codebuild_assume_role.json
 
@@ -441,6 +443,8 @@ resource "aws_codebuild_project" "release_builder" {
 }
 
 resource "aws_iam_role" "build_release_workflow" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-build-release"
   assume_role_policy = data.aws_iam_policy_document.step_functions_assume_role.json
 

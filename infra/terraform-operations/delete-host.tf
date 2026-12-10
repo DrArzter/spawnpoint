@@ -31,6 +31,8 @@ data "aws_iam_policy_document" "delete_host_assume" {
 }
 
 resource "aws_iam_role" "delete_host" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-delete-host"
   assume_role_policy = data.aws_iam_policy_document.delete_host_assume.json
 

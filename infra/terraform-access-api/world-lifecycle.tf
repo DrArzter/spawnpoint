@@ -4,6 +4,8 @@ locals {
 }
 
 resource "aws_iam_role" "world_lifecycle" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-world-lifecycle"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 }
@@ -160,6 +162,8 @@ data "aws_iam_policy_document" "world_lifecycle_workflow_assume" {
 }
 
 resource "aws_iam_role" "world_lifecycle_workflow" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-world-lifecycle-workflow"
   assume_role_policy = data.aws_iam_policy_document.world_lifecycle_workflow_assume.json
 }

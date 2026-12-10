@@ -21,6 +21,8 @@ data "aws_iam_policy_document" "fleet_sweeper_assume" {
 }
 
 resource "aws_iam_role" "fleet_sweeper" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-fleet-sweeper"
   assume_role_policy = data.aws_iam_policy_document.fleet_sweeper_assume.json
 }

@@ -216,4 +216,14 @@ run_builder >/dev/null
 FAKE_S3_LIST_FAIL=true run_builder >/dev/null 2>&1
 [[ "$(preset_field factorio-vanilla '.releases | join(",")')" == "1.5,1.7" ]]
 
+# A published schema 3 catalog (ADR-0116) has its source on each preset. An
+# unchanged preset keeps its history and takes its revision from that source.
+jq '.schema_version = 3 | .source as $source | del(.source)
+  | .presets |= map(del(.source_commit) | .source = {kind: "github-snapshot", origin: $source.repository, revision: "'"${original_commit}"'", snapshot: $source.snapshot})' \
+  "${catalog}" >"${catalog}.v3"
+mv -- "${catalog}.v3" "${catalog}"
+run_builder >/dev/null
+[[ "$(preset_field factorio-vanilla '.releases | join(",")')" == "1.5,1.7" ]]
+jq -e '.schema_version == 2 and .source.commit == $current' --arg current "${commit}" "${catalog}" >/dev/null
+
 printf 'result=passed\n'

@@ -191,7 +191,7 @@ if aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${catalog_key}" "${c
   if jq -e \
     --arg id "${PROFILE_ID}" \
     --arg digest "${profile_digest}" \
-    '(.schema_version == 1 or .schema_version == 2) and any(.presets[]?; .id == $id and .profile_digest == $digest)' \
+    '(.schema_version | IN(1, 2, 3)) and any(.presets[]?; .id == $id and .profile_digest == $digest)' \
     "${catalog}" >/dev/null; then
     # The history is kept: earlier releases stay, and the new one records the
     # revision it was built from (ADR-0042). Only a published release is listed.
@@ -203,11 +203,11 @@ if aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${catalog_key}" "${c
       .presets |= map(
         if .id == $id and .profile_digest == $digest
         then .build_status = "ready" |
-          .built_from = ((.built_from // {}) + {($release): {profile_digest: $digest, source_commit: (.source_commit // $commit)}}) |
+          .built_from = ((.built_from // {}) + {($release): {profile_digest: $digest, source_commit: (.source_commit // .source.revision // $commit)}}) |
           .releases = (reduce (((.releases // []) + [$release])[]) as $version ([]; if index($version) == null then . + [$version] else . end)) |
           .latest_release = $release
         else . end
-      ) | .schema_version = 2
+      ) | .schema_version |= (if . == 1 then 2 else . end)
     ' "${catalog}" >"${catalog}.updated"
     # Holder first (ADR-0080): the catalog may list a release only after the
     # table says that the catalog holds it. A failure stops before the write.

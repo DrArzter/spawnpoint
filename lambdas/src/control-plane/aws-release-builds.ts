@@ -1,7 +1,7 @@
 import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { DescribeExecutionCommand, ListExecutionsCommand, SFNClient, StartExecutionCommand, type DescribeExecutionCommandOutput } from "@aws-sdk/client-sfn";
 import { randomUUID } from "node:crypto";
-import { parsePresetCatalog, type PresetObservation } from "./preset-catalog.ts";
+import { parsePresetCatalog, presetSourceRecord, type PresetObservation, type PresetSourceRecord } from "./preset-catalog.ts";
 import { observeBuild, requestReleaseBuild, type BuildRequest, type BuildSource, type ReleaseBuildPorts } from "./release-builds.ts";
 import { gameModules } from "./game-modules.ts";
 
@@ -39,17 +39,17 @@ async function legacyCandidate(preset: PresetObservation, catalog: unknown, fres
 }
 
 export function legacyBuildCandidate(preset: PresetObservation, catalog: unknown, history: readonly DescribeExecutionCommandOutput[]): BuildRequest | null {
-  const current = catalogBuildSource(catalog, preset.gameId);
+  const current = catalogBuildSource(catalog, preset.gameId, preset.id);
   if (!current) return null;
   const candidates = history.flatMap((entry) => {
     let value: Record<string, unknown>;
     try { value = JSON.parse(entry.input ?? "null") as typeof value; } catch { return []; }
     if (value?.profileId !== preset.id || typeof value.release !== "string" || !/^\d+\.\d+$/.test(value.release) ||
       !entry.name || !entry.startDate) return [];
-    const source = catalogBuildSource({ schema_version: 2, game: preset.gameId, presets: [], source: {
+    const source = githubBuildSource({
       repository: value.configRepositoryUrl, commit: value.configCommit,
       snapshot: { key: value.configSourceKey, sha256: value.configSourceSha256 },
-    } }, preset.gameId);
+    }, preset.gameId);
     if (source?.configRepositoryUrl.replace(/\.git$/, "") !== preset.repository.replace(/\.git$/, "") ||
       (source.configCommit !== current.configCommit && source.configCommit !== preset.commit)) return [];
     return [{ entry, source, release: value.release }];
@@ -87,14 +87,21 @@ export async function runningReleaseBuilds(): Promise<readonly RunningBuild[]> {
 // any other gets a repository name no catalog source matches.
 const CONFIG_REPOSITORY_GAMES: ReadonlySet<string> = new Set(gameModules.filter((module) => module.buildsReleases).map((module) => module.id));
 
-export function catalogBuildSource(value: unknown, gameId: string): BuildSource | null {
-  if (parsePresetCatalog(value, gameId) === null) return null;
-  const source = (value as { source: { repository: string; commit: string; snapshot?: { key?: unknown; sha256?: unknown } } }).source;
+/** The build source of one preset of a catalog that parses (schema 2 or 3). */
+export function catalogBuildSource(value: unknown, gameId: string, presetId: string): BuildSource | null {
+  if (parsePresetCatalog(value, gameId)?.some((preset) => preset.id === presetId) !== true) return null;
+  const source = presetSourceRecord(value, presetId);
+  return source === null ? null : githubBuildSource(source, gameId);
+}
+
+/** A GitHub snapshot of this game's configuration repository, or null. */
+export function githubBuildSource(source: PresetSourceRecord, gameId: string): BuildSource | null {
   const repository = `DrArzter/my-docker-${CONFIG_REPOSITORY_GAMES.has(gameId) ? gameId : "invalid"}-server-config`;
-  if (source.repository.replace(/\.git$/, "") !== `https://github.com/${repository}`) return null;
-  const snapshot = source.snapshot;
+  if (typeof source.repository !== "string" || source.repository.replace(/\.git$/, "") !== `https://github.com/${repository}`) return null;
+  if (typeof source.commit !== "string" || !/^[0-9a-f]{40}$/.test(source.commit)) return null;
+  const snapshot = source.snapshot as { key?: unknown; sha256?: unknown } | null | undefined;
   if (snapshot?.key !== `config-sources/${repository}/${source.commit}.tar.gz` || typeof snapshot.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(snapshot.sha256)) return null;
-  return { configCommit: source.commit, configRepositoryUrl: source.repository, configSourceKey: snapshot.key as string, configSourceSha256: snapshot.sha256 };
+  return { configCommit: source.commit, configRepositoryUrl: source.repository, configSourceKey: snapshot.key, configSourceSha256: snapshot.sha256 };
 }
 
 function ports(gameId: string, profileId: string): ReleaseBuildPorts {
@@ -108,10 +115,10 @@ function ports(gameId: string, profileId: string): ReleaseBuildPorts {
       try {
         const result = await s3.send(new GetObjectCommand({ Bucket, Key }));
         const request = JSON.parse(await result.Body!.transformToString()) as BuildRequest;
-        const source = catalogBuildSource({ schema_version: 2, game: gameId, presets: [], source: {
+        const source = githubBuildSource({
           repository: request.source?.configRepositoryUrl, commit: request.source?.configCommit,
           snapshot: { key: request.source?.configSourceKey, sha256: request.source?.configSourceSha256 },
-        } }, gameId);
+        }, gameId);
         // Private build records are written only by this adapter. Fail closed
         // on a wrong key or shape instead of dispatching arbitrary SFN input.
         if (request.gameId !== gameId || request.profileId !== profileId || !/^[0-9a-f]{64}$/.test(request.profileDigest) ||
@@ -164,7 +171,7 @@ function ports(gameId: string, profileId: string): ReleaseBuildPorts {
 
 export async function presetBuildView(preset: PresetObservation, catalog: unknown, running: readonly RunningBuild[]): Promise<PresetObservation> {
   if (!process.env.BUILD_RELEASE_STATE_MACHINE_ARN) return preset;
-  const source = catalogBuildSource(catalog, preset.gameId);
+  const source = catalogBuildSource(catalog, preset.gameId, preset.id);
   const adapter = ports(preset.gameId, preset.id);
   const saved = await adapter.read();
   const request = saved?.request ?? await legacyCandidate(preset, catalog, false);
@@ -197,7 +204,7 @@ export async function startPresetBuild(gameId: string, profileId: string, reques
   if (expected.retryRelease
     ? prior?.request.release !== expected.retryRelease || prior.request.profileDigest !== expected.profileDigest
     : preset.profileDigest !== expected.profileDigest) throw new Error("build_changed");
-  const source = catalogBuildSource(catalog, gameId);
+  const source = catalogBuildSource(catalog, gameId, profileId);
   if (!source) throw new Error("build_not_available");
   if ((await runningReleaseBuilds()).some((build) => build.repository === preset.repository.replace(/\.git$/, "") && build.profileId === profileId)) throw new Error("build_in_progress");
   return requestReleaseBuild({ gameId, profileId, profileDigest: expected.profileDigest, source, requestedBy, now: new Date(), nonce: randomUUID(), ...(expected.retryRelease ? { retryRelease: expected.retryRelease } : {}) }, adapter);

@@ -411,6 +411,11 @@ cmp -- "${fixture}/factorio-pack/mods/example-mod_1.0.0.zip" "${fixture}/factori
   game_prepare_runtime "${fixture}/cache/9.2/manifest.json"
   [[ "${SPAWNPOINT_GAME_IMAGE}" == "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" ]]
 )
+# The game's rules reach the check: a Factorio release without its runtime image is refused.
+jq '.release = "9.4" | del(.spec.runtime_image)' \
+  "${fixture}/factorio-pack/manifest-v2.json" >"${fixture}/factorio-pack/imageless-v2.json"
+expect_failure "a schema 2 Factorio release without a runtime image" \
+  env RELEASE_SOURCE_DIR="${fixture}/factorio-pack" "${SCRIPTS}/upload-release.sh" "${fixture}/factorio-pack/imageless-v2.json"
 # A schema 2 release with a placeholder loader is refused before it is published.
 jq '.release = "9.3" | .spec.loader = {type: "factorio", version: "2.0.55"}' \
   "${fixture}/factorio-pack/manifest-v2.json" >"${fixture}/factorio-pack/placeholder-v2.json"

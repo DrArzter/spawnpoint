@@ -69,7 +69,7 @@ s3_cli get-object \
   "${manifest_tmp}" >/dev/null || die "release ${release} is not published: s3://${RELEASE_BUCKET}/${manifest_key}"
 
 # The release's game states its loaders and whether its releases carry a runtime image (ADR-0088).
-download_rules="$(game_fact "$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_game(empty)" "${manifest_tmp}")" '.release // {}' 2>/dev/null || printf '{}')"
+download_rules="$(game_fact "$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_game(null) // empty" "${manifest_tmp}")" '.release // {}' 2>/dev/null || printf '{}')"
 release_manifest_jq -e --argjson rules "${download_rules}" "${RELEASE_MANIFEST}"'
   ($rules.runtime_image_required // false) as $runtime_required |
   if manifest_v2 then manifest_v2_shape($rules) else

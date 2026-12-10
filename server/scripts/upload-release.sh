@@ -51,7 +51,7 @@ source_dir="$(realpath -e -- "${RELEASE_SOURCE_DIR:-$(dirname -- "${manifest}")}
 [[ -d "${source_dir}/mods" && ! -L "${source_dir}/mods" ]] || die "release mods directory is missing or is a symlink: ${source_dir}/mods"
 
 # The release's game states whether its releases carry a runtime image (ADR-0088).
-upload_rules="$(game_fact "$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_game(empty)" "${manifest}")" '.release // {}' 2>/dev/null || printf '{}')"
+upload_rules="$(game_fact "$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_game(null) // empty" "${manifest}")" '.release // {}' 2>/dev/null || printf '{}')"
 # The same shape rules reconcile-release.sh enforces before trusting a manifest.
 release_manifest_jq -e --argjson rules "${upload_rules}" "${RELEASE_MANIFEST}"'
   ($rules.runtime_image_required // false) as $runtime_required |

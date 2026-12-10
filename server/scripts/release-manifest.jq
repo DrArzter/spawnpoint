@@ -9,6 +9,8 @@ def manifest_v2: .schema_version == 2;
 
 # Schema 1 manifests written before a release named its game have none; the
 # caller passes the legacy game (_legacy-game.sh) for those.
+# Pass null, not empty: jq binds an argument by running the body once per
+# value, so manifest_game(empty) gives nothing at all.
 def manifest_game($legacy): .game // $legacy;
 
 def manifest_preset: if manifest_v2 then .preset else .source_profile.id end;

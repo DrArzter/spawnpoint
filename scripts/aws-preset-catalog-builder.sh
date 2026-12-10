@@ -14,8 +14,6 @@ repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 builder_cli="${BUILDER_CLI:-${repository_root}/lambdas/dist/builder-cli/builder-cli.mjs}"
 # shellcheck source=scripts/_config-source.sh
 source "${repository_root}/scripts/_config-source.sh"
-# shellcheck source=server/scripts/_release-manifest.sh
-source "${repository_root}/server/scripts/_release-manifest.sh"
 # shellcheck source=scripts/_release-holders.sh
 source "${repository_root}/scripts/_release-holders.sh"
 
@@ -48,61 +46,35 @@ mapfile -t profiles < <(find "${checkout}/profiles" -mindepth 2 -maxdepth 2 -typ
   exit 1
 }
 
-entries="${workspace}/entries.jsonl"
-game=""
+# Each preset directory with the digest of its files; assemble-catalog checks
+# the envelopes and builds the run's catalog (lambdas/src/builder/catalog-assembly.ts).
+directories="${workspace}/directories.tsv"
+: >"${directories}"
 for profile in "${profiles[@]}"; do
   directory="$(dirname -- "${profile}")"
-  directory_id="$(basename -- "${directory}")"
-  # The envelope only (ADR-0116); the release builder checks the game's spec.
-  jq -L "${repository_root}/server/scripts" -e --arg legacy_game "${LEGACY_GAME_ID}" --arg id "${directory_id}" \
-    'include "preset"; preset_envelope_shape($legacy_game; $id) and (.display_name | preset_display_name_shape)' "${profile}" >/dev/null || {
-    printf 'error: invalid profile metadata: %s\n' "${directory_id}" >&2
-    exit 1
-  }
-  profile_game="$(jq -L "${repository_root}/server/scripts" -r --arg legacy_game "${LEGACY_GAME_ID}" 'include "preset"; preset_game($legacy_game)' "${profile}")"
-  if [[ -z "${game}" ]]; then
-    game="${profile_game}"
-  elif [[ "${profile_game}" != "${game}" ]]; then
-    printf 'error: one configuration repository cannot mix games\n' >&2
-    exit 1
-  fi
   digest="$({
     while IFS= read -r -d '' file; do
       relative="${file#"${directory}/"}"
       printf '%s  %s\n' "$(sha256sum -- "${file}" | awk '{print $1}')" "${relative}"
     done < <(find "${directory}" -type f -print0 | sort -z)
   } | sha256sum | awk '{print $1}')"
-  profile_revision="${source_revision}"
-  if [[ -f "${checkout}/profiles/.source-revisions.json" ]]; then
-    profile_revision="$(jq -er --arg id "${directory_id}" '.[$id] // error("missing profile source revision")' "${checkout}/profiles/.source-revisions.json")"
-  fi
-  # ADR-0054: a preset may need more than its game's footprint (a heavy modpack).
-  jq -cn \
-    --arg id "${directory_id}" \
-    --arg display_name "$(jq -r '.display_name' "${profile}")" \
-    --argjson footprint "$(jq -c '.footprint // null' "${profile}")" \
-    --arg profile_digest "${digest}" \
-    --arg source_commit "${profile_revision}" \
-    --arg kind "${CONFIG_SOURCE_KIND}" \
-    '{id: $id, display_name: $display_name, profile_digest: $profile_digest, build_status: "unbuilt", releases: [], latest_release: null}
-      + (if $kind == "panel" then {} else {source_commit: $source_commit} end)
-      + (if $footprint == null then {} else {footprint: $footprint} end)' \
-    >>"${entries}"
+  printf '%s\t%s\t%s\n' "$(basename -- "${directory}")" "${digest}" "${profile}" >>"${directories}"
 done
+source_revisions=""
+[[ ! -f "${checkout}/profiles/.source-revisions.json" ]] || source_revisions="${checkout}/profiles/.source-revisions.json"
 
-# Catalog schema 3 (ADR-0116 section 3): each preset carries the source it was
-# materialized from. source_commit stays: it is the preset's own last change.
 catalog="${workspace}/catalog.json"
-jq -s \
-  --arg game "${game}" \
-  --arg kind "${CONFIG_SOURCE_KIND}" \
-  --arg origin "${source_origin}" \
-  --arg revision "${source_revision}" \
-  --arg snapshot_key "${CONFIG_SOURCE_KEY}" \
-  --arg snapshot_sha256 "${CONFIG_SOURCE_SHA256}" \
-  '{kind: $kind, origin: $origin, revision: $revision, snapshot: {key: $snapshot_key, sha256: $snapshot_sha256}} as $source
-    | {schema_version: 3, game: $game, presets: map(. + {source: $source})}' \
-  "${entries}" >"${catalog}"
+assembled="$(node "${builder_cli}" assemble-catalog \
+  "kind=${CONFIG_SOURCE_KIND}" \
+  "origin=${source_origin}" \
+  "revision=${source_revision}" \
+  "snapshot_key=${CONFIG_SOURCE_KEY}" \
+  "snapshot_sha256=${CONFIG_SOURCE_SHA256}" \
+  "legacy_game=${LEGACY_GAME_ID}" \
+  "directories=${directories}" \
+  "source_revisions=${source_revisions}" \
+  "out=${catalog}")"
+game="$(sed -n 's/^game=//p' <<<"${assembled}")"
 
 # Carry a preset's release history over from the published catalog (ADR-0042).
 # A repository commit changes when any preset changes; the profile digest is the
@@ -129,39 +101,24 @@ fi
 # never listed. The listing is best effort: without it the catalog still
 # publishes.
 discover_published_releases() {
-  local listing key id release manifest listed known="${workspace}/known-releases.txt" found="${workspace}/discovered.jsonl"
-  : >"${found}"
-  jq -r '.presets[] | .id as $id | (.releases[]?) | "\($id)/\(.)"' "${catalog}" >"${known}"
-  listing="$(aws s3api list-objects-v2 --bucket "${RELEASE_BUCKET}" --prefix "releases/${game}/" --output json 2>/dev/null | jq -r '(.Contents // [])[].Key')" || {
+  local key listing="${workspace}/listing.json" candidates="${workspace}/candidates.txt" manifests="${workspace}/manifests"
+  aws s3api list-objects-v2 --bucket "${RELEASE_BUCKET}" --prefix "releases/${game}/" --output json >"${listing}" 2>/dev/null || {
     printf 'warning: could not list published releases\n' >&2
     return 0
   }
+  # Which keys name a manifest of a preset in the catalog
+  # (lambdas/src/builder/release-recovery.ts); a missing fetch is skipped.
+  node "${builder_cli}" release-candidates "catalog=${catalog}" "listing=${listing}" "game=${game}" "out=${candidates}" >/dev/null || return 0
   while IFS= read -r key; do
-    [[ "${key}" =~ ^releases/${game}/([a-z0-9][a-z0-9-]{0,31})/([0-9]+\.[0-9]+)/manifest\.json$ ]] || continue
-    id="${BASH_REMATCH[1]}"
-    release="${BASH_REMATCH[2]}"
-    listed=false
-    grep -qxF -- "${id}/${release}" "${known}" && listed=true
-    jq -e --arg id "${id}" '.presets | any(.id == $id)' "${catalog}" >/dev/null || continue
-    manifest="${workspace}/discovered-manifest.json"
-    aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${key}" "${manifest}" >/dev/null 2>&1 || continue
-    release_manifest_jq -ce --arg legacy_game "${LEGACY_GAME_ID}" --arg game "${game}" --arg id "${id}" --arg release "${release}" --argjson listed "${listed}" "${RELEASE_MANIFEST}"'
-      manifest_source as $source | $source.revision as $revision |
-      # A Git commit, or a console preset'"'"'s digest (ADR-0116).
-      (if $source.kind == "panel" then "^[0-9a-f]{64}$" else "^[0-9a-f]{40}$" end) as $shape |
-      select(manifest_game($legacy_game) == $game and .release == $release and manifest_preset == $id
-        and ($revision | type == "string" and test($shape)) and (.created_at | type == "string"))
-      | {id: $id, release: $release, created_at: .created_at, listed: $listed,
-         revision: (if $source.kind == "panel" then {revision: $revision} else {source_commit: $revision} end)}
-    ' "${manifest}" >>"${found}" || true
-  done <<<"${listing}"
+    mkdir -p -- "$(dirname -- "${manifests}/${key}")"
+    aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${key}" "${manifests}/${key}" >/dev/null 2>&1 || rm -f -- "${manifests}/${key}"
+  done <"${candidates}"
   # releases is oldest first: a build appends, and promotion offers only the
   # releases after a world's active one. Recovered releases are older than the
   # ones the catalog kept, so every list is ordered by its manifests' created_at.
   # A listed release without a manifest keeps its place at the front.
-  # The ordering and the listing: lambdas/src/builder/release-recovery.ts.
-  jq -s . "${found}" >"${found}.json"
-  node "${builder_cli}" recover-releases "${catalog}" "${found}.json" "${catalog}.discovered" >/dev/null
+  node "${builder_cli}" recover-releases "catalog=${catalog}" "listing=${listing}" "manifests=${manifests}" \
+    "game=${game}" "legacy_game=${LEGACY_GAME_ID}" "out=${catalog}.discovered" >/dev/null
   mv -- "${catalog}.discovered" "${catalog}"
 }
 discover_published_releases

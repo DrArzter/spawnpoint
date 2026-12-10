@@ -9,7 +9,8 @@
 
 import { schemaErrors } from "../domain/json-schema.ts";
 import { mergeCatalog, type Catalog, type CatalogSource } from "./catalog-merge.ts";
-import { recoverReleases, type FoundRelease } from "./release-recovery.ts";
+import { assembleCatalog, type PresetDirectory } from "./catalog-assembly.ts";
+import { foundRelease, recoverReleases, releaseCandidates } from "./release-recovery.ts";
 
 export interface CliResult {
   readonly code: number;
@@ -19,10 +20,42 @@ export interface CliResult {
 
 export interface CliFiles {
   readJson(path: string): unknown;
+  readText(path: string): string;
   writeJson(path: string, value: unknown): void;
+  writeText(path: string, text: string): void;
 }
 
-const USAGE = "usage: builder-cli <command> [arguments]\ncommands:\n  spec-errors <spec.json> <schema.json>\n  merge-catalog <run.json> <published.json> <has-revisions:true|false> <out.json>\n  recover-releases <catalog.json> <found.json> <out.json>";
+const USAGE = [
+  "usage: builder-cli <command> [arguments]",
+  "commands:",
+  "  spec-errors <spec.json> <schema.json>",
+  "  assemble-catalog kind= origin= revision= snapshot_key= snapshot_sha256= legacy_game= directories=<tsv> source_revisions=<json or empty> out=<json>",
+  "  merge-catalog <run.json> <published.json> <has-revisions:true|false> <out.json>",
+  "  release-candidates catalog=<json> listing=<json> game= out=<keys.txt>",
+  "  recover-releases catalog=<json> listing=<json> manifests=<dir> game= legacy_game= out=<json>",
+].join("\n");
+
+const GAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
+
+// `name=value` arguments; undefined when one is missing, unknown or repeated.
+function options<N extends string>(args: readonly string[], names: readonly N[]): Record<N, string> | undefined {
+  const values: Partial<Record<N, string>> = {};
+  for (const arg of args) {
+    const at = arg.indexOf("=");
+    const name = arg.slice(0, at) as N;
+    if (at < 0 || !names.includes(name) || name in values) return undefined;
+    values[name] = arg.slice(at + 1);
+  }
+  return names.every((name) => name in values) ? values as Record<N, string> : undefined;
+}
+
+function readJsonOrUndefined(files: CliFiles, path: string): unknown {
+  try {
+    return files.readJson(path);
+  } catch {
+    return undefined;
+  }
+}
 
 // The spec against its game's preset.schema.json.
 function specErrors(args: readonly string[], files: CliFiles): CliResult {
@@ -55,23 +88,58 @@ function mergeCatalogCommand(args: readonly string[], files: CliFiles): CliResul
   return { code: 0, stdout: ["result=merged", "taken="], stderr: [] };
 }
 
-// Every release with a manifest is listed (release-recovery.ts). found.json is
-// the array of manifests the script found and checked.
+// The run's catalog from the snapshot's preset directories (catalog-assembly.ts).
+// `directories` has one `id<TAB>digest<TAB>profile.json path` line per directory.
+function assembleCatalogCommand(args: readonly string[], files: CliFiles): CliResult {
+  const o = options(args, ["kind", "origin", "revision", "snapshot_key", "snapshot_sha256", "legacy_game", "directories", "source_revisions", "out"]);
+  if (o === undefined) return usage();
+  const directories: PresetDirectory[] = files.readText(o.directories).split("\n").filter((line) => line.length > 0).map((line) => {
+    const [id = "", digest = "", path = ""] = line.split("\t");
+    return { id, digest, profile: readJsonOrUndefined(files, path) };
+  });
+  const result = assembleCatalog(directories, {
+    kind: o.kind, origin: o.origin, revision: o.revision, snapshotKey: o.snapshot_key, snapshotSha256: o.snapshot_sha256,
+  }, o.legacy_game, o.source_revisions === "" ? undefined : readJsonOrUndefined(files, o.source_revisions));
+  if (result.kind === "refused") return { code: 1, stdout: ["result=refused", "game=", "presets=0"], stderr: [`error: ${result.error}`] };
+  files.writeJson(o.out, result.catalog);
+  return { code: 0, stdout: ["result=assembled", `game=${result.game}`, `presets=${directories.length}`], stderr: [] };
+}
+
+const UNLISTED: CliResult = { code: 1, stdout: ["result=unlisted", "candidates=0"], stderr: ["warning: could not list published releases"] };
+
+// The manifest keys the script fetches before recover-releases: one per line.
+function releaseCandidatesCommand(args: readonly string[], files: CliFiles): CliResult {
+  const o = options(args, ["catalog", "listing", "game", "out"]);
+  if (o === undefined || !GAME.test(o.game)) return usage();
+  const candidates = releaseCandidates(files.readJson(o.catalog) as Catalog, readJsonOrUndefined(files, o.listing), o.game);
+  if (candidates === undefined) return UNLISTED;
+  files.writeText(o.out, candidates.map(({ key }) => `${key}\n`).join(""));
+  return { code: 0, stdout: ["result=listed", `candidates=${candidates.length}`], stderr: [] };
+}
+
+// Every release with a manifest is listed (release-recovery.ts). The script
+// saved each candidate's manifest at <manifests>/<key>; a missing one is skipped.
 function recoverReleasesCommand(args: readonly string[], files: CliFiles): CliResult {
-  const [catalogFile, foundFile, outFile] = args;
-  if (args.length !== 3 || catalogFile === undefined || foundFile === undefined || outFile === undefined) return usage();
-  const catalog = files.readJson(catalogFile) as Catalog;
-  const found = files.readJson(foundFile);
-  if (!Array.isArray(found)) return { code: 1, stdout: ["result=invalid", "recovered=0"], stderr: ["error: the found releases are not a list"] };
-  files.writeJson(outFile, recoverReleases(catalog, found as FoundRelease[]));
-  return { code: 0, stdout: ["result=recovered", `recovered=${found.filter((release: FoundRelease) => !release.listed).length}`], stderr: [] };
+  const o = options(args, ["catalog", "listing", "manifests", "game", "legacy_game", "out"]);
+  if (o === undefined || !GAME.test(o.game)) return usage();
+  const catalog = files.readJson(o.catalog) as Catalog;
+  const candidates = releaseCandidates(catalog, readJsonOrUndefined(files, o.listing), o.game);
+  if (candidates === undefined) return UNLISTED;
+  const found = candidates.flatMap((candidate) => {
+    const release = foundRelease(candidate, readJsonOrUndefined(files, `${o.manifests}/${candidate.key}`), o.game, o.legacy_game);
+    return release === undefined ? [] : [release];
+  });
+  files.writeJson(o.out, recoverReleases(catalog, found));
+  return { code: 0, stdout: ["result=recovered", `recovered=${found.filter((release) => !release.listed).length}`], stderr: [] };
 }
 
 export function runBuilderCli(argv: readonly string[], files: CliFiles): CliResult {
   const [command, ...args] = argv;
   switch (command) {
     case "spec-errors": return specErrors(args, files);
+    case "assemble-catalog": return assembleCatalogCommand(args, files);
     case "merge-catalog": return mergeCatalogCommand(args, files);
+    case "release-candidates": return releaseCandidatesCommand(args, files);
     case "recover-releases": return recoverReleasesCommand(args, files);
     default: return { code: 2, stdout: [], stderr: [USAGE] };
   }

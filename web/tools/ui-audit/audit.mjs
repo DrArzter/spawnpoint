@@ -182,6 +182,7 @@ const KINDS = {
   tallCell: "card taller than its content",
   headLine: "heads or header rows off one line",
   fieldAction: "button off its input",
+  markOffCentre: "small button content off its centre",
   sectionStep: "sections not one step apart",
   emptyCentre: "empty state off its cell's centre",
   rowLink: "row link not across the row",

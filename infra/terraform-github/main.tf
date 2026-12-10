@@ -195,6 +195,11 @@ data "aws_iam_policy_document" "github_deploy_iam" {
       "ce:List*",
       "cloudfront:Get*",
       "cloudfront:List*",
+      "cloudtrail:DescribeTrails",
+      "cloudtrail:GetEventSelectors",
+      "cloudtrail:GetInsightSelectors",
+      "cloudtrail:GetTrailStatus",
+      "cloudtrail:ListTags",
       "cloudwatch:Describe*",
       "cloudwatch:List*",
       "codebuild:BatchGet*",
@@ -202,6 +207,7 @@ data "aws_iam_policy_document" "github_deploy_iam" {
       "dynamodb:Describe*",
       "dynamodb:List*",
       "ec2:Describe*",
+      "ec2:GetInstanceMetadataDefaults",
       "events:Describe*",
       "events:List*",
       "fis:Get*",
@@ -310,6 +316,12 @@ data "aws_iam_policy_document" "github_deploy_iam" {
       "route53:ChangeResourceRecordSets",
       "route53:ChangeTagsForResource",
       "route53:CreateHostedZone",
+      # The account's audit trail (infra/terraform-guardrails); never stopped,
+      # changed or deleted from here.
+      "cloudtrail:AddTags",
+      "cloudtrail:CreateTrail",
+      "cloudtrail:StartLogging",
+      "ec2:ModifyInstanceMetadataDefaults",
       "s3:CreateBucket",
       # S3 access logs of the state, backups and releases buckets.
       "s3:PutBucketLogging",
@@ -623,6 +635,19 @@ data "aws_iam_policy_document" "github_deploy_iam" {
   }
 
   statement {
+    sid    = "NeverSilenceTheAuditTrail"
+    effect = "Deny"
+    actions = [
+      "cloudtrail:DeleteTrail",
+      "cloudtrail:PutEventSelectors",
+      "cloudtrail:RemoveTags",
+      "cloudtrail:StopLogging",
+      "cloudtrail:UpdateTrail",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
     sid    = "NeverDestroyGitHubIdentities"
     effect = "Deny"
     actions = [
@@ -822,6 +847,11 @@ data "aws_iam_policy_document" "github_plan_iam" {
       "ce:List*",
       "cloudfront:Get*",
       "cloudfront:List*",
+      "cloudtrail:DescribeTrails",
+      "cloudtrail:GetEventSelectors",
+      "cloudtrail:GetInsightSelectors",
+      "cloudtrail:GetTrailStatus",
+      "cloudtrail:ListTags",
       "cloudwatch:Describe*",
       "cloudwatch:List*",
       "codebuild:BatchGet*",
@@ -829,6 +859,7 @@ data "aws_iam_policy_document" "github_plan_iam" {
       "dynamodb:Describe*",
       "dynamodb:List*",
       "ec2:Describe*",
+      "ec2:GetInstanceMetadataDefaults",
       "events:Describe*",
       "events:List*",
       "fis:Get*",

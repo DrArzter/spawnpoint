@@ -7,5 +7,6 @@ env:
 phases:
   build:
     commands:
+      - node --version
       - chmod 0755 scripts/*.sh server/scripts/*.sh server/games/*/*.sh
       - scripts/aws-release-builder.sh

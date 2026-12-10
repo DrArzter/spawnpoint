@@ -182,3 +182,15 @@ printf 'result=built\narchive=%s\naccess_api=%s\nworld_lifecycle=%s\nrelease_sta
   "${lambda_dir}/dist/assistant-worker/index.cjs" \
   "${lambda_dir}/dist/bot/index.cjs" \
   "${lambda_dir}/dist/notifier/index.mjs"
+
+# The builders' rules for their shell scripts (lambdas/tools/builder-cli.ts).
+# The release builder's CodeBuild image (aws/codebuild/standard:7.0) runs Node
+# 18 by default, so the bundle targets it and imports nothing outside Node.
+mkdir -p "${lambda_dir}/dist/builder-cli"
+"${lambda_dir}/node_modules/.bin/esbuild" \
+  "${lambda_dir}/tools/builder-cli.ts" \
+  --bundle \
+  --platform=node \
+  --target=node18 \
+  --format=esm \
+  --outfile="${lambda_dir}/dist/builder-cli/builder-cli.mjs"

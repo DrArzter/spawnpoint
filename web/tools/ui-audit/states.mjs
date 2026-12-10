@@ -2,6 +2,7 @@
 // toast the console can show. A step is one of:
 //   { action: id }        press the control for this Action: the visible one,
 //                         else open the menu that holds it and press it there
+//   { action: id, disabled: true }  the same, among the controls that are off
 //   { click: selector }   press the first visible match
 //   { focus: selector }   focus the first visible match (a tooltip shows)
 //   { key: "?" }          press a key on the page
@@ -66,7 +67,7 @@ export const STATES = [
   // A mod's source is a mark with its name in the tooltip. The mods sit below the fold: the second focus lands after the scroll that closed the first tip.
   { name: "mod-source", route: `${WORLD}/releases`, steps: [{ focus: (m) => `table[aria-label='${m("releases.mods")}'] [data-tip]` }, { focus: (m) => `table[aria-label='${m("releases.mods")}'] [data-tip]` }], skins: ["console"] },
   { name: "mod-source-terminal", route: `${WORLD}/releases`, steps: [{ focus: (m) => `table[aria-label^='${m.prefix("world.modsWorldNameReleaseRelease")}'] .t-indicator` }], skins: ["terminal"] },
-  { name: "toast", route: "/?demo&latency=0#/releases/minecraft", steps: [{ click: "[aria-disabled=true][data-action]" }], skins: ["console"] },
+  { name: "toast", route: "/?demo&latency=0#/releases/minecraft", steps: [{ action: "world.create", disabled: true }], skins: ["console"] },
   // Layers over a modal. The console raises its toast from the dialog's own
 // disabled button, or from the page behind it. The terminal's snackbar comes
 // from a saved setting, so the dialog opens after it: the host must come

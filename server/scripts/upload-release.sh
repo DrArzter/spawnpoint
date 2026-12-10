@@ -231,7 +231,8 @@ stage_client_pack() {
       [[ "$(file_sha256 "${candidate}")" == "${expected_sha}" ]] ||
         die "SHA-256 mismatch for players mod ${filename}"
       cp -- "${candidate}" "${directory}/${filename}"
-    done < <(jq -r '.client.mods[] | [.file, .sha256] | @tsv' "${manifest}")
+    done < <(release_manifest_jq -r "${RELEASE_MANIFEST}"' client_files[]
+      | select(.path | startswith("client-mods/")) | [(.path | ltrimstr("client-mods/")), .sha256] | @tsv' "${manifest}")
   else
     while IFS= read -r filename; do
       cp -- "${source_dir}/mods/${filename}" "${directory}/${filename}"

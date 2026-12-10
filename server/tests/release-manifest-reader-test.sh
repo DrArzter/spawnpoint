@@ -48,10 +48,12 @@ done
 
 # rules_of <manifest>: the release block of its game's module.
 rules_of() {
-  jq -c '.release // {}' "${repository_root}/server/games/$(jq -r .game "$1")/game.json" 2>/dev/null || printf '{}\n'
+  local manifest="$1"
+  jq -c '.release // {}' "${repository_root}/server/games/$(jq -r .game "${manifest}")/game.json" 2>/dev/null || printf '{}\n'
 }
 shape() {
-  release_manifest_jq -e --argjson rules "$(rules_of "$1")" "${RELEASE_MANIFEST} manifest_v2_shape(\$rules)" "$1" >/dev/null
+  local manifest="$1"
+  release_manifest_jq -e --argjson rules "$(rules_of "${manifest}")" "${RELEASE_MANIFEST} manifest_v2_shape(\$rules)" "${manifest}" >/dev/null
 }
 for manifest in "${fixtures}"/*-v2.json; do
   shape "${manifest}" || fail "$(basename -- "${manifest}") is refused"
@@ -61,8 +63,9 @@ scratch="$(mktemp -d)"
 trap 'rm -rf -- "${scratch}"' EXIT
 # refused <name> <jq edit> <fixture>: the edited fixture fails the shape check.
 refused() {
-  jq "$2" "${fixtures}/$3.json" >"${scratch}/$1.json"
-  if shape "${scratch}/$1.json"; then fail "accepted: $1"; fi
+  local name="$1" edit="$2" fixture="$3"
+  jq "${edit}" "${fixtures}/${fixture}.json" >"${scratch}/${name}.json"
+  if shape "${scratch}/${name}.json"; then fail "accepted: ${name}"; fi
 }
 refused no-game 'del(.game)' minecraft-modpack-v2
 refused no-preset 'del(.preset)' minecraft-modpack-v2

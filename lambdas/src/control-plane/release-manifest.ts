@@ -145,7 +145,12 @@ export function manifestClientPack(manifest: unknown): Readonly<{ sha256: string
   return pack ? { sha256: pack.sha256, bytes: pack.bytes } : null;
 }
 
-const byPath = (a: ManifestFile, b: ManifestFile): number => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+/** Code point order, as jq's sort: localeCompare would order the gate differently. */
+function codePointOrder(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+const byPath = (a: ManifestFile, b: ManifestFile): number => codePointOrder(a.path, b.path);
 
 /**
  * What the immutability gate compares (`manifest_gate` in release-manifest.jq):
@@ -158,13 +163,13 @@ export function manifestGate(manifest: unknown, legacy: string | null): unknown 
     ? { addons: spec.addons.map((addon) => {
       const { source: _source, ...rest } = (record(addon) ?? {}) as Record<string, unknown>;
       return rest;
-    }).sort((a, b) => String(a.file) < String(b.file) ? -1 : String(a.file) > String(b.file) ? 1 : 0) }
+    }).sort((a, b) => codePointOrder(String(a.file), String(b.file))) }
     : {};
   return {
     game: manifestGame(manifest, legacy),
     release: record(manifest)?.release ?? null,
     server_files: [...serverFiles(manifest)].sort(byPath),
-    world_data: [...worldDataPaths(manifest)].sort(),
+    world_data: [...worldDataPaths(manifest)].sort(codePointOrder),
     client_files: [...clientFiles(manifest)].sort(byPath),
     spec: { ...spec, ...addons },
   };

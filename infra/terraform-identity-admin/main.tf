@@ -123,7 +123,6 @@ data "aws_iam_policy_document" "identity_admin" {
     actions = [
       "iam:CreatePolicy",
       "iam:CreatePolicyVersion",
-      "iam:DeletePolicyVersion",
       "iam:GetPolicy",
       "iam:GetPolicyVersion",
       "iam:ListPolicyVersions",

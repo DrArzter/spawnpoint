@@ -16,6 +16,12 @@ locals {
   }
 }
 
+# The sweep's snapshots of the volumes it deletes; a test keeps the tag equal to the sweeper's.
+locals {
+  session_volume_snapshot_managed_by  = "spawnpoint-session-volume-snapshot"
+  session_volume_snapshot_arn_pattern = "arn:aws:ec2:${var.aws_region}::snapshot/*"
+}
+
 # The release after a verified archive: unmount on a host that keeps running,
 # detach, delete. The start's compensation and the stop both run it.
 data "aws_iam_policy_document" "session_volume_release" {
@@ -205,6 +211,50 @@ data "aws_iam_policy_document" "session_volume_sweeper" {
     resources = [data.aws_dynamodb_table.lifecycle.arn]
   }
 
+  # A volume is kept as a snapshot before it goes (the sweep cannot see whether
+  # the last save reached S3); the sweep deletes its own snapshots after 14 days.
+  statement {
+    sid       = "SnapshotOnlySessionVolumes"
+    actions   = ["ec2:CreateSnapshot"]
+    resources = [local.session_volume_arn_pattern]
+
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:ResourceTag/ManagedBy"
+      values   = [local.session_volume_managed_by]
+    }
+  }
+
+  statement {
+    sid       = "CreateOnlyTaggedSnapshots"
+    actions   = ["ec2:CreateSnapshot", "ec2:CreateTags"]
+    resources = [local.session_volume_snapshot_arn_pattern]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/ManagedBy"
+      values   = [local.session_volume_snapshot_managed_by]
+    }
+  }
+
+  statement {
+    sid       = "FindSessionVolumeSnapshots"
+    actions   = ["ec2:DescribeSnapshots"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "DeleteOnlySweepSnapshots"
+    actions   = ["ec2:DeleteSnapshot"]
+    resources = [local.session_volume_snapshot_arn_pattern]
+
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:ResourceTag/ManagedBy"
+      values   = [local.session_volume_snapshot_managed_by]
+    }
+  }
+
   statement {
     sid       = "DeleteOnlySessionVolumes"
     actions   = ["ec2:DeleteVolume"]
@@ -250,7 +300,7 @@ resource "aws_lambda_function" "session_volume_sweeper" {
 
 resource "aws_cloudwatch_event_rule" "session_volume_sweep" {
   name                = "spawnpoint-session-volume-sweep"
-  description         = "Delete session volumes whose session is not live (ADR-0102)."
+  description         = "Keep as a snapshot, then delete, session volumes whose session is not live (ADR-0102)."
   schedule_expression = "rate(15 minutes)"
 }
 

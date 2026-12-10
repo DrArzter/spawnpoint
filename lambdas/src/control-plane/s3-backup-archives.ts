@@ -13,15 +13,24 @@ export function s3BackupArchives(s3: S3Client, buckets: Buckets): BackupArchives
     // The inventory is a listing: the digest lives in the key and the listing
     // reports each object's checksum algorithm, so listing never reads an archive.
     list: async (worldId) => {
-      const response = await s3.send(new ListObjectsV2Command({
-        Bucket: buckets.backups(), Prefix: `worlds/${worldId}/archives/`, MaxKeys: 200,
-      }));
-      return (response.Contents ?? []).flatMap((object) => object.Key && object.LastModified ? [{
-        key: object.Key,
-        sizeBytes: object.Size ?? 0,
-        storedAt: object.LastModified.toISOString(),
-        checksumAlgorithms: object.ChecksumAlgorithm ?? [],
-      }] : []);
+      const archives = [];
+      let ContinuationToken: string | undefined;
+      do {
+        const response = await s3.send(new ListObjectsV2Command({
+          Bucket: buckets.backups(), Prefix: `worlds/${worldId}/archives/`, ContinuationToken,
+        }));
+        for (const object of response.Contents ?? []) {
+          if (!object.Key || !object.LastModified) continue;
+          archives.push({
+            key: object.Key,
+            sizeBytes: object.Size ?? 0,
+            storedAt: object.LastModified.toISOString(),
+            checksumAlgorithms: object.ChecksumAlgorithm ?? [],
+          });
+        }
+        ContinuationToken = response.IsTruncated ? response.NextContinuationToken : undefined;
+      } while (ContinuationToken);
+      return archives;
     },
     // The caller has checked that the key is this world's; a key with no
     // object is a normal answer, not an error.

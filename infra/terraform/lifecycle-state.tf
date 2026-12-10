@@ -5,6 +5,11 @@ resource "aws_dynamodb_table" "lifecycle_v2" {
 
   deletion_protection_enabled = true
 
+  # Which world runs where, and its session, survive a bad write (35 days).
+  point_in_time_recovery {
+    enabled = true
+  }
+
   # Session record changes tell open panels to reload (ADR-0104). The filter
   # reads the record's state and the handler compares it with the old one, so
   # the stream carries both images. Enabling a stream updates the table in place.

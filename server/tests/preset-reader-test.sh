@@ -10,6 +10,9 @@ repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 fixtures="${repository_root}/server/tests/fixtures/preset"
 games="${repository_root}/server/games"
 scripts="${repository_root}/server/scripts"
+builder_cli="${BUILDER_CLI:-${repository_root}/lambdas/dist/builder-cli/builder-cli.mjs}"
+workspace="$(mktemp -d)"
+trap 'rm -rf -- "${workspace}"' EXIT
 
 fail() {
   printf 'FAIL: %s\n' "$*" >&2
@@ -33,9 +36,9 @@ valid() {
   preset_jq -e --arg id "${id}" --argjson release "$(jq -c .release "${games}/${game}/game.json")" \
     'include "preset"; preset_envelope_shape("minecraft"; $id) and (preset_v2 or preset_v1_shape($release))' \
     "${file}" >/dev/null || return 1
-  [[ -z "$(preset_jq -r --argjson release "$(jq -c .release "${games}/${game}/game.json")" \
-    --slurpfile schema "${games}/${game}/preset.schema.json" \
-    'include "preset"; preset_spec_errors($release; $schema[0])' "${file}")" ]]
+  preset_jq -c --argjson release "$(jq -c .release "${games}/${game}/game.json")" \
+    'include "preset"; preset_spec($release)' "${file}" >"${workspace}/spec.json"
+  node "${builder_cli}" spec-errors "${workspace}/spec.json" "${games}/${game}/preset.schema.json" >/dev/null 2>&1
 }
 
 view() {
@@ -45,20 +48,12 @@ view() {
     'include "preset"; preset_envelope("minecraft") + {spec: preset_spec($release)} | del(.icon)' "${file}"
 }
 
-# Every game with a release block has a schema, and every schema uses only the
-# keywords the validator knows.
+# Every game with a release block has a schema; lambdas/test/json-schema.test.ts
+# checks that each uses only the keywords the validator knows.
 for manifest in "${games}"/*/game.json; do
   jq -e '.release | type == "object"' "${manifest}" >/dev/null || continue
   schema="$(dirname -- "${manifest}")/preset.schema.json"
   [[ -f "${schema}" ]] || fail "$(basename -- "$(dirname -- "${manifest}")") has no preset.schema.json"
-  errors="$(preset_jq -r 'include "preset"; [paths(objects)] as $p | . as $root
-    | $p[] | . as $path | $root | getpath($path) | select(type == "object")
-    | (keys - schema_annotations - schema_keywords - ["properties", "dependentRequired"]
-       | map(select(startswith("x-") | not)))[] as $key
-    | select(($path | length) == 0 or ($path[-1] | IN("properties", "dependentRequired") | not))
-    | select(all($path[]; tostring | (startswith("x-") or IN("examples", "default")) | not))
-    | "\($path | map(tostring) | join(".")): \($key)"' "${schema}")"
-  [[ -z "${errors}" ]] || fail "$(basename -- "${schema}") uses unsupported keywords: ${errors}"
 done
 
 count=0
@@ -86,7 +81,7 @@ done
   fail "a schema 2 file without game got a default game"
 
 scratch="$(mktemp -d)"
-trap 'rm -rf -- "${scratch}"' EXIT
+trap 'rm -rf -- "${scratch}" "${workspace}"' EXIT
 # refused <name> <jq edit> <fixture>: the edited fixture is invalid.
 refused() {
   local name="$1" edit="$2" fixture="$3"
@@ -118,9 +113,5 @@ refused factorio-mutable-runtime '.spec.runtime_image = "factorio:latest"' facto
 refused zomboid-mods '.spec.mods = {source: "extras/workshop.txt"}' zomboid-v2
 refused v1-loader-of-another-game '.loader.type = "forge"' factorio-v1
 refused v1-unknown-resolver '.mods.resolver = "github"' minecraft-forge-v1
-
-# The validator refuses a schema keyword it does not know, rather than skip it.
-[[ -n "$(jq -n '{a: 1}' | preset_jq -r 'include "preset"; schema_errors({type: "object", patternProperties: {}}; "spec")')" ]] ||
-  fail "an unknown schema keyword was skipped"
 
 printf 'preset reader: %d fixtures\n' "${count}"

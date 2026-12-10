@@ -20,6 +20,10 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../games/_manifest.s
 
 PRESET_LIBRARY="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PRESET='include "preset";'
+# The builders' rules in TypeScript (lambdas/tools/builder-cli.ts). The
+# release builder source carries the bundle at the same path; elsewhere
+# `npm run build` in lambdas/ writes it.
+BUILDER_CLI="${BUILDER_CLI:-$(cd -- "${PRESET_LIBRARY}/../.." && pwd)/lambdas/dist/builder-cli/builder-cli.mjs}"
 
 preset_jq() {
   jq -L "${PRESET_LIBRARY}" "$@"
@@ -52,7 +56,7 @@ profile_game_facts() {
 # The envelope, the schema 1 rules for a schema 1 file, and the spec against
 # the game's schema. Each spec error is printed before the refusal.
 validate_profile_metadata() {
-  local profile="$1" directory_id errors
+  local profile="$1" directory_id spec_file
   directory_id="$(basename -- "$(dirname -- "${profile}")")"
   preset_jq -e --arg legacy_game "${LEGACY_GAME_ID}" --arg id "${directory_id}" --argjson release "${PROFILE_RELEASE}" \
     "${PRESET}"' preset_envelope_shape($legacy_game; $id) and (preset_v2 or preset_v1_shape($release))' \
@@ -60,13 +64,14 @@ validate_profile_metadata() {
     printf 'error: unsupported or invalid profile metadata: %s\n' "${profile}" >&2
     exit 1
   }
-  errors="$(preset_jq -r --argjson release "${PROFILE_RELEASE}" --slurpfile schema "${PRESET_SCHEMA_FILE}" \
-    "${PRESET}"' preset_spec_errors($release; $schema[0])' "${profile}")" || exit 1
-  [[ -z "${errors}" ]] || {
-    printf 'error: %s\n' "${errors}" >&2
+  spec_file="$(mktemp)"
+  profile_spec "${profile}" >"${spec_file}" || exit 1
+  node "${BUILDER_CLI}" spec-errors "${spec_file}" "${PRESET_SCHEMA_FILE}" >/dev/null || {
+    rm -f -- "${spec_file}"
     printf 'error: unsupported or invalid profile metadata: %s\n' "${profile}" >&2
     exit 1
   }
+  rm -f -- "${spec_file}"
 }
 
 # The game's spec as compact JSON, from either schema.

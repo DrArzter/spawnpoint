@@ -10,7 +10,7 @@ export function Boot({ model }: Readonly<{ model: BootModel }>) {
       <section className="c-boot-card">
         <Mark />
         <h1>{model.title}</h1>
-        <ProgressBar label={model.title} />
+        <ProgressBar label={model.title} tone="accent" />
       </section>
     </main>
   );

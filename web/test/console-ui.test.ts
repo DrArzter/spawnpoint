@@ -10,6 +10,8 @@ import { action } from "../src/core/actions.ts";
 import { sourceView } from "../src/core/preset-source.ts";
 import { flashItems, pageKey, startsAtTop, transitionKind } from "../src/skins/console/Shell.tsx";
 import { ActionButton, LinkButton, withoutRepeatedReason } from "../src/skins/console/ui/ActionButton.tsx";
+import { ProgressBar } from "../src/skins/console/ui/ProgressBar.tsx";
+import { Boot } from "../src/skins/console/Boot.tsx";
 import { Address } from "../src/skins/console/ui/Address.tsx";
 import { relativeTime } from "../src/skins/console/ui/Ago.tsx";
 import { Card } from "../src/skins/console/ui/Card.tsx";
@@ -938,4 +940,15 @@ test("Settings: one row a setting, its name then its control, on the shared trac
   const { Setting, Settings } = await import("../src/skins/console/ui/Setting.tsx");
   const markup = html(createElement(Settings, null, createElement(Setting, { label: "Hosting" }, "control")));
   assert.equal(markup, '<div class="c-settings"><div class="c-setting"><span class="c-setting-label">Hosting</span><span class="c-setting-control">control</span></div></div>');
+});
+
+test("ProgressBar: an operation's bar takes the busy colour; the first load's takes the accent", () => {
+  const busy = renderToStaticMarkup(createElement(ProgressBar, { label: "Starting" }));
+  assert.match(busy, /role="progressbar"/);
+  assert.match(busy, /aria-label="Starting"/);
+  assert.doesNotMatch(busy, /c-progress-accent/);
+  const boot = renderToStaticMarkup(createElement(Boot, { model: { title: "Loading" } as never }));
+  assert.match(boot, /class="c-progress c-progress-accent"/);
+  const sheet = readFileSync(new URL("../src/skins/console/styles/skeleton.css", import.meta.url), "utf8");
+  assert.match(sheet, /\.c-progress-accent \.c-progress-run \{\s*background: var\(--c-accent\);/);
 });

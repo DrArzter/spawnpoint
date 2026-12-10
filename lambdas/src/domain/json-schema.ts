@@ -41,6 +41,9 @@ function typeIs(value: unknown, type: unknown): boolean {
   }
 }
 
+// jq orders keys by code point, not by locale.
+const byCodePoint = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 // A string's length in code points, as jq counts it.
 const codePoints = (value: string) => [...value].length;
 
@@ -79,7 +82,7 @@ export function schemaErrors(value: unknown, schema: Schema, path: string): stri
       if (key in value) errors.push(...schemaErrors(value[key], part as Schema, `${path}.${key}`));
     }
     if ("additionalProperties" in schema) {
-      for (const key of Object.keys(value).filter((key) => !(key in properties)).sort()) {
+      for (const key of Object.keys(value).filter((key) => !(key in properties)).sort(byCodePoint)) {
         errors.push(...schemaErrors(value[key], schema.additionalProperties as Schema, `${path}.${key}`));
       }
     }

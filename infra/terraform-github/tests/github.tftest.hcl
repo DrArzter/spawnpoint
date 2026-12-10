@@ -362,6 +362,16 @@ run "deployment_role_trusts_only_the_production_environment" {
     error_message = "The production deployment role does not need a session longer than one hour."
   }
 
+
+  assert {
+    condition = alltrue([
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
+      length(setintersection(toset(statement.actions), toset(["iam:CreateRole", "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:DetachRolePolicy"]))) == 0 ||
+      statement.effect == "Deny" ||
+      anytrue([for condition in statement.condition : condition.variable == "iam:PermissionsBoundary"])
+    ])
+    error_message = "The deploy identity may create a role or change its policies only with the workload boundary on it."
+  }
 }
 
 run "trusts_only_the_config_repositories_main_branches" {

@@ -343,12 +343,8 @@ data "aws_iam_policy_document" "github_deploy_iam" {
     actions = [
       "iam:AddRoleToInstanceProfile",
       "iam:CreateInstanceProfile",
-      "iam:CreateRole",
       "iam:DeleteRole",
-      "iam:DeleteRolePolicy",
-      "iam:DetachRolePolicy",
       "iam:PassRole",
-      "iam:PutRolePolicy",
       "iam:TagInstanceProfile",
       "iam:TagRole",
       "iam:UntagInstanceProfile",
@@ -360,6 +356,26 @@ data "aws_iam_policy_document" "github_deploy_iam" {
       "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/spawnpoint-*",
       "arn:aws:iam::${data.aws_caller_identity.current.account_id}:instance-profile/spawnpoint-*",
     ]
+  }
+
+  # A role is created, and its policies change, only with the workload
+  # boundary on it: no policy the deploy role writes can lift a role past it.
+  statement {
+    sid    = "WritePoliciesOnlyWithinTheBoundary"
+    effect = "Allow"
+    actions = [
+      "iam:CreateRole",
+      "iam:DeleteRolePolicy",
+      "iam:DetachRolePolicy",
+      "iam:PutRolePolicy",
+    ]
+    resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/spawnpoint-*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PermissionsBoundary"
+      values   = [aws_iam_policy.workload_boundary.arn]
+    }
   }
 
   # ADR-0102: EC2 needs this role to launch Spot capacity. Only this one
@@ -503,8 +519,8 @@ data "aws_iam_policy_document" "github_deploy_iam" {
     resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/spawnpoint-github-*"]
   }
 
-  # Every workload role carries the workload boundary (stage 1: the roles get
-  # it; stage 2 makes it a condition of creating and changing a role).
+  # Every workload role carries the workload boundary; a role made before it
+  # gets it here.
   statement {
     sid       = "SetOnlyTheWorkloadBoundary"
     effect    = "Allow"

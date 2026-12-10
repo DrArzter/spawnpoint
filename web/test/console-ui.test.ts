@@ -695,8 +695,8 @@ test("Tiles, Pager, preferences, skeleton rows and the stat card", () => {
   assert.match(pager, /aria-current="page" aria-label="Page 5"/);
   assert.match(pager, /…/);
   // The button reset leaves text at its start: a page number is centred in its mark.
-  const tiles = readFileSync(new URL("../src/skins/console/styles/tiles.css", import.meta.url), "utf8");
-  assert.match(tiles, /\.c-pager-page \{[^}]*place-items: center;/);
+  const tilesSheet = readFileSync(new URL("../src/skins/console/styles/tiles.css", import.meta.url), "utf8");
+  assert.match(tilesSheet, /\.c-pager-page \{[^}]*place-items: center;/);
   assert.deepEqual(pageOf([1, 2, 3, 4, 5], 9, 2), { rows: [5], page: 3, pages: 3 });
   const prefs = html(createElement(TablePreferences, { pageSize: { value: 25, set: noop } }));
   assert.match(prefs, /aria-haspopup="menu"/);

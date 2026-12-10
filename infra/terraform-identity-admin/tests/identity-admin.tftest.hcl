@@ -76,9 +76,9 @@ run "changes_only_the_github_identities_and_never_deletes_or_touches_itself" {
       for statement in data.aws_iam_policy_document.identity_admin.statement :
       coalesce(statement.effect, "Allow") != "Allow" ||
       length([for action in statement.actions : action if startswith(action, "iam:")]) == 0 ||
-      alltrue([for resource in statement.resources : can(regex(":role/spawnpoint-github-\\*$|:oidc-provider/token\\.actions\\.githubusercontent\\.com$", resource))])
+      alltrue([for resource in statement.resources : can(regex(":role/spawnpoint-github-\\*$|:oidc-provider/token\\.actions\\.githubusercontent\\.com$|:policy/spawnpoint-workload-boundary$", resource))])
     ])
-    error_message = "Every IAM permission must be scoped to the spawnpoint-github-* roles or the GitHub OIDC provider."
+    error_message = "Every IAM permission must be scoped to the spawnpoint-github-* roles, the GitHub OIDC provider or the workload boundary."
   }
 
   assert {

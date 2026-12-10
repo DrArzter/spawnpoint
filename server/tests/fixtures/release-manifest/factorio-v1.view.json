@@ -1,6 +1,23 @@
 {
   "client_files": [],
   "game": "factorio",
+  "gate": {
+    "client_files": [],
+    "game": "factorio",
+    "release": "1.0",
+    "server_files": [
+      {
+        "bytes": 5,
+        "path": "mods/graftorio2_0.4.20.zip",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      }
+    ],
+    "spec": {
+      "runtime_image": "registry.example.invalid/factorio:2.0.77@sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "version": "2.0.77"
+    },
+    "world_data": []
+  },
   "preset": "factorio-modded",
   "server_files": [
     {
@@ -9,6 +26,17 @@
       "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
     }
   ],
+  "server_files_in": {
+    "mods": [
+      {
+        "bytes": 5,
+        "name": "graftorio2_0.4.20.zip",
+        "path": "mods/graftorio2_0.4.20.zip",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      }
+    ],
+    "overrides": []
+  },
   "source": {
     "kind": "github-snapshot",
     "origin": "https://github.com/example/factorio",

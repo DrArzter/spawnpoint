@@ -69,7 +69,10 @@ html[data-skin="console"] .c-pager .c-icon-btn:disabled {
   transform: none;
 }
 
+/* The reset leaves a button's text at its start; a page number sits in the middle of its mark. */
 html[data-skin="console"] .c-pager-page {
+  display: inline-grid;
+  place-items: center;
   min-width: 32px;
   height: 32px;
   border: 0;

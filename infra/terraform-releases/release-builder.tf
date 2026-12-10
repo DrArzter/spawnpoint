@@ -72,6 +72,13 @@ data "archive_file" "release_builder_source" {
     filename = "server/scripts/_profiles.sh"
   }
 
+  # The preset reader (ADR-0116): the envelope, the compatibility branch for
+  # schema 1 and the JSON Schema subset the games' preset schemas use.
+  source {
+    content  = file("${path.module}/../../server/scripts/preset.jq")
+    filename = "server/scripts/preset.jq"
+  }
+
   # A record that names no game belongs to the manifest that sets legacy_default (ADR-0089).
   source {
     content  = file("${path.module}/../../server/games/_legacy-game.sh")
@@ -83,11 +90,13 @@ data "archive_file" "release_builder_source" {
     filename = "server/games/_manifest.sh"
   }
 
-  # _profiles.sh reads a game's release facts from its manifest, and
-  # upload-release.sh its players' install notes (ADR-0088).
+  # _profiles.sh reads a game's release facts from its manifest and checks a
+  # preset's spec against its schema, and upload-release.sh reads its players'
+  # install notes (ADR-0088, ADR-0116).
   dynamic "source" {
     for_each = setunion(
       fileset("${path.module}/../../server/games", "*/game.json"),
+      fileset("${path.module}/../../server/games", "*/preset.schema.json"),
       fileset("${path.module}/../../server/games", "*/pack-notes.txt"),
     )
     content {

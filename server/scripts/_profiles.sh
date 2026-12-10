@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 
-# Per-game facts about an authoring profile (ADR-0034). A profile lives in the
-# operator's own configuration repository — one per game, because each game's
-# authoring contract differs: minecraft pins a loader and CurseForge URLs,
-# factorio pins an engine version and portal versions. A profile names its game
-# in a `game` field, and absence means the legacy game (ADR-0089), so every existing profile and
-# every release cut from one keeps its exact pre-axis behaviour.
+# A preset file (profile.json) and its game's facts (ADR-0034, ADR-0116). The
+# file is read through the preset reader, preset.jq: an envelope the platform
+# reads and the game's spec, which its module's preset.schema.json describes.
+# Schema 1 files are read by that reader's compatibility branch; there a file
+# without `game` is the legacy game (ADR-0089), and nowhere else.
 #
 # The facts come from the game's manifest (server/games/<id>/game.json,
 # ADR-0088), never from sourcing its module: these scripts also run inside the
@@ -19,8 +18,15 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../games/_legacy-gam
 # shellcheck source=../games/_manifest.sh
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../games/_manifest.sh"
 
+PRESET_LIBRARY="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PRESET='include "preset";'
+
+preset_jq() {
+  jq -L "${PRESET_LIBRARY}" "$@"
+}
+
 profile_game() {
-  jq -r --arg legacy_game "${LEGACY_GAME_ID}" '.game // $legacy_game' "$1"
+  preset_jq -r --arg legacy_game "${LEGACY_GAME_ID}" "${PRESET} preset_game(\$legacy_game) // empty" "$1"
 }
 
 profile_game_facts() {
@@ -30,55 +36,40 @@ profile_game_facts() {
     printf 'error: unsupported profile game: %s\n' "${game}" >&2
     exit 1
   }
-  PROFILE_VERSION_FIELD="$(jq -r '.release.version_field' "${manifest}")"
-  PROFILE_LOADER_TYPE="$(jq -r '.release.loader_type' "${manifest}")"
+  PRESET_SCHEMA_FILE="$(dirname -- "${manifest}")/preset.schema.json"
+  [[ -f "${PRESET_SCHEMA_FILE}" ]] || {
+    printf 'error: game %s declares no preset schema\n' "${game}" >&2
+    exit 1
+  }
+  PROFILE_RELEASE="$(jq -c '.release' "${manifest}")"
   PROFILE_LOADER_VERSIONED="$(jq -r '.release.loader_versioned' "${manifest}")"
   PROFILE_MOD_EXTENSION="$(jq -r '.release.mod_extension' "${manifest}")"
   PROFILE_RESOLVER="$(jq -r '.release.resolver' "${manifest}")"
-  PROFILE_RUNTIME_IMAGE_REQUIRED="$(jq -r '.release.runtime_image_required' "${manifest}")"
-  # The release rules a profile of this game is held to (ADR-0088).
-  PROFILE_RULES="$(jq -c '.release | {loader_types, bare_loader_types, resolvers, side_lists, addons}' "${manifest}")"
+  # The loader a spec without one runs on: the bare loader, or the game itself.
+  PROFILE_BARE_LOADER_TYPE="$(jq -r '.release.bare_loader_types[0] // .release.default_loader_type' "${manifest}")"
 }
 
-# The shape every game's profile must have, in that game's own vocabulary.
+# The envelope, the schema 1 rules for a schema 1 file, and the spec against
+# the game's schema. Each spec error is printed before the refusal.
 validate_profile_metadata() {
-  local profile="$1"
-  jq -e \
-    --arg version_field "${PROFILE_VERSION_FIELD}" \
-    --argjson loader_versioned "${PROFILE_LOADER_VERSIONED}" \
-    --argjson runtime_image_required "${PROFILE_RUNTIME_IMAGE_REQUIRED}" \
-    --argjson rules "${PROFILE_RULES}" '
-    .schema_version == 1 and
-    (.id | type == "string" and test("^[a-z0-9][a-z0-9-]{0,31}$")) and
-    (.[$version_field] | type == "string" and length > 0) and
-    (.loader.type | IN($rules.loader_types[])) and
-    (if .loader.type | IN($rules.bare_loader_types[])
-      then (.loader.version == null or (.loader.version | type == "string" and length > 0))
-      elif $loader_versioned
-      then (.loader.version | type == "string" and length > 0)
-      else .loader.version == null
-    end) and
-    (if $runtime_image_required
-      then (.runtime.image | type == "string" and test("^[A-Za-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$"))
-      else ((has("runtime") | not) or
-        (.runtime.image | type == "string" and test("^[A-Za-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$")))
-    end) and
-    (.mods.source == null or (.mods.source | type == "string" and length > 0)) and
-    ((.mods.resolver // null) == null or
-      ((.mods.resolver | type == "string") and (.mods.resolver | IN($rules.resolvers[])))) and
-    (if .mods.source == null then ((.mods.resolver // null) == null) else true end) and
-    all(.mods.server_only, .mods.client_only; . == null or (type == "string" and length > 0)) and
-    # Side lists (ADR-0069) sit beside one list of CurseForge files: a modpack
-    # brings its own client pack, and Factorio clients take the server mods.
-    (if (.mods.server_only // .mods.client_only // null) == null then true
-      else ($rules.side_lists and .mods.source != null and (.mods.resolver // "curseforge-files") == "curseforge-files")
-    end) and
-    # Addons (ADR-0077) pin extra mods on top of a modpack, with a side each.
-    (.mods.addons == null or (
-      (.mods.addons | type == "string" and length > 0) and
-      $rules.addons and (.loader.type | IN($rules.bare_loader_types[]) | not) and .mods.resolver == "curseforge-modpack"))
-  ' "${profile}" >/dev/null || {
+  local profile="$1" directory_id errors
+  directory_id="$(basename -- "$(dirname -- "${profile}")")"
+  preset_jq -e --arg legacy_game "${LEGACY_GAME_ID}" --arg id "${directory_id}" --argjson release "${PROFILE_RELEASE}" \
+    "${PRESET}"' preset_envelope_shape($legacy_game; $id) and (preset_v2 or preset_v1_shape($release))' \
+    "${profile}" >/dev/null || {
     printf 'error: unsupported or invalid profile metadata: %s\n' "${profile}" >&2
     exit 1
   }
+  errors="$(preset_jq -r --argjson release "${PROFILE_RELEASE}" --slurpfile schema "${PRESET_SCHEMA_FILE}" \
+    "${PRESET}"' preset_spec_errors($release; $schema[0])' "${profile}")" || exit 1
+  [[ -z "${errors}" ]] || {
+    printf 'error: %s\n' "${errors}" >&2
+    printf 'error: unsupported or invalid profile metadata: %s\n' "${profile}" >&2
+    exit 1
+  }
+}
+
+# The game's spec as compact JSON, from either schema.
+profile_spec() {
+  preset_jq -c --argjson release "${PROFILE_RELEASE}" "${PRESET} preset_spec(\$release)" "$1"
 }

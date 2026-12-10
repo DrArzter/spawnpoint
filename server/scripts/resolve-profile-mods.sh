@@ -86,20 +86,21 @@ profile_relative="$(realpath --relative-to="${git_root}" -- "${profile_directory
 game="$(profile_game "${profile}")"
 profile_game_facts "${game}"
 validate_profile_metadata "${profile}"
+spec="$(profile_spec "${profile}")"
 
 profile_id="$(jq -r '.id' "${profile}")"
 [[ "${profile_id}" == "$(basename -- "${profile_directory}")" ]] || {
   printf 'error: profile id must match its directory name\n' >&2
   exit 1
 }
-game_version="$(jq -r --arg field "${PROFILE_VERSION_FIELD}" '.[$field]' "${profile}")"
-loader_type="$(jq -r '.loader.type' "${profile}")"
-mods_source="$(jq -r '.mods.source // empty' "${profile}")"
-mods_resolver="$(jq -r '.mods.resolver // empty' "${profile}")"
+game_version="$(jq -r '.version' <<<"${spec}")"
+loader_type="$(jq -r --arg bare "${PROFILE_BARE_LOADER_TYPE}" '.loader.type // $bare' <<<"${spec}")"
+mods_source="$(jq -r '.mods.source // empty' <<<"${spec}")"
+mods_resolver="$(jq -r '.mods.resolver // empty' <<<"${spec}")"
 [[ -n "${mods_resolver}" ]] || mods_resolver="${PROFILE_RESOLVER}"
-server_only_list="$(jq -r '.mods.server_only // empty' "${profile}")"
-client_only_list="$(jq -r '.mods.client_only // empty' "${profile}")"
-addons_list="$(jq -r '.mods.addons // empty' "${profile}")"
+server_only_list="$(jq -r '.mods.server_only // empty' <<<"${spec}")"
+client_only_list="$(jq -r '.mods.client_only // empty' <<<"${spec}")"
+addons_list="$(jq -r '.mods.addons // empty' <<<"${spec}")"
 addon_count=0
 
 stage="$(mktemp -d "${output_parent}/.$(basename -- "${output_directory}").stage.XXXXXXXX")"
@@ -267,7 +268,7 @@ if [[ -n "${mods_source}" ]]; then
         exit 1
       }
       rm -rf -- "${download_stage}"
-      loader_version="$(jq -r '.loader.version' "${profile}")"
+      loader_version="$(jq -r '.loader.version // empty' <<<"${spec}")"
       CURSEFORGE_EXPECTED_MINECRAFT_VERSION="${game_version}" \
       CURSEFORGE_EXPECTED_LOADER_TYPE="${loader_type}" \
       CURSEFORGE_EXPECTED_LOADER_VERSION="${loader_version}" \

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Minecraft preset spec",
+  "description": "The spec of a Minecraft preset (ADR-0116). No loader is vanilla.",
+  "type": "object",
+  "required": ["version"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"type": "string", "minLength": 1, "description": "The Minecraft version."},
+    "loader": {
+      "type": "object",
+      "required": ["type", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"enum": ["forge", "neoforge", "fabric", "quilt"]},
+        "version": {"type": "string", "minLength": 1}
+      }
+    },
+    "runtime_image": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$"
+    },
+    "mods": {
+      "type": "object",
+      "required": ["source"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {"type": "string", "minLength": 1, "description": "A list file inside the preset."},
+        "resolver": {"enum": ["curseforge-files", "curseforge-modpack"]},
+        "server_only": {"type": "string", "minLength": 1},
+        "client_only": {"type": "string", "minLength": 1},
+        "addons": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "$comment": "Side lists (ADR-0069) split one list of CurseForge files; a modpack brings its own client pack.",
+          "if": {"anyOf": [{"required": ["server_only"]}, {"required": ["client_only"]}]},
+          "then": {"properties": {"resolver": {"const": "curseforge-files"}}}
+        },
+        {
+          "$comment": "Addons (ADR-0077) pin extra mods on top of a modpack.",
+          "if": {"required": ["addons"]},
+          "then": {"required": ["resolver"], "properties": {"resolver": {"const": "curseforge-modpack"}}}
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "Addons go on top of a modpack's loader; vanilla has none.",
+      "if": {"required": ["mods"], "properties": {"mods": {"required": ["addons"]}}},
+      "then": {"required": ["loader"]}
+    }
+  ]
+}

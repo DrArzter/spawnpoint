@@ -15,7 +15,9 @@ mkdir -p -- "${config}/profiles/factorio-vanilla" "${config}/profiles/space-age"
 git -C "${config}" init --quiet
 jq -n '{schema_version: 1, game: "factorio", id: "factorio-vanilla", display_name: "Factorio vanilla"}' >"${config}/profiles/factorio-vanilla/profile.json"
 # Space Age names its own footprint (ADR-0054); vanilla takes the game's.
-jq -n '{schema_version: 1, game: "factorio", id: "space-age", display_name: "Factorio Space Age", footprint: {memory_mib: 14336, cores: 2}}' >"${config}/profiles/space-age/profile.json"
+# One preset in schema 2 (ADR-0116): a repository moves one file at a time.
+jq -n '{schema_version: 2, game: "factorio", id: "space-age", display_name: "Factorio Space Age", footprint: {memory_mib: 14336, cores: 2},
+  spec: {version: "2.0.77", runtime_image: ("registry.example.invalid/factorio:2.0.77@sha256:" + ("a" * 64))}}' >"${config}/profiles/space-age/profile.json"
 git -C "${config}" add profiles
 git -C "${config}" -c user.name=Test -c user.email=test@example.invalid commit --quiet -m profiles
 commit="$(git -C "${config}" rev-parse HEAD)"

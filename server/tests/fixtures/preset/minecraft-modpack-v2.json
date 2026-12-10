@@ -1,0 +1,1 @@
+{"schema_version":2,"game":"minecraft","id":"prominence","display_name":"Prominence","spec":{"version":"1.20.1","loader":{"type":"fabric","version":"0.19.3"},"mods":{"source":"extras/modpack.json","resolver":"curseforge-modpack","addons":"extras/addons.json"}}}

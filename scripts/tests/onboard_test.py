@@ -33,7 +33,8 @@ printf '%s\n' "$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "
 case "$1 $2" in
   "auth status") ;;
   "repo view") echo '{"nameWithOwner":"example/spawnpoint","visibility":"PUBLIC","viewerPermission":"ADMIN"}' ;;
-  "api user") echo 42 ;;
+  "api repos/example/spawnpoint") echo "${OWNER_JSON:-{\"id\":42,\"login\":\"example\",\"type\":\"User\"}}" ;;
+  "api users/reviewer") echo 7 ;;
   "secret set") cat >> "$STATE/secrets"; printf '\n' >> "$STATE/secrets" ;;
   "api repos/example/spawnpoint/actions/oidc/customization/sub") echo true ;;
 esac
@@ -77,7 +78,7 @@ class OnboardTest(unittest.TestCase):
         self.state.mkdir()
         self.calls = self.work / "calls.jsonl"
 
-    def run_onboard(self, *arguments: str) -> subprocess.CompletedProcess[str]:
+    def run_onboard(self, *arguments: str, extra: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
         environment = {
             **os.environ,
             "PATH": f"{self.bin}:{os.environ['PATH']}",
@@ -85,6 +86,7 @@ class OnboardTest(unittest.TestCase):
             "STATE": str(self.state),
             "SPAWNPOINT_DOMAIN": "Play.Example.com.",
             "SPAWNPOINT_ALERT_EMAIL": "alerts@example.com",
+            **(extra or {}),
         }
         environment.pop("AWS_PROFILE", None)
         return subprocess.run(
@@ -132,10 +134,22 @@ class OnboardTest(unittest.TestCase):
         self.assertIn("variable set SPAWNPOINT_PLACEMENT --repo example/spawnpoint --body fleet", calls)
         self.assertIn("api --method PUT repos/example/spawnpoint/actions/permissions -F enabled=true -f allowed_actions=all", calls)
         self.assertTrue(any(call.startswith("api --method PUT repos/example/spawnpoint/environments/production-identity") for call in calls))
+        self.assertIn("api --method PUT repos/example/spawnpoint/environments/production-identity-admin --input -", calls)
+        self.assertIn("variable set AWS_IDENTITY_ANCHOR_ROLE_ARN --repo example/spawnpoint --env production-identity-admin --body arn:aws:iam::123456789012:role/x", calls)
+        self.assertNotIn("api user", calls)
         backend = (self.work / "repo/infra/terraform-github/backend.hcl").read_text()
         self.assertIn('bucket       = "spawnpoint-tfstate-123456789012"', backend)
         self.assertIn('profile      = "default"', backend)
         self.assertIn("ns-1.example.net", result.stdout)
+
+    def test_an_organisation_repository_names_its_reviewer(self) -> None:
+        organisation = {"OWNER_JSON": '{"id":9,"login":"example","type":"Organization"}'}
+        refused = self.run_onboard("--yes", extra=organisation)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("SPAWNPOINT_REVIEWER", refused.stderr)
+        named = self.run_onboard("--yes", extra={**organisation, "SPAWNPOINT_REVIEWER": "reviewer"})
+        self.assertEqual(named.returncode, 0, named.stderr)
+        self.assertIn("reviewer approves", named.stdout + named.stderr)
 
     def test_the_root_user_is_refused(self) -> None:
         aws = self.bin / "aws"

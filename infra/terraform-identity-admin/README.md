@@ -43,7 +43,7 @@ The first apply creates the two roles and their inline policies. Then, once:
 ```bash
 gh api --method PUT repos/<owner>/<name>/environments/production-identity \
   --input - <<'JSON'
-{"reviewers":[{"type":"User","id":<owner-user-id>}],"prevent_self_review":false}
+{"reviewers":[{"type":"User","id":<repository-owner-user-id>}],"prevent_self_review":false}
 JSON
 gh variable set AWS_IDENTITY_ROLE_ARN \
   --repo <owner>/<name> \
@@ -51,7 +51,7 @@ gh variable set AWS_IDENTITY_ROLE_ARN \
   --body "$(terraform output -raw github_identity_admin_role_arn)"
 gh api --method PUT repos/<owner>/<name>/environments/production-identity-admin \
   --input - <<'JSON'
-{"reviewers":[{"type":"User","id":<owner-user-id>}],"prevent_self_review":false,"deployment_branch_policy":{"protected_branches":true,"custom_branch_policies":false}}
+{"reviewers":[{"type":"User","id":<repository-owner-user-id>}],"prevent_self_review":false,"deployment_branch_policy":{"protected_branches":true,"custom_branch_policies":false}}
 JSON
 gh variable set AWS_IDENTITY_ANCHOR_ROLE_ARN \
   --repo <owner>/<name> \

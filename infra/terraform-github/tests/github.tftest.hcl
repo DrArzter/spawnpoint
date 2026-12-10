@@ -59,6 +59,20 @@ mock_provider "aws" {
   }
 
   override_data {
+    target = data.aws_iam_policy_document.github_deploy_read
+    values = {
+      json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
+    }
+  }
+
+  override_data {
+    target = data.aws_iam_policy_document.github_deploy_build
+    values = {
+      json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
+    }
+  }
+
+  override_data {
     target = data.aws_iam_policy_document.workload_boundary
     values = {
       json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
@@ -139,18 +153,18 @@ run "deployment_role_trusts_only_the_production_environment" {
   }
 
   assert {
-    condition     = anytrue([for statement in data.aws_iam_policy_document.github_deploy_iam.statement : contains(statement.actions, "states:ValidateStateMachineDefinition")])
+    condition     = anytrue([for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) : contains(statement.actions, "states:ValidateStateMachineDefinition")])
     error_message = "An apply plans first; the deploy identity needs the same validation action as the plan identity."
   }
 
   assert {
-    condition     = anytrue([for statement in data.aws_iam_policy_document.github_deploy_iam.statement : contains(statement.actions, "dynamodb:UpdateTimeToLive")])
+    condition     = anytrue([for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) : contains(statement.actions, "dynamodb:UpdateTimeToLive")])
     error_message = "The deploy identity must be able to enable expiry cleanup for login-session records."
   }
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       alltrue([
         contains(statement.actions, "ec2:CreateLaunchTemplate"),
         contains(statement.actions, "ec2:CreateLaunchTemplateVersion"),
@@ -162,7 +176,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       statement.sid == "ManageOnlyTaggedSpawnpointSecurityGroupRules" &&
       toset(statement.actions) == toset([
         "ec2:AuthorizeSecurityGroupEgress", "ec2:AuthorizeSecurityGroupIngress",
@@ -176,7 +190,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       statement.sid == "TagOnlyApiGatewayApisAndStages" &&
       toset(statement.actions) == toset(["apigateway:TagResource", "apigateway:UntagResource"]) &&
       alltrue([
@@ -189,7 +203,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       statement.sid == "DeliverApiGatewayAccessLogs" &&
       contains(statement.actions, "logs:CreateLogDelivery") &&
       alltrue([for action in statement.actions : startswith(action, "logs:")])
@@ -199,7 +213,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       statement.sid == "DestroyOnlyAllowListedWiring" && !contains(statement.resources, "*")
     ])
     error_message = "The pipeline may destroy only allow-listable wiring, and only on spawnpoint-scoped resources."
@@ -207,7 +221,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       statement.sid == "DestroyOnlyAllowListedWiring" &&
       contains(statement.actions, "s3:DeleteObjectVersion") &&
       contains(statement.resources, "arn:aws:s3:::spawnpoint-releases-${data.aws_caller_identity.current.account_id}/control-plane/release-builder/*")
@@ -217,7 +231,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = alltrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       coalesce(statement.effect, "Allow") != "Allow" || length(setintersection(toset(statement.actions), toset([
         "ec2:TerminateInstances", "ec2:DeleteVolume", "s3:DeleteBucket", "dynamodb:DeleteTable",
         "iam:DeleteOpenIDConnectProvider", "cloudfront:DeleteDistribution", "lambda:DeleteFunction",
@@ -229,7 +243,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = alltrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       !contains(statement.actions, "route53:DeleteHostedZone")
     ])
     error_message = "The production pipeline must never delete the authoritative public DNS zone."
@@ -238,11 +252,11 @@ run "deployment_role_trusts_only_the_production_environment" {
   assert {
     condition = (
       anytrue([
-        for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+        for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
         contains(statement.actions, "acm:RequestCertificate") && contains(statement.actions, "acm:AddTagsToCertificate")
       ]) &&
       alltrue([
-        for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+        for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
         !contains(statement.actions, "acm:DeleteCertificate")
       ])
     )
@@ -251,7 +265,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       contains(statement.actions, "cloudfront:CreateResponseHeadersPolicy") && contains(statement.actions, "cloudfront:UpdateResponseHeadersPolicy")
     ])
     error_message = "The deploy identity must manage the panel's popup-compatible response headers policy."
@@ -259,7 +273,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       statement.sid == "ManageOnlySpawnpointSsmDocuments" &&
       contains(statement.actions, "ssm:CreateDocument") && contains(statement.actions, "ssm:UpdateDocument") &&
       !contains(statement.actions, "ssm:DeleteDocument") && !contains(statement.actions, "ssm:SendCommand") &&
@@ -270,7 +284,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       statement.sid == "WriteOnlyTheHostAppCommitParameter" &&
       contains(statement.actions, "ssm:PutParameter") && !contains(statement.actions, "ssm:DeleteParameter") &&
       toset(statement.resources) == toset(["arn:aws:ssm:eu-central-1:123456789012:parameter/spawnpoint/host/app-commit", "arn:aws:ssm:eu-central-1:123456789012:parameter/spawnpoint/flags"])
@@ -280,7 +294,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       statement.sid == "CreateOnlyTheSpotServiceLinkedRole" &&
       toset(statement.actions) == toset(["iam:CreateServiceLinkedRole"]) &&
       toset(statement.resources) == toset(["arn:aws:iam::123456789012:role/aws-service-role/spot.amazonaws.com/AWSServiceRoleForEC2Spot"]) &&
@@ -291,7 +305,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       statement.sid == "TagOnlyTheSpotServiceLinkedRole" &&
       toset(statement.actions) == toset(["iam:TagRole", "iam:UntagRole"]) &&
       toset(statement.resources) == toset(["arn:aws:iam::123456789012:role/aws-service-role/spot.amazonaws.com/AWSServiceRoleForEC2Spot"])
@@ -301,7 +315,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       statement.sid == "ManageOnlySpotInterruptionExperimentTemplates" &&
       contains(statement.actions, "fis:CreateExperimentTemplate") &&
       !contains(statement.actions, "fis:StartExperiment") && !contains(statement.actions, "fis:DeleteExperimentTemplate") &&
@@ -315,7 +329,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       statement.sid == "TagOnlyReleaseBuilderSources" &&
       toset(statement.actions) == toset(["s3:PutObjectTagging"]) &&
       toset(statement.resources) == toset([
@@ -327,7 +341,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       coalesce(statement.effect, "Allow") == "Deny" && contains(statement.actions, "iam:DeleteRole") &&
       alltrue([for resource in statement.resources : endswith(resource, ":role/spawnpoint-github-*")])
     ])
@@ -336,7 +350,7 @@ run "deployment_role_trusts_only_the_production_environment" {
 
   assert {
     condition = anytrue([
-      for statement in data.aws_iam_policy_document.github_deploy_iam.statement :
+      for statement in concat(data.aws_iam_policy_document.github_deploy_iam.statement, data.aws_iam_policy_document.github_deploy_read.statement, data.aws_iam_policy_document.github_deploy_build.statement) :
       coalesce(statement.effect, "Allow") == "Deny" && contains(statement.actions, "iam:*") &&
       alltrue([for resource in statement.resources : endswith(resource, ":role/spawnpoint-github-identity-admin")])
     ])

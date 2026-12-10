@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import subprocess
 import unittest
 from pathlib import Path
@@ -12,7 +13,11 @@ class DeploymentSecurityTest(unittest.TestCase):
     def test_deployment_role_has_no_broad_managed_policy(self) -> None:
         terraform = (REPOSITORY / "infra/terraform-github/main.tf").read_text()
         self.assertNotIn("PowerUserAccess", terraform)
-        self.assertNotIn('resource "aws_iam_role_policy_attachment" "github_deploy', terraform)
+        # The deploy role's managed policies are its own documents in this root, never an AWS one.
+        attachments = re.findall(r'resource "aws_iam_role_policy_attachment" "github_deploy[^"]*" \{(.*?)\n\}', terraform, re.S)
+        self.assertEqual(len(attachments), 2)
+        for attachment in attachments:
+            self.assertRegex(attachment, r"policy_arn = aws_iam_policy\.github_deploy_(read|build)\.arn")
         self.assertIn("NeverMutateOwnDeploymentIdentity", terraform)
 
     def test_pull_request_plan_role_is_read_only_and_environment_scoped(self) -> None:

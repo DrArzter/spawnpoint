@@ -107,22 +107,29 @@ and a `source` on each mod. Manifest schema 2 has an envelope and the game's `sp
 | `created_at`, `created_by`, `changelog` | As in schema 1. |
 | `source` | The preset's provenance from section 3 (`kind`, `origin`, `revision`) and its `profile_digest`. It replaces `source_profile`. |
 | `server.files` | Every file the host installs, each `{path, sha256, bytes}`. The first part of `path` is a root the game module declares (`mods/`, `overrides/...`, `world_data/...`). The host downloads, checks and reconciles these by content, for every game. |
-| `client` | Optional. The one file a player downloads, `{file, sha256, bytes}`. |
+| `client.files` | Optional. Every file a player downloads, each `{path, sha256, bytes}`: `client.zip` for a modpack, `client-mods/<file>` for a players mod set or an addon. A mod set is many files, so `client` is a list, as `server.files` is. |
 | `spec` | The game's own part. |
 
 What moves into the Minecraft `spec`: the game version, the loader, the client pack's kind, addons and their sides,
 `mod_index`, and where each file was fetched (`curseforge`, `modrinth`, `github`), keyed by SHA-256. A game with none
 of these has no `spec` fields for them. `runtime.image` goes into the `spec` of the games that use it.
 
-Release identity does not change: SHA-256 and byte length of every file in `server.files` and `client`. Everything in
-`spec` that only describes a file stays outside the immutability gate, as `mod_index` and `source` are now.
+Release identity does not change: SHA-256 and byte length of every file in `server.files` and `client.files`. Everything
+in `spec` that only describes a file stays outside the immutability gate: `mod_index` and where a file was fetched.
+The gate compares the files, `world_data` and the rest of the `spec` in either schema, so a schema 2 release and a
+schema 1 release with the same content are the same release.
 
 Published manifests are immutable, and a release is kept while a generation names it
 ([ADR-0052](0052-keep-a-release-while-a-generation-names-it.md)), so schema 1 manifests stay in use for a long time.
-The host scripts, the release plan and the API read both schemas through one reader each: on the host one function in
-`server/games/_manifest.sh`, in the Lambdas one parser next to `release-plan.ts`. Every other reader asks those for
-the envelope and the game's `spec`. The schema 1 branch of each reader is removed when no generation names a schema 1
-release.
+The host scripts, the release plan and the API read both schemas through one reader each: on the host the jq
+definitions in `server/scripts/release-manifest.jq` (loaded by `_release-manifest.sh`), in the Lambdas
+`release-manifest.ts` next to `release-plan.ts`. Every other reader asks those for the envelope and the game's `spec`.
+Both readers are held to the fixtures in `server/tests/fixtures/release-manifest`. The schema 1 branch of each reader
+is removed when no generation names a schema 1 release.
+
+Schema 2 is accepted everywhere before it is written: one change teaches every shape check, the gate and the
+objects-v1 writer schema 2, and is deployed; the next change makes the builder write it. A host updates its checkout
+before a start (ADR-0067), so a host that starts a schema 2 release reads it.
 
 ## Consequences
 

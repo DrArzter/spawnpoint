@@ -5,6 +5,8 @@
 - Milestone: M3
 - Extends: [ADR-0008](0008-versioned-mod-releases.md) and [ADR-0009](0009-s3-as-mod-source-of-truth.md), which said what a
   release is and what promoting one does, but not where a candidate release comes from
+- Amended by: [ADR-0118](0118-a-preset-picks-its-mods-from-a-source-its-game-names.md) — a console preset takes its
+  updates as a draft that a person approves in the console; no update applies itself
 
 ## Context
 

@@ -136,6 +136,19 @@ data "aws_iam_policy_document" "identity_admin" {
     ]
   }
 
+  # IAM keeps five versions of a policy; Terraform removes the oldest before it
+  # writes a sixth. The version in use cannot be deleted, so this removes
+  # history, never a right. The only delete this job may make.
+  statement {
+    sid     = "PruneOldVersionsOfTheManagedPolicies"
+    effect  = "Allow"
+    actions = ["iam:DeletePolicyVersion"]
+    resources = [
+      "arn:aws:iam::${local.account_id}:policy/spawnpoint-workload-boundary",
+      local.deploy_policies_arn,
+    ]
+  }
+
   # The deploy role's largest grants are managed policies (one inline limit
   # per role); only they may be attached to it, and only by this job.
   statement {

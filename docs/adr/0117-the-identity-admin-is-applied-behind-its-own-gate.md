@@ -32,3 +32,7 @@ waited on a workstation with a fresh `aws login`.
 - A change to the identity-admin role needs a reviewed merge to `main` and an owner approval, no workstation.
 - The anchor needs one hand apply to exist, and a hand apply each time it changes, which should be never.
 - Every step that can widen an identity still passes the owner's approval of a commit `Check` passed on `main`.
+- Amended 2026-12-10: the identity job may delete an old version of the managed policies it owns
+  (`spawnpoint-workload-boundary`, `spawnpoint-github-deploy-*`). IAM keeps five versions, Terraform removes the oldest
+  before it writes a sixth, and the version in use cannot be deleted, so a deletion removes history, never a right.
+  CloudTrail keeps the record of every version.

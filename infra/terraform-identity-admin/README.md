@@ -5,7 +5,9 @@ This root owns one IAM role, `spawnpoint-github-identity-admin`, and nothing els
 applied by the pipeline without the pipeline being able to widen its own permissions.
 
 The deployment identity is denied from editing itself and from touching this role; this role may change the GitHub
-identities and the OIDC provider — create and update, never delete — and is denied from touching itself. Its trust is
+identities and the OIDC provider — create and update, never delete — and is denied from touching itself. The one
+exception: it may delete an old version of its managed policies, because IAM keeps only five and the version in use
+cannot be deleted. Its trust is
 pinned to one OIDC subject: this repository's owner-reviewed `production-identity` environment, so a run of the
 `identity` job in `Deploy production` receives it only after the owner approves the gate, and only for a commit that
 `Check` has already passed on `main`.

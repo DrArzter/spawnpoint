@@ -60,6 +60,11 @@ html[data-skin="console"] .c-progress-run {
   animation: c-indet var(--c-loop-bar) var(--c-ease) infinite;
 }
 
+/* The accent variant: the console's own colour where no operation runs. */
+html[data-skin="console"] .c-progress-accent .c-progress-run {
+  background: var(--c-accent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html[data-skin="console"] .c-skeleton {
     animation: none !important;

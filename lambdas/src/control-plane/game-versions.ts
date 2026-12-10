@@ -69,10 +69,14 @@ export function listDependencies(list: VersionList): readonly string[] {
   return [...new Set(["by" in list ? [list.by] : [], named].flat())];
 }
 
+// A value names a version: no path segment such as "..", nothing a URL would read as structure.
+const VALUE = /^[A-Za-z0-9+_-][A-Za-z0-9.+_-]{0,63}$/;
+
 const fill = (template: string, values: Readonly<Record<string, string>>, encode: boolean) =>
   template.replace(PLACEHOLDER, (_whole, path: string) => {
     const value = values[path];
     if (value === undefined || value === "") throw new VersionQueryError(`missing ${path}`);
+    if (!VALUE.test(value)) throw new VersionQueryError(`invalid ${path}`);
     return encode ? encodeURIComponent(value) : value;
   });
 

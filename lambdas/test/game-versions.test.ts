@@ -52,6 +52,9 @@ test("a list picked by another field reads the source that value names, filled w
   assert.deepEqual(read, ["https://meta.fabricmc.net/v2/versions/loader/1.21.4", FORGE]);
   await assert.rejects(listVersions(form.lists["loader.version"]!, { "loader.type": "quilt", version: "1.21.4" }, documents), VersionQueryError);
   await assert.rejects(listVersions(form.lists["loader.version"]!, { "loader.type": "fabric" }, documents), VersionQueryError);
+  for (const version of ["..", ".", "1.21/../x", "a?b", "x".repeat(65)]) {
+    await assert.rejects(listVersions(form.lists["loader.version"]!, { "loader.type": "fabric", version }, documents), VersionQueryError, version);
+  }
 });
 
 const fabric = [
@@ -113,4 +116,8 @@ test("the store keeps a list for an hour and serves the last good copy when a re
   clock = 7_200_000;
   assert.deepEqual(await store.read("https://x"), { read: 2 });
   await assert.rejects(store.read("https://y"), /offline/);
+  let fetched = 0;
+  const counting = versionDocumentStore(async (url) => { fetched += 1; return url; }, () => 0, 3_600_000, 2);
+  for (const url of ["https://a", "https://b", "https://c", "https://a"]) await counting.read(url);
+  assert.equal(fetched, 4, "the oldest entry left when a third came");
 });

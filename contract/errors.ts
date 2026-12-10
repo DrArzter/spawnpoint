@@ -78,6 +78,7 @@ export const API_ERROR_CODES = [
   "invalid_notification_read",
   "invalid_operation",
   "invalid_or_expired_email_action",
+  "verification_password_mismatch",
   "invalid_or_expired_invitation",
   "invalid_or_expired_refresh_session",
   "invalid_or_expired_session",

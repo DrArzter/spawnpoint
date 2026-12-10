@@ -111,46 +111,6 @@ export async function verifyOidcIdToken(
   return claims === null ? null : oidcProfile(claims);
 }
 
-function sessionKey(botToken: string): Buffer {
-  return createHmac("sha256", botToken).update("spawnpoint-browser-session-v1").digest();
-}
-
 function base64Url(value: string | Buffer): string {
   return Buffer.from(value).toString("base64url");
-}
-
-export function issueSessionToken(profile: TelegramProfile, botToken: string, nowSeconds = Math.floor(Date.now() / 1000)): string {
-  const payload = base64Url(JSON.stringify({
-    v: 1,
-    sub: profile.telegramId,
-    name: profile.displayName,
-    username: profile.username,
-    picture: profile.photoUrl,
-    iat: nowSeconds,
-    exp: nowSeconds + legacySessionLifetimeSeconds,
-    nonce: randomBytes(12).toString("base64url"),
-  }));
-  const signature = createHmac("sha256", sessionKey(botToken)).update(payload).digest("base64url");
-  return `${payload}.${signature}`;
-}
-
-export function verifySessionToken(token: string, botToken: string, nowSeconds = Math.floor(Date.now() / 1000)): TelegramProfile | null {
-  const [payload, signature, extra] = token.split(".");
-  if (!payload || !signature || extra !== undefined) return null;
-  const expected = createHmac("sha256", sessionKey(botToken)).update(payload).digest();
-  let actual: Buffer;
-  try { actual = Buffer.from(signature, "base64url"); } catch { return null; }
-  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
-  try {
-    const value = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Record<string, unknown>;
-    if (value.v !== 1 || typeof value.exp !== "number" || typeof value.iat !== "number" || value.exp <= nowSeconds || value.iat > nowSeconds + 30) return null;
-    return profileFromValues({
-      id: typeof value.sub === "string" ? value.sub : "",
-      first_name: typeof value.name === "string" ? value.name : "",
-      username: typeof value.username === "string" ? value.username : "",
-      photo_url: typeof value.picture === "string" ? value.picture : "",
-    });
-  } catch {
-    return null;
-  }
 }

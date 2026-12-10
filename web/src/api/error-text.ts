@@ -53,6 +53,7 @@ export const API_ERROR_TEXT: Readonly<Record<ApiErrorCode, string>> = {
   email_delivery_unavailable: t("error.email_delivery_unavailable"),
   panel_url_unavailable: t("error.panel_url_unavailable"),
   invalid_or_expired_email_action: t("error.invalid_or_expired_email_action"),
+  verification_password_mismatch: t("error.verification_password_mismatch"),
   invalid_email: t("error.invalid_email"),
   invalid_display_name: t("error.invalid_display_name"),
   invalid_account_address: t("error.invalid_account_address"),

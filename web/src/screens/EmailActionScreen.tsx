@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import { useApi } from "../api/context";
 import type { AuthState } from "../api/contract";
@@ -10,46 +10,38 @@ import { SpawnpointMark } from "../shell/AppBar";
 import { t } from "../i18n";
 
 function screenTitle(kind: EmailActionRoute["kind"], status: "working" | "form" | "done" | "error"): string {
-  if (kind === "verify-email") return t("email.verifyingEmail");
+  if (kind === "verify-email") return t("email.confirmYourEmail");
   if (status === "done") return t("email.passwordChanged");
   return t("email.chooseNewPassword");
 }
 
 export function EmailActionScreen({ action, onAuth }: Readonly<{ action: EmailActionRoute; onAuth: (state: AuthState) => void }>) {
   const api = useApi();
-  const [status, setStatus] = useState<"working" | "form" | "done" | "error">(action.kind === "verify-email" ? "working" : "form");
-  const [message, setMessage] = useState("");
+  const [status, setStatus] = useState<"working" | "form" | "done" | "error">(action.token ? "form" : "error");
+  const [message, setMessage] = useState(action.token ? "" : t(action.kind === "verify-email" ? "email.verificationLinkIncompleteRequest" : "email.resetLinkIncompleteRequest"));
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
 
-  useEffect(() => {
-    if (action.kind !== "verify-email") return;
-    if (!action.token) {
-      setMessage(t("email.verificationLinkIncompleteRequest"));
-      setStatus("error");
-      return;
+  // The link proves the mailbox; the password the person registered proves it is theirs.
+  async function verify(token: string) {
+    setStatus("working");
+    try {
+      const auth = await api.verifyEmail(token, password);
+      onAuth(auth);
+      const pendingInvite = action.invitationToken ?? window.sessionStorage.getItem("spawnpoint.pending-access-invitation");
+      window.location.hash = pendingInvite ? `#/join?token=${encodeURIComponent(pendingInvite)}` : CONSOLE_HOME_HASH;
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : t("email.verificationLinkCouldNot"));
+      setStatus("form");
     }
-    let active = true;
-    void api.verifyEmail(action.token)
-      .then((auth) => {
-        if (!active) return;
-        onAuth(auth);
-        const pendingInvite = action.invitationToken ?? window.sessionStorage.getItem("spawnpoint.pending-access-invitation");
-        window.location.hash = pendingInvite ? `#/join?token=${encodeURIComponent(pendingInvite)}` : CONSOLE_HOME_HASH;
-      })
-      .catch((error) => {
-        if (!active) return;
-        setMessage(error instanceof Error ? error.message : t("email.verificationLinkCouldNot"));
-        setStatus("error");
-      });
-    return () => { active = false; };
-  }, [action.kind, action.token, onAuth]);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
-    if (!action.token) {
-      setMessage(t("email.resetLinkIncompleteRequest"));
+    if (!action.token) return;
+    if (action.kind === "verify-email") {
+      await verify(action.token);
       return;
     }
     if (password !== confirmation) {
@@ -72,10 +64,16 @@ export function EmailActionScreen({ action, onAuth }: Readonly<{ action: EmailAc
         <div className="boot-brand"><SpawnpointMark size={48} /><strong>Spawnpoint</strong></div>
         <div className="boot-copy">
           <h1>{screenTitle(action.kind, status)}</h1>
-          {action.kind === "verify-email" && status === "working" && <p>{t("email.checkingOneTimeLinkAccess")}</p>}
           {status === "done" && <p>{t("email.newPasswordReadyExisting")}</p>}
           {status === "error" && <p className="boot-error" role="alert">{message}</p>}
         </div>
+        {action.kind === "verify-email" && (status === "form" || status === "working") && (
+          <form className="signin-form" onSubmit={(event) => void submit(event)}>
+            <TextField autoComplete="current-password" disabled={status === "working"} label={t("common.password")} maxLength={PASSWORD_MAXIMUM_LENGTH} onChange={(event) => setPassword(event.target.value)} required type="password" value={password} />
+            {message && <p className="boot-error" role="alert">{message}</p>}
+            <Button loading={status === "working"} type="submit" variant="filled">{t("email.confirmEmail")}</Button>
+          </form>
+        )}
         {action.kind === "reset-password" && (status === "form" || status === "working") && (
           <form className="signin-form" onSubmit={(event) => void submit(event)}>
             <TextField autoComplete="new-password" disabled={status === "working"} hint={t("common.leastPASSWORDMINIMUMLENGTH", { PASSWORD_MINIMUM_LENGTH })} label={t("common.newPassword")} maxLength={PASSWORD_MAXIMUM_LENGTH} minLength={PASSWORD_MINIMUM_LENGTH} onChange={(event) => setPassword(event.target.value)} required type="password" value={password} />
@@ -84,7 +82,6 @@ export function EmailActionScreen({ action, onAuth }: Readonly<{ action: EmailAc
             <Button loading={status === "working"} type="submit" variant="filled">{t("common.changePassword")}</Button>
           </form>
         )}
-        {status === "working" && action.kind === "verify-email" && <div aria-hidden="true" className="boot-progress" />}
         {(status === "done" || status === "error") && <Button onClick={() => { window.location.hash = "#/welcome"; }} variant="filled">{t("email.returnSign")}</Button>}
       </section>
     </main>

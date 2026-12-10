@@ -17,7 +17,7 @@ import { AVATAR_ACCEPT } from "./avatar-image";
 import { chooseFile } from "./choose-file";
 import { useConsole, type ConsoleController } from "./useConsole";
 import { attentionRows, attentionShown } from "./attention";
-import { type HostLoad, useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics } from "./data";
+import { type HostLoad, useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useCreatePreset, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics } from "./data";
 import { newestRunning, progressModel, useOperationProgress } from "./operation-progress";
 import { backupOverview } from "./world-overview";
 import { persistentHostNotice } from "./hosts";
@@ -44,6 +44,7 @@ export function ConsoleRoot({ session, skin, looks, continuesBootCard }: Readonl
       <skin.ScopeDialog model={console.shell.scope} />
       <ConfirmationController console={console} skin={skin} />
       {console.invite && <InvitationController console={console} game={console.invite.game} skin={skin} world={console.invite.world} />}
+      {console.creatingPreset && <CreatePresetController console={console} game={console.creatingPreset} skin={skin} />}
       {console.creating && <CreateWorldController console={console} game={console.creating.game} preset={console.creating.preset} skin={skin} />}
       {console.editing && <WorldSettingsController console={console} game={console.editing.game} skin={skin} world={console.editing.world} />}
       {console.editingGameSettings && <GameSettingsController console={console} game={console.editingGameSettings.game} skin={skin} world={console.editingGameSettings.world} />}
@@ -445,6 +446,10 @@ function releasesModel(console: ConsoleController): ReleasesModel {
   return {
     game,
     loading: listStatus === "loading",
+    // Only a game whose schema describes a form, for a role that may make presets (ADR-0116).
+    createPreset: game !== undefined && game.presetForm !== null && console.capabilities.has("presetCreation") && granted.has("preset.create")
+      ? action("preset.form", t("releases.createPreset"), () => console.requestCreatePreset(game), { icon: "add" })
+      : null,
     presets: (game?.presets ?? []).map((preset) => ({
       preset,
       ...presetBuildStates(preset),
@@ -541,6 +546,16 @@ function CreateWorldController({ console, skin, game, preset }: Controlled & Rea
     onClose: console.closeCreating,
   });
   return <skin.CreateWorldSheet model={model} />;
+}
+
+// Mounted only while the form is open, so it starts empty and loads the versions each time.
+function CreatePresetController({ console, skin, game }: Controlled & Readonly<{ game: Game }>) {
+  const model = useCreatePreset(game, {
+    onClose: console.closeCreatingPreset,
+    onCreated: () => { console.closeCreatingPreset(); void console.refresh(true); },
+    notify: console.notify,
+  });
+  return <skin.CreatePresetSheet model={model} />;
 }
 
 function WorldSettingsController({ console, skin, game, world }: Controlled & Readonly<{ game: Game; world: World }>) {

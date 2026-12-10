@@ -551,6 +551,8 @@ export type PointerRow = Readonly<{ world: World; href: string; presetName: stri
 export type ReleasesModel = Readonly<{
   game: Game | undefined;
   loading: boolean;
+  /** Opens the preset form; null where this game, deployment or role cannot make a preset (ADR-0116). */
+  createPreset: Action | null;
   presets: readonly PresetRow[];
   pointers: readonly PointerRow[];
 }>;
@@ -774,6 +776,33 @@ export type CreateWorldModel = Readonly<{
   connection: ConnectionFieldsModel;
   valid: boolean;
   /** Something was typed or picked that a close would lose. */
+  dirty: boolean;
+  submit: Action;
+  cancel: Action;
+}>;
+
+/** One field of the preset form, as the game's schema describes it: a choice, or a value from a version list. */
+export type PresetFieldModel = Readonly<{
+  path: string;
+  label: string;
+  /** A list's first option is its newest; a choice that may be left out offers its none first, as "". */
+  options: Loading<readonly Readonly<{ value: string; label: string }>[]>;
+  value: string;
+  set: (value: string) => void;
+}>;
+
+/** A preset made in the console (ADR-0116): a name, an id taken from it, and the fields the game's schema describes. */
+export type CreatePresetModel = Readonly<{
+  game: Game;
+  name: string;
+  setName: (value: string) => void;
+  id: string;
+  setId: (value: string) => void;
+  /** The id cannot be used: its shape, or another preset of the game has it. */
+  idInvalid: boolean;
+  /** The fields the form shows now: a field under a choice left out is not shown. */
+  fields: readonly PresetFieldModel[];
+  /** A name was typed or a value picked that a close would lose. */
   dirty: boolean;
   submit: Action;
   cancel: Action;

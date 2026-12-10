@@ -169,6 +169,21 @@ git -C "${zomboid_repo}" -c user.name=Spawnpoint-Test -c user.email=spawnpoint@e
   "${zomboid_repo}/profiles/zomboid-vanilla" 3.0 "${fixture}/zomboid-mods" "${fixture}/zomboid-v2-manifest.json" >/dev/null
 [[ "$(jq -cS '{game, preset, server, spec}' "${fixture}/zomboid-v2-manifest.json")" == \
   "$(jq -cS '{game, preset, server, spec}' "${zomboid_manifest}")" ]]
+# A console preset (ADR-0116): its origin is the console, its revision its digest.
+panel_digest="$(printf 'e%.0s' {1..64})"
+PROFILE_SOURCE_KIND=panel PROFILE_SOURCE_REPOSITORY=panel PROFILE_SOURCE_COMMIT="${panel_digest}" \
+  "${scripts}/build-profile-release.sh" \
+  "${zomboid_repo}/profiles/zomboid-vanilla" 3.1 "${fixture}/zomboid-mods" "${fixture}/zomboid-panel-manifest.json" >/dev/null
+jq -e --arg digest "${panel_digest}" '.source == {kind: "panel", origin: "panel", revision: $digest}' \
+  "${fixture}/zomboid-panel-manifest.json" >/dev/null
+for refused in "panel|${profile_commit}" "https://github.com/example/zomboid.git|${panel_digest}"; do
+  if PROFILE_SOURCE_KIND=panel PROFILE_SOURCE_REPOSITORY="${refused%%|*}" PROFILE_SOURCE_COMMIT="${refused#*|}" \
+    "${scripts}/build-profile-release.sh" \
+    "${zomboid_repo}/profiles/zomboid-vanilla" 3.2 "${fixture}/zomboid-mods" "${fixture}/zomboid-refused.json" >/dev/null 2>&1; then
+    printf 'FAIL: a console source took %s\n' "${refused}" >&2
+    exit 1
+  fi
+done
 # A schema 2 preset is checked against its game's schema: Zomboid has no mods.
 jq '.spec.mods = {source: "extras/workshop.txt"}' "${zomboid_repo}/profiles/zomboid-vanilla/profile.json" >"${fixture}/zomboid-mods.json"
 cp -- "${fixture}/zomboid-mods.json" "${zomboid_repo}/profiles/zomboid-vanilla/profile.json"

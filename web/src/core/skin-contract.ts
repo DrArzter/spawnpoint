@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 
 import type { SnackbarQueue } from "../components/ui/Snackbar";
 import type { TipLook } from "../components/ui/TipLayer";
-import type { AccessModel, BootModel, ConfirmationModel, CreateWorldModel, GameSettingsModel, InvitationModel, ProfileModel, ReleasesModel, ScopeModel, ShellModel, WorldModel, RootHomeModel, WorldsModel, WorldSettingsModel } from "./models";
+import type { AccessModel, BootModel, ConfirmationModel, CreatePresetModel, CreateWorldModel, GameSettingsModel, InvitationModel, ProfileModel, ReleasesModel, ScopeModel, ShellModel, WorldModel, RootHomeModel, WorldsModel, WorldSettingsModel } from "./models";
 
 /**
  * The contract between the bones and a face; the bones own it, so core never imports a skin.
@@ -29,6 +29,8 @@ export type Skin = Readonly<{
   ScopeDialog: ComponentType<{ model: ScopeModel }>;
   ConfirmationDialog: ComponentType<{ model: ConfirmationModel | null }>;
   CreateWorldSheet: ComponentType<{ model: CreateWorldModel }>;
+  /** A preset made in the console (ADR-0116). */
+  CreatePresetSheet: ComponentType<{ model: CreatePresetModel }>;
   WorldSettingsSheet: ComponentType<{ model: WorldSettingsModel }>;
   GameSettingsSheet: ComponentType<{ model: GameSettingsModel }>;
   InvitationSheet: ComponentType<{ model: InvitationModel }>;

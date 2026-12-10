@@ -24,6 +24,9 @@ export const STATES = [
   // The console top bar names every game at desktop widths; its scope dialog is the phone's.
   { name: "scope", route: "/?demo&latency=0#/worlds/minecraft", steps: [{ action: "scope.show" }], phoneOnly: ["console"] },
   { name: "create-world", route: "/?demo&latency=0#/worlds/minecraft", steps: [{ action: "world.create" }] },
+  // A preset made in the console (ADR-0116): its name, the id taken from it and a version from the game's list.
+  { name: "create-preset", route: "/?demo&latency=0#/releases/minecraft", steps: [{ action: "preset.form" }] },
+  { name: "create-preset-unavailable", route: "/?demo&latency=0&failure=unavailable.versions#/releases/minecraft", steps: [{ action: "preset.form" }] },
   { name: "world-settings", route: WORLD, steps: [{ action: "world.settings" }] },
   { name: "game-settings", route: WORLD, steps: [{ action: "world.game-settings" }] },
   { name: "invite", route: WORLD, steps: [{ action: "world.invite" }] },
@@ -92,6 +95,7 @@ export const SURFACES = {
     "Dialogs.tsx": {
       ConfirmationDialog: ["stop", "archive", "wipe", "restore", "promote", "promote-unstarted", "delete-user", "delete-role"],
       CreateWorldSheet: ["create-world"],
+      CreatePresetSheet: ["create-preset", "create-preset-unavailable"],
       WorldSettingsSheet: ["world-settings"],
       GameSettingsSheet: ["game-settings"],
       InvitationSheet: ["invite"],
@@ -105,6 +109,7 @@ export const SURFACES = {
       ScopeDialog: ["scope"],
       ConfirmationDialog: ["stop", "archive", "wipe", "restore", "promote", "promote-unstarted", "delete-user", "delete-role-terminal"],
       CreateWorldSheet: ["create-world"],
+      CreatePresetSheet: ["create-preset", "create-preset-unavailable"],
       WorldSettingsSheet: ["world-settings"],
       GameSettingsSheet: ["game-settings"],
       InvitationSheet: ["invite"],

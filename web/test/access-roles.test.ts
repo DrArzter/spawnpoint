@@ -200,6 +200,10 @@ test("the default role choice never offers the protected role", () => {
 
 test("a role id is a slug, made from the name until typed", () => {
   assert.equal(roleIdFor("Night Operator!"), "night-operator");
+  assert.equal(roleIdFor("Модератор"), "moderator", "a Russian name gives a Latin id");
+  assert.equal(roleIdFor("2nd shift"), "role-2nd-shift", "an id starts with a letter");
+  assert.equal(roleIdFor("Moderator", new Set(["moderator"])), "moderator-2", "never the id of another role");
+  assert.equal(roleIdFor("A very long role name that goes on and on"), "a-very-long-role-name-that-goes", "cut at a word");
   assert.ok(ROLE_ID_PATTERN.test("night-operator"));
   assert.ok(!ROLE_ID_PATTERN.test("Night"));
 });

@@ -1,7 +1,7 @@
 import type { PointerRow, PresetRow, ReleasesModel } from "../../core/models";
 import { Icon } from "../../icons";
 import { sourceView, type SourceView } from "../../core/preset-source";
-import { Col, Empty, Ghost, Indicator, Overflow, Page, Panel, Table } from "./ui";
+import { Col, Empty, Ghost, Indicator, Overflow, Page, Panel, Table, Verb } from "./ui";
 import { t } from "../../i18n";
 
 const SHOWN_RELEASES = 3;
@@ -49,7 +49,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
   return (
     <Page>
       <h1 className="visually-hidden">{t("common.releases")}</h1>
-      <Panel flush name={title}>
+      <Panel flush name={title} verbs={model.createPreset && <Verb action={model.createPreset} />}>
         <Table columns={presetColumns} empty={<Empty title={t("releases.noPresets")} />} label={title} loading={model.loading} rowKey={(row) => row.preset.id} rows={model.presets} />
       </Panel>
       <Panel flush name={t("releases.releasePointers")}>

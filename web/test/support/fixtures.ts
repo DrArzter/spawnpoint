@@ -51,7 +51,7 @@ export function aWorld(over: Partial<World> = {}): World {
 export function aGame(over: Partial<Game> = {}): Game {
   return {
     id: "minecraft", code: "MC", displayName: "Minecraft", lifecycle: null, settings: [], whitelist: false, playerName: null,
-    consoleSuggestions: [], presentation: { tint: "teal", scene: "creeper" }, proven: true, presets: [], worlds: [], ...over,
+    consoleSuggestions: [], presentation: { tint: "teal", scene: "creeper" }, proven: true, presetForm: null, presets: [], worlds: [], ...over,
   };
 }
 

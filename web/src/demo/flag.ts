@@ -40,7 +40,7 @@ export function demoOperation(): DemoOperation | null {
   return asked === "promotion" || asked === "running" || asked === "failed" ? asked : null;
 }
 
-export type DemoFailureCall = "backups" | "worlds";
+export type DemoFailureCall = "backups" | "worlds" | "versions";
 
 /**
  * `?failure=forbidden.backups` or `?failure=unavailable.worlds` makes one demo

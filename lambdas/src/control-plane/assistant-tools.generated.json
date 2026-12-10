@@ -148,6 +148,43 @@
     }
   },
   {
+    "name": "create_preset",
+    "title": "Create preset",
+    "description": "Make a preset of a game in the console: an id, a name and the game's spec (for Minecraft, a version from list_game_versions). It appears in the catalog within a minute, unbuilt; build it with build_release.",
+    "effect": "write",
+    "destructive": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+          "description": "The preset's id, lowercase letters, digits and hyphens"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The preset's name, 1 to 80 characters"
+        },
+        "spec": {
+          "type": "object",
+          "description": "The game's preset spec; for Minecraft, {version: <a release>}"
+        }
+      },
+      "required": [
+        "gameId",
+        "id",
+        "displayName",
+        "spec"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "create_role",
     "title": "Create role",
     "description": "Create a panel role with a set of permissions.",
@@ -911,7 +948,7 @@
   {
     "name": "list_game_versions",
     "title": "List game versions",
-    "description": "List the game versions a preset of this game may name, newest first, from the list its module declares (Mojang's releases for Minecraft).",
+    "description": "List the versions a field of this game's preset may name, newest first, from the list its schema declares: the game version by default (Mojang's releases for Minecraft), or another list field of the game's presetForm in get_control_plane, such as a loader version.",
     "effect": "read",
     "destructive": false,
     "inputSchema": {
@@ -921,6 +958,17 @@
           "type": "string",
           "minLength": 1,
           "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "field": {
+          "type": "string",
+          "description": "The field's path in the preset spec; left out, version"
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The values of the fields this list depends on, by path, as the field's dependsOn names them"
         }
       },
       "required": [

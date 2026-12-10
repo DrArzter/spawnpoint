@@ -46,7 +46,19 @@ profile="${profile_directory}/profile.json"
   exit 1
 }
 
-if [[ -n "${PROFILE_SOURCE_REPOSITORY:-}" || -n "${PROFILE_SOURCE_COMMIT:-}" ]]; then
+profile_source_kind="${PROFILE_SOURCE_KIND:-github-snapshot}"
+if [[ "${profile_source_kind}" == panel ]]; then
+  # A console preset (ADR-0116): its origin is the console, its revision its digest.
+  [[ "${PROFILE_SOURCE_REPOSITORY:-}" == panel && "${PROFILE_SOURCE_COMMIT:-}" =~ ^[0-9a-f]{64}$ ]] || {
+    printf 'error: a console preset source requires origin panel and its digest\n' >&2
+    exit 1
+  }
+  profile_repository="${PROFILE_SOURCE_REPOSITORY}"
+  profile_commit="${PROFILE_SOURCE_COMMIT}"
+elif [[ "${profile_source_kind}" != github-snapshot ]]; then
+  printf 'error: unsupported preset source kind: %s\n' "${profile_source_kind}" >&2
+  exit 1
+elif [[ -n "${PROFILE_SOURCE_REPOSITORY:-}" || -n "${PROFILE_SOURCE_COMMIT:-}" ]]; then
   [[ -n "${PROFILE_SOURCE_REPOSITORY:-}" && "${PROFILE_SOURCE_COMMIT:-}" =~ ^[0-9a-f]{40}$ ]] || {
     printf 'error: verified snapshot source requires repository and full commit\n' >&2
     exit 1
@@ -176,6 +188,7 @@ esac
 
 RELEASE_GAME="${game}" \
 RELEASE_PROFILE_ID="${profile_id}" \
+RELEASE_PROFILE_SOURCE_KIND="${profile_source_kind}" \
 RELEASE_PROFILE_REPOSITORY="${profile_repository}" \
 RELEASE_PROFILE_COMMIT="${profile_commit}" \
 RELEASE_RUNTIME_IMAGE="${runtime_image}" \

@@ -144,6 +144,21 @@ export type GameMark = Readonly<{ viewBox: string; d: string }>;
 /** A game's look: a tint and a scene by name, which each skin draws, and the game's own mark, which the module draws. */
 export type GamePresentation = Readonly<{ tint: string | null; scene: string | null; mark?: GameMark | null }>;
 
+/**
+ * One field of a game's preset form (ADR-0116), at its path in the spec. A
+ * `list` field takes a value from its version list, read with the values of
+ * the fields it depends on. A `choice` field takes one of its options; with
+ * `none`, it may be left out, and the object at `omits` with it.
+ */
+export type PresetFormField = Readonly<{
+  path: string;
+  label: string;
+  kind: "list" | "choice";
+  options: readonly Readonly<{ value: string; label: string }>[];
+  none: Readonly<{ label: string; omits: string }> | null;
+  dependsOn: readonly string[];
+}>;
+
 export type Game = Readonly<{
   id: string;
   code: string;
@@ -162,6 +177,8 @@ export type Game = Readonly<{
   presentation: GamePresentation;
   /** A session of this game became ready in this deployment (ADR-0109); until then only an Owner may create or start its worlds. */
   proven: boolean;
+  /** The form the console makes its presets with, read from the game's preset schema; null when it cannot (ADR-0116). */
+  presetForm: readonly PresetFormField[] | null;
   presets: readonly Preset[];
   worlds: readonly World[];
 }>;

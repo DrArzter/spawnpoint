@@ -176,6 +176,7 @@ export async function readControlPlaneSnapshot(
       consoleSuggestions: game.consoleSuggestions ?? [],
       presentation: game.presentation ?? { tint: null, scene: null, mark: null },
       proven: proven === null || proven.has(game.id),
+      presetForm: game.presetForm ?? null,
       presets: (game.presets ?? []).map((preset) => ({
         id: preset.id,
         displayName: preset.displayName,

@@ -89,6 +89,9 @@ export function presetSourceRecord(value: unknown, presetId: string): PresetSour
   }
   if (root?.schema_version !== 3 || !Array.isArray(root.presets)) return null;
   const preset = root.presets.map(object).find((candidate) => candidate?.id === presetId);
+  const source = object(preset?.source);
+  // A console preset's origin is `panel` and its revision its digest.
+  if (source?.kind === "panel") return { repository: "panel", commit: source.revision, snapshot: source.snapshot };
   return preset ? presetProvenance(preset.source) : null;
 }
 

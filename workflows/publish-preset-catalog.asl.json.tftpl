@@ -16,9 +16,27 @@
           { "Variable": "$.configSourceSha256", "IsPresent": true },
           { "Variable": "$.configSourceSha256", "IsString": true }
         ],
-        "Next": "Publish Preset Catalog"
+        "Next": "Select Source Kind"
       }],
       "Default": "Invalid Catalog Request"
+    },
+    "Select Source Kind": {
+      "Comment": "ADR-0116: a console preset names configSourceKind panel; a GitHub publisher names none.",
+      "Type": "Choice",
+      "Choices": [{
+        "And": [
+          { "Variable": "$.configSourceKind", "IsPresent": true },
+          { "Variable": "$.configSourceKind", "IsString": true }
+        ],
+        "Next": "Publish Preset Catalog"
+      }],
+      "Default": "Default Source Kind"
+    },
+    "Default Source Kind": {
+      "Type": "Pass",
+      "Result": "github-snapshot",
+      "ResultPath": "$.configSourceKind",
+      "Next": "Publish Preset Catalog"
     },
     "Publish Preset Catalog": {
       "Type": "Task",
@@ -30,7 +48,8 @@
           { "Name": "CONFIG_COMMIT", "Type": "PLAINTEXT", "Value.$": "$.configCommit" },
           { "Name": "CONFIG_REPOSITORY_URL", "Type": "PLAINTEXT", "Value.$": "$.configRepositoryUrl" },
           { "Name": "CONFIG_SOURCE_KEY", "Type": "PLAINTEXT", "Value.$": "$.configSourceKey" },
-          { "Name": "CONFIG_SOURCE_SHA256", "Type": "PLAINTEXT", "Value.$": "$.configSourceSha256" }
+          { "Name": "CONFIG_SOURCE_SHA256", "Type": "PLAINTEXT", "Value.$": "$.configSourceSha256" },
+          { "Name": "CONFIG_SOURCE_KIND", "Type": "PLAINTEXT", "Value.$": "$.configSourceKind" }
         ]
       },
       "ResultPath": null,

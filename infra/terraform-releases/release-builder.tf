@@ -47,6 +47,12 @@ data "archive_file" "release_builder_source" {
     filename = "scripts/config-sources/github-snapshot.sh"
   }
 
+  # Console presets (ADR-0116 section 4).
+  source {
+    content  = file("${path.module}/../../scripts/config-sources/panel.sh")
+    filename = "scripts/config-sources/panel.sh"
+  }
+
   source {
     content  = file("${path.module}/../../server/scripts/_common.sh")
     filename = "server/scripts/_common.sh"
@@ -306,6 +312,12 @@ data "aws_iam_policy_document" "release_builder" {
   }
 
   statement {
+    sid       = "ReadConsolePresets"
+    actions   = ["s3:GetObject"]
+    resources = ["${data.aws_s3_bucket.releases.arn}/preset-sources/panel/*"]
+  }
+
+  statement {
     sid = "WriteOnlyOwnLogs"
     actions = [
       "logs:CreateLogStream",
@@ -370,8 +382,8 @@ resource "aws_codebuild_project" "release_builder" {
       value = var.release_refs_table_name
     }
 
-    # The current installation enables one adapter. Future sources add another
-    # adapter without changing the shared catalog or release builders.
+    # The workflows name the adapter: a GitHub snapshot unless the caller
+    # names a console preset (ADR-0116).
     environment_variable {
       name  = "CONFIG_SOURCE_KIND"
       value = "github-snapshot"

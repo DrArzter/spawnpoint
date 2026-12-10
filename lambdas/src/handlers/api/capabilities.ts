@@ -20,6 +20,7 @@ const capabilityRoutes: Readonly<Record<string, string>> = {
   worldLog: "POST /games/{gameId}/worlds/{worldId}/log",
   assistant: "GET /assistant/conversations",
   releaseBuilds: "POST /games/{gameId}/presets/{presetId}/builds",
+  presetCreation: "POST /games/{gameId}/presets",
   releasePromotion: "POST /games/{gameId}/worlds/{worldId}/promote",
   operationProgress: "GET /games/{gameId}/worlds/{worldId}/operations/{operationId}",
   hostDeletion: "DELETE /hosts/{instanceId}",

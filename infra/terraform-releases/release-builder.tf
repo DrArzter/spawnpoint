@@ -156,6 +156,11 @@ data "archive_file" "release_builder_source" {
   }
 
   source {
+    content  = file("${path.module}/../../server/scripts/pin-runtime-image.sh")
+    filename = "server/scripts/pin-runtime-image.sh"
+  }
+
+  source {
     content  = file("${path.module}/../../server/scripts/plan-release.sh")
     filename = "server/scripts/plan-release.sh"
   }

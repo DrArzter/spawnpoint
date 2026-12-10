@@ -297,7 +297,11 @@ test("a console preset is listed at once, unbuilt, with the console as its sourc
   assert.deepEqual(preset.source, { kind: "panel", revision: created.revision });
   assert.throws(() => store.createPreset(GAME, { id: "console-vanilla", displayName: "Again", spec: { version: versions.latest } }), /already exists/);
   assert.throws(() => store.createPreset(GAME, { id: "other", displayName: "Other", spec: { version: "0.1" } }), /not valid/);
-  assert.throws(() => store.gameVersions("factorio", "version", {}), /no list of versions/);
+  assert.throws(() => store.gameVersions("zomboid", "version", {}), /no list of versions/);
+  // Factorio's form is its version alone, from the image tags.
+  const factorio = store.gameVersions("factorio", "version", {});
+  store.createPreset("factorio", { id: "console-factorio", displayName: "Factorio", spec: { version: factorio.latest } });
+  assert.throws(() => store.createPreset("factorio", { id: "bad-factorio", displayName: "Bad", spec: { version: "1.21.4" } }), /not valid/);
   // A loader's list is read with the loader and the game version; its build makes the preset modded.
   const fabric = store.gameVersions(GAME, "loader.version", { "loader.type": "fabric", version: "1.21.4" });
   assert.ok(fabric.latest !== null);

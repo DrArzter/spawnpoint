@@ -1,6 +1,6 @@
 import { parsePresetCatalog, type PresetObservation } from "./preset-catalog.ts";
 import type { CatalogStore } from "./release-retirement.ts";
-import { retirementConfirmation } from "./release-retirement.ts";
+import { offerReleases, type OfferRetirement } from "./retirement-offers.ts";
 
 /*
  * Deleting a console preset (ADR-0119). The preset leaves the catalog, its
@@ -20,7 +20,7 @@ export type PresetDeletionPorts = Readonly<{
   /** True when the id's claim is marked deleted. */
   claimRetired(gameId: string, presetId: string): Promise<boolean>;
   /** Queues the retirement of one release; the retirement decides. */
-  offer(request: Readonly<{ gameId: string; presetId: string; release: string; confirmation: string; requestedBy: string }>): Promise<void>;
+  offer: OfferRetirement;
 }>;
 
 export type PresetDeletion =
@@ -63,17 +63,7 @@ export async function deletePreset(
     const next = catalogWithoutPreset(catalog.document, presetId);
     if (next === null || parsePresetCatalog(next, gameId) === null) throw new Error("invalid_preset_catalog");
     if (await ports.catalogs.write(gameId, next, catalog.etag) !== "written") continue; // NOSONAR retried on a lost race only
-    let offered = 0;
-    for (const release of preset.releases) {
-      const ref = { gameId, presetId, release };
-      try {
-        await ports.offer({ ...ref, confirmation: retirementConfirmation(ref), requestedBy }); // NOSONAR one queued call each
-        offered += 1;
-      } catch (error) {
-        // The release stays held and live; a later purge offers it again.
-        console.error("preset_release_offer_failed", { gameId, presetId, release, errorName: error instanceof Error ? error.name : "UnknownError" });
-      }
-    }
+    const offered = await offerReleases(ports.offer, preset.releases.map((release) => ({ gameId, presetId, release })), requestedBy);
     return { status: "deleted", releases: preset.releases.length, offered };
   }
   return { status: "refused", error: "catalog_changed" };

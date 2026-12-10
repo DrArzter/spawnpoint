@@ -111,3 +111,17 @@ export function mergeCatalog(run: Catalog, schema2OrLater: Json, runSource: Cata
     catalog: { ...run, presets: [...run.presets.map((preset) => carryHistory(preset, published, hasRevisions)), ...others as CatalogPreset[]] },
   };
 }
+
+/**
+ * The releases of each preset that the published catalog lists and the written one does not (ADR-0119): a preset
+ * removed from its repository leaves the catalog, and its releases are offered to retirement.
+ */
+export function droppedReleases(published: unknown, written: unknown): readonly Readonly<{ presetId: string; release: string }>[] {
+  const presetsOf = (catalog: unknown) => (isObject(catalog) && Array.isArray(catalog.presets) ? catalog.presets.filter(isObject) : []);
+  const kept = new Set(presetsOf(written).map((preset) => preset.id));
+  return presetsOf(published)
+    .filter((preset) => typeof preset.id === "string" && !kept.has(preset.id))
+    .flatMap((preset) => (Array.isArray(preset.releases) ? preset.releases : [])
+      .filter((release): release is string => typeof release === "string")
+      .map((release) => ({ presetId: preset.id as string, release })));
+}

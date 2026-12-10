@@ -123,6 +123,7 @@ publish_catalog() {
   local etag="" put_error="${workspace}/put-error.txt"
   local -a condition=()
   cp -- "${catalog}.assembled" "${catalog}" || return 1
+  rm -f -- "${existing}"
   if etag="$(aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${catalog_key}" "${existing}" --query ETag --output text 2>/dev/null)"; then
     # Which presets this run owns, the ids another source holds, and the carried
     # history: lambdas/src/builder/catalog-merge.ts.
@@ -159,7 +160,34 @@ for attempt in 1 2 3 4; do
 done
 ((status == 0)) || { printf 'error: could not write the preset catalog\n' >&2; exit 1; }
 
+# A preset the publish dropped leaves the catalog: each of its releases is
+# offered to retirement, which keeps any that a world or a backup holds
+# (ADR-0119). An offer that fails leaves its release held; the reconciler
+# reports it. The publish has succeeded either way.
+offered=0
+offer_failures=0
+dropped="${workspace}/dropped-releases.tsv"
+if [[ -s "${existing}" ]] && node "${builder_cli}" dropped-releases published="${existing}" written="${catalog}" out="${dropped}" >/dev/null; then
+  while IFS=$'\t' read -r dropped_preset dropped_release; do
+    payload="$(jq -cn --arg game "${game}" --arg preset "${dropped_preset}" --arg release "${dropped_release}" \
+      --arg by "publish:${CONFIG_SOURCE_KIND}@${source_revision}" \
+      '{gameId: $game, presetId: $preset, release: $release, confirmation: "\($game)/\($preset)@\($release)", requestedBy: $by}')"
+    if aws lambda invoke --function-name "${RELEASE_RETIREMENT_FUNCTION_NAME:-spawnpoint-release-retirement}" \
+      --invocation-type Event --cli-binary-format raw-in-base64-out --payload "${payload}" /dev/null >/dev/null; then
+      offered=$((offered + 1))
+    else
+      offer_failures=$((offer_failures + 1))
+      printf 'warning: release %s@%s was not offered to retirement\n' "${dropped_preset}" "${dropped_release}" >&2
+    fi
+  done <"${dropped}"
+elif [[ -s "${existing}" ]]; then
+  printf 'warning: could not list the releases of dropped presets\n' >&2
+  offer_failures=1
+fi
+
 printf 'result=preset_catalog_ready\n'
+printf 'retirement_offers=%s\n' "${offered}"
+printf 'retirement_offer_failures=%s\n' "${offer_failures}"
 printf 'game=%s\n' "${game}"
 printf 'source_kind=%s\n' "${CONFIG_SOURCE_KIND}"
 printf 'source_revision=%s\n' "${source_revision}"

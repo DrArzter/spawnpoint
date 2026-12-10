@@ -260,14 +260,14 @@ export type TableView = Readonly<{
   files: ReadonlyMap<string, FileView>;
   /** digest to the releases that hold a back-reference to it. */
   backReferences: ReadonlyMap<string, ReadonlySet<string>>;
-  releases: ReadonlyMap<string, Readonly<{ state: ReleaseItemState | null }>>;
+  releases: ReadonlyMap<string, Readonly<{ state: ReleaseItemState | null; layout: string | null }>>;
   holders: ReadonlyMap<string, ReadonlySet<string>>;
 }>;
 
 type Views = {
   files: Map<string, FileView>;
   backReferences: Map<string, Set<string>>;
-  releases: Map<string, { state: ReleaseItemState | null }>;
+  releases: Map<string, { state: ReleaseItemState | null; layout: string | null }>;
   holders: Map<string, Set<string>>;
 };
 
@@ -285,7 +285,7 @@ function addFileItem(views: Views, digest: string, sk: string, item: TableItem):
 }
 
 function addReleaseItem(views: Views, id: string, sk: string, item: TableItem): void {
-  if (sk === "meta") views.releases.set(id, { state: (item.state as ReleaseItemState | undefined) ?? null });
+  if (sk === "meta") views.releases.set(id, { state: (item.state as ReleaseItemState | undefined) ?? null, layout: typeof item.layout === "string" ? item.layout : null });
   else if (sk.startsWith("hold#")) views.holders.set(id, (views.holders.get(id) ?? new Set()).add(sk));
 }
 
@@ -303,7 +303,7 @@ export function tableView(items: readonly TableItem[]): TableView {
 export const DIFF_CLASSES = [
   "missing_holder", "missing_reference", "missing_object",
   "extra_reference", "counter_drift", "orphan_object", "stuck_deleting", "unregistered_release", "unknown_object_key",
-  "archive_without_release",
+  "archive_without_release", "orphan_release",
 ] as const;
 export type DiffClass = (typeof DIFF_CLASSES)[number];
 
@@ -349,7 +349,7 @@ type Findings = Record<DiffClass, string[]>;
 
 type Skip = (names: readonly DiffClass[], reason: string) => void;
 
-const TABLE_CLASSES = ["missing_holder", "missing_reference", "extra_reference", "counter_drift", "stuck_deleting"] as const;
+const TABLE_CLASSES = ["missing_holder", "missing_reference", "extra_reference", "counter_drift", "stuck_deleting", "orphan_release"] as const;
 
 /** The digests the listing holds; keys that are not object keys are findings. */
 function digestsListed(listing: Listing, found: Findings): Set<string> {
@@ -424,6 +424,19 @@ function compareTable(marks: Marks, table: TableView | null, found: Findings, sk
   if (marks.manifestsKnown) findExtraReferences(marks, table, found);
   else skip(["extra_reference"], "manifests_incomplete");
   findCounterDrift(table, found);
+  if (marks.failures.length === 0) findOrphanReleases(marks, table, found);
+  else skip(["orphan_release"], "sources_incomplete");
+}
+
+/**
+ * ADR-0119, decision 6: a live objects release that nothing holds (no catalog, world generation, pointer or backup)
+ * was never retired: an offer failed or was refused while a holder was recent. A legacy release is never retired.
+ */
+function findOrphanReleases(marks: Marks, table: TableView, found: Findings): void {
+  const held = new Set(marks.holders.map(({ release }) => release));
+  for (const [release, item] of table.releases) {
+    if (item.state === "live" && item.layout === "objects" && !held.has(release)) found.orphan_release.push(`release#${release}`);
+  }
 }
 
 function findOrphans(

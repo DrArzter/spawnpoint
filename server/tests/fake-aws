@@ -21,6 +21,24 @@ done
 # FAKE_AWS_CALL_LOG records each call, so a test can count the requests.
 [[ -z "${FAKE_AWS_CALL_LOG:-}" ]] || printf '%s\n' "$*" >>"${FAKE_AWS_CALL_LOG}"
 
+# `lambda invoke` appends its payload to FAKE_LAMBDA_LOG, one line each.
+# FAKE_LAMBDA_FAIL=true stands for a function the caller may not invoke.
+if [[ "${1:-}" == "lambda" && "${2:-}" == "invoke" ]]; then
+  [[ "${FAKE_LAMBDA_FAIL:-false}" != "true" ]] || exit 255
+  shift 2
+  payload=""
+  while (( $# > 0 )); do
+    case "$1" in
+      --payload) payload="$2"; shift 2 ;;
+      --function-name | --invocation-type | --cli-binary-format) shift 2 ;;
+      *) shift ;;
+    esac
+  done
+  [[ -z "${FAKE_LAMBDA_LOG:-}" ]] || printf '%s\n' "${payload}" >>"${FAKE_LAMBDA_LOG}"
+  printf '{"StatusCode": 202}\n'
+  exit 0
+fi
+
 # A DynamoDB table of one JSON object per item in FAKE_DDB_FILE, keyed `pk|sk`.
 # FAKE_DDB_FAIL=true stands for a table the host may not write.
 if [[ "${1:-}" == "dynamodb" ]]; then

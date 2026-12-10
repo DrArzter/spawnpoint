@@ -3,6 +3,8 @@
 locals {
   curseforge_api_key_parameter_name = "/spawnpoint/releases/curseforge-api-key"
   release_builder_log_group_name    = "/aws/codebuild/spawnpoint-release-builder"
+  # Defined in terraform-operations; named here so the stacks need no shared state.
+  release_retirement_function_name = "spawnpoint-release-retirement"
 }
 
 data "archive_file" "release_builder_source" {
@@ -317,6 +319,14 @@ data "aws_iam_policy_document" "release_builder" {
     resources = ["${data.aws_s3_bucket.releases.arn}/preset-sources/panel/*"]
   }
 
+  # A publish that drops a preset offers its releases to retirement, which
+  # decides (ADR-0119).
+  statement {
+    sid       = "OfferReleasesToRetirement"
+    actions   = ["lambda:InvokeFunction"]
+    resources = ["arn:aws:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:function:${local.release_retirement_function_name}"]
+  }
+
   statement {
     sid = "WriteOnlyOwnLogs"
     actions = [
@@ -380,6 +390,11 @@ resource "aws_codebuild_project" "release_builder" {
     environment_variable {
       name  = "RELEASE_REFS_TABLE"
       value = var.release_refs_table_name
+    }
+
+    environment_variable {
+      name  = "RELEASE_RETIREMENT_FUNCTION_NAME"
+      value = local.release_retirement_function_name
     }
 
     # The workflows name the adapter: a GitHub snapshot unless the caller

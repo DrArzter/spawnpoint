@@ -112,6 +112,14 @@ data "aws_iam_policy_document" "world_lifecycle" {
       "${data.aws_s3_bucket.releases.arn}/worlds/*/generations/*",
     ]
   }
+
+  # After a purge, the releases of a preset no longer in the catalog are
+  # offered to retirement, which decides (ADR-0119).
+  statement {
+    sid       = "OfferReleasesToRetirement"
+    actions   = ["lambda:InvokeFunction"]
+    resources = [local.release_retirement_function_arn]
+  }
 }
 
 resource "aws_iam_role_policy" "world_lifecycle" {
@@ -137,9 +145,10 @@ resource "aws_lambda_function" "world_lifecycle" {
 
   environment {
     variables = {
-      RELEASE_BUCKET     = data.aws_s3_bucket.releases.id
-      BACKUP_BUCKET      = data.aws_s3_bucket.backups.id
-      RELEASE_REFS_TABLE = var.release_refs_table_name
+      RELEASE_BUCKET                   = data.aws_s3_bucket.releases.id
+      BACKUP_BUCKET                    = data.aws_s3_bucket.backups.id
+      RELEASE_REFS_TABLE               = var.release_refs_table_name
+      RELEASE_RETIREMENT_FUNCTION_NAME = local.release_retirement_function_name
     }
   }
 

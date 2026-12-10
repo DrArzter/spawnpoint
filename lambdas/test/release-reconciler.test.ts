@@ -253,6 +253,25 @@ test("counter_drift: refs differs from the number of back-references, or a file 
   assert.deepEqual(run(noMeta).classes.counter_drift.examples, [`file#${digest(2)} has no meta, 1 back-references`]);
 });
 
+test("orphan_release: a live objects release that nothing holds; a held, retired or legacy one is not", () => {
+  const orphan = "minecraft/removed/1.0";
+  const items = [
+    ...consistentTable(),
+    { pk: `release#${orphan}`, sk: "meta", state: "live", layout: "objects" },
+    { pk: "release#minecraft/removed/0.9", sk: "meta", state: "retired", layout: "objects" },
+    { pk: "release#minecraft/removed/0.8", sk: "meta", state: "live", layout: "legacy" },
+  ];
+  const report = run(items);
+  assert.deepEqual(report.classes.orphan_release.examples, [`release#${orphan}`]);
+  assert.equal(report.dangerous, 0, "an orphan release is reported, never dangerous");
+  assert.equal(run().classes.orphan_release.count, 0, "the catalog holds the consistent release");
+  // A source that could not be read might hold it: the class is skipped, not guessed.
+  const partial = mark(input({ manifests: [manifest(R11, objectsManifest())], failures: [{ source: "world", subject: "w", reason: "unreadable" }] }));
+  const skipped = compare(partial, tableView(items), { keys: consistentListing() }, NOW, NOW);
+  assert.equal(skipped.classes.orphan_release.count, 0);
+  assert.ok(skipped.skipped.some((entry) => entry.class === "orphan_release" && entry.reason === "sources_incomplete"));
+});
+
 test("orphan_object: a listed object no live manifest names; a retired release's object is an orphan too", () => {
   const report = run(consistentTable(), [...consistentListing(), objectKey(digest(7))]);
   assert.deepEqual(report.classes.orphan_object.examples, [`file#${digest(7)}`]);
@@ -288,7 +307,7 @@ test("an empty table skips the table classes and keeps missing_object, orphan_ob
   assert.equal(report.table_empty, true);
   assert.deepEqual(counts(report), { missing_object: 1, orphan_object: 1, unregistered_release: 1 });
   assert.equal(report.dangerous, 1);
-  assert.deepEqual(report.skipped.map((entry) => entry.class).sort(), ["counter_drift", "extra_reference", "missing_holder", "missing_reference", "stuck_deleting"]);
+  assert.deepEqual(report.skipped.map((entry) => entry.class).sort(), ["counter_drift", "extra_reference", "missing_holder", "missing_reference", "orphan_release", "stuck_deleting"]);
   assert.ok(report.skipped.every((entry) => entry.reason === "table_empty"));
   assert.equal(report.complete, true, "an empty table is a state, not a failed read");
 });

@@ -13,7 +13,7 @@ import type { ControlPlaneSnapshot, Game, OwnerBootstrap, Page, Preset, ServerSt
 import { CONSOLE_HOME_HASH, routeHash, type AppRoute } from "../routing";
 import { configuredHosts, deriveSharedHostSession, gameOperations, nextReadingExpiry, operationTransition, worldSessionActive, type SharedHostSession } from "../session";
 import { NO_PENDING, pendingOf, withoutPending, withPending, type Confirmation, type Pending, type PendingMap, type SessionAction, type WorldActionKind } from "../shell/actions";
-import { useAppearance, useBootCard, useRoute, useStoredState } from "../shell/hooks";
+import { useAppearance, useRoute, useStoredState } from "../shell/hooks";
 import { initializeTelegram, openInBrowser, type ViewerProfile } from "../telegram";
 import { action } from "./actions";
 import { releaseBuildExpectation } from "./release-builds";
@@ -128,7 +128,6 @@ function fleetOverviewOf(game: Game | undefined): boolean {
 
 export type ConsoleController = Readonly<{
   booted: boolean;
-  bootVisible: boolean;
   shell: ShellModel;
   route: AppRoute;
   navigate: (patch: Partial<AppRoute>, options?: { replace?: boolean }) => void;
@@ -195,7 +194,7 @@ export type ConsoleController = Readonly<{
   notify: Notify;
 }>;
 
-export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, notify: Notify): ConsoleController {
+export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleController {
   const api = useApi();
   // The picture is the one part of the session the person changes here.
   const [photoUrl, setPhotoUrl] = useState<string | null | undefined>(undefined);
@@ -217,7 +216,6 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     return () => window.clearTimeout(timer);
   }, [controlPlane.snapshot, readingClock]);
   const [booted, setBooted] = useState(false);
-  const { visible: bootVisible, publish } = useBootCard(continuesBootCard);
   const [pending, setPending] = useState<PendingMap>(NO_PENDING);
   const loads = useRef(createLoadSequence());
   const holdPending = (item: Pending) => setPending((current) => withPending(current, item));
@@ -276,10 +274,10 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     } catch (error) {
       if (loads.current.keep(ticket)) setControlPlane((current) => ({ status: "error", snapshot: current.snapshot, error: error instanceof Error ? error.message : t("common.controlPlaneStateCouldNot"), kind: failureKind(error) }));
     } finally {
-      publish(() => setBooted(true));
+      setBooted(true);
       if (!silent) setPending((current) => withoutPending(current, mine));
     }
-  }, [publish]);
+  }, []);
 
   useEffect(() => { void refresh(true); }, [refresh]);
 
@@ -577,7 +575,6 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
 
   return {
     booted,
-    bootVisible,
     shell,
     route,
     navigate,

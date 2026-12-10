@@ -11,7 +11,6 @@ import { EmailActionScreen } from "./screens/EmailActionScreen";
 import { JoinScreen } from "./screens/JoinScreen";
 import { LandingScreen } from "./screens/LandingScreen";
 import { ConnectScreen } from "./screens/ConnectScreen";
-import { useBootCard } from "./shell/hooks";
 import { allowedSkins, chooseSkin, currentSkinId, isEnabledSkin, skinChoices, tipLook, wearOnDocument, wearSkin } from "./skins";
 import { t } from "./i18n";
 
@@ -23,7 +22,6 @@ export function App() {
   const [atLanding, setAtLanding] = useState(() => isLandingHash());
   const [joinToken, setJoinToken] = useState(() => readAccessInvitationRoute());
   const [connectRequest, setConnectRequest] = useState(() => readMcpConnectRoute());
-  const { visible: bootVisible, publish } = useBootCard();
   const emailAction = readEmailActionRoute();
   // The flags may narrow the build's faces once the session says so (ADR-0107);
   // a face they leave out gives way to the default in place, without a reload.
@@ -35,7 +33,7 @@ export function App() {
   useEffect(() => {
     let active = true;
     api.restoreSession()
-      .then((state) => publish(() => {
+      .then((state) => {
         if (!active) return;
         setAuth(state);
         // Arriving at the bare root with a session already in hand means the
@@ -46,11 +44,11 @@ export function App() {
           window.history.replaceState(null, "", CONSOLE_HOME_HASH);
           setAtLanding(false);
         }
-      }))
-      .catch((error: unknown) => publish(() => {
+      })
+      .catch((error: unknown) => {
         if (!active) return;
         setAuth({ status: "error", message: error instanceof Error ? error.message : t("shell.signInFailed") });
-      }));
+      });
     return () => { active = false; };
   }, []);
 
@@ -80,13 +78,12 @@ export function App() {
     if (emailAction !== null) return <EmailActionScreen action={emailAction} onAuth={handleAuth} />;
     if (joinToken !== null) return <JoinScreen auth={auth} onAuth={handleAuth} proof={joinToken.proof} token={joinToken.token} />;
     if (connectRequest !== null && auth.status !== "loading") return <ConnectScreen auth={auth} onAuth={handleAuth} request={connectRequest} />;
-    if (auth.status === "loading") {
-      return bootVisible ? <skin.Boot model={{ title: t("common.checkingSession") }} /> : null;
-    }
+    // The card shows from the first frame until the session answers: no wait before it, no floor after it.
+    if (auth.status === "loading") return <skin.Boot model={{ title: t("common.checkingSession") }} />;
     if (atLanding) return <LandingScreen auth={auth} onChange={handleAuth} />;
     if (auth.status !== "authenticated") return <LandingScreen auth={auth} onChange={handleAuth} />;
     if (auth.session.state !== "active") return <AuthScreen auth={auth} onChange={handleAuth} />;
-    return <SnackbarProvider render={skin.renderSnackbar}><ConsoleRoot continuesBootCard={bootVisible} looks={looks} session={auth.session} skin={skin} /></SnackbarProvider>;
+    return <SnackbarProvider render={skin.renderSnackbar}><ConsoleRoot looks={looks} session={auth.session} skin={skin} /></SnackbarProvider>;
   })();
   // One tooltip layer for every surface; the face gives only its look.
   return <>{screen}<TipLayer look={tipLook(skin.id, consoleSurface)} /></>;

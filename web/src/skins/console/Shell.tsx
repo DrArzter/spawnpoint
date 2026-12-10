@@ -171,7 +171,7 @@ function useArrival(key: string, main: RefObject<HTMLElement | null>): boolean {
     let live = true;
     const arriving = root.getAnimations({ subtree: true }).filter((motion) => motion instanceof CSSAnimation && ARRIVAL.has(motion.animationName));
     // Ends with the last arrival motion; a page with none drops the flag at once.
-    Promise.allSettled(arriving.map((motion) => motion.finished)).then(() => { if (live) setFirst(null); });
+    void Promise.allSettled(arriving.map((motion) => motion.finished)).then(() => { if (live) setFirst(null); });
     return () => { live = false; };
   }, [first, main]);
   return first === key;

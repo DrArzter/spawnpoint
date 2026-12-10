@@ -1,5 +1,7 @@
 import type { ConfirmationModel, ConnectionFieldsModel, CreatePresetModel, CreateWorldModel, GameSettingField, GameSettingsModel, InvitationModel, MarketFieldModel, WorldMarket, WorldPlacement, WorldSettingsModel } from "../../core/models";
-import { action } from "../../core/actions";
+import type { ApiFailureKind } from "../../api/contract";
+import { action, type Action } from "../../core/actions";
+import { failureView } from "../../core/failure";
 import { startableLatest, startableReleases } from "../../core/presets";
 import { connectionLabel } from "../../core/worlds";
 import type { World } from "../../model";
@@ -128,12 +130,7 @@ export function CreatePresetSheet({ model }: Readonly<{ model: CreatePresetModel
         </Setting>
         <Setting label={t("releases.gameVersion")}>
           {versions.status === "error"
-            ? (
-              <FieldAction>
-                <Select aria-label={t("releases.gameVersion")} disabled options={[{ value: "", label: versions.error }]} value="" />
-                <ActionButton action={versions.retry} />
-              </FieldAction>
-            )
+            ? <VersionsUnavailable state={versions} />
             : (
               <Select
                 aria-busy={versions.status === "loading"}
@@ -149,6 +146,17 @@ export function CreatePresetSheet({ model }: Readonly<{ model: CreatePresetModel
         </Setting>
       </Settings>
     </Dialog>
+  );
+}
+
+/** A failed version list: one short word in the field, its reason as Try again's tooltip. */
+function VersionsUnavailable({ state }: Readonly<{ state: Readonly<{ error: string; kind: ApiFailureKind; retry: Action }> }>) {
+  const failure = failureView(state.kind, t("error.version_list_unavailable"), t("releases.createPreset"), state.error);
+  return (
+    <FieldAction>
+      <Select aria-label={t("releases.gameVersion")} disabled options={[{ value: "", label: failure.kind === "failed" ? t("common.unavailable") : failure.title }]} value="" />
+      {failure.retry && <ActionButton action={{ ...state.retry, hint: failure.message ?? failure.title }} />}
+    </FieldAction>
   );
 }
 

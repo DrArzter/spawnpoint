@@ -225,5 +225,6 @@ test("create preset: the version row waits, and offers Try again when the list f
   const loading = renderToStaticMarkup(createElement(CreatePresetSheet, { model: { ...base, versions: { status: "loading" } } }));
   assert.match(loading, /<select[^>]*aria-busy="true"[^>]*disabled=""/);
   const failed = renderToStaticMarkup(createElement(CreatePresetSheet, { model: { ...base, versions: { status: "error", error: "The list of versions is not available.", kind: "unavailable", retry: spy("preset.versions.retry", "Try again") } } }));
-  assert.match(failed, /data-layout="field-action"[^]*The list of versions is not available\.[^]*data-action="preset\.versions\.retry"/, "the reason in the field, Try again beside it");
+  assert.match(failed, /data-layout="field-action"[^]*>Unavailable<\/option>[^]*data-action="preset\.versions\.retry"/, "one word in the field, Try again beside it");
+  assert.match(failed, /The list of versions is not available\./, "the reason is Try again's tooltip");
 });

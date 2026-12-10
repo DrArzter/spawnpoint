@@ -34,10 +34,10 @@ import { currentLocale, LOCALE_NAMES, LOCALES, speak, t } from "../i18n";
 
 export type LookChoices = Readonly<{ current: string; options: readonly Readonly<{ id: string; name: string }>[]; wear: (id: string) => void }>;
 
-export function ConsoleRoot({ session, skin, looks, continuesBootCard }: Readonly<{ session: ActiveSession; skin: Skin; looks: LookChoices; continuesBootCard: boolean }>) {
+export function ConsoleRoot({ session, skin, looks }: Readonly<{ session: ActiveSession; skin: Skin; looks: LookChoices }>) {
   const notify = useSnackbar();
-  const console = useConsole(session, continuesBootCard, notify);
-  if (!console.booted) return console.bootVisible ? <skin.Boot model={{ title: t("app.preparingConsole") }} /> : null;
+  const console = useConsole(session, notify);
+  if (!console.booted) return <skin.Boot model={{ title: t("app.preparingConsole") }} />;
   return (
     <skin.Shell model={shellModel(console)}>
       <CurrentPage console={console} looks={looks} skin={skin} />

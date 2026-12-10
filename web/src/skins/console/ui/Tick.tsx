@@ -49,8 +49,9 @@ export function Tick({ value, className }: Readonly<{ value: number | null; clas
 
 /**
  * Which of `keys` arrived after the view's first render (A9). A key stays
- * marked for one panel move, then is ordinary again; on the first render
- * nothing is new.
+ * marked until the keys change again: its rise plays once, when the class
+ * arrives, and a row that stays marked does not play it twice. On the first
+ * render nothing is new.
  */
 export function useArrivals(keys: readonly string[]): ReadonlySet<string> {
   const seen = useRef<Set<string> | null>(null);
@@ -64,10 +65,7 @@ export function useArrivals(keys: readonly string[]): ReadonlySet<string> {
     const known = seen.current;
     const arrived = keys.filter((key) => !known.has(key));
     for (const key of keys) known.add(key);
-    if (arrived.length === 0 || reducedMotion()) return;
-    setFresh(new Set(arrived));
-    const timer = window.setTimeout(() => setFresh(new Set()), MOTION["--c-d3"]);
-    return () => window.clearTimeout(timer);
+    setFresh(arrived.length === 0 || reducedMotion() ? new Set() : new Set(arrived));
   // The keys' text is the dependency; the array is new on every render.
   }, [joined]);
   return fresh;

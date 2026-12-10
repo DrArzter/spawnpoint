@@ -72,11 +72,11 @@ export function flashItems(model: ShellModel, queue: SnackbarQueue, worldId: str
   return [...operations, ...outcomes];
 }
 
-type Arrival = { target: string; resolve: () => void };
+type Arrival = { from: string; resolve: () => void };
 
-/** Moves to `href`; `arrived` runs when that view renders. */
-function navigateUntilArrived(arrived: RefObject<Arrival | null>, href: string, done: () => void): void {
-  arrived.current = { target: viewKey(href), resolve: () => { arrived.current = null; done(); } };
+/** Moves to `href`; `arrived` runs when the view shown is no longer `from` (the target, or where it redirects). */
+function navigateUntilArrived(arrived: RefObject<Arrival | null>, from: string, href: string, done: () => void): void {
+  arrived.current = { from, resolve: () => { arrived.current = null; done(); } };
   window.location.hash = href.slice(1);
 }
 
@@ -87,9 +87,11 @@ function navigateUntilArrived(arrived: RefObject<Arrival | null>, href: string, 
 // new view has rendered, so the old snapshot is never followed by a blank frame.
 function usePageTransition(key: string) {
   const arrived = useRef<Arrival | null>(null);
+  const shown = useRef(key);
+  shown.current = key;
   useLayoutEffect(() => {
     const waiting = arrived.current;
-    if (waiting?.target === key) {
+    if (waiting && waiting.from !== key) {
       arrived.current = null;
       waiting.resolve();
     }
@@ -100,10 +102,12 @@ function usePageTransition(key: string) {
       if (!link || !canTransition() || link.target || link.hasAttribute("download") || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const href = link.getAttribute("href")!;
       const kind = transitionKind(window.location.hash, href);
-      if (kind === null || (kind === "pane" && !document.querySelector("[data-pane]"))) return;
+      // A link to the view already shown changes no view, so there is nothing to wait for.
+      if (kind === null || viewKey(href) === shown.current || (kind === "pane" && !document.querySelector("[data-pane]"))) return;
       event.preventDefault();
       const direction = kind === "page" ? traverse(window.location.hash, href) : tabTraverse(window.location.hash, href);
-      runTransition(kind, direction, (done) => navigateUntilArrived(arrived, href, done));
+      const from = shown.current;
+      runTransition(kind, direction, (done) => navigateUntilArrived(arrived, from, href, done));
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
@@ -164,11 +168,11 @@ function useArrival(key: string, main: RefObject<HTMLElement | null>): boolean {
   useEffect(() => {
     const root = main.current;
     if (first === null || !root) return;
-    const arriving = () => root.getAnimations({ subtree: true }).some((motion) => motion instanceof CSSAnimation && ARRIVAL.has(motion.animationName) && motion.playState === "running");
-    const done = () => { if (!arriving()) setFirst(null); };
-    const timer = window.setTimeout(done, MOTION["--c-d2"]);
-    root.addEventListener("animationend", done);
-    return () => { window.clearTimeout(timer); root.removeEventListener("animationend", done); };
+    let live = true;
+    const arriving = root.getAnimations({ subtree: true }).filter((motion) => motion instanceof CSSAnimation && ARRIVAL.has(motion.animationName));
+    // Ends with the last arrival motion; a page with none drops the flag at once.
+    void Promise.allSettled(arriving.map((motion) => motion.finished)).then(() => { if (live) setFirst(null); });
+    return () => { live = false; };
   }, [first, main]);
   return first === key;
 }

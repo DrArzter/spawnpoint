@@ -68,8 +68,8 @@ export function Flashbar({ items }: Readonly<{ items: readonly FlashItem[] }>) {
   const stack = useLeaving(shown, (item) => item.id);
   return (
     <div aria-label={t("common.notifications")} aria-live="polite" className="c-flashbar" role="status">
-      {stack.map(({ item, leaving }) => (
-        <div inert={leaving || undefined} className={cx("c-flash", `c-flash-${item.kind}`, leaving && "c-leaving")} key={item.id} ref={leaving ? holdHeight : undefined}>
+      {stack.map(({ item, leaving, gone }) => (
+        <div inert={leaving || undefined} className={cx("c-flash", `c-flash-${item.kind}`, leaving && "c-leaving")} key={item.id} onAnimationEnd={gone} ref={leaving ? holdHeight : undefined}>
           {item.kind === "busy" ? <ProgressRing className="c-spin" size={20} /> : <Icon name={icons[item.kind]} size={20} />}
           <span className="c-flash-message">
             <span>{item.message}</span>

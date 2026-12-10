@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
-import { MOTION, reducedMotion } from "./motion";
+import { reducedMotion } from "./motion";
 
 /**
  * Lets the height of what it holds glide instead of snap. A tab's content
@@ -28,9 +28,10 @@ export function Settle({ children }: Readonly<{ children: ReactNode }>) {
     };
     let settled = natural();
     let shown = outer.getBoundingClientRect().height;
-    let timer = 0;
+    // The glide in progress; a newer one replaces it, and only the current one ends the hold.
+    let glide: Animation | null = null;
     const done = () => {
-      window.clearTimeout(timer);
+      glide = null;
       delete outer.dataset.settling;
       outer.style.height = "";
       shown = outer.getBoundingClientRect().height;
@@ -56,15 +57,15 @@ export function Settle({ children }: Readonly<{ children: ReactNode }>) {
       outer.getBoundingClientRect(); // forces layout, so the start height is committed
       outer.dataset.settling = "";
       outer.style.height = `${next}px`;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(done, MOTION["--c-d3"] + 80);
+      // The hold ends when the height transition itself ends; with none to run, at once.
+      const mine = outer.getAnimations().find((motion) => motion instanceof CSSTransition && motion.transitionProperty === "height") ?? null;
+      glide = mine;
+      if (mine === null) done();
+      else mine.finished.then(() => { if (glide === mine) done(); }, () => undefined);
     });
-    const onEnd = (event: TransitionEvent) => { if (event.target === outer && event.propertyName === "height") done(); };
-    outer.addEventListener("transitionend", onEnd);
     observer.observe(inner);
     return () => {
       observer.disconnect();
-      outer.removeEventListener("transitionend", onEnd);
       done();
     };
   }, []);

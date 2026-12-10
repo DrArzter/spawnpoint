@@ -33,7 +33,7 @@ export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
     <ToastContext.Provider value={value}>
       {children}
       <div aria-live="polite" className="c-toasts" data-layer="toast" popover="manual" ref={host} role="status">
-        {stack.map(({ item: toast, leaving }) => <ToastItem key={toast.id} leaving={leaving} onDone={() => setToasts((current) => current.filter((item) => item.id !== toast.id))} toast={toast} />)}
+        {stack.map(({ item: toast, leaving, gone }) => <ToastItem gone={gone} key={toast.id} leaving={leaving} onDone={() => setToasts((current) => current.filter((item) => item.id !== toast.id))} toast={toast} />)}
       </div>
     </ToastContext.Provider>
   );
@@ -41,14 +41,14 @@ export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
 
 const toastIcons = { why: "lock", err: "error", info: "info" } as const;
 
-function ToastItem({ toast, leaving, onDone }: Readonly<{ toast: Toast; leaving: boolean; onDone: () => void }>) {
+function ToastItem({ toast, leaving, gone, onDone }: Readonly<{ toast: Toast; leaving: boolean; gone?: (event: Readonly<{ target: EventTarget | null; currentTarget: EventTarget | null; animationName: string }>) => void; onDone: () => void }>) {
   useEffect(() => {
     if (leaving) return;
     const timer = window.setTimeout(onDone, MOTION["--c-dwell-toast"]);
     return () => window.clearTimeout(timer);
   }, [leaving, onDone]);
   return (
-    <div inert={leaving || undefined} className={cx("c-toast", `c-toast-${toast.kind}`, leaving && "c-leaving")} ref={leaving ? holdHeight : undefined}>
+    <div inert={leaving || undefined} className={cx("c-toast", `c-toast-${toast.kind}`, leaving && "c-leaving")} onAnimationEnd={gone} ref={leaving ? holdHeight : undefined}>
       <Icon name={toastIcons[toast.kind]} size={18} />
       <span>{toast.message}</span>
     </div>

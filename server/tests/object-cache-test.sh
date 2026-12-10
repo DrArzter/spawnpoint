@@ -452,4 +452,15 @@ SERVER_PROJECT_DIRECTORY="${host}" "${SCRIPTS}/reconcile-release.sh" "$(payload_
 OBJECT_CACHE_START_CHECK=size SERVER_PROJECT_DIRECTORY="${host}" \
   "${SCRIPTS}/reconcile-release.sh" "$(payload_of 2.0)/manifest.json" "${fixture}/legacy-host/mods" >/dev/null
 
+# --- (h) a release with no server files (a vanilla preset) is ready with nothing fetched ---
+# The shape the builder writes for a console preset with a game version only.
+publish 3.0 '{schema_version: 2, game: "minecraft", preset: "main", release: .release, created_at: .created_at, created_by: "test", changelog: "",
+  source: {kind: "panel", origin: "panel", revision: ("b" * 64)}, server: {files: []}, spec: {version: "1.20.1"},
+  storage: {layout: "objects-v1"}, source_profile: null}'
+vanilla_out="$(download 3.0)" || fail "a release with no server files did not download"
+grep -qx 'result=release_ready' <<<"${vanilla_out}" || fail "vanilla release: ${vanilla_out}"
+grep -qx 'fetched=0' <<<"${vanilla_out}" || fail "vanilla release fetched: ${vanilla_out}"
+SERVER_PROJECT_DIRECTORY="${host}" "${SCRIPTS}/reconcile-release.sh" "$(payload_of 3.0)/manifest.json" "${fixture}/vanilla-host/mods" >/dev/null ||
+  fail "a release with no server files did not reconcile"
+
 printf 'object cache test passed\n'

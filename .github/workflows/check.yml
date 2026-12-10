@@ -161,12 +161,17 @@ jobs:
         run: scripts/check.sh web
 
   ui:
-    name: Breakpoint gate
+    name: Breakpoint gate (${{ matrix.shard }}/4)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    # Every page, state and width in English and in Russian (ADR-0098).
-    timeout-minutes: 25
+    # Every page, state and width in English and in Russian (ADR-0098), split
+    # over four runners: each probes a quarter of the jobs (shard.mjs).
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       # The whole history, so the gate can see whether a pull request changed web/.
       - name: Check out the commit under test
@@ -194,12 +199,13 @@ jobs:
         env:
           UI_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before != '0000000000000000000000000000000000000000' && github.event.before || '' }}
           UI_ADVISE: '1'
+          AUDIT_SHARD: ${{ matrix.shard }}/4
 
       - name: Keep the advisory report and its screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-audit-report
+          name: ui-audit-report-${{ matrix.shard }}
           path: web/out/ui-audit
           if-no-files-found: ignore
           retention-days: 14

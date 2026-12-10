@@ -5,6 +5,9 @@
 #
 # $release is the game's release block (server/games/<id>/game.json .release):
 # schema 1 names the version field and fills a loader for every game.
+#
+# The spec is checked against its game's preset.schema.json by
+# lambdas/src/domain/json-schema.ts, through the builder CLI.
 
 def preset_v2: .schema_version == 2;
 
@@ -58,74 +61,6 @@ def preset_envelope_shape($legacy; $directory_id):
       and (.spec | type == "object")
     else .schema_version == 1 end);
 
-# A JSON Schema subset, enough for a game's preset.schema.json. It emits one
-# line per error; no output means the value is valid. A keyword it does not
-# know is an error, so a schema cannot ask for a rule that is silently skipped.
-def schema_annotations: ["$schema", "$id", "$comment", "title", "description", "examples", "default"];
-def schema_keywords: ["type", "const", "enum", "pattern", "minLength", "maxLength", "minimum",
-  "exclusiveMinimum", "maximum", "required", "properties", "additionalProperties", "dependentRequired",
-  "items", "minItems", "uniqueItems", "allOf", "anyOf", "not", "if", "then", "else"];
-
-def schema_type_is($want):
-  if $want == "integer" then type == "number" and . == floor else type == $want end;
-
-def schema_errors($schema; $path):
-  . as $value |
-  if $schema == true then empty
-  elif $schema == false then "\($path): not allowed"
-  else
-    (($schema | keys - schema_annotations - schema_keywords | map(select(startswith("x-") | not)))[]
-      | "\($path): unsupported schema keyword \(.)"),
-    (if $schema | has("type") then
-      ($schema.type | if type == "array" then . else [.] end) as $types |
-      if any($types[]; . as $t | $value | schema_type_is($t)) then empty
-      else "\($path): must be \($types | join(" or "))" end
-    else empty end),
-    (if ($schema | has("const")) and $value != $schema.const then "\($path): must be \($schema.const | tojson)" else empty end),
-    (if ($schema | has("enum")) and (any($schema.enum[]; . == $value) | not)
-      then "\($path): must be one of \($schema.enum | map(tojson) | join(", "))" else empty end),
-    (if ($value | type) == "string" then
-      (if ($schema | has("pattern")) and ($value | test($schema.pattern) | not) then "\($path): does not match \($schema.pattern)" else empty end),
-      (if ($schema | has("minLength")) and ($value | length) < $schema.minLength then "\($path): shorter than \($schema.minLength)" else empty end),
-      (if ($schema | has("maxLength")) and ($value | length) > $schema.maxLength then "\($path): longer than \($schema.maxLength)" else empty end)
-    else empty end),
-    (if ($value | type) == "number" then
-      (if ($schema | has("minimum")) and $value < $schema.minimum then "\($path): below \($schema.minimum)" else empty end),
-      (if ($schema | has("exclusiveMinimum")) and $value <= $schema.exclusiveMinimum then "\($path): not above \($schema.exclusiveMinimum)" else empty end),
-      (if ($schema | has("maximum")) and $value > $schema.maximum then "\($path): above \($schema.maximum)" else empty end)
-    else empty end),
-    (if ($value | type) == "object" then
-      (($schema.required // [])[] | select(. as $key | $value | has($key) | not) | "\($path).\(.): required"),
-      (($schema.properties // {}) | to_entries[] | select(.key as $key | $value | has($key))
-        | .key as $key | $value[$key] | schema_errors($schema.properties[$key]; "\($path).\($key)")),
-      (if $schema | has("additionalProperties") then
-        ($value | keys - ($schema.properties // {} | keys))[] as $key
-        | $value[$key] | schema_errors($schema.additionalProperties; "\($path).\($key)")
-      else empty end),
-      (($schema.dependentRequired // {}) | to_entries[] | select(.key as $key | $value | has($key))
-        | .key as $key | .value[] | select(. as $needed | $value | has($needed) | not)
-        | "\($path).\(.): required with \($key)")
-    else empty end),
-    (if ($value | type) == "array" then
-      (if $schema | has("items") then
-        range(0; $value | length) as $i | $value[$i] | schema_errors($schema.items; "\($path)[\($i)]")
-      else empty end),
-      (if ($schema | has("minItems")) and ($value | length) < $schema.minItems then "\($path): fewer than \($schema.minItems) items" else empty end),
-      (if ($schema.uniqueItems // false) and ($value | length) != ($value | unique | length) then "\($path): items repeat" else empty end)
-    else empty end),
-    (($schema.allOf // [])[] as $part | $value | schema_errors($part; $path)),
-    (if ($schema | has("anyOf"))
-        and (all($schema.anyOf[]; . as $part | [$value | schema_errors($part; $path)] | length > 0))
-      then "\($path): matches none of its choices" else empty end),
-    (if ($schema | has("not")) and ([$value | schema_errors($schema.not; $path)] | length == 0)
-      then "\($path): matches a shape it must not have" else empty end),
-    (if $schema | has("if") then
-      if [$value | schema_errors($schema.if; $path)] | length == 0
-      then (if $schema | has("then") then $value | schema_errors($schema.then; $path) else empty end)
-      else (if $schema | has("else") then $value | schema_errors($schema.else; $path) else empty end) end
-    else empty end)
-  end;
-
 # Schema 1's own rules, kept for the compatibility reader: the loader a game
 # had to fill and the mod fields it allowed. Schema 2 has the game's schema.
 def preset_v1_shape($release):
@@ -155,7 +90,3 @@ def preset_v1_shape($release):
     (.mods.addons | type == "string" and length > 0)
     and $release.addons == true and (.loader.type | IN(($release.bare_loader_types // [])[]) | not)
     and .mods.resolver == "curseforge-modpack"));
-
-# The errors of the preset's spec against its game's schema.
-def preset_spec_errors($release; $schema):
-  preset_spec($release) | schema_errors($schema; "spec");

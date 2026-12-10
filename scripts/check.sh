@@ -149,7 +149,7 @@ check_server_suite() {
   local index="${1:-0}" count="${2:-1}"
   docker run --rm -v "${REPOSITORY_ROOT}:/repo:ro" \
     -e SHARD_INDEX="${index}" -e SHARD_COUNT="${count}" "${ALPINE_IMAGE}" sh -c '
-    apk add -q bash coreutils findutils diffutils tar zstd jq util-linux openssl curl zip unzip python3 git rsync >/dev/null
+    apk add -q bash coreutils findutils diffutils tar zstd jq util-linux openssl curl zip unzip python3 git rsync nodejs >/dev/null
     fail=0; position=0; selected=0
     for t in /repo/server/tests/*-test.sh; do
       name="$(basename "$t")"

@@ -76,7 +76,7 @@ run "changes_only_the_github_identities_and_never_deletes_or_touches_itself" {
       for statement in data.aws_iam_policy_document.identity_admin.statement :
       coalesce(statement.effect, "Allow") != "Allow" ||
       length([for action in statement.actions : action if startswith(action, "iam:")]) == 0 ||
-      alltrue([for resource in statement.resources : can(regex(":role/spawnpoint-github-\\*$|:oidc-provider/token\\.actions\\.githubusercontent\\.com$|:policy/spawnpoint-workload-boundary$", resource))])
+      alltrue([for resource in statement.resources : can(regex(":role/spawnpoint-github-\\*$|:oidc-provider/token\\.actions\\.githubusercontent\\.com$|:policy/spawnpoint-workload-boundary$|:policy/spawnpoint-github-deploy-\\*$|:role/spawnpoint-github-deploy$", resource))])
     ])
     error_message = "Every IAM permission must be scoped to the spawnpoint-github-* roles, the GitHub OIDC provider or the workload boundary."
   }
@@ -130,5 +130,19 @@ run "the_anchor_applies_only_the_identity_admin_and_never_itself" {
       alltrue([for resource in statement.resources : endswith(resource, ":role/anchor/spawnpoint-identity-anchor")])
     ])
     error_message = "The anchor must be unable to change its own trust or permissions."
+  }
+}
+
+run "attaches_only_the_deploy_policies_to_the_deploy_role" {
+  command = plan
+
+  assert {
+    condition = anytrue([
+      for statement in data.aws_iam_policy_document.identity_admin.statement :
+      statement.sid == "AttachOnlyTheDeployPolicies" &&
+      toset(statement.resources) == toset(["arn:aws:iam::123456789012:role/spawnpoint-github-deploy"]) &&
+      anytrue([for condition in statement.condition : condition.variable == "iam:PolicyARN" && contains(condition.values, "arn:aws:iam::123456789012:policy/spawnpoint-github-deploy-*")])
+    ])
+    error_message = "The identity job may attach only the deploy role's own managed policies, and only to the deploy role."
   }
 }

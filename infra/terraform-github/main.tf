@@ -180,170 +180,6 @@ data "aws_iam_policy_document" "github_deploy_iam" {
     ]
   }
 
-  statement {
-    sid    = "ReadExistingInfrastructure"
-    effect = "Allow"
-    actions = [
-      "apigateway:GET",
-      "acm:DescribeCertificate",
-      "acm:ListCertificates",
-      "acm:ListTagsForCertificate",
-      "budgets:Describe*",
-      "budgets:ListTagsForResource",
-      "budgets:ViewBudget",
-      "ce:Get*",
-      "ce:List*",
-      "cloudfront:Get*",
-      "cloudfront:List*",
-      "cloudtrail:DescribeTrails",
-      "cloudtrail:GetEventSelectors",
-      "cloudtrail:GetInsightSelectors",
-      "cloudtrail:GetTrailStatus",
-      "cloudtrail:ListTags",
-      "cloudwatch:Describe*",
-      "cloudwatch:List*",
-      "codebuild:BatchGet*",
-      "codebuild:List*",
-      "dynamodb:Describe*",
-      "dynamodb:List*",
-      "ec2:Describe*",
-      "ec2:GetInstanceMetadataDefaults",
-      "events:Describe*",
-      "events:List*",
-      "fis:Get*",
-      "fis:List*",
-      "iam:Get*",
-      "iam:List*",
-      "kms:DescribeKey",
-      "kms:GetKeyPolicy",
-      "kms:GetKeyRotationStatus",
-      "kms:ListAliases",
-      "kms:ListResourceTags",
-      "lambda:Get*",
-      "lambda:List*",
-      "logs:Describe*",
-      "logs:List*",
-      "route53:Get*",
-      "route53:List*",
-      "s3:Get*",
-      "s3:List*",
-      "ses:GetEmailIdentity",
-      "ses:ListTagsForResource",
-      "sns:Get*",
-      "sns:List*",
-      "sqs:GetQueueAttributes",
-      "sqs:ListQueueTags",
-      "ssm:Describe*",
-      "ssm:GetParameter",
-      "states:Describe*",
-      "states:List*",
-      "states:ValidateStateMachineDefinition",
-      "sts:GetCallerIdentity",
-    ]
-    resources = ["*"]
-  }
-
-  statement {
-    sid    = "CreateOrUpdateSpawnpointInfrastructure"
-    effect = "Allow"
-    actions = [
-      "apigateway:PATCH",
-      "apigateway:POST",
-      "apigateway:PUT",
-      "acm:AddTagsToCertificate",
-      "acm:RequestCertificate",
-      "budgets:ModifyBudget",
-      "budgets:TagResource",
-      "budgets:UntagResource",
-      "ce:CreateAnomalyMonitor",
-      "ce:CreateAnomalySubscription",
-      "ce:UpdateAnomalyMonitor",
-      "ce:TagResource",
-      "ce:UntagResource",
-      "ce:UpdateAnomalySubscription",
-      "cloudfront:CreateDistribution",
-      "cloudfront:CreateOriginAccessControl",
-      "cloudfront:CreateResponseHeadersPolicy",
-      "cloudfront:TagResource",
-      "cloudfront:UpdateDistribution",
-      "cloudfront:UpdateOriginAccessControl",
-      "cloudfront:UpdateResponseHeadersPolicy",
-      "cloudwatch:PutMetricAlarm",
-      "cloudwatch:TagResource",
-      "codebuild:CreateProject",
-      "codebuild:UpdateProject",
-      "dynamodb:CreateTable",
-      "dynamodb:TagResource",
-      "dynamodb:UpdateContinuousBackups",
-      "dynamodb:UpdateTable",
-      "dynamodb:UpdateTimeToLive",
-      "ec2:AssociateRouteTable",
-      "ec2:AttachVolume",
-      "ec2:CreateInternetGateway",
-      "ec2:CreateLaunchTemplate",
-      "ec2:CreateLaunchTemplateVersion",
-      "ec2:CreateRoute",
-      "ec2:CreateRouteTable",
-      "ec2:CreateSecurityGroup",
-      "ec2:CreateSubnet",
-      "ec2:CreateTags",
-      "ec2:CreateVolume",
-      "ec2:CreateVpc",
-      "ec2:ModifyInstanceAttribute",
-      "ec2:ModifyLaunchTemplate",
-      "ec2:ModifySubnetAttribute",
-      "ec2:ModifyVolume",
-      "ec2:ModifyVpcAttribute",
-      "ec2:RunInstances",
-      "events:PutRule",
-      "events:PutTargets",
-      "events:TagResource",
-      "lambda:AddPermission",
-      # The panel streams reach the subscriptions Lambda through mappings (ADR-0104).
-      "lambda:CreateEventSourceMapping",
-      "lambda:CreateFunction",
-      "lambda:CreateFunctionUrlConfig",
-      # The assistant's worker is never retried (ADR-0096).
-      "lambda:PutFunctionEventInvokeConfig",
-      "lambda:TagResource",
-      "lambda:UpdateFunctionCode",
-      "lambda:UpdateFunctionConfiguration",
-      "lambda:UpdateEventSourceMapping",
-      "lambda:UpdateFunctionUrlConfig",
-      "logs:CreateLogGroup",
-      "logs:PutRetentionPolicy",
-      "logs:TagResource",
-      "route53:ChangeResourceRecordSets",
-      "route53:ChangeTagsForResource",
-      "route53:CreateHostedZone",
-      # The account's audit trail (infra/terraform-guardrails); never stopped,
-      # changed or deleted from here.
-      "cloudtrail:AddTags",
-      "cloudtrail:CreateTrail",
-      "cloudtrail:StartLogging",
-      "ec2:ModifyInstanceMetadataDefaults",
-      "s3:CreateBucket",
-      # S3 access logs of the state, backups and releases buckets.
-      "s3:PutBucketLogging",
-      "s3:PutLifecycleConfiguration",
-      "s3:PutBucketOwnershipControls",
-      "s3:PutBucketPolicy",
-      "s3:PutBucketPublicAccessBlock",
-      "s3:PutBucketTagging",
-      "s3:PutBucketVersioning",
-      "s3:PutEncryptionConfiguration",
-      "s3:PutObject",
-      "sns:CreateTopic",
-      "sns:SetTopicAttributes",
-      "sns:Subscribe",
-      "sns:TagResource",
-      "states:CreateStateMachine",
-      "states:TagResource",
-      "states:UpdateStateMachine",
-    ]
-    resources = ["*"]
-  }
-
   # The dead-letter queue of the panel streams (ADR-0104). Creating and
   # configuring spawnpoint queues only; no queue is deletable by the pipeline.
   statement {
@@ -768,6 +604,198 @@ resource "aws_iam_role_policy" "github_deploy_iam" {
   name   = "spawnpoint-github-deploy-iam"
   role   = aws_iam_role.github_deploy.id
   policy = data.aws_iam_policy_document.github_deploy_iam.json
+}
+
+# The two largest grants are managed policies: a role's inline policies share
+# one 10,240-byte limit, and the inline one keeps every scoped grant and deny.
+data "aws_iam_policy_document" "github_deploy_read" {
+  statement {
+    sid    = "ReadExistingInfrastructure"
+    effect = "Allow"
+    actions = [
+      "apigateway:GET",
+      "acm:DescribeCertificate",
+      "acm:ListCertificates",
+      "acm:ListTagsForCertificate",
+      "budgets:Describe*",
+      "budgets:ListTagsForResource",
+      "budgets:ViewBudget",
+      "ce:Get*",
+      "ce:List*",
+      "cloudfront:Get*",
+      "cloudfront:List*",
+      "cloudtrail:DescribeTrails",
+      "cloudtrail:GetEventSelectors",
+      "cloudtrail:GetInsightSelectors",
+      "cloudtrail:GetTrailStatus",
+      "cloudtrail:ListTags",
+      "cloudwatch:Describe*",
+      "cloudwatch:List*",
+      "codebuild:BatchGet*",
+      "codebuild:List*",
+      "dynamodb:Describe*",
+      "dynamodb:List*",
+      "ec2:Describe*",
+      "ec2:GetInstanceMetadataDefaults",
+      "events:Describe*",
+      "events:List*",
+      "fis:Get*",
+      "fis:List*",
+      "iam:Get*",
+      "iam:List*",
+      "kms:DescribeKey",
+      "kms:GetKeyPolicy",
+      "kms:GetKeyRotationStatus",
+      "kms:ListAliases",
+      "kms:ListResourceTags",
+      "lambda:Get*",
+      "lambda:List*",
+      "logs:Describe*",
+      "logs:List*",
+      "route53:Get*",
+      "route53:List*",
+      "s3:Get*",
+      "s3:List*",
+      "ses:GetEmailIdentity",
+      "ses:ListTagsForResource",
+      "sns:Get*",
+      "sns:List*",
+      "sqs:GetQueueAttributes",
+      "sqs:ListQueueTags",
+      "ssm:Describe*",
+      "ssm:GetParameter",
+      "states:Describe*",
+      "states:List*",
+      "states:ValidateStateMachineDefinition",
+      "sts:GetCallerIdentity",
+    ]
+    resources = ["*"]
+  }
+}
+
+data "aws_iam_policy_document" "github_deploy_build" {
+  statement {
+    sid    = "CreateOrUpdateSpawnpointInfrastructure"
+    effect = "Allow"
+    actions = [
+      "apigateway:PATCH",
+      "apigateway:POST",
+      "apigateway:PUT",
+      "acm:AddTagsToCertificate",
+      "acm:RequestCertificate",
+      "budgets:ModifyBudget",
+      "budgets:TagResource",
+      "budgets:UntagResource",
+      "ce:CreateAnomalyMonitor",
+      "ce:CreateAnomalySubscription",
+      "ce:UpdateAnomalyMonitor",
+      "ce:TagResource",
+      "ce:UntagResource",
+      "ce:UpdateAnomalySubscription",
+      "cloudfront:CreateDistribution",
+      "cloudfront:CreateOriginAccessControl",
+      "cloudfront:CreateResponseHeadersPolicy",
+      "cloudfront:TagResource",
+      "cloudfront:UpdateDistribution",
+      "cloudfront:UpdateOriginAccessControl",
+      "cloudfront:UpdateResponseHeadersPolicy",
+      "cloudwatch:PutMetricAlarm",
+      "cloudwatch:TagResource",
+      "codebuild:CreateProject",
+      "codebuild:UpdateProject",
+      "dynamodb:CreateTable",
+      "dynamodb:TagResource",
+      "dynamodb:UpdateContinuousBackups",
+      "dynamodb:UpdateTable",
+      "dynamodb:UpdateTimeToLive",
+      "ec2:AssociateRouteTable",
+      "ec2:AttachVolume",
+      "ec2:CreateInternetGateway",
+      "ec2:CreateLaunchTemplate",
+      "ec2:CreateLaunchTemplateVersion",
+      "ec2:CreateRoute",
+      "ec2:CreateRouteTable",
+      "ec2:CreateSecurityGroup",
+      "ec2:CreateSubnet",
+      "ec2:CreateTags",
+      "ec2:CreateVolume",
+      "ec2:CreateVpc",
+      "ec2:ModifyInstanceAttribute",
+      "ec2:ModifyLaunchTemplate",
+      "ec2:ModifySubnetAttribute",
+      "ec2:ModifyVolume",
+      "ec2:ModifyVpcAttribute",
+      "ec2:RunInstances",
+      "events:PutRule",
+      "events:PutTargets",
+      "events:TagResource",
+      "lambda:AddPermission",
+      # The panel streams reach the subscriptions Lambda through mappings (ADR-0104).
+      "lambda:CreateEventSourceMapping",
+      "lambda:CreateFunction",
+      "lambda:CreateFunctionUrlConfig",
+      # The assistant's worker is never retried (ADR-0096).
+      "lambda:PutFunctionEventInvokeConfig",
+      "lambda:TagResource",
+      "lambda:UpdateFunctionCode",
+      "lambda:UpdateFunctionConfiguration",
+      "lambda:UpdateEventSourceMapping",
+      "lambda:UpdateFunctionUrlConfig",
+      "logs:CreateLogGroup",
+      "logs:PutRetentionPolicy",
+      "logs:TagResource",
+      "route53:ChangeResourceRecordSets",
+      "route53:ChangeTagsForResource",
+      "route53:CreateHostedZone",
+      # The account's audit trail (infra/terraform-guardrails); never stopped,
+      # changed or deleted from here.
+      "cloudtrail:AddTags",
+      "cloudtrail:CreateTrail",
+      "cloudtrail:StartLogging",
+      "ec2:ModifyInstanceMetadataDefaults",
+      "s3:CreateBucket",
+      # S3 access logs of the state, backups and releases buckets.
+      "s3:PutBucketLogging",
+      "s3:PutLifecycleConfiguration",
+      "s3:PutBucketOwnershipControls",
+      "s3:PutBucketPolicy",
+      "s3:PutBucketPublicAccessBlock",
+      "s3:PutBucketTagging",
+      "s3:PutBucketVersioning",
+      "s3:PutEncryptionConfiguration",
+      "s3:PutObject",
+      "sns:CreateTopic",
+      "sns:SetTopicAttributes",
+      "sns:Subscribe",
+      "sns:TagResource",
+      "states:CreateStateMachine",
+      "states:TagResource",
+      "states:UpdateStateMachine",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_policy" "github_deploy_read" {
+  name        = "spawnpoint-github-deploy-read"
+  description = "What the deployment identity may read."
+  policy      = data.aws_iam_policy_document.github_deploy_read.json
+}
+
+resource "aws_iam_policy" "github_deploy_build" {
+  name        = "spawnpoint-github-deploy-build"
+  description = "What the deployment identity may create and update."
+  policy      = data.aws_iam_policy_document.github_deploy_build.json
+}
+
+resource "aws_iam_role_policy_attachment" "github_deploy_read" {
+  role       = aws_iam_role.github_deploy.name
+  policy_arn = aws_iam_policy.github_deploy_read.arn
+}
+
+resource "aws_iam_role_policy_attachment" "github_deploy_build" {
+  role       = aws_iam_role.github_deploy.name
+  policy_arn = aws_iam_policy.github_deploy_build.arn
 }
 
 data "aws_iam_policy_document" "github_plan_assume_role" {

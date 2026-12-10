@@ -66,9 +66,18 @@ run "changes_only_the_github_identities_and_never_deletes_or_touches_itself" {
   assert {
     condition = alltrue([
       for statement in data.aws_iam_policy_document.identity_admin.statement :
-      coalesce(statement.effect, "Allow") != "Allow" || length([for action in statement.actions : action if can(regex("^iam:Delete", action))]) == 0
+      coalesce(statement.effect, "Allow") != "Allow" || length([for action in statement.actions : action if can(regex("^iam:Delete", action)) && action != "iam:DeletePolicyVersion"]) == 0
     ])
     error_message = "Retiring an identity is a hand apply; the identity job may create and update, never delete."
+  }
+
+  assert {
+    condition = alltrue([
+      for statement in data.aws_iam_policy_document.identity_admin.statement :
+      coalesce(statement.effect, "Allow") != "Allow" || !contains(statement.actions, "iam:DeletePolicyVersion") ||
+      (length(statement.actions) == 1 && alltrue([for resource in statement.resources : can(regex(":policy/spawnpoint-workload-boundary$|:policy/spawnpoint-github-deploy-\\*$", resource))]))
+    ])
+    error_message = "The identity job may delete only old versions of its own managed policies, in a statement of its own."
   }
 
   assert {

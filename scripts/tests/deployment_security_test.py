@@ -116,7 +116,8 @@ class DeploymentSecurityTest(unittest.TestCase):
 
         admin = (REPOSITORY / "infra/terraform-identity-admin/main.tf").read_text()
         self.assertIn("environment:production-identity", admin)
-        self.assertNotIn("iam:Delete", admin)
+        # The one delete: old versions of its managed policies, never the one in use.
+        self.assertEqual(re.findall(r'"iam:Delete\w*"', admin), ['"iam:DeletePolicyVersion"'])
         self.assertIn("NeverTouchItself", admin)
         self.assertIn("NeverTouchTheAnchor", admin)
         github = (REPOSITORY / "infra/terraform-github/main.tf").read_text()

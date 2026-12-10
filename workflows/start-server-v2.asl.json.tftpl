@@ -2113,7 +2113,7 @@
         "ResultPath": "$.forcedTerminationFailure",
         "Next": "Report Start Compensation Failed"
       }],
-      "Next": "Report Start Compensation Failed"
+      "Next": "Wait Before Forced Stop Poll"
     },
     "Wait Before Forced Stop Poll": {
       "Type": "Wait",
@@ -2147,9 +2147,12 @@
     },
     "Forced Stop Host Stopped": {
       "Type": "Choice",
+      "Comment": "A fleet host that could not be stopped was terminated: once it is gone, the session ends as a stopped one does.",
       "Choices": [{
-        "Variable": "$.coordination.forcedStopInstance.Reservations[0].Instances[0].State.Name",
-        "StringEquals": "stopped",
+        "Or": [
+          { "Variable": "$.coordination.forcedStopInstance.Reservations[0].Instances[0].State.Name", "StringEquals": "stopped" },
+          { "Variable": "$.coordination.forcedStopInstance.Reservations[0].Instances[0].State.Name", "StringEquals": "terminated" }
+        ],
         "Next": "Mark Forced Session Stopped"
       }],
       "Default": "Increment Forced Stop Poll"

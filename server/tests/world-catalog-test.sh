@@ -192,6 +192,31 @@ jq -e --arg commit "${override_commit}" '
   .profile.repository == "https://example.invalid/own-profiles" and .profile.commit == $commit
 ' "${fixture}/worlds/overrides/.spawnpoint-world.json" >/dev/null
 
+# A world of a console preset (ADR-0116) is named by its origin and digest.
+console_digest="cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+mkdir -p -- "${fixture}/s3/releases/worlds/minecraft-console"
+jq --arg digest "${console_digest}" '.world_id = "minecraft-console" | .preset = {id: "console-vanilla", origin: "panel", revision: $digest, profile_digest: $digest}' \
+  "${fixture}/s3/releases/worlds/minecraft-creative/world.json" >"${fixture}/s3/releases/worlds/minecraft-console/world.json"
+console_output="$(
+  PATH="${fixture}/bin:${PATH}" \
+  FAKE_S3_ROOT="${fixture}/s3" \
+  RELEASE_BUCKET=releases \
+  SPAWNPOINT_RUNTIME_DIRECTORY="${fixture}/runtime-console" \
+    "${scripts}/refresh-world-catalog.sh" minecraft-console
+)"
+console_catalog="$(awk -F= '$1 == "catalog" { print substr($0, index($0, "=") + 1) }' <<<"${console_output}")"
+console_profile="$(SPAWNPOINT_WORLD_CATALOG="${console_catalog}" "${scripts}/world-profile.sh" minecraft-console)"
+grep -Fxq 'profile_repository=panel' <<<"${console_profile}"
+grep -Fxq "profile_commit=${console_digest}" <<<"${console_profile}"
+jq --arg digest "${console_digest}" '.preset.repository = "https://github.com/DrArzter/config"' \
+  "${fixture}/s3/releases/worlds/minecraft-console/world.json" >"${fixture}/s3/releases/worlds/minecraft-console/world.mixed.json"
+mv -- "${fixture}/s3/releases/worlds/minecraft-console/world.mixed.json" "${fixture}/s3/releases/worlds/minecraft-console/world.json"
+refresh_console() {
+  PATH="${fixture}/bin:${PATH}" FAKE_S3_ROOT="${fixture}/s3" RELEASE_BUCKET=releases \
+    SPAWNPOINT_RUNTIME_DIRECTORY="${fixture}/runtime-console-mixed" "${scripts}/refresh-world-catalog.sh" minecraft-console
+}
+expect_failure "a console preset that also names a repository" refresh_console
+
 write_catalog '[{"id": "bad", "display_name": "Bad", "profile_id": "bad",
   "profile_source": {"repository": "https://example.invalid/x", "commit": "not-a-sha"}}]'
 expect_failure "a per-world profile_source with a short commit" run_profile bad

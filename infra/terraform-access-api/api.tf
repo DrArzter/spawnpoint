@@ -508,6 +508,7 @@ locals {
     "GET /games/{gameId}/worlds/{worldId}/console/{commandId}",
     "GET /hosts/{instanceId}/metrics",
     "DELETE /hosts/{instanceId}",
+    "GET /games/{gameId}/versions",
     "GET /games/{gameId}/presets/{presetId}/releases/{version}",
     "GET /games/{gameId}/presets/{presetId}/releases/{version}/mods/{sha256}",
     "GET /games/{gameId}/presets/{presetId}/releases/{version}/packs/{pack}",

@@ -160,6 +160,7 @@ def manifest_v2_shape($rules):
   and ((.spec | has("loader") | not) or (
     ($rules.loader_versioned == true)
     and (.spec.loader.type | IN(($rules.loader_types // [])[])) and .spec.loader.type != .game
+    and (.spec.loader.type | IN(($rules.bare_loader_types // [])[]) | not)
     and (.spec.loader.version | type == "string" and length > 0)))
   and ((.spec | has("mod_index") | not) or (.spec.mod_index | type == "object" and all(to_entries[];
     (.key | manifest_sha256) and (.value | type == "array" and all(.[]; type == "string")))))

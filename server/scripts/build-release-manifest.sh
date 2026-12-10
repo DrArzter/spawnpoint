@@ -67,6 +67,8 @@ runtime_image_required="$(jq -r '.release.runtime_image_required' "${release_man
 # Only a game with a versioned mod loader records one (ADR-0116); a game whose
 # loader_type only names the game itself has none.
 loader_versioned="$(jq -r '.release.loader_versioned == true' "${release_manifest}")"
+# A bare loader (vanilla Minecraft) is the game without a mod loader: none either.
+bare_loader_types="$(jq -c '.release.bare_loader_types // []' "${release_manifest}")"
 profile_id="${RELEASE_PROFILE_ID:-}"
 profile_repository="${RELEASE_PROFILE_REPOSITORY:-}"
 profile_commit="${RELEASE_PROFILE_COMMIT:-}"
@@ -348,6 +350,7 @@ jq -s \
   --arg game "${release_game}" \
   --arg loader_type "${loader_type}" \
   --argjson loader_versioned "${loader_versioned}" \
+  --argjson bare_loader_types "${bare_loader_types}" \
   --arg profile_id "${profile_id}" \
   --arg profile_repository "${profile_repository}" \
   --arg profile_commit "${profile_commit}" \
@@ -381,7 +384,8 @@ jq -s \
   + (if ($client_files | length) == 0 then {} else {client: {files: $client_files}} end)
   + {spec: (
     (if $minecraft_version == "" then {} else {version: $minecraft_version} end)
-    + (if $loader_versioned and $loader_version != "" then {loader: {type: $loader_type, version: $loader_version}} else {} end)
+    + (if $loader_versioned and $loader_version != "" and ($loader_type | IN($bare_loader_types[]) | not)
+        then {loader: {type: $loader_type, version: $loader_version}} else {} end)
     + (if $runtime_image == "" then {} else {runtime_image: $runtime_image} end)
     + (if $client_sha256 != "" then {client_kind: "curseforge-modpack"} elif ($client_mods | length) > 0 then {client_kind: "mod-set"} else {} end)
     + (if ($client_addons | length) == 0 then {} else {addons: ($client_addons | sort_by(.file) | map(del(.source)))} end)

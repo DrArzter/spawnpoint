@@ -56,6 +56,7 @@ for manifest in "${games}"/*/game.json; do
     | (keys - schema_annotations - schema_keywords - ["properties", "dependentRequired"]
        | map(select(startswith("x-") | not)))[] as $key
     | select(($path | length) == 0 or ($path[-1] | IN("properties", "dependentRequired") | not))
+    | select(all($path[]; tostring | (startswith("x-") or IN("examples", "default")) | not))
     | "\($path | map(tostring) | join(".")): \($key)"' "${schema}")"
   [[ -z "${errors}" ]] || fail "$(basename -- "${schema}") uses unsupported keywords: ${errors}"
 done

@@ -510,6 +510,8 @@ export const ru: Catalogue = {
   "error.forbidden": "Ваша роль не может этого делать.",
   "error.game_has_no_config_files": "У этой игры нет файлов конфигурации.",
   "error.game_has_no_settings": "У этой игры нет настроек для изменения.",
+  "error.game_has_no_version_list": "У этой игры нет списка версий.",
+  "error.version_list_unavailable": "Список версий сейчас недоступен. Попробуйте позже.",
   "error.game_has_no_whitelist": "У этой игры нет белого списка.",
   "error.game_not_proven": "Эта игра здесь ещё не запускалась. Создавать и запускать её миры может только Владелец.",
   "error.host_already_running": "Хост запускает другую сессию. Сначала остановите её.",

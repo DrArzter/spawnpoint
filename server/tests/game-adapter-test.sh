@@ -359,6 +359,30 @@ jq -e '
   [.server.files[].path] == ["mods/example-mod_1.0.0.zip"]
 ' "${fixture}/factorio-pack/manifest.json" >/dev/null
 
+# Vanilla Minecraft (ADR-0116) has no mod loader: the release names none, its
+# shape check refuses vanilla as a loader, and the host starts it as vanilla.
+mkdir -p -- "${fixture}/vanilla-pack/mods"
+RELEASE_GAME=minecraft RELEASE_LOADER_TYPE=vanilla \
+  "${SCRIPTS}/build-release-manifest.sh" \
+  9.5 1.21.4 1.21.4 "${fixture}/vanilla-pack/mods" "${fixture}/vanilla-pack/manifest.json" >/dev/null
+jq -e '.spec == {version: "1.21.4"} and .server.files == []' "${fixture}/vanilla-pack/manifest.json" >/dev/null
+RELEASE_SOURCE_DIR="${fixture}/vanilla-pack" "${SCRIPTS}/upload-release.sh" "${fixture}/vanilla-pack/manifest.json" >/dev/null
+(
+  source "${GAMES}/minecraft/game.sh"
+  game_prepare_runtime "${fixture}/vanilla-pack/manifest.json"
+  [[ "${SPAWNPOINT_MINECRAFT_TYPE}" == VANILLA && "${SPAWNPOINT_MINECRAFT_VERSION}" == 1.21.4 ]]
+)
+jq '.release = "9.6" | .spec.loader = {type: "vanilla", version: "1.21.4"}' \
+  "${fixture}/vanilla-pack/manifest.json" >"${fixture}/vanilla-pack/placeholder.json"
+expect_failure "a schema 2 vanilla release with a vanilla loader" \
+  env RELEASE_SOURCE_DIR="${fixture}/vanilla-pack" "${SCRIPTS}/upload-release.sh" "${fixture}/vanilla-pack/placeholder.json"
+# A mod loader still needs its version.
+jq '.spec.loader = {type: "forge", version: ""}' "${fixture}/vanilla-pack/manifest.json" >"${fixture}/vanilla-pack/unversioned.json"
+if (source "${GAMES}/minecraft/game.sh"; game_prepare_runtime "${fixture}/vanilla-pack/unversioned.json") 2>/dev/null; then
+  printf 'a Forge release without its loader version was started\n' >&2
+  exit 1
+fi
+
 # The runtime image is selected from the same verified manifest as the mods;
 # a mismatched loader version cannot silently boot a different engine.
 (

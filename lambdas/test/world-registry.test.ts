@@ -10,7 +10,7 @@ import {
 
 const preset: PresetObservation = {
   id: "creative", displayName: "Creative", gameId: "minecraft",
-  repository: "https://github.com/DrArzter/config", commit: "a".repeat(40), profileDigest: "b".repeat(64),
+  source: { kind: "github-snapshot" as const, repository: "https://github.com/DrArzter/config", commit: "a".repeat(40) }, profileDigest: "b".repeat(64),
   buildStatus: "ready", releases: ["42.7"], latestRelease: "42.7",
 };
 const identity = { worldId: "minecraft-creative-a1b2c3d4", displayName: "Rostik's world", release: "42.7" };
@@ -257,4 +257,23 @@ test("every translation is named once, and a new record needs none", () => {
   for (const translation of WORLD_RECORD_TRANSLATIONS) {
     assert.equal(translation.applies(created), false, `${translation.name}: a new record needs no translation`);
   }
+});
+
+// ADR-0116: a world of a console preset stores the preset's origin and revision,
+// in their own names; a GitHub world keeps repository and commit.
+test("a world records a console preset by its revision", () => {
+  const revision = "c".repeat(64);
+  const record = newWorldRecord({ ...preset, source: { kind: "panel", revision } }, identity, "12345678-1234-1234-1234-1234567890ab", "2026-09-07T18:00:00.000Z");
+  const document = worldRecordDocument(record);
+  assert.deepEqual(document.preset, { id: "creative", origin: "panel", revision, profile_digest: "b".repeat(64) });
+  assert.deepEqual(parseWorldRecord(document), record);
+  const github = worldRecordDocument(newWorldRecord(preset, identity, "12345678-1234-1234-1234-1234567890ab", "2026-09-07T18:00:00.000Z"));
+  assert.deepEqual(github.preset, { id: "creative", repository: "https://github.com/DrArzter/config", commit: "a".repeat(40), profile_digest: "b".repeat(64) });
+  const stored = document.preset as Record<string, unknown>;
+  for (const mixed of [
+    { ...stored, repository: "https://github.com/DrArzter/config" },
+    { ...stored, revision: "main" },
+    { ...stored, origin: "github" },
+    { ...(github.preset as object), revision },
+  ]) assert.equal(parseWorldRecord({ ...document, preset: mixed }), null);
 });

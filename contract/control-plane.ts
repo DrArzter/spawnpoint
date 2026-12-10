@@ -13,11 +13,19 @@ export type PresetBuild = Readonly<{
   profileDigest: string;
 }>;
 
+/** Where a preset came from (ADR-0116): a GitHub repository at a commit, or the console at a digest. */
+export type PresetSource = Readonly<
+  | { kind: "github-snapshot"; repository: string; commit: string }
+  | { kind: "panel"; revision: string }
+>;
+
 export type Preset = Readonly<{
   id: string;
   displayName: string;
-  repository: string;
-  commit: string;
+  source: PresetSource;
+  /** Kept for a console bundle older than `source`; only a GitHub preset has them. */
+  repository?: string;
+  commit?: string;
   profileDigest: string;
   releases: readonly string[];
   /** The state of the build of the current revision, not of the releases. */
@@ -33,8 +41,10 @@ export type Preset = Readonly<{
 /** The preset a world was created from, as the world carries it. */
 export type WorldPreset = Readonly<{
   id: string;
-  repository: string;
-  commit: string;
+  source: PresetSource;
+  /** Kept for a console bundle older than `source`; only a GitHub preset has them. */
+  repository?: string;
+  commit?: string;
   profileDigest: string;
   releases: readonly string[];
   buildStatus: BuildStatus;

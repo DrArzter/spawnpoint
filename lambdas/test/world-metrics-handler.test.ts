@@ -17,7 +17,7 @@ const NOW = Date.UTC(2026, 10, 21, 14, 0);
 const minutes = (value: number) => new Date(NOW + value * 60_000);
 const world: WorldRecord = {
   gameId: "minecraft", worldId: "prominence", displayName: "Prominence", status: "active", placement: "fleet", connectivity: "zerotier",
-  preset: { id: "industrial", repository: "https://github.com/example/config", commit: "a".repeat(40), profileDigest: "b".repeat(64) },
+  preset: { id: "industrial", source: { kind: "github-snapshot" as const, repository: "https://github.com/example/config", commit: "a".repeat(40) }, profileDigest: "b".repeat(64) },
   currentGeneration: { id: `gen-${"c".repeat(32)}`, release: "1.2", createdAt: "2026-10-18T00:00:00Z", source: { kind: "preset" } },
   previousGenerations: [],
 };

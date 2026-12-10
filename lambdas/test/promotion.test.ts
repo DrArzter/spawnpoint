@@ -20,13 +20,12 @@ const GENERATION = `gen-${"c".repeat(32)}`;
 const record: WorldRecord = {
   gameId: "minecraft", worldId: "prominence-a1b2c3d4", displayName: "Prominence", status: "active", placement: "fleet",
   connectivity: "raw", auth: "game",
-  preset: { id: "prominence", repository: "https://github.com/example/config", commit: "a".repeat(40), profileDigest: "b".repeat(64) },
+  preset: { id: "prominence", source: { kind: "github-snapshot" as const, repository: "https://github.com/example/config", commit: "a".repeat(40) }, profileDigest: "b".repeat(64) },
   currentGeneration: { id: GENERATION, release: "100.1", createdAt: "2026-10-18T00:00:00Z", source: { kind: "preset" } },
   previousGenerations: [],
 };
 const preset: PresetObservation = {
-  id: "prominence", displayName: "Prominence II", gameId: "minecraft", repository: record.preset.repository,
-  commit: record.preset.commit, profileDigest: record.preset.profileDigest,
+  id: "prominence", displayName: "Prominence II", gameId: "minecraft", source: record.preset.source, profileDigest: record.preset.profileDigest,
   releases: ["100.1", "200.1"], latestRelease: "200.1", buildStatus: "ready",
 };
 

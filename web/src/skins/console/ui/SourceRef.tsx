@@ -1,16 +1,15 @@
-import { repositoryName, shortCommit } from "../../../lib/format";
+import type { SourceView } from "../../../core/preset-source";
 
 /**
- * Where a preset's files come from: the repository and the commit, short, in
- * mono, with the full reference in the title. Without a repository it is the
- * commit alone ("@abc1234"). With `href` it is a link, cut with an ellipsis
- * when its cell is narrow.
+ * Where a preset's files come from: the repository (or the console) and the
+ * revision, short, in mono, with the full reference in the title. `bare`
+ * drops a GitHub repository's name ("@abc1234") where the row already names
+ * the preset. A GitHub source is a link to its commit, cut with an ellipsis
+ * when its cell is narrow, unless `link` is off (a row that is a link itself).
  */
-export function SourceRef({ repository = null, commit, href }: Readonly<{ repository?: string | null; commit: string | null; href?: string }>) {
-  const name = repository ? repositoryName(repository) : "";
-  const text = commit ? `${name}@${shortCommit(commit)}` : name;
-  const title = [repository, commit].filter(Boolean).join("@");
-  return href
-    ? <a className="c-mono c-source" href={href} rel="noreferrer" target="_blank" data-tip={title}>{text}</a>
-    : <span className="c-mono c-faint c-source" data-tip={title}>{text}</span>;
+export function SourceRef({ source, bare = false, link = true }: Readonly<{ source: SourceView; bare?: boolean; link?: boolean }>) {
+  const text = `${bare && source.kind === "github-snapshot" ? "" : source.name}@${source.short}`;
+  return link && source.href
+    ? <a className="c-mono c-source" href={source.href} rel="noreferrer" target="_blank" data-tip={source.title}>{text}</a>
+    : <span className="c-mono c-faint c-source" data-tip={source.title}>{text}</span>;
 }

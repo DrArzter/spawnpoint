@@ -1,6 +1,6 @@
 import type { PointerRow, PresetRow, ReleasesModel } from "../../core/models";
 import { Icon } from "../../icons";
-import { commitUrl, repositoryName, shortCommit } from "../../lib/format";
+import { sourceView, type SourceView } from "../../core/preset-source";
 import { Col, Empty, Ghost, Indicator, Overflow, Page, Panel, Table } from "./ui";
 import { t } from "../../i18n";
 
@@ -35,12 +35,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
       id: "source",
       label: t("common.source"),
       width: "12%",
-      render: ({ preset }) => (
-        <a className="t-source" href={commitUrl(preset.repository, preset.commit)} rel="noreferrer" target="_blank" data-tip={`${repositoryName(preset.repository)} @ ${preset.commit}`}>
-          <code>{shortCommit(preset.commit)}</code>
-          <Icon name="open_in_new" size={16} />
-        </a>
-      ),
+      render: ({ preset }) => <TerminalSource source={sourceView(preset.source)} />,
     },
     { id: "verbs", label: t("common.actions"), verbs: true, corner: true, render: (row) => <Overflow groups={[[...(row.build ? [row.build] : []), ...(row.createWorld ? [row.createWorld] : [])]]} label={t("common.actionsMemberName", { memberName: row.preset.displayName })} size="small" /> },
   ];
@@ -62,4 +57,11 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
       </Panel>
     </Page>
   );
+}
+
+// The preset's source as a link to its commit; a console preset has no link.
+function TerminalSource({ source }: Readonly<{ source: SourceView }>) {
+  return source.href
+    ? <a className="t-source" href={source.href} rel="noreferrer" target="_blank" data-tip={source.title}><code>{source.short}</code><Icon name="open_in_new" size={16} /></a>
+    : <code data-tip={source.title}>{source.short}</code>;
 }

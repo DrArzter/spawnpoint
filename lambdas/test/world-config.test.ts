@@ -22,7 +22,7 @@ const release = { path: "config/claims.toml", sha256: sha(RELEASE_TEXT), bytes: 
 function world(configFiles?: WorldConfigFiles): WorldRecord {
   return {
     worldId: "world-a", gameId: "minecraft", displayName: "World A", status: "active", placement: "fleet", connectivity: "raw", auth: "game",
-    preset: { id: "preset-a", repository: "r", commit: "c".repeat(40), profileDigest: "d".repeat(64) },
+    preset: { id: "preset-a", source: { kind: "github-snapshot" as const, repository: "r", commit: "c".repeat(40) }, profileDigest: "d".repeat(64) },
     currentGeneration: { id: `gen-${"a".repeat(32)}` } as WorldRecord["currentGeneration"],
     previousGenerations: [],
     ...(configFiles === undefined ? {} : { configFiles }),

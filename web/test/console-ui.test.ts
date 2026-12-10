@@ -7,6 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { action } from "../src/core/actions.ts";
+import { sourceView } from "../src/core/preset-source.ts";
 import { flashItems, pageKey, startsAtTop, transitionKind } from "../src/skins/console/Shell.tsx";
 import { ActionButton, LinkButton, withoutRepeatedReason } from "../src/skins/console/ui/ActionButton.tsx";
 import { Address } from "../src/skins/console/ui/Address.tsx";
@@ -838,11 +839,14 @@ test("A table's remembered widths come back only for the same columns at the sam
   assert.equal(restoredTracks(undefined, 5, 980), null);
 });
 
-test("SourceRef: the repository and short commit in mono, a link only when given one, cut to its cell", () => {
-  const plain = html(createElement(SourceRef, { repository: "https://github.com/example/presets", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5" }));
+test("SourceRef: the repository or the console and the short revision in mono, a GitHub commit linked, cut to its cell", () => {
+  const github = sourceView({ kind: "github-snapshot", repository: "https://github.com/example/presets", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5" });
+  const plain = html(createElement(SourceRef, { source: github, link: false }));
   assert.match(plain, /^<span class="c-mono c-faint c-source" data-tip="https:\/\/github.com\/example\/presets@7f3c19ab4d0e52b8916cfa07d5e483126bd90af5">example\/presets@7f3c19a<\/span>$/);
-  const linked = html(createElement(SourceRef, { commit: "7f3c19ab4d0e52b8", href: "https://github.com/example/presets/commit/7f3c19ab4d0e52b8" }));
-  assert.match(linked, /^<a class="c-mono c-source" href="https:\/\/github.com\/example\/presets\/commit\/7f3c19ab4d0e52b8" rel="noreferrer" target="_blank"[^>]*>@7f3c19a<\/a>$/);
+  const linked = html(createElement(SourceRef, { source: github, bare: true }));
+  assert.match(linked, /^<a class="c-mono c-source" href="https:\/\/github.com\/example\/presets\/commit\/7f3c19ab4d0e52b8916cfa07d5e483126bd90af5" rel="noreferrer" target="_blank"[^>]*>@7f3c19a<\/a>$/);
+  const console = html(createElement(SourceRef, { source: sourceView({ kind: "panel", revision: "c4f1a07e93b25d68e1f04a9c3b7d2e5f8a61c09d4e7b3f25a8c06d91e4b7f3a2" }), bare: true }));
+  assert.match(console, /^<span class="c-mono c-faint c-source" data-tip="console c4f1a07e[0-9a-f]+">console@c4f1a07<\/span>$/);
   const sheet = readFileSync(new URL("../src/skins/console/styles/source.css", import.meta.url), "utf8");
   assert.match(sheet, /\.c-source \{[^}]*max-width: 100%;[^}]*text-overflow: ellipsis;/);
   for (const screen of ["Releases.tsx", "tabs/Releases.tsx", "ui/DetailList.tsx"]) {

@@ -82,7 +82,7 @@ export function ReleasesTab({ model }: Readonly<{ model: WorldModel }>) {
               tracks={[
                 // The head names the active release; a row names only another one.
                 { id: "release", header: t("common.release"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, blank: (row) => row.name === model.world.release.activeRelease, render: (row) => <TrackTitle title={<span className="c-mono">{row.name}</span>} /> },
-                { id: "source", header: t("common.source"), width: "minmax(0, 1fr)", kind: "optional", blank: (row) => !row.sourceRepository, render: (row) => row.sourceRepository && <SourceRef commit={row.sourceCommit} href={row.sourceHref ?? undefined} repository={row.sourceRepository} /> },
+                { id: "source", header: t("common.source"), width: "minmax(0, 1fr)", kind: "optional", blank: (row) => row.source === null, render: (row) => row.source && <SourceRef source={row.source} /> },
                 { id: "download", header: t("common.download"), width: "auto", compactWidth: "auto", kind: "end", quietHeader: true, render: (row) => <Packs row={row} /> },
               ]}
             />

@@ -1,5 +1,5 @@
 import type { ReleasePackName } from "../api/contract";
-import { commitUrl, shortCommit } from "../lib/format";
+import { sourceView } from "./preset-source";
 import type { ControlPlaneSnapshot, Game, Operation, ServerState, SessionStopFailure, Wipe, World, WorldTab } from "../model";
 import { routeHash } from "../routing";
 import { configuredHosts, failedStop, fleetPlayersOnline, fleetSessionOf, fleetWorldState, operationsBlockingWorld, playersOnline, sessionReason, sharedSessionOwnerLabel, worldOwnsSharedSession, worldSessionActive, worldState, type SessionReason, type SharedHostSession } from "../session";
@@ -9,7 +9,7 @@ import { controlPending, pendingFor } from "../shell/actions";
 import { action, type Action } from "./actions";
 import { promotableReleases, startableLatest, startableReleases } from "./presets";
 import { buildStatus, heldStatus, hostStatus, sessionStatus, stopFailureText, worldStatus, type StatusDescriptor } from "./status";
-import type { AddressFacts, Detail, Notice, SessionOverview, SiblingRow, WorldRow } from "./models";
+import type { AddressFacts, Detail, Notice, ReleaseRow, SessionOverview, SiblingRow, WorldRow } from "./models";
 import { t } from "../i18n";
 
 /*
@@ -447,7 +447,7 @@ export function worldDetails(game: Game, world: World, serverState: ServerState)
       value: {
         type: "preset",
         name: preset?.displayName ?? world.profileId,
-        source: world.preset ? { commit: world.preset.commit, short: shortCommit(world.preset.commit), href: commitUrl(world.preset.repository, world.preset.commit) } : null,
+        source: world.preset ? sourceView(world.preset.source) : null,
       },
       explain: world.preset ? undefined : t("world.notBuiltFromGit"),
     },
@@ -494,7 +494,7 @@ export function worldNotices(world: World, stopFailure: SessionStopFailure | nul
   return notices;
 }
 
-export function releaseRows(world: World, canDownload: boolean, busy: boolean, download: () => void): Array<{ name: string; status: string; downloadable: boolean; sourceHref: string | null; sourceRepository: string | null; sourceCommit: string | null; downloads: readonly Action[] }> {
+export function releaseRows(world: World, canDownload: boolean, busy: boolean, download: () => void): ReleaseRow[] {
   const map = new Map<string, { name: string; status: string; downloadable: boolean }>();
   if (world.release.activeRelease) map.set(world.release.activeRelease, { name: world.release.activeRelease, status: t("common.active"), downloadable: true });
   if (world.release.desiredRelease) {
@@ -506,9 +506,7 @@ export function releaseRows(world: World, canDownload: boolean, busy: boolean, d
   }
   return [...map.values()].map((row) => ({
     ...row,
-    sourceHref: world.preset ? commitUrl(world.preset.repository, world.preset.commit) : null,
-    sourceRepository: world.preset?.repository ?? null,
-    sourceCommit: world.preset?.commit ?? null,
+    source: world.preset ? sourceView(world.preset.source) : null,
     downloads: row.downloadable && canDownload ? [action("world.pack", t("common.download"), download, { icon: "download", disabled: busy, hint: t("world.clientPackRelease") })] : [],
   }));
 }

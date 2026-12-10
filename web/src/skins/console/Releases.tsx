@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 
 import type { PointerRow, PresetRow, ReleasesModel } from "../../core/models";
+import { sourceView } from "../../core/preset-source";
 import { routeHash } from "../../routing";
 import { BuildState } from "./BuildState";
 import { ActionButton } from "./ui/ActionButton";
@@ -35,7 +36,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
     { id: "build", header: t("common.build"), render: (row) => <BuildState row={row} /> },
     { id: "latest", header: t("common.latestRelease"), render: (row) => row.preset.latestRelease ? <span className="c-mono">{row.preset.latestRelease}</span> : <span className="c-faint">—</span> },
     { id: "releases", header: t("common.releases"), kind: "wide", className: "c-col-num", render: (row) => row.preset.releases.length },
-    { id: "source", header: t("common.source"), kind: "wide", clip: true, render: (row) => <SourceRef commit={row.preset.commit} repository={row.preset.repository} /> },
+    { id: "source", header: t("common.source"), kind: "wide", clip: true, render: (row) => <SourceRef source={sourceView(row.preset.source)} link={false} /> },
     { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <>{row.build && <ActionButton action={row.build} size="sm" />}{row.createWorld && <ActionButton action={row.createWorld} size="sm" />}</> },
   ];
   const pointers: Column<PointerRow>[] = [
@@ -59,7 +60,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
           rowKey={(row) => row.preset.id}
           rows={model.presets}
           search={t("releases.searchPresets")}
-          text={(row) => `${row.preset.displayName} ${row.preset.latestRelease ?? ""} ${row.preset.repository ?? ""}`}
+          text={(row) => `${row.preset.displayName} ${row.preset.latestRelease ?? ""} ${sourceView(row.preset.source).name}`}
         />
       <Grow>
         <Searchable

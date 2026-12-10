@@ -405,6 +405,7 @@ export const ru: Catalogue = {
   "common.signOut": "Выйти",
   "common.size": "Размер",
   "common.source": "Источник",
+  "preset.consoleSource": "консоль",
   "common.start": "Запустить",
   "common.state": "Состояние",
   "common.status": "Статус",

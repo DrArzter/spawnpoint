@@ -404,6 +404,7 @@ export const en = {
   "common.signOut": "Sign out",
   "common.size": "Size",
   "common.source": "Source",
+  "preset.consoleSource": "console",
   "common.start": "Start",
   "common.state": "State",
   "common.status": "Status",

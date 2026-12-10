@@ -203,7 +203,9 @@ if aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${catalog_key}" "${c
       .presets |= map(
         if .id == $id and .profile_digest == $digest
         then .build_status = "ready" |
-          .built_from = ((.built_from // {}) + {($release): {profile_digest: $digest, source_commit: (.source_commit // .source.revision // $commit)}}) |
+          .built_from = ((.built_from // {}) + {($release): (if .source.kind == "panel"
+            then {profile_digest: $digest, revision: .source.revision}
+            else {profile_digest: $digest, source_commit: (.source_commit // .source.revision // $commit)} end)}) |
           .releases = (reduce (((.releases // []) + [$release])[]) as $version ([]; if index($version) == null then . + [$version] else . end)) |
           .latest_release = $release
         else . end

@@ -38,6 +38,9 @@ validate_world_catalog() {
       ((has("profile_source") | not) or (
         (.profile_source.repository | type == "string" and length > 0) and
         (.profile_source.commit | type == "string" and test("^[0-9a-f]{40}$"))
+      ) or (
+        .profile_source.origin == "panel" and
+        (.profile_source.revision | type == "string" and test("^[0-9a-f]{64}$"))
       )) and
       ((.connectivity // "zerotier") | IN("zerotier", "raw", "route53")) and
       ((has("auth") | not) or (.auth | IN("none", "game", "external")))
@@ -143,8 +146,9 @@ load_world() {
   # Provenance is per world when it needs to be: authoring repositories are one
   # per game, and bumping the pin for one world must not invalidate another
   # world's prepared marker. The catalog-level profile_source is the default.
-  WORLD_PROFILE_REPOSITORY="$(jq -r '.profile_source.repository // empty' <<<"${match}")"
-  WORLD_PROFILE_COMMIT="$(jq -r '.profile_source.commit // empty' <<<"${match}")"
+  # A console preset has no repository: its origin and digest name it in the same two places.
+  WORLD_PROFILE_REPOSITORY="$(jq -r '.profile_source.repository // .profile_source.origin // empty' <<<"${match}")"
+  WORLD_PROFILE_COMMIT="$(jq -r '.profile_source.commit // .profile_source.revision // empty' <<<"${match}")"
   [[ -n "${WORLD_PROFILE_REPOSITORY}" ]] ||
     WORLD_PROFILE_REPOSITORY="$(jq -r '.profile_source.repository' "${WORLD_CATALOG}")"
   [[ -n "${WORLD_PROFILE_COMMIT}" ]] ||

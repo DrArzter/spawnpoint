@@ -52,8 +52,11 @@ if ${registry_record}; then
     ((has("auth") | not) or (.auth | IN("game", "external"))) and .storage_layout == "generation" and
     (.connectivity == "zerotier" or has("auth")) and
     (.preset.id | type == "string" and test("^[a-z0-9][a-z0-9-]{0,31}$")) and
-    (.preset.repository | type == "string" and startswith("https://github.com/")) and
-    (.preset.commit | type == "string" and test("^[0-9a-f]{40}$")) and
+    # A preset from GitHub names its repository and commit; one made in the console its origin and digest (ADR-0116).
+    (((.preset.repository | type == "string" and startswith("https://github.com/")) and
+      (.preset.commit | type == "string" and test("^[0-9a-f]{40}$")) and (.preset | has("origin") | not)) or
+     (.preset.origin == "panel" and (.preset.revision | type == "string" and test("^[0-9a-f]{64}$")) and
+      (.preset | has("repository") or has("commit") | not))) and
     (.preset.profile_digest | type == "string" and test("^[0-9a-f]{64}$")) and
     (.current_generation.id | type == "string" and test("^gen-[0-9a-f]{32}$")) and
     (.current_generation.release | type == "string" and test("^[0-9]+\\.[0-9]+$")) and
@@ -88,7 +91,9 @@ if ${registry_record}; then
       storage_layout: $record[0].storage_layout,
       generation_id: $record[0].current_generation.id,
       release: $record[0].current_generation.release,
-      profile_source: {repository: $record[0].preset.repository, commit: $record[0].preset.commit}
+      profile_source: (if $record[0].preset.origin == "panel"
+        then {origin: $record[0].preset.origin, revision: $record[0].preset.revision}
+        else {repository: $record[0].preset.repository, commit: $record[0].preset.commit} end)
     } + (if $record[0].auth then {auth: $record[0].auth} else {} end)
       + (if ($record[0].current_generation.source.kind // "preset") == "backup" then {
       restore: {

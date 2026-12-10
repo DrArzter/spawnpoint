@@ -128,7 +128,12 @@ test("a failed verified compensation force-stops the billed host with a bounded 
   assert.equal(state(definition, "Route Unstoppable Host").Default, "Start Compensation Failed", "the configured host is never terminated");
   assert.equal(state(definition, "Terminate Unstoppable Fleet Host").Resource, "arn:aws:states:::aws-sdk:ec2:terminateInstances");
   assert.deepEqual(state(definition, "Terminate Unstoppable Fleet Host").Parameters, { "InstanceIds.$": "States.Array($.request.placed.hostId)" });
-  assert.equal(state(definition, "Terminate Unstoppable Fleet Host").Next, "Start Compensation Failed");
+  // 2026-12-10: a terminated host is waited for and the session ends as stopped; only a refused termination fails the compensation.
+  assert.equal(state(definition, "Terminate Unstoppable Fleet Host").Next, "Wait Before Forced Stop Poll");
+  assert.equal(state(definition, "Terminate Unstoppable Fleet Host").Catch?.[0]?.Next, "Start Compensation Failed");
+  const forcedStopped = state(definition, "Forced Stop Host Stopped").Choices?.[0] as { Or?: { StringEquals?: string }[]; Next?: string } | undefined;
+  assert.deepEqual(forcedStopped?.Or?.map((rule) => rule.StringEquals), ["stopped", "terminated"]);
+  assert.equal(forcedStopped?.Next, "Mark Forced Session Stopped");
   assert.equal(state(definition, "Forced Stop Host Stopped").Default, "Increment Forced Stop Poll");
   assert.equal(state(definition, "Increment Forced Stop Poll").Next, "Forced Stop Poll Limit Reached");
   assert.equal(state(definition, "Forced Stop Poll Limit Reached").Default, "Wait Before Forced Stop Poll");

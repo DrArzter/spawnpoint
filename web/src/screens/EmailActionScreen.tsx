@@ -6,7 +6,7 @@ import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/Fields";
 import { PASSWORD_MAXIMUM_LENGTH, PASSWORD_MINIMUM_LENGTH } from "../lib/signin";
 import { CONSOLE_HOME_HASH, type EmailActionRoute } from "../routing";
-import { SpawnpointMark } from "../shell/AppBar";
+import { DoorPage } from "../components/DoorPage";
 import { t } from "../i18n";
 
 function screenTitle(kind: EmailActionRoute["kind"], status: "working" | "form" | "done" | "error"): string {
@@ -58,32 +58,37 @@ export function EmailActionScreen({ action, onAuth }: Readonly<{ action: EmailAc
     }
   }
 
+  const toSignIn = () => { window.location.hash = "#/signin"; };
+  const working = status === "working";
+
   return (
-    <main className="boot">
-      <section aria-busy={status === "working"} className="boot-card">
-        <div className="boot-brand"><SpawnpointMark size={48} /><strong>Spawnpoint</strong></div>
-        <div className="boot-copy">
-          <h1>{screenTitle(action.kind, status)}</h1>
-          {status === "done" && <p>{t("email.newPasswordReadyExisting")}</p>}
-          {status === "error" && <p className="boot-error" role="alert">{message}</p>}
+    <DoorPage busy={working} title={screenTitle(action.kind, status)}>
+      {status === "form" || working ? (
+        <div className="signin">
+          <form className="signin-form" onSubmit={(event) => void submit(event)}>
+            {action.kind === "verify-email" ? (
+              <TextField autoComplete="current-password" data-autofocus disabled={working} label={t("common.password")} maxLength={PASSWORD_MAXIMUM_LENGTH} onChange={(event) => setPassword(event.target.value)} required type="password" value={password} />
+            ) : (
+              <>
+                <TextField autoComplete="new-password" data-autofocus disabled={working} hint={t("common.leastPASSWORDMINIMUMLENGTH", { PASSWORD_MINIMUM_LENGTH })} label={t("common.newPassword")} maxLength={PASSWORD_MAXIMUM_LENGTH} minLength={PASSWORD_MINIMUM_LENGTH} onChange={(event) => setPassword(event.target.value)} required type="password" value={password} />
+                <TextField autoComplete="new-password" disabled={working} label={t("email.confirmNewPassword")} maxLength={PASSWORD_MAXIMUM_LENGTH} minLength={PASSWORD_MINIMUM_LENGTH} onChange={(event) => setConfirmation(event.target.value)} required type="password" value={confirmation} />
+              </>
+            )}
+            {message && <p className="boot-error" role="alert">{message}</p>}
+            <div className="signin-actions">
+              <Button onClick={toSignIn} variant="text">{t("signin.backSign")}</Button>
+              <Button loading={working} type="submit" variant="filled">{action.kind === "verify-email" ? t("email.confirmEmail") : t("common.changePassword")}</Button>
+            </div>
+          </form>
         </div>
-        {action.kind === "verify-email" && (status === "form" || status === "working") && (
-          <form className="signin-form" onSubmit={(event) => void submit(event)}>
-            <TextField autoComplete="current-password" disabled={status === "working"} label={t("common.password")} maxLength={PASSWORD_MAXIMUM_LENGTH} onChange={(event) => setPassword(event.target.value)} required type="password" value={password} />
-            {message && <p className="boot-error" role="alert">{message}</p>}
-            <Button loading={status === "working"} type="submit" variant="filled">{t("email.confirmEmail")}</Button>
-          </form>
-        )}
-        {action.kind === "reset-password" && (status === "form" || status === "working") && (
-          <form className="signin-form" onSubmit={(event) => void submit(event)}>
-            <TextField autoComplete="new-password" disabled={status === "working"} hint={t("common.leastPASSWORDMINIMUMLENGTH", { PASSWORD_MINIMUM_LENGTH })} label={t("common.newPassword")} maxLength={PASSWORD_MAXIMUM_LENGTH} minLength={PASSWORD_MINIMUM_LENGTH} onChange={(event) => setPassword(event.target.value)} required type="password" value={password} />
-            <TextField autoComplete="new-password" disabled={status === "working"} label={t("email.confirmNewPassword")} maxLength={PASSWORD_MAXIMUM_LENGTH} minLength={PASSWORD_MINIMUM_LENGTH} onChange={(event) => setConfirmation(event.target.value)} required type="password" value={confirmation} />
-            {message && <p className="boot-error" role="alert">{message}</p>}
-            <Button loading={status === "working"} type="submit" variant="filled">{t("common.changePassword")}</Button>
-          </form>
-        )}
-        {(status === "done" || status === "error") && <Button onClick={() => { window.location.hash = "#/welcome"; }} variant="filled">{t("email.returnSign")}</Button>}
-      </section>
-    </main>
+      ) : (
+        <output className="signin signin-sent">
+          <div className="boot-copy">
+            {status === "done" ? <p>{t("email.newPasswordReadyExisting")}</p> : <p className="boot-error" role="alert">{message}</p>}
+          </div>
+          <Button onClick={toSignIn} variant="filled">{t("email.returnSign")}</Button>
+        </output>
+      )}
+    </DoorPage>
   );
 }

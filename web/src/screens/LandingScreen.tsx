@@ -4,16 +4,13 @@ import { useApi, useSignInConfig } from "../api/context";
 import type { AuthState } from "../api/contract";
 import { endSession } from "../api/end-session";
 import { SignInMode, SignInPanel } from "../components/SignIn";
+import { DOOR_GAMES, DoorPage } from "../components/DoorPage";
 import { DoorExample } from "../skins/console/DoorExample";
 import { Button, IconButton } from "../components/ui/Button";
 import { Menu } from "../components/ui/Menu";
 import { Banner } from "../components/ui/Surfaces";
 import { demoUrl } from "../demo";
-import { initialState } from "../demo/data";
 import { CONSOLE_HOME_HASH } from "../routing";
-
-// The games Spawnpoint ships, for the example on the front door.
-const DOOR_GAMES = initialState().snapshot.games;
 import { Icon, IconName } from "../icons";
 import { DemoBadge, SpawnpointMark } from "../shell/AppBar";
 import { useAppearance } from "../shell/hooks";
@@ -172,25 +169,11 @@ function Fact({ icon, title, children }: Readonly<{ icon: IconName; title: strin
   );
 }
 
-/**
- * Sign-in, registration and the reset as one split page that fills the height (step 7): a band with the brand and
- * the console's own example of a world's life, its games and an inbox; and the form, no wider than 420px, under
- * its title. A phone shows the form with the brand above it, which leads back to the front door.
- */
+// Sign-in, registration and the reset, each a page of its own (step 7).
 function SignInPage({ mode, onChange, onModeChange }: Readonly<{ mode: SignInMode; onChange: (state: AuthState) => void; onModeChange: (mode: SignInMode | null) => void }>) {
   return (
-    <main className="door-split" id="main">
-      <section className="door-band">
-        <a className="door-brand" href="#/"><SpawnpointMark size={32} /><strong>Spawnpoint</strong></a>
-        <DoorExample games={DOOR_GAMES} />
-      </section>
-      <section aria-label={SIGN_IN_TITLE[mode]} className="door-form">
-        <div className="door-form-inner">
-          <a className="door-brand door-brand-phone" href="#/"><SpawnpointMark size={32} /><strong>Spawnpoint</strong></a>
-          <h1 className="door-title">{SIGN_IN_TITLE[mode]}</h1>
-          <SignInPanel initialMode={mode} onChange={(state) => { onChange(state); }} onModeChange={onModeChange} />
-        </div>
-      </section>
-    </main>
+    <DoorPage title={SIGN_IN_TITLE[mode]}>
+      <SignInPanel initialMode={mode} onChange={(state) => { onChange(state); }} onModeChange={onModeChange} />
+    </DoorPage>
   );
 }

@@ -1136,7 +1136,7 @@ function useVersionLists(gameId: string) {
   const wanted: Record<string, Readonly<{ path: string; values: Readonly<Record<string, string>> }>> = {};
   return {
     revision,
-    signature: (): string => JSON.stringify(Object.keys(wanted).sort()),
+    signature: (): string => JSON.stringify(Object.keys(wanted).sort((a, b) => a.localeCompare(b))),
     read(path: string, values: Readonly<Record<string, string>>): Loading<GameVersionList> {
       const key = JSON.stringify([path, values]);
       wanted[key] = { path, values };

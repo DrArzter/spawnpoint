@@ -17,7 +17,16 @@ const MAX = 32;
 export function slugOf(text: string): string {
   // Cyrillic first: decomposing й would leave и.
   const latin = [...text.toLowerCase().normalize("NFC")].map((char) => CYRILLIC[char] ?? char).join("").normalize("NFKD").replaceAll(/\p{M}/gu, "");
-  return latin.replaceAll(/[^a-z0-9]+/g, "-").replaceAll(/^-+|-+$/g, "");
+  return trimHyphens(latin.replaceAll(/[^a-z0-9]+/g, "-"));
+}
+
+// A loop, not /^-+|-+$/, which backtracks on a long run of hyphens.
+function trimHyphens(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && text[start] === "-") start += 1;
+  while (end > start && text[end - 1] === "-") end -= 1;
+  return text.slice(start, end);
 }
 
 // Cut at a hyphen where one is near the end, so a word is not cut in half.
@@ -25,7 +34,7 @@ function fit(slug: string, room: number): string {
   if (slug.length <= room) return slug;
   const cut = slug.slice(0, room);
   const hyphen = cut.lastIndexOf("-");
-  return (hyphen >= room / 2 ? cut.slice(0, hyphen) : cut).replace(/-+$/, "");
+  return trimHyphens(hyphen >= room / 2 ? cut.slice(0, hyphen) : cut);
 }
 
 export type IdRule = Readonly<{

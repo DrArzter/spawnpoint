@@ -59,6 +59,7 @@ Run the Lambda by hand: invoke `spawnpoint-release-reconciler` with `{}`. The we
 | `stuck_deleting` | A delete did not finish | The next complete run finishes or reverts it |
 | `unregistered_release` | A release has no table item | Run section 3 |
 | `archive_without_release` | A backup archive (any version) with no release metadata and no generation id in its key. It predates release recording, so it holds no release | Informational. Not dangerous, not a failure. No action. Legacy releases are never swept |
+| `orphan_release` | A live objects release that nothing holds: no catalog, world generation, pointer or backup. A retirement offer failed, or was refused while a holder was recent (ADR-0119) | Retire it as in section 6. Skipped when a source could not be read |
 
 A new backup gets its holder from the host, right after the upload (`hold-backup-release.sh`). If that write fails,
 the archive stays and the stop succeeds. The host log has `backup_holder_missing key=... version=...`. The reconciler

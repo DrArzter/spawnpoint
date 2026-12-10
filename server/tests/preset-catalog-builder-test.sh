@@ -330,4 +330,26 @@ if jq -e --arg id "${panel_id}" 'any(.presets[]; .id == $id)' "${catalog}" >/dev
   exit 1
 fi
 
+# A preset removed from its repository leaves the catalog at the next publish,
+# and each of its releases is offered to retirement (ADR-0119).
+removed="${fixture}/with-removed.json"
+jq '.presets += [(first(.presets[] | select(.source.kind != "panel")) | .id = "removed-one" | .releases = ["1.0", "1.1"] | .latest_release = "1.1")]' \
+  "${catalog}" >"${removed}"
+cp -- "${removed}" "${catalog}"
+offers="${fixture}/offers.log"
+publish_output="$(FAKE_LAMBDA_LOG="${offers}" run_builder)"
+grep -qx 'retirement_offers=2' <<<"${publish_output}" || { printf 'FAIL: the dropped releases were not offered\n' >&2; exit 1; }
+grep -qx 'retirement_offer_failures=0' <<<"${publish_output}"
+if jq -e 'any(.presets[]; .id == "removed-one")' "${catalog}" >/dev/null; then
+  printf 'FAIL: a preset removed from its repository stayed in the catalog\n' >&2
+  exit 1
+fi
+jq -se 'map(.presetId + "@" + .release + " " + .confirmation) == ["removed-one@1.0 factorio/removed-one@1.0", "removed-one@1.1 factorio/removed-one@1.1"]
+  and all(.[]; .gameId == "factorio" and (.requestedBy | startswith("publish:")))' "${offers}" >/dev/null \
+  || { printf 'FAIL: the offers are not the dropped releases\n' >&2; cat -- "${offers}" >&2; exit 1; }
+# A publish that drops nothing offers nothing.
+: >"${offers}"
+grep -qx 'retirement_offers=0' <<<"$(FAKE_LAMBDA_LOG="${offers}" run_builder)"
+[[ ! -s "${offers}" ]]
+
 printf 'result=passed\n'

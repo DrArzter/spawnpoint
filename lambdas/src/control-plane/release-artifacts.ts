@@ -3,11 +3,16 @@ import { clientFiles, manifestSpec, serverFilesIn } from "./release-manifest.ts"
 const ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const RELEASE = /^\d+\.\d+$/;
 
-export function releaseArtifactPrefix(gameId: string, presetId: string, release: string): string {
+/** The prefix under which every release of one preset lies, each in its own `<release>/` folder. */
+export function presetReleasesPrefix(gameId: string, presetId: string): string {
   if (!ID.test(gameId)) throw new Error("invalid_game_id");
   if (!ID.test(presetId)) throw new Error("invalid_preset_id");
+  return `releases/${gameId}/${presetId}/`;
+}
+
+export function releaseArtifactPrefix(gameId: string, presetId: string, release: string): string {
   if (!RELEASE.test(release)) throw new Error("invalid_release");
-  return `releases/${gameId}/${presetId}/${release}`;
+  return `${presetReleasesPrefix(gameId, presetId)}${release}`;
 }
 
 export function clientPackKey(gameId: string, presetId: string, release: string): string {

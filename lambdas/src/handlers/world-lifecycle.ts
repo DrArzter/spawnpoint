@@ -1,3 +1,4 @@
+import { LambdaClient } from "@aws-sdk/client-lambda";
 import { S3Client } from "@aws-sdk/client-s3";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
@@ -12,6 +13,9 @@ import { requireReleaseUsable } from "../control-plane/release-usable.ts";
 import { type ReleaseState } from "../control-plane/release-state.ts";
 import { releaseManifestKey } from "../control-plane/release-artifacts.ts";
 import { restoreWithPublishedRelease } from "../control-plane/restore-guard.ts";
+import { requestRetirement } from "../control-plane/aws-release-retirement.ts";
+import { offerReleasesOfRemovedPreset } from "../control-plane/retirement-offers.ts";
+import { s3RemovedPresetPorts } from "../control-plane/s3-removed-preset.ts";
 import { s3BackupReleaseSources } from "../control-plane/s3-backup-release.ts";
 import { S3ReleaseStateStore } from "../control-plane/s3-release-state-store.ts";
 import { s3WorldObjects, type StoredJson } from "../control-plane/s3-world-objects.ts";
@@ -38,6 +42,7 @@ const s3 = new S3Client({});
 const objects = s3WorldObjects(s3);
 const table = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const readReleaseState = dynamoReleaseStateReader(table);
+const lambda = new LambdaClient({});
 
 function requiredEnv(name: string): string {
   const value = process.env[name];
@@ -77,10 +82,16 @@ function purgeMarker(value: Record<string, unknown>, worldId: string, targetGene
     (value.status !== "pending" && value.status !== "completed") || !Array.isArray(generations) ||
     generations.length < 1 || generations.some((generation) => typeof generation !== "string" || !GENERATION_ID.test(generation))
   ) throw new Error("invalid_purge_marker");
-  return { status: value.status, generations: generations as string[] };
+  // A marker written before ADR-0119 names no preset; its purge offers nothing.
+  const preset = typeof value.game_id === "string" && typeof value.preset_id === "string"
+    ? { gameId: value.game_id, presetId: value.preset_id } : null;
+  return { status: value.status, generations: generations as string[], preset };
 }
 
-type PurgeMarker = Readonly<{ stored: StoredJson; generations: readonly string[]; completed: boolean }>;
+type PurgeMarker = Readonly<{
+  stored: StoredJson; generations: readonly string[]; completed: boolean;
+  preset: Readonly<{ gameId: string; presetId: string }> | null;
+}>;
 
 // The world's record now names another generation: the purge either finished
 // earlier or the operation id belongs to something else.
@@ -98,16 +109,20 @@ async function openPurgeMarker(
   const targetGenerationId = input.targetGenerationId!;
   if (existing !== null) {
     const parsed = purgeMarker(existing.value, input.worldId, targetGenerationId);
-    return { stored: existing, generations: parsed.generations, completed: parsed.status === "completed" };
+    return { stored: existing, generations: parsed.generations, completed: parsed.status === "completed", preset: parsed.preset };
   }
   if (record?.worldId !== input.worldId) throw new Error("invalid_world_record");
   const generations = purgeGenerationIds(record);
   const document = {
     schema_version: 1, world_id: input.worldId, target_generation_id: targetGenerationId,
     status: "pending", generation_ids: generations, requested_at: input.requestedAt, requested_by: input.requestedBy,
+    game_id: record.gameId, preset_id: record.preset.id,
   };
   await objects.createJson(releaseBucket, markerKey, document);
-  return { stored: await objects.readJson(releaseBucket, markerKey), generations, completed: false };
+  return {
+    stored: await objects.readJson(releaseBucket, markerKey), generations, completed: false,
+    preset: { gameId: record.gameId, presetId: record.preset.id },
+  };
 }
 
 async function purgeWorld(input: Input, releaseBucket: string) {
@@ -124,6 +139,7 @@ async function purgeWorld(input: Input, releaseBucket: string) {
   const marker = await openPurgeMarker(input, releaseBucket, markerKey, existingMarker, currentRecord);
   if (marker.completed) {
     if (storedRecord !== null) await objects.purge(releaseBucket, recordKey, recordKey);
+    await offerRemovedPresetReleases(marker, input, releaseBucket);
     return { result: storedRecord === null ? "already_applied" : "purge", worldId: input.worldId, generationId: targetGenerationId };
   }
 
@@ -133,7 +149,22 @@ async function purgeWorld(input: Input, releaseBucket: string) {
   await objects.purge(releaseBucket, `worlds/${input.worldId}/release.json`, `worlds/${input.worldId}/release.json`);
   await objects.replaceJson(releaseBucket, markerKey, marker.stored.etag, { ...marker.stored.value, status: "completed", purged_at: input.requestedAt });
   await objects.purge(releaseBucket, recordKey, recordKey);
+  await offerRemovedPresetReleases(marker, input, releaseBucket);
   return { result: "purge", worldId: input.worldId, generationId: targetGenerationId, generations: marker.generations };
+}
+
+// After the record is gone, so retirement's live check no longer sees this world (ADR-0119, decision 5). The purge
+// is done whatever happens here: a failed offer leaves its releases held, and the reconciler reports them.
+async function offerRemovedPresetReleases(marker: PurgeMarker, input: Input, releaseBucket: string): Promise<void> {
+  if (marker.preset === null) return;
+  const { gameId, presetId } = marker.preset;
+  try {
+    const ports = s3RemovedPresetPorts(s3, releaseBucket, readReleaseState, (request) => requestRetirement(lambda, request));
+    const result = await offerReleasesOfRemovedPreset(ports, gameId, presetId, input.requestedBy);
+    console.info(JSON.stringify({ event: "purge_retirement_offers", worldId: input.worldId, gameId, presetId, ...result }));
+  } catch (error) {
+    console.error("purge_retirement_offers_failed", { worldId: input.worldId, gameId, presetId, errorName: error instanceof Error ? error.name : "UnknownError" });
+  }
 }
 
 async function verifiedBackups(worldId: string) {

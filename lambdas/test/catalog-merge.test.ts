@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { mergeCatalog, type Catalog, type CatalogSource } from "../src/builder/catalog-merge.ts";
+import { droppedReleases, mergeCatalog, type Catalog, type CatalogSource } from "../src/builder/catalog-merge.ts";
 
 // Each case's `expected` is what the jq merge in aws-preset-catalog-builder.sh
 // printed for it, key order included.
@@ -21,3 +21,11 @@ for (const { name, hasRevisions, run, existing, expected } of cases) {
     }
   });
 }
+
+test("droppedReleases: the releases of each preset the written catalog no longer lists", () => {
+  const published = { presets: [{ id: "kept", releases: ["1.0"] }, { id: "gone", releases: ["1.0", "1.1"] }, { id: "empty" }] };
+  const written = { presets: [{ id: "kept", releases: ["1.0", "1.1"] }] };
+  assert.deepEqual(droppedReleases(published, written), [{ presetId: "gone", release: "1.0" }, { presetId: "gone", release: "1.1" }]);
+  assert.deepEqual(droppedReleases(undefined, written), [], "a first publish drops nothing");
+  assert.deepEqual(droppedReleases(written, written), []);
+});

@@ -9,7 +9,7 @@
 
 import { schemaErrors } from "../domain/json-schema.ts";
 import { presetGame, presetShape, presetSpec, type GameRelease } from "../domain/preset-reader.ts";
-import { mergeCatalog, type Catalog, type CatalogSource } from "./catalog-merge.ts";
+import { droppedReleases, mergeCatalog, type Catalog, type CatalogSource } from "./catalog-merge.ts";
 import { assembleCatalog, type PresetDirectory } from "./catalog-assembly.ts";
 import { foundRelease, recoverReleases, releaseCandidates } from "./release-recovery.ts";
 
@@ -34,6 +34,7 @@ const USAGE = [
   "  preset-spec profile=<json> game_manifest=<game.json> out=<json>",
   "  assemble-catalog kind= origin= revision= snapshot_key= snapshot_sha256= legacy_game= directories=<tsv> source_revisions=<json or empty> out=<json>",
   "  merge-catalog <run.json> <published.json> <has-revisions:true|false> <out.json>",
+  "  dropped-releases published=<json> written=<json> out=<tsv>",
   "  release-candidates catalog=<json> listing=<json> game= out=<keys.txt>",
   "  recover-releases catalog=<json> listing=<json> manifests=<dir> game= legacy_game= out=<json>",
 ].join("\n");
@@ -112,6 +113,15 @@ function mergeCatalogCommand(args: readonly string[], files: CliFiles): CliResul
   return { code: 0, stdout: ["result=merged", "taken="], stderr: [] };
 }
 
+// One `preset<TAB>release` line per release of a preset the publish dropped (ADR-0119).
+function droppedReleasesCommand(args: readonly string[], files: CliFiles): CliResult {
+  const o = options(args, ["published", "written", "out"]);
+  if (o === undefined) return usage();
+  const dropped = droppedReleases(readJsonOrUndefined(files, o.published), files.readJson(o.written));
+  files.writeText(o.out, dropped.map(({ presetId, release }) => `${presetId}\t${release}\n`).join(""));
+  return { code: 0, stdout: ["result=listed", `dropped_presets=${new Set(dropped.map(({ presetId }) => presetId)).size}`, `dropped_releases=${dropped.length}`], stderr: [] };
+}
+
 // The run's catalog from the snapshot's preset directories (catalog-assembly.ts).
 // `directories` has one `id<TAB>digest<TAB>profile.json path` line per directory.
 function assembleCatalogCommand(args: readonly string[], files: CliFiles): CliResult {
@@ -165,6 +175,7 @@ export function runBuilderCli(argv: readonly string[], files: CliFiles): CliResu
     case "preset-spec": return presetSpecCommand(args, files);
     case "assemble-catalog": return assembleCatalogCommand(args, files);
     case "merge-catalog": return mergeCatalogCommand(args, files);
+    case "dropped-releases": return droppedReleasesCommand(args, files);
     case "release-candidates": return releaseCandidatesCommand(args, files);
     case "recover-releases": return recoverReleasesCommand(args, files);
     default: return { code: 2, stdout: [], stderr: [USAGE] };

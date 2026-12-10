@@ -8,7 +8,7 @@ import {
   collectSources, dynamoRefsTableReader, s3BackupBucketReader, s3ReleaseBucketReader,
   type BackupBucketReader, type ReleaseBucketReader, type RefsTableReader,
 } from "../src/control-plane/s3-release-marks.ts";
-import type { TableItem } from "../src/control-plane/release-reconciler.ts";
+import { DIFF_CLASSES, type TableItem } from "../src/control-plane/release-reconciler.ts";
 import { worldRecordDocument, type WorldRecord } from "../src/control-plane/world-registry.ts";
 import { reconcile, type Metric, type ReconcilerDeps } from "../src/handlers/release-reconciler.ts";
 import { cloudWatchMetrics } from "../src/control-plane/aws-release-metrics.ts";
@@ -144,7 +144,7 @@ test("a run reads, compares, logs one line per class and puts the metrics", asyn
   });
 
   const parsed = lines.map((line) => JSON.parse(line) as { event: string; class?: string; count?: number });
-  assert.equal(parsed.filter((line) => line.event === "release_reconciler_class").length, 10);
+  assert.equal(parsed.filter((line) => line.event === "release_reconciler_class").length, DIFF_CLASSES.length);
   assert.equal(parsed.find((line) => line.class === "missing_object")?.count, 1);
   assert.equal(parsed.filter((line) => line.event === "release_reconciler_summary").length, 1);
 });

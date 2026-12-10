@@ -168,7 +168,7 @@ export const authApi = {
     });
   },
 
-  verifyEmail: (token: string) => sessionFromLogin("/auth/email/verification", { token }, () => t("signin.verificationLinkInvalidExpired")),
+  verifyEmail: (token: string, password: string) => sessionFromLogin("/auth/email/verification", { token, password }, () => t("signin.verificationLinkInvalidExpired")),
 
   async requestPasswordReset(email: string): Promise<void> {
     await request<unknown>("/auth/password/forgot", { method: "POST", renew: false, body: { email }, failure: t("signin.resetRequestCouldNot") });

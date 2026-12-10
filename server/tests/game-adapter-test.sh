@@ -1051,6 +1051,7 @@ for module in "${GAMES}"/*/game.sh; do
         and (.d | type == "string" and test("^[MmLlHhVvCcSsQqTtAaZz0-9 ,.eE-]+$")))))) and
     (.console.lifecycle_commands | type == "array" and all(.[]; type == "string")) and
     (.console.suggestions | type == "array" and all(.[]; type == "string")) and
+    ((.console.command_chain_words // []) | type == "array" and all(.[]; type == "string")) and
     # Whitelist rules exist exactly when the game keeps a whitelist (ADR-0090).
     ((has("whitelist")) == .capabilities.whitelist) and
     (.config_files == null or ((.config_files.roots | type == "array" and length > 0 and all(.[]; type == "string")) and

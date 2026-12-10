@@ -207,7 +207,8 @@ export type SpawnpointApi = Readonly<{
   signInWithPassword(email: string, password: string): Promise<AuthState>;
   registerWithPassword(email: string, password: string, displayName: string, invitationToken?: string): Promise<{ result: "verification_sent"; email: string }>;
   resendEmailVerification(email: string, invitationToken?: string): Promise<void>;
-  verifyEmail(token: string): Promise<AuthState>;
+  /** The link proves the mailbox; the password proves the person who registered it. */
+  verifyEmail(token: string, password: string): Promise<AuthState>;
   requestPasswordReset(email: string): Promise<void>;
   resetPassword(token: string, password: string): Promise<void>;
   /** Ends the session at its source. Navigation afterwards is the caller's, and is shared. */

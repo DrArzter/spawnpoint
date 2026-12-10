@@ -1,6 +1,6 @@
 import {
-  type Identity, type Permission, type Role, builtInRoles, isBuiltInRoleId, isProtectedRoleId, permissions, permissionsOf,
-  reservedPermissions,
+  type Identity, type Permission, type Role, builtInRoles, isBuiltInRoleId, isProtectedRoleId, permissions,
+  reservedPermissions, roleOf,
 } from "./domain.ts";
 
 // Panel roles as owner-defined data (ADR-0083): what a stored role is, what a
@@ -55,7 +55,9 @@ export function parseRoleInput(body: Readonly<Record<string, unknown>>): RoleInp
 }
 
 /** No escalation: the caller holds every permission involved. */
+// What a caller may hand on is what their role holds. A direct grant is an
+// exception for that one person; it never spreads through a role they edit.
 export function holdsAll(caller: Identity, involved: readonly Permission[]): boolean {
-  const held = permissionsOf(caller);
+  const held = new Set(roleOf(caller)?.permissions ?? []);
   return involved.every((permission) => held.has(permission));
 }

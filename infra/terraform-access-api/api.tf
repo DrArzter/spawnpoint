@@ -605,6 +605,9 @@ resource "aws_apigatewayv2_stage" "default" {
 
   dynamic "route_settings" {
     for_each = toset([
+      # A provider sign-in can make the Lambda fetch the provider's keys.
+      "POST /auth/telegram",
+      "POST /auth/google",
       "POST /auth/password",
       "POST /auth/password/register",
       "POST /auth/email/verification",

@@ -42,7 +42,7 @@ export type GameModule = Readonly<{
   /** This module owns the records written before games were an axis, which name no game (ADR-0089). */
   legacyDefault: boolean;
   /** What its console refuses (commands that end the game outside its lifecycle) and offers (ADR-0063). */
-  console: Readonly<{ lifecycleCommands: readonly string[]; suggestions: readonly string[] }>;
+  console: Readonly<{ lifecycleCommands: readonly string[]; chainWords: readonly string[]; suggestions: readonly string[] }>;
   /** The config files a world may keep its own version of (ADR-0093); null when it may keep none. */
   configFileRules: ConfigFileRules | null;
   /** The rules of its whitelist, when it keeps one (ADR-0066, ADR-0090). */
@@ -103,6 +103,8 @@ function consoleRules(manifest: Manifest, id: string): GameModule["console"] {
   const rules = object(manifest.console, `${id} console`);
   return {
     lifecycleCommands: field(rules.lifecycle_commands, isStringList, `${id}.console.lifecycle_commands`).map((command) => command.toLowerCase()),
+    // Words after which a command runs another, such as Minecraft's `execute ... run`.
+    chainWords: rules.command_chain_words === undefined ? [] : field(rules.command_chain_words, isStringList, `${id}.console.command_chain_words`).map((word) => word.toLowerCase()),
     suggestions: field(rules.suggestions, isStringList, `${id}.console.suggestions`),
   };
 }

@@ -47,7 +47,7 @@ const permissionEntries: Readonly<Record<Permission, PermissionEntry>> = {
   "metrics.read": { group: "Worlds", label: "Read metrics", description: "Read session metrics." },
   "console.use": { group: "Worlds", label: "Use the console", description: "Run RCON commands, recorded against your identity." },
   "whitelist.manage": { group: "Worlds", label: "Manage the whitelist", description: "Choose which players may join a world." },
-  "config.edit": { group: "Worlds", label: "Edit config files", description: "Change a world's config files; the next start uses them." },
+  "config.edit": { group: "Worlds", label: "Edit config files", description: "Change a world's config files, scripts included; the next start uses them. Scripts run on the server, so this is as strong as the console." },
   "log.read": { group: "Worlds", label: "Read the log", description: "Read a running world's recent log, without addresses or player names." },
   "assistant.use": { group: "Worlds", label: "Ask the assistant", description: "Chat with an AI model that reads the panel and proposes changes; each reply is paid for by the deployment." },
   "world.manage": { group: "Worlds", label: "Manage worlds", description: "Create, wipe, archive and permanently delete worlds, and change their game settings." },

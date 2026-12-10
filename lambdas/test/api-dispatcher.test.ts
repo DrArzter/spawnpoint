@@ -137,7 +137,7 @@ test("capabilities only advertise owned, composed routes", () => {
   assert.deepEqual(capabilitiesForRoutes(Object.create({ "POST /games/{gameId}/presets/{presetId}/builds": {} })), []);
 });
 
-test("after deletion a cookie session is refused 401 and a bearer token 403", async (t) => {
+test("after deletion a cookie session is refused 401; a bearer header signs no one in", async (t) => {
   process.env.ACCESS_TABLE_NAME ??= "access-api-test";
   process.env.BOT_TOKEN_PARAMETER ??= "/spawnpoint/bot/token";
   process.env.SESSION_SIGNING_SECRET_PARAMETER ??= "/spawnpoint/auth/session-signing-secret";
@@ -146,7 +146,7 @@ test("after deletion a cookie session is refused 401 and a bearer token 403", as
   const { caller } = await import("../src/handlers/api/login-sessions.ts");
   const { resolveIdentity } = await import("../src/handlers/api/identity-store.ts");
   const { deleteIdentity } = await import("../src/handlers/api/identity-deletion.ts");
-  const { issueAccessToken, issueRefreshCredential } = await import("../src/access/login-session.ts");
+  const { issueRefreshCredential } = await import("../src/access/login-session.ts");
 
   const secret = "test-secret-that-is-long-enough";
   t.mock.method(ssm, "send", async () => ({ Parameter: { Value: secret } }));
@@ -169,14 +169,13 @@ test("after deletion a cookie session is refused 401 and a bearer token 403", as
     caller, resolveIdentity, panelOrigins: ["https://panel.example"],
   });
   const cookie = { routeKey: "GET /me", cookies: [`${browserSessionCookieName}=${session.token}`] };
-  const bearer = { routeKey: "GET /me", headers: { authorization: `Bearer ${issueAccessToken(member, session.loginSessionId, secret)}` } };
+  const bearer = { routeKey: "GET /me", headers: { authorization: "Bearer a.b" } };
   assert.equal((await handler(cookie)).statusCode, 200);
-  assert.equal((await handler(bearer)).statusCode, 200);
+  assert.equal((await handler(bearer)).statusCode, 401);
 
   const deleted = await deleteIdentity({ id: owner, displayName: "Owner", roleId: "owner", directGrants: [] }, target, () => ({
     list: async () => [], read: async () => null, replace: async () => undefined,
   }));
   assert.equal(deleted.statusCode, 204);
   assert.deepEqual(await handler(cookie), response(401, { error: "invalid_or_expired_session" }));
-  assert.deepEqual(await handler(bearer), response(403, { error: "access_not_granted" }));
 });

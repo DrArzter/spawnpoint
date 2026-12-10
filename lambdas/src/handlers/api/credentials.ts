@@ -109,6 +109,8 @@ export function passwordCredentialItem(
     failed_sign_ins: 0,
     locked_until: null,
     created_at: new Date().toISOString(),
+    // The verification mail goes out with it: the address's next mail waits a minute.
+    last_mail_at: Math.floor(Date.now() / 1000),
   };
 }
 

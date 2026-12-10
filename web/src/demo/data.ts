@@ -115,7 +115,7 @@ export const PERMISSION_CATALOGUE: readonly AccessPermission[] = [
   { id: "metrics.read", group: "Worlds", label: "Read metrics", description: "Read session metrics.", reserved: false },
   { id: "console.use", group: "Worlds", label: "Use the console", description: "Run RCON commands, recorded against your identity.", reserved: false },
   { id: "whitelist.manage", group: "Worlds", label: "Manage the whitelist", description: "Choose which players may join a world.", reserved: false },
-  { id: "config.edit", group: "Worlds", label: "Edit config files", description: "Change a world's config files; they apply at its next start.", reserved: false },
+  { id: "config.edit", group: "Worlds", label: "Edit config files", description: "Change a world's config files, scripts included; the next start uses them. Scripts run on the server, so this is as strong as the console.", reserved: false },
   { id: "log.read", group: "Worlds", label: "Read the log", description: "Read a running world's recent log, without addresses or player names.", reserved: false },
   { id: "assistant.use", group: "Worlds", label: "Ask the assistant", description: "Ask an AI model to explain a world's log; each answer is paid for by the deployment.", reserved: true },
   { id: "release.read", group: "Releases", label: "See releases", description: "See presets and the releases built from them.", reserved: false },

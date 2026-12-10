@@ -67,6 +67,10 @@ const ROUTES = [
   ["landing-signed-in", "/?demo&latency=0#/"],
   ["landing-signin", "/#/signin"],
   ["landing-register", "/#/register"],
+  // The email links use the sign-in page's layout: the form, and a link with no token.
+  ["landing-verify-email", "/#/verify-email?token=audit-token"],
+  ["landing-reset-password", "/#/reset-password?token=audit-token"],
+  ["landing-verify-email-incomplete", "/#/verify-email"],
   // Join, signed out in the demo: who sent the link and the role it gives, then the ways to sign in.
   ["landing-join", "/?demo&latency=0&session=out#/join?token=demo-token"],
   ["root-home", "/?demo&latency=0#/home"],

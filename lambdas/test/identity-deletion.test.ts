@@ -338,3 +338,11 @@ test("a link made after the read is removed by the second sweep", async (t) => {
   assert.equal(f.get(late.pk, "ACCOUNT"), undefined);
   assert.equal(f.get(`IDENTITY#${ids.target}`, "LOGIN_PROVIDER#google"), undefined);
 });
+
+test("an identity with more items than one transaction holds is still deleted", async (t) => {
+  const many = Array.from({ length: 120 }, (_, index) => ({ pk: `IDENTITY#${ids.target}`, sk: `GRANT#world.read#w${index}` }));
+  const f = fixture(t, [...targetRecords(), ...many, ...unrelatedRecords()]);
+  const result = await deleteIdentity(caller(profile(ids.owner, "owner")), ids.target, worldStore([]).store);
+  assert.equal(result.statusCode, 204);
+  assert.deepEqual([...f.table.values()].filter((item) => String(item.pk).includes(ids.target)), []);
+});

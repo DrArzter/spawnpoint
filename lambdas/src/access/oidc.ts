@@ -26,7 +26,7 @@ const jwksLifetimeMilliseconds = 60 * 60 * 1000;
 // A sign-in is a moment, not a bearer credential: an ID token older than this
 // is refused even if it has not expired, so a leaked one is not a key.
 const loginFreshnessSeconds = 10 * 60;
-const jwksCaches = new Map<string, { expiresAt: number; keys: OidcJwk[] }>();
+const jwksCaches = new Map<string, { fetchedAt: number; expiresAt: number; keys: OidcJwk[] }>();
 
 export function decodeJsonPart(encoded: string): Record<string, unknown> | null {
   try {
@@ -41,13 +41,17 @@ export function decodeJsonPart(encoded: string): Record<string, unknown> | null 
 
 async function fetchJwks(issuer: OidcIssuer, fetcher: JwksFetcher, nowMilliseconds: number, force = false): Promise<OidcJwk[]> {
   const cached = jwksCaches.get(issuer.jwksUrl);
-  if (!force && cached !== undefined && cached.expiresAt > nowMilliseconds) return cached.keys;
+  // A forced read looks for a rotated key, at most once a minute: an unknown
+  // key id in a forged token cannot make every request fetch the set.
+  const fresh = cached !== undefined && cached.expiresAt > nowMilliseconds;
+  const recent = cached !== undefined && nowMilliseconds - cached.fetchedAt < 60_000;
+  if (fresh && (!force || recent)) return cached.keys;
   const response = await fetcher(issuer.jwksUrl);
   if (!response.ok) throw new Error(`${issuer.name} OIDC keys are unavailable`);
   const document = await response.json() as { keys?: unknown };
   if (!Array.isArray(document.keys)) throw new Error(`${issuer.name} OIDC returned an invalid JWKS document`);
   const keys = document.keys.filter((value): value is OidcJwk => value !== null && typeof value === "object");
-  jwksCaches.set(issuer.jwksUrl, { expiresAt: nowMilliseconds + jwksLifetimeMilliseconds, keys });
+  jwksCaches.set(issuer.jwksUrl, { fetchedAt: nowMilliseconds, expiresAt: nowMilliseconds + jwksLifetimeMilliseconds, keys });
   return keys;
 }
 

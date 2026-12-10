@@ -133,3 +133,12 @@ test("a game with no config rules has no config files", async () => {
   const { feature } = fakes();
   assert.deepEqual(json(await feature.listConfigFiles("factorio", "world-a")).error, "game_has_no_config_files");
 });
+
+test("a world keeps its own version of at most 200 files; an existing one can still change", async () => {
+  const edit = { sha256: sha("a\n"), bytes: 2, baseSha256: null, updatedAt: "2026-11-23T00:00:00.000Z", updatedBy: { identityId: "identity-1", displayName: "Owner" } };
+  const full = Object.fromEntries(Array.from({ length: 200 }, (_, index) => [`config/file-${index}.toml`, edit]));
+  const { feature } = fakes(full);
+  const save = (path: string, expectedSha256: string | null) => feature.saveConfigFile(owner, "minecraft", "world-a", JSON.stringify({ path, text: "b\n", expectedSha256 }));
+  assert.equal(json(await save("config/one-more.toml", null)).error, "config_files_limit");
+  assert.equal((await save("config/file-0.toml", edit.sha256)).statusCode, 200);
+});

@@ -633,6 +633,37 @@ data "aws_iam_policy_document" "github_deploy_iam" {
     resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/spawnpoint-github-*"]
   }
 
+  # No GitHub identity is the deploy role's to change: a widened plan or
+  # release role would hand its rights to code that runs before review.
+  statement {
+    sid       = "NeverMutateGitHubIdentities"
+    effect    = "Deny"
+    actions   = ["iam:*"]
+    resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/spawnpoint-github-*"]
+  }
+
+  # Every workload role carries the workload boundary (stage 1: the roles get
+  # it; stage 2 makes it a condition of creating and changing a role).
+  statement {
+    sid       = "SetOnlyTheWorkloadBoundary"
+    effect    = "Allow"
+    actions   = ["iam:PutRolePermissionsBoundary"]
+    resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/spawnpoint-*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PermissionsBoundary"
+      values   = [aws_iam_policy.workload_boundary.arn]
+    }
+  }
+
+  statement {
+    sid       = "NeverRemoveTheWorkloadBoundary"
+    effect    = "Deny"
+    actions   = ["iam:DeleteRolePermissionsBoundary"]
+    resources = ["*"]
+  }
+
   statement {
     sid       = "NeverMutateTheIdentityAdmin"
     effect    = "Deny"
@@ -653,6 +684,59 @@ data "aws_iam_policy_document" "github_deploy_iam" {
     actions   = ["iam:*"]
     resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/spawnpoint-github-deploy"]
   }
+}
+
+# The most a role the deploy role creates may ever do, whatever its own policy
+# says: no identity or account changes, and no switching off the audit trail.
+# A workload that needs one of these is designed in this stack instead.
+data "aws_iam_policy_document" "workload_boundary" {
+  statement {
+    sid       = "WorkloadsMayUseServices"
+    effect    = "Allow"
+    actions   = ["*"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "WorkloadsNeverChangeIdentities"
+    effect = "Deny"
+    actions = [
+      "iam:Add*",
+      "iam:Attach*",
+      "iam:Change*",
+      "iam:Create*",
+      "iam:Delete*",
+      "iam:Detach*",
+      "iam:Put*",
+      "iam:Remove*",
+      "iam:Set*",
+      "iam:Tag*",
+      "iam:Untag*",
+      "iam:Update*",
+      "iam:Upload*",
+      "organizations:*",
+      "account:*",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "WorkloadsNeverSilenceTheTrail"
+    effect = "Deny"
+    actions = [
+      "cloudtrail:DeleteTrail",
+      "cloudtrail:PutEventSelectors",
+      "cloudtrail:StopLogging",
+      "cloudtrail:UpdateTrail",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_policy" "workload_boundary" {
+  name        = "spawnpoint-workload-boundary"
+  description = "The permissions boundary of every Spawnpoint workload role."
+  policy      = data.aws_iam_policy_document.workload_boundary.json
 }
 
 resource "aws_iam_role_policy" "github_deploy_iam" {

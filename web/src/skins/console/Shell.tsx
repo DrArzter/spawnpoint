@@ -14,6 +14,7 @@ import { BottomBar, Rail, TopBar } from "./ui/Frame";
 import { MOTION } from "./ui/motion";
 import { canTransition, runTransition } from "./ui/transition";
 import { Palette } from "./ui/Palette";
+import { Layers } from "./ui/Layer";
 import { ToastProvider } from "./ui/Toast";
 import { t } from "../../i18n";
 
@@ -255,26 +256,28 @@ export function Shell({ model, children }: Readonly<{ model: ShellModel; childre
 
   return (
     <ToastProvider>
-      <div className="c-app">
-        <TopBar model={model} onSearch={openPalette} scope={<ScopeSwitcher model={model.scope} />} />
-        <div className="c-body">
-          <Rail model={model} />
-          <main className="c-main" data-first={first || undefined} id="main" ref={main}>{children}</main>
+      <Layers>
+        <div className="c-app">
+          <TopBar model={model} onSearch={openPalette} scope={<ScopeSwitcher model={model.scope} />} />
+          <div className="c-body">
+            <Rail model={model} />
+            <main className="c-main" data-first={first || undefined} id="main" ref={main}>{children}</main>
+          </div>
+          <BottomBar model={model} />
+          <Flashbar items={flashItems(model, queue, worldId)} />
+          {palette && <Palette model={model} onClose={() => setPalette(false)} />}
+          {model.assistant?.shown && <AssistantPanel model={model.assistant} />}
+          {model.inbox?.shown && <InboxPanel model={model.inbox} />}
+          {model.inbox?.alarm && <AlarmPanel alarm={model.inbox.alarm} />}
+          {keys && (
+            <Dialog cancel={action("shortcuts.close", t("common.close"), () => setKeys(false))} title={t("shell.keyboardShortcuts")}>
+              <dl className="c-keys">
+                {SHORTCUTS.map(([combo, what]) => <div className="c-keys-row" key={combo}><dt>{what}</dt><dd><kbd>{combo}</kbd></dd></div>)}
+              </dl>
+            </Dialog>
+          )}
         </div>
-        <BottomBar model={model} />
-        <Flashbar items={flashItems(model, queue, worldId)} />
-        {palette && <Palette model={model} onClose={() => setPalette(false)} />}
-        {model.assistant?.shown && <AssistantPanel model={model.assistant} />}
-        {model.inbox?.shown && <InboxPanel model={model.inbox} />}
-        {model.inbox?.alarm && <AlarmPanel alarm={model.inbox.alarm} />}
-        {keys && (
-          <Dialog cancel={action("shortcuts.close", t("common.close"), () => setKeys(false))} title={t("shell.keyboardShortcuts")}>
-            <dl className="c-keys">
-              {SHORTCUTS.map(([combo, what]) => <div className="c-keys-row" key={combo}><dt>{what}</dt><dd><kbd>{combo}</kbd></dd></div>)}
-            </dl>
-          </Dialog>
-        )}
-      </div>
+      </Layers>
     </ToastProvider>
   );
 }

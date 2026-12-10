@@ -10,6 +10,7 @@ import { action } from "../src/core/actions.ts";
 import { sourceView } from "../src/core/preset-source.ts";
 import { flashItems, pageKey, startsAtTop, transitionKind } from "../src/skins/console/Shell.tsx";
 import { ActionButton, LinkButton, withoutRepeatedReason } from "../src/skins/console/ui/ActionButton.tsx";
+import { lower, raise, topOf } from "../src/skins/console/ui/Layer.tsx";
 import { ProgressBar } from "../src/skins/console/ui/ProgressBar.tsx";
 import { Boot } from "../src/skins/console/Boot.tsx";
 import { Address } from "../src/skins/console/ui/Address.tsx";
@@ -939,4 +940,22 @@ test("ProgressBar: an operation's bar takes the busy colour; the first load's ta
   assert.match(boot, /class="c-progress c-progress-accent"/);
   const sheet = readFileSync(new URL("../src/skins/console/styles/skeleton.css", import.meta.url), "utf8");
   assert.match(sheet, /\.c-progress-accent \.c-progress-run \{\s*background: var\(--c-accent\);/);
+});
+
+test("one dialog for each kind of surface: a surface that replaces another swaps what it holds, so a drawer never closes and opens again (owner rule)", () => {
+  let stack = raise([], "inbox");
+  assert.equal(topOf(stack), "inbox");
+  // One action closes the inbox and opens an alarm: the stack never empties, so the dialog stays open.
+  stack = raise(lower(stack, "inbox"), "alarm");
+  assert.deepEqual(stack, ["alarm"]);
+  stack = raise(stack, "confirm");
+  assert.equal(topOf(stack), "confirm", "a surface opened over another is drawn");
+  stack = lower(stack, "confirm");
+  assert.equal(topOf(stack), "alarm", "the one under it comes back");
+  assert.equal(topOf(lower(stack, "alarm")), null, "the dialog closes with the last surface");
+  const shell = readFileSync(new URL("../src/skins/console/Shell.tsx", import.meta.url), "utf8");
+  assert.match(shell, /<Layers>/, "the console's frame hosts every surface");
+  const dialog = readFileSync(new URL("../src/skins/console/ui/Dialog.tsx", import.meta.url), "utf8");
+  assert.match(dialog, /createPortal\(parts_, host\.element\)/);
+  assert.doesNotMatch(dialog, /setTimeout|performance\.now/, "no timer decides what a surface does");
 });

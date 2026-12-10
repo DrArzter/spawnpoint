@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 
 import { action, type Action } from "../../../core/actions";
 import { cx } from "../../../lib/cx";
@@ -6,50 +6,22 @@ import { ActionButton } from "./ActionButton";
 import { IconButton } from "./IconButton";
 import { PANEL_MIN_WIDTH, usePanelWidth } from "./panel-width";
 import { t } from "../../../i18n";
+import { createPortal } from "react-dom";
+import { firstFocus, restoreFocus, useLayerHost, type Face } from "./Layer";
 
-const FIRST_FIELD = "input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not(:disabled), select:not(:disabled), textarea:not(:disabled)";
-
-/**
- * Where a dialog opens, in order: its first field, the chosen option of a
- * choice, Cancel (the safe place in a confirmation), the first control of
- * its body, and last the close button in its head.
- */
-export const FIRST_FOCUS = [
-  `.c-dialog-body :is(${FIRST_FIELD})`,
-  ".c-dialog-body [aria-checked=true]",
-  "[data-cancel] button",
-  ".c-dialog-body button",
-  ":is(.c-dialog-head, .c-panel-head) button",
-] as const;
-
-export function firstFocus<T>(root: Readonly<{ querySelector: (selector: string) => T | null }>): T | null {
-  for (const selector of FIRST_FOCUS) {
-    const found = root.querySelector(selector);
-    if (found) return found;
-  }
-  return null;
-}
-
-/**
- * Focus goes back to what opened the dialog without scrolling to it. iOS
- * does not focus a tapped button, so the opener can be the page title at the
- * top; scrolling to it would throw the page there on every close.
- */
-export function restoreFocus(opener: Readonly<{ isConnected: boolean; focus: (options?: FocusOptions) => void }> | null) {
-  if (opener?.isConnected) opener.focus({ preventScroll: true });
-}
+export { FIRST_FOCUS, firstFocus, restoreFocus } from "./Layer";
 
 /**
  * A native modal dialog for as long as it is mounted: it opens on the first
  * of FIRST_FOCUS, Escape runs `leave` (the model's cancel, or the question a
  * dirty surface asks first), and focus goes back to whatever opened it.
  */
-export function useModal(ref: RefObject<HTMLDialogElement | null>, leave: () => void) {
+export function useModal(ref: RefObject<HTMLDialogElement | null>, leave: () => void, own = true) {
   const leaveRef = useRef(leave);
   leaveRef.current = leave;
   useEffect(() => {
     const dialog = ref.current;
-    if (!dialog) return;
+    if (!own || !dialog) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog.open) dialog.showModal();
     firstFocus<HTMLElement>(dialog)?.focus();
@@ -63,7 +35,7 @@ export function useModal(ref: RefObject<HTMLDialogElement | null>, leave: () => 
       if (dialog.open) dialog.close();
       restoreFocus(opener);
     };
-  }, [ref]);
+  }, [ref, own]);
 }
 
 type Point = Readonly<{ x: number; y: number }>;
@@ -128,10 +100,14 @@ export function DialogFrame({ kind, title, cancel, actions, start, dirty = false
 }>) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const id = useId();
   const [asking, setAsking] = useState(false);
   const close = () => { if (!cancel.disabled) cancel.run(); };
   const leave = () => { if (escapeOutcome(dirty) === "ask") setAsking(true); else close(); };
-  useModal(ref, leave);
+  // Inside the console's frame the surface draws into its kind's one dialog (Layer); alone (a test) it owns one.
+  const host = useLayerHost(kind);
+  useModal(ref, leave, host === null);
+  const dialog = () => (host ? host.element : ref.current);
   const part = parts[kind];
   const width = usePanelWidth(kind === "panel" ? resize : undefined);
   const resizable = kind === "panel" && resize !== undefined;
@@ -140,7 +116,10 @@ export function DialogFrame({ kind, title, cancel, actions, start, dirty = false
   // The footer's Cancel: always on a confirmation; on a form only with something to discard.
   const cancels = footer && (!form || dirty);
   const downOnDim = useRef(false);
-  const pressed = (event: PointerEvent<HTMLDialogElement>) => event.target === ref.current && onDim({ x: event.clientX, y: event.clientY }, ref.current!.getBoundingClientRect());
+  const pressed = (event: PointerEvent<HTMLDialogElement>) => {
+    const element = dialog();
+    return element !== null && event.target === element && onDim({ x: event.clientX, y: event.clientY }, element.getBoundingClientRect());
+  };
   const onPointerDown = (event: PointerEvent<HTMLDialogElement>) => { downOnDim.current = pressed(event); };
   const onPointerUp = (event: PointerEvent<HTMLDialogElement>) => {
     const outcome = dimPress(downOnDim.current, pressed(event), dirty);
@@ -148,8 +127,15 @@ export function DialogFrame({ kind, title, cancel, actions, start, dirty = false
     if (outcome === "close") close();
     if (outcome === "ask") setAsking(true);
   };
-  return (
-    <dialog aria-labelledby={titleId} className={cx(part.root, className)} data-resizing={width.dragging || undefined} onPointerDown={onPointerDown} onPointerUp={onPointerUp} ref={ref} style={style}>
+  const face: Face = { className: cx(part.root, className), labelledBy: titleId, style, resizing: width.dragging, leave, onPointerDown, onPointerUp };
+  useLayoutEffect(() => { host?.face(id, face); });
+  useLayoutEffect(() => {
+    if (!host) return;
+    host.open(id);
+    return () => host.close(id);
+  }, [host?.open, host?.close, id]);
+  const parts_ = (
+    <>
       {resizable && (
         <div
           aria-label={t("ui.panelWidth")}
@@ -186,6 +172,12 @@ export function DialogFrame({ kind, title, cancel, actions, start, dirty = false
           {actions}
         </div>
       )}
+    </>
+  );
+  if (host) return host.element && host.top === id ? createPortal(parts_, host.element) : null;
+  return (
+    <dialog aria-labelledby={face.labelledBy} className={face.className} data-resizing={face.resizing || undefined} onPointerDown={onPointerDown} onPointerUp={onPointerUp} ref={ref} style={style}>
+      {parts_}
     </dialog>
   );
 }

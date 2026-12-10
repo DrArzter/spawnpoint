@@ -509,6 +509,8 @@ export const en = {
   "error.forbidden": "Your role cannot do this.",
   "error.game_has_no_config_files": "This game has no config files.",
   "error.game_has_no_settings": "This game has no settings to change.",
+  "error.game_has_no_version_list": "This game has no list of versions.",
+  "error.version_list_unavailable": "The list of versions is not available. Try again later.",
   "error.game_has_no_whitelist": "This game has no whitelist.",
   "error.game_not_proven": "This game has not run here yet. Only an Owner can create or start its worlds.",
   "error.host_already_running": "The host runs another session. Stop it first.",

@@ -49,7 +49,8 @@ game_apply_release_overrides() {
 game_prepare_runtime() {
   local manifest="$1" loader_type loader_version minecraft_version
   # The release's Minecraft part (ADR-0116): the game version and the loader.
-  loader_type="$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_spec.loader.type // empty" "${manifest}")"
+  # A release without a loader is vanilla; a schema 1 release names it.
+  loader_type="$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_spec.loader.type // \"vanilla\"" "${manifest}")"
   loader_version="$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_spec.loader.version // empty" "${manifest}")"
   minecraft_version="$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_spec.version // empty" "${manifest}")"
   case "${loader_type}" in
@@ -59,8 +60,13 @@ game_prepare_runtime() {
       return 1
       ;;
   esac
-  [[ -n "${minecraft_version}" && -n "${loader_version}" ]] || {
-    printf 'error: Minecraft release is missing its game or loader version\n' >&2
+  [[ -n "${minecraft_version}" ]] || {
+    printf 'error: Minecraft release is missing its game version\n' >&2
+    return 1
+  }
+  # Vanilla is versioned by the game itself; a mod loader by its own version.
+  [[ "${loader_type}" == vanilla || -n "${loader_version}" ]] || {
+    printf 'error: Minecraft release is missing its loader version\n' >&2
     return 1
   }
   export SPAWNPOINT_MINECRAFT_TYPE="${loader_type^^}"

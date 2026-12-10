@@ -52,6 +52,12 @@ builds. No field is filled with a placeholder to satisfy a shape shared with ano
 The module also declares where the values of its version field come from, when there is a list to choose from (for
 Minecraft, Mojang's version manifest). The console builds the preset form from the schema and that list.
 
+It declares the list on its schema's version field as `x-version-list` (`kind`, `url`, `types`). Minecraft names
+Mojang's version manifest and its `release` type. `GET /games/{gameId}/versions` (permission `release.read`) returns
+that list, newest first; the Lambda keeps a copy for an hour and serves the last good copy when Mojang does not answer.
+A Minecraft release without a loader is vanilla: the builder writes none for the bare loader, the manifest shape refuses
+`vanilla` as a schema 2 loader, and the host starts such a release with `TYPE=VANILLA`.
+
 ### 3. Provenance belongs to each preset, not to the catalog
 
 The source adds provenance; it is never written in the preset file:

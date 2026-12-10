@@ -150,6 +150,8 @@ export const API_ERROR_TEXT: Readonly<Record<ApiErrorCode, string>> = {
   lifecycle_command: t("error.lifecycle_command"),
   console_unavailable: t("error.console_unavailable"),
   game_has_no_settings: t("error.game_has_no_settings"),
+  game_has_no_version_list: t("error.game_has_no_version_list"),
+  version_list_unavailable: t("error.version_list_unavailable"),
   game_has_no_whitelist: t("error.game_has_no_whitelist"),
   game_not_proven: t("error.game_not_proven"),
   invalid_game_settings: t("error.invalid_game_settings"),

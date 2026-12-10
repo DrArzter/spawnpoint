@@ -1,13 +1,17 @@
 import factorio from "../../../server/games/factorio/game.json" with { type: "json" };
+import factorioPreset from "../../../server/games/factorio/preset.schema.json" with { type: "json" };
 import minecraft from "../../../server/games/minecraft/game.json" with { type: "json" };
+import minecraftPreset from "../../../server/games/minecraft/preset.schema.json" with { type: "json" };
 import minecraftSettings from "../../../server/games/minecraft/settings.json" with { type: "json" };
 import palworld from "../../../server/games/palworld/game.json" with { type: "json" };
 import palworldSettings from "../../../server/games/palworld/settings.json" with { type: "json" };
 import valheim from "../../../server/games/valheim/game.json" with { type: "json" };
 import valheimSettings from "../../../server/games/valheim/settings.json" with { type: "json" };
 import zomboid from "../../../server/games/zomboid/game.json" with { type: "json" };
+import zomboidPreset from "../../../server/games/zomboid/preset.schema.json" with { type: "json" };
 import type { GameMark, GamePresentation } from "../../../contract/control-plane.ts";
 import type { Footprint } from "../domain/placement.ts";
+import { versionListOf, type VersionList } from "./game-versions.ts";
 import type { WhitelistRules } from "./whitelist.ts";
 import type { ConfigFileRules } from "./world-config.ts";
 
@@ -45,6 +49,8 @@ export type GameModule = Readonly<{
   whitelistRules: WhitelistRules | null;
   /** Presets of this game build releases: its manifest has release facts (ADR-0034). */
   buildsReleases: boolean;
+  /** Where its presets' versions come from, as its preset schema declares (ADR-0116); null when it declares none. */
+  versionList: VersionList | null;
   /** How the skins draw it: a tint and a scene, by name (ADR-0090), and the game's own mark. */
   presentation: GamePresentation;
   /** The game settings a world may carry (ADR-0064), as the module's settings.json states them. */
@@ -187,7 +193,7 @@ function spotOf(capabilities: Manifest, interruption: Interruption | null, id: s
 
 // A malformed manifest stops the bundle loading rather than placing a game wrongly.
 // Exported for the contract tests, which feed it manifests that must be refused.
-export function gameModule(raw: unknown, settings?: SettingsFile): GameModule {
+export function gameModule(raw: unknown, settings?: SettingsFile, presetSchema?: unknown): GameModule {
   const manifest = object(raw, "game manifest");
   const id = field(manifest.id, isString, "id");
   const connect = object(manifest.connect, `${id} connect`);
@@ -214,6 +220,7 @@ export function gameModule(raw: unknown, settings?: SettingsFile): GameModule {
     whitelistRules: whitelistRules(manifest, id),
     configFileRules: configFileRules(manifest, id),
     buildsReleases: typeof manifest.release === "object" && manifest.release !== null,
+    versionList: presetSchema === undefined ? null : versionListOf(presetSchema, id),
     settings: settings?.settings ?? [],
     requiredSecrets: requiredSecretsOf(manifest, id),
     startTimeoutSeconds: startTimeoutOf(manifest, id),
@@ -222,9 +229,9 @@ export function gameModule(raw: unknown, settings?: SettingsFile): GameModule {
 
 /** In the order the panel lists the games. */
 export const gameModules: readonly GameModule[] = [
-  gameModule(minecraft, minecraftSettings),
-  gameModule(factorio),
-  gameModule(zomboid),
+  gameModule(minecraft, minecraftSettings, minecraftPreset),
+  gameModule(factorio, undefined, factorioPreset),
+  gameModule(zomboid, undefined, zomboidPreset),
   gameModule(valheim, valheimSettings),
   gameModule(palworld, palworldSettings),
 ];

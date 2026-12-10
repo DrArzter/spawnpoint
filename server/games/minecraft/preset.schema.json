@@ -6,7 +6,16 @@
   "required": ["version"],
   "additionalProperties": false,
   "properties": {
-    "version": {"type": "string", "minLength": 1, "description": "The Minecraft version."},
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The Minecraft version.",
+      "x-version-list": {
+        "kind": "mojang",
+        "url": "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
+        "types": ["release"]
+      }
+    },
     "loader": {
       "type": "object",
       "required": ["type", "version"],

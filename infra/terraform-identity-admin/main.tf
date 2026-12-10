@@ -115,6 +115,24 @@ data "aws_iam_policy_document" "identity_admin" {
     resources = [local.oidc_provider_arn]
   }
 
+  # The workload boundary (infra/terraform-github) is the identity job's, never
+  # the deploy role's: a role that could rewrite it could lift it.
+  statement {
+    sid    = "ManageOnlyTheWorkloadBoundary"
+    effect = "Allow"
+    actions = [
+      "iam:CreatePolicy",
+      "iam:CreatePolicyVersion",
+      "iam:DeletePolicyVersion",
+      "iam:GetPolicy",
+      "iam:GetPolicyVersion",
+      "iam:ListPolicyVersions",
+      "iam:TagPolicy",
+      "iam:UntagPolicy",
+    ]
+    resources = ["arn:aws:iam::${local.account_id}:policy/spawnpoint-workload-boundary"]
+  }
+
   statement {
     sid       = "KnowWhoItIs"
     effect    = "Allow"

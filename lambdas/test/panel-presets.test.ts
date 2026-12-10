@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+
+import { InvalidBodyError } from "../src/handlers/api/http.ts";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -102,7 +104,10 @@ test("creating a preset refuses a taken id, an unlisted version and a bad body",
   const unlisted = await feature.createPreset(identity, "minecraft", body({ id: "new", displayName: "V", spec: { version: "1.99" } }));
   assert.equal(unlisted.statusCode, 400);
   assert.match(unlisted.body, /not a listed version/);
-  assert.equal((await feature.createPreset(identity, "minecraft", "not json")).statusCode, 400);
+  const image = await feature.createPreset(identity, "minecraft", body({ id: "new", displayName: "V", spec: { version: "1.21.4", runtime_image: `example.invalid/x@sha256:${"0".repeat(64)}` } }));
+  assert.equal(image.statusCode, 400);
+  assert.match(image.body, /spec\.runtime_image: not set from the console/, "a runtime image comes only from a reviewed Git preset");
+  await assert.rejects(feature.createPreset(identity, "minecraft", "not json"), InvalidBodyError, "the dispatcher answers it 400 invalid_json");
   assert.equal((await feature.createPreset(identity, "no-such-game", body({}))).statusCode, 404);
   const offline = presetsFeature(ports().store, { read: async () => { throw new Error("offline"); } });
   assert.equal((await offline.createPreset(identity, "minecraft", body({ id: "new", displayName: "V", spec }))).statusCode, 502);

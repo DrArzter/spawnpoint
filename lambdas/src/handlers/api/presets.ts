@@ -4,7 +4,7 @@ import { listDependencies, listVersions, VersionQueryError, type VersionDocument
 import { panelPreset } from "../../control-plane/panel-presets.ts";
 import { specValue } from "../../control-plane/preset-form.ts";
 import type { PanelPresetPorts } from "../../control-plane/s3-panel-presets.ts";
-import { errorResponse, InvalidBodyError, parseJsonObject, response, type Response } from "./http.ts";
+import { errorResponse, parseJsonObject, response, type Response } from "./http.ts";
 
 // Presets made in the console (ADR-0116 section 4): checked, stored once,
 // then published to the catalog. A release is built from it as from any preset.
@@ -16,16 +16,15 @@ export function presetsFeature(ports: PanelPresetPorts, documents: VersionDocume
       // The console makes the presets its game's schema describes a form for.
       const form = module.presetForm;
       if (module.presetSchema === null || form === null) return errorResponse(404, "game_has_no_presets");
-      let input;
-      try {
-        input = parseJsonObject({ body });
-      } catch (error) {
-        if (error instanceof InvalidBodyError) return errorResponse(400, "invalid_preset", { problems: ["body: must be a JSON object"] });
-        throw error;
-      }
+      // A body that is not one JSON object is the dispatcher's 400 (invalid_json).
+      const input = parseJsonObject({ body });
       const result = panelPreset(module, input);
       if ("errors" in result) return errorResponse(400, "invalid_preset", { problems: result.errors });
       const { preset } = result;
+      // Only what the form sets: a runtime image or any other key stays in reviewed Git presets.
+      const formPaths = new Set(form.fields.map((field) => field.path));
+      const extra = leafPaths(input.spec).filter((path) => !formPaths.has(path));
+      if (extra.length > 0) return errorResponse(400, "invalid_preset", { problems: extra.map((path) => `spec.${path}: not set from the console`) });
       // Every list field the spec fills names a value from its list, read with the spec's own values.
       for (const [path, list] of Object.entries(form.lists)) {
         const value = specValue(input.spec, path);
@@ -55,4 +54,9 @@ export function presetsFeature(ports: PanelPresetPorts, documents: VersionDocume
       return response(202, { gameId, presetId: preset.id, revision: preset.digest });
     },
   };
+}
+
+function leafPaths(value: unknown, prefix = ""): string[] {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return prefix === "" ? [] : [prefix];
+  return Object.entries(value).flatMap(([key, item]) => leafPaths(item, prefix === "" ? key : `${prefix}.${key}`));
 }

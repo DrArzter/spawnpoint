@@ -36,6 +36,7 @@ const READS_BODY = [
   "POST /access/candidates/{platform}/{platformUserId}/approve",
   "POST /access/identities/{identityId}/role",
   "POST /access/roles",
+  "POST /games/{gameId}/presets",
   "POST /access/roles/{roleId}",
   "POST /access/roles/{roleId}/delete",
   "POST /access/defaults",

@@ -1,6 +1,6 @@
 import { findGameModule } from "../../control-plane/game-modules.ts";
 import { listVersions, VersionQueryError, type VersionDocuments } from "../../control-plane/game-versions.ts";
-import { errorResponse, response, type Response } from "./http.ts";
+import { errorResponse, parseJsonText, response, type Response } from "./http.ts";
 
 // The versions a field of a game's preset may name (ADR-0116), from the list
 // its schema declares: the console's preset form offers these. `field` is the
@@ -30,7 +30,7 @@ export function gameVersionsFeature(documents: VersionDocuments) {
 function queryValues(text: string | undefined): Readonly<Record<string, string>> | null {
   if (text === undefined || text === "") return {};
   try {
-    const value: unknown = JSON.parse(text);
+    const value = parseJsonText(text);
     if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
     return Object.values(value).every((item) => typeof item === "string") ? value as Record<string, string> : null;
   } catch {

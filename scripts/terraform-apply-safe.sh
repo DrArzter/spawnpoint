@@ -25,6 +25,18 @@ if jq -e '[.resource_changes[]? | select(.change.actions != ["no-op"])] | length
   exit 0
 fi
 
+# A root may name addresses the pipeline never applies (hand-apply-only.txt);
+# a plan that changes one is the owner's to apply by hand.
+hand_only_file="${root_path}/hand-apply-only.txt"
+if [[ -f "${hand_only_file}" ]]; then
+  hand_only="$(grep -vE '^[[:space:]]*(#|$)' "${hand_only_file}" | jq -Rsc 'split("\n") | map(select(length > 0))')"
+  touched="$(jq -r --argjson hand "${hand_only}" '[.resource_changes[]? | select(.change.actions != ["no-op"]) | select(.address as $a | $hand | index($a)) | .address] | join(" ")' "${plan_json_file}")"
+  if [[ -n "${touched}" ]]; then
+    printf 'error: %s changes %s, which only a hand apply may change; automatic apply refused\n' "${root}" "${touched}" >&2
+    exit 1
+  fi
+fi
+
 # The judgement the pull request saw, made again against the live state at
 # apply time: a delete or replacement runs only if the root's
 # destroy-allowed.txt names its exact address.

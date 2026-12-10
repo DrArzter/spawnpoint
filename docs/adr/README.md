@@ -180,6 +180,7 @@ written down when it is about to be implemented, not instead of implementing it.
 | [0113](0113-notifications-are-modules-topics-sources-and-channels.md) | Notifications are modules: topics, sources and channels | Proposed | M6 |
 | [0115](0115-the-console-speaks-direction-b-instrument.md) | The console speaks direction B (Instrument) | Accepted | M6 |
 | [0116](0116-a-preset-is-a-shared-envelope-and-a-game-spec.md) | A preset is a shared envelope and a game's own spec | Accepted | M6 |
+| [0117](0117-the-identity-admin-is-applied-behind-its-own-gate.md) | The identity-admin role is applied behind its own owner gate | Accepted | M6 |
 
 ## Decisions still to record
 

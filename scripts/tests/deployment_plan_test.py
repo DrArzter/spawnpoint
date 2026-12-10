@@ -120,14 +120,14 @@ class DeploymentPlanTest(unittest.TestCase):
         self.assertEqual(plan["manual_terraform_roots"], [])
         self.assertEqual(plan["manual_review"], [])
 
-    def test_identity_anchor_change_requires_a_hand_apply(self) -> None:
+    def test_identity_admin_change_is_applied_by_the_gated_identity_admin_job(self) -> None:
         plan = make_plan(["infra/terraform-identity-admin/main.tf"])
+        self.assertTrue(plan["identity_admin"])
         self.assertFalse(plan["identity"])
         self.assertFalse(plan["infrastructure"])
         self.assertEqual(plan["terraform_plan_roots"], ["infra/terraform-identity-admin"])
-        self.assertEqual(plan["manual_terraform_roots"], ["infra/terraform-identity-admin"])
-        self.assertTrue(plan["manual_review"])
-        self.assertEqual(plan["manual_unverified"], [])
+        self.assertEqual(plan["manual_terraform_roots"], [])
+        self.assertEqual(plan["manual_review"], [])
 
     def test_host_bootstrap_payload_cannot_be_verified_by_the_deployment_role(self) -> None:
         plan = make_plan(["server/user-data.sh"])

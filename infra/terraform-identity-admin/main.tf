@@ -148,6 +148,13 @@ data "aws_iam_policy_document" "identity_admin" {
     actions   = ["iam:*"]
     resources = [local.self_arn]
   }
+
+  statement {
+    sid       = "NeverTouchTheAnchor"
+    effect    = "Deny"
+    actions   = ["iam:*"]
+    resources = ["arn:aws:iam::${local.account_id}:role/anchor/*"]
+  }
 }
 
 resource "aws_iam_role_policy" "github_identity_admin" {

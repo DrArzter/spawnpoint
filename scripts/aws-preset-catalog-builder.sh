@@ -80,7 +80,9 @@ for profile in "${profiles[@]}"; do
     --argjson footprint "$(jq -c '.footprint // null' "${profile}")" \
     --arg profile_digest "${digest}" \
     --arg source_commit "${profile_revision}" \
-    '{id: $id, display_name: $display_name, profile_digest: $profile_digest, source_commit: $source_commit, build_status: "unbuilt", releases: [], latest_release: null}
+    --arg kind "${CONFIG_SOURCE_KIND}" \
+    '{id: $id, display_name: $display_name, profile_digest: $profile_digest, build_status: "unbuilt", releases: [], latest_release: null}
+      + (if $kind == "panel" then {} else {source_commit: $source_commit} end)
       + (if $footprint == null then {} else {footprint: $footprint} end)' \
     >>"${entries}"
 done
@@ -111,11 +113,14 @@ existing="${workspace}/existing.json"
 catalog_key="presets/${game}/catalog.json"
 if aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${catalog_key}" "${existing}" >/dev/null 2>&1; then
   # A catalog holds presets of several sources; this run owns only its own.
-  # A schema 2 catalog has one source, the repository of its game. A preset id
-  # names one preset: a source never takes over an id that another one holds.
+  # A schema 2 catalog has one source, the repository of its game. A console
+  # run carries one preset and owns only that id. A preset id names one
+  # preset: a source never takes over an id that another one holds.
   others="${workspace}/other-sources.json"
-  jq --arg kind "${CONFIG_SOURCE_KIND}" --arg origin "${source_origin}" \
-    '[.presets[]? | select(.source != null and (.source.kind != $kind or .source.origin != $origin))]' \
+  jq --arg kind "${CONFIG_SOURCE_KIND}" --arg origin "${source_origin}" --slurpfile run "${catalog}" \
+    '[$run[0].presets[].id] as $ids
+    | [.presets[]? | select(.source != null and (.source.kind != $kind or .source.origin != $origin
+        or ($kind == "panel" and (.id | IN($ids[]) | not))))]' \
     "${existing}" >"${others}"
   taken="$(jq -r --slurpfile others "${others}" '[.presets[].id | select(IN($others[0][].id))] | join(" ")' "${catalog}")"
   [[ -z "${taken}" ]] || {
@@ -131,12 +136,14 @@ if aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${catalog_key}" "${e
         ($previous.source_commit // $previous.source.revision // $old[0].source.commit) as $previous_commit |
         ($previous.built_from // {}) as $recorded |
         (reduce $releases[] as $release ({};
-          .[$release] = ($recorded[$release] // {profile_digest: $previous.profile_digest, source_commit: $previous_commit}))) as $built_from |
+          .[$release] = ($recorded[$release] // (if $previous.source.kind == "panel"
+            then {profile_digest: $previous.profile_digest, revision: $previous.source.revision}
+            else {profile_digest: $previous.profile_digest, source_commit: $previous_commit} end)))) as $built_from |
         .releases = $releases |
         .latest_release = $previous.latest_release |
         (if ($built_from | length) > 0 then .built_from = $built_from else . end) |
         if $previous.profile_digest == $new.profile_digest then
-          .source_commit = (if $has_revisions then .source_commit else $previous_commit end) |
+          (if .source.kind == "panel" then . else .source_commit = (if $has_revisions then .source_commit else $previous_commit end) end) |
           .build_status = $previous.build_status
         else . end
       end
@@ -168,10 +175,13 @@ discover_published_releases() {
     manifest="${workspace}/discovered-manifest.json"
     aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${key}" "${manifest}" >/dev/null 2>&1 || continue
     release_manifest_jq -ce --arg legacy_game "${LEGACY_GAME_ID}" --arg game "${game}" --arg id "${id}" --arg release "${release}" --argjson listed "${listed}" "${RELEASE_MANIFEST}"'
-      manifest_source.revision as $revision |
+      manifest_source as $source | $source.revision as $revision |
+      # A Git commit, or a console preset'"'"'s digest (ADR-0116).
+      (if $source.kind == "panel" then "^[0-9a-f]{64}$" else "^[0-9a-f]{40}$" end) as $shape |
       select(manifest_game($legacy_game) == $game and .release == $release and manifest_preset == $id
-        and ($revision | type == "string" and test("^[0-9a-f]{40}$")) and (.created_at | type == "string"))
-      | {id: $id, release: $release, created_at: .created_at, source_commit: $revision, listed: $listed}
+        and ($revision | type == "string" and test($shape)) and (.created_at | type == "string"))
+      | {id: $id, release: $release, created_at: .created_at, listed: $listed,
+         revision: (if $source.kind == "panel" then {revision: $revision} else {source_commit: $revision} end)}
     ' "${manifest}" >>"${found}" || true
   done <<<"${listing}"
   # releases is oldest first: a build appends, and promotion offers only the
@@ -189,7 +199,7 @@ discover_published_releases() {
           | to_entries | sort_by([($created[.value] // ""), .key]) | map(.value)) |
         if ($recovered | length) == 0 then .
         else
-          .built_from = ((.built_from // {}) + ($recovered | map({key: .release, value: {profile_digest: null, source_commit: .source_commit}}) | from_entries)) |
+          .built_from = ((.built_from // {}) + ($recovered | map({key: .release, value: ({profile_digest: null} + .revision)}) | from_entries)) |
           .latest_release = (.latest_release // ($recovered | last | .release))
         end
       end

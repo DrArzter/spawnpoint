@@ -51,6 +51,8 @@ export type GameModule = Readonly<{
   buildsReleases: boolean;
   /** Where its presets' versions come from, as its preset schema declares (ADR-0116); null when it declares none. */
   versionList: VersionList | null;
+  /** Its preset schema (ADR-0116): the rules a preset's spec meets. Null when its presets build no releases. */
+  presetSchema: Readonly<Record<string, unknown>> | null;
   /** How the skins draw it: a tint and a scene, by name (ADR-0090), and the game's own mark. */
   presentation: GamePresentation;
   /** The game settings a world may carry (ADR-0064), as the module's settings.json states them. */
@@ -221,6 +223,7 @@ export function gameModule(raw: unknown, settings?: SettingsFile, presetSchema?:
     configFileRules: configFileRules(manifest, id),
     buildsReleases: typeof manifest.release === "object" && manifest.release !== null,
     versionList: presetSchema === undefined ? null : versionListOf(presetSchema, id),
+    presetSchema: presetSchema === undefined ? null : object(presetSchema, `${id} preset schema`),
     settings: settings?.settings ?? [],
     requiredSecrets: requiredSecretsOf(manifest, id),
     startTimeoutSeconds: startTimeoutOf(manifest, id),

@@ -148,6 +148,43 @@
     }
   },
   {
+    "name": "create_preset",
+    "title": "Create preset",
+    "description": "Make a preset of a game in the console: an id, a name and the game's spec (for Minecraft, a version from list_game_versions). It appears in the catalog within a minute, unbuilt; build it with build_release.",
+    "effect": "write",
+    "destructive": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+          "description": "The preset's id, lowercase letters, digits and hyphens"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The preset's name, 1 to 80 characters"
+        },
+        "spec": {
+          "type": "object",
+          "description": "The game's preset spec; for Minecraft, {version: <a release>}"
+        }
+      },
+      "required": [
+        "gameId",
+        "id",
+        "displayName",
+        "spec"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "create_role",
     "title": "Create role",
     "description": "Create a panel role with a set of permissions.",

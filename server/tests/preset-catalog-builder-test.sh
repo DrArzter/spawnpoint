@@ -250,4 +250,69 @@ fi
 grep -q 'preset id already held by another source: space-age' <<<"${taken_output}"
 cmp -s -- "${catalog}.taken" "${catalog}"
 
+# A console preset (ADR-0116 section 4): the file the API wrote under its
+# digest, checked against its key and published beside the GitHub presets.
+jq '.presets |= map(select(.id != "space-age"))' "${catalog}" >"${catalog}.clean"
+mv -- "${catalog}.clean" "${catalog}"
+panel_file="${fixture}/panel-preset.json"
+printf '%s\n' '{"schema_version":2,"game":"factorio","id":"console-vanilla","display_name":"Console vanilla","spec":{"version":"2.0.77","runtime_image":"registry.example.invalid/factorio:2@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}' >"${panel_file}"
+panel_digest="$(sha256sum -- "${panel_file}" | awk '{print $1}')"
+panel_key="preset-sources/panel/factorio/console-vanilla/${panel_digest}.json"
+mkdir -p -- "${FAKE_S3_ROOT}/spawnpoint-test-releases/$(dirname -- "${panel_key}")"
+cp -- "${panel_file}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${panel_key}"
+run_panel() {
+  env PATH="${fixture}/bin:${PATH}" CONFIG_SOURCE_KIND=panel CONFIG_REPOSITORY_URL=panel \
+    CONFIG_COMMIT="${1}" CONFIG_SOURCE_KEY="${2}" CONFIG_SOURCE_SHA256="${1}" \
+    RELEASE_BUCKET=spawnpoint-test-releases "${builder}"
+}
+github_before="$(jq -c '[.presets[] | select(.source.kind == "github-snapshot")]' "${catalog}")"
+run_panel "${panel_digest}" "${panel_key}" >/dev/null
+jq -e --arg digest "${panel_digest}" --arg key "${panel_key}" --argjson github "${github_before}" '
+  .schema_version == 3
+  and ([.presets[] | select(.source.kind == "github-snapshot")] == $github)
+  and (.presets[] | select(.id == "console-vanilla")
+    | .source == {kind: "panel", origin: "panel", revision: $digest, snapshot: {key: $key, sha256: $digest}}
+      and .build_status == "unbuilt" and (has("source_commit") | not))
+' "${catalog}" >/dev/null
+
+# A second console preset keeps the first; a GitHub publish keeps both.
+second_file="${fixture}/panel-second.json"
+jq -c '.id = "console-two" | .display_name = "Console two"' "${panel_file}" >"${second_file}"
+second_digest="$(sha256sum -- "${second_file}" | awk '{print $1}')"
+second_key="preset-sources/panel/factorio/console-two/${second_digest}.json"
+mkdir -p -- "${FAKE_S3_ROOT}/spawnpoint-test-releases/$(dirname -- "${second_key}")"
+cp -- "${second_file}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${second_key}"
+run_panel "${second_digest}" "${second_key}" >/dev/null
+run_builder >/dev/null
+jq -e '[.presets[] | select(.source.kind == "panel") | .id] | sort == ["console-two", "console-vanilla"]' "${catalog}" >/dev/null
+
+# The adapter refuses a file whose bytes, key or own id do not agree.
+before="$(sha256sum -- "${catalog}")"
+for refused in \
+  "${panel_digest}|preset-sources/panel/factorio/console-two/${panel_digest}.json" \
+  "${second_digest}|${panel_key}" \
+  "${panel_digest}|preset-sources/panel/minecraft/console-vanilla/${panel_digest}.json"; do
+  digest="${refused%%|*}"
+  key="${refused#*|}"
+  mkdir -p -- "${FAKE_S3_ROOT}/spawnpoint-test-releases/$(dirname -- "${key}")"
+  [[ -f "${FAKE_S3_ROOT}/spawnpoint-test-releases/${key}" ]] || cp -- "${panel_file}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${key}"
+  if run_panel "${digest}" "${key}" >/dev/null 2>&1; then
+    printf 'FAIL: the panel adapter accepted %s\n' "${refused}" >&2
+    exit 1
+  fi
+done
+[[ "$(sha256sum -- "${catalog}")" == "${before}" ]]
+
+# A console preset never takes over a GitHub id.
+taken_file="${fixture}/panel-taken.json"
+jq -c '.id = "factorio-vanilla"' "${panel_file}" >"${taken_file}"
+taken_digest="$(sha256sum -- "${taken_file}" | awk '{print $1}')"
+taken_key="preset-sources/panel/factorio/factorio-vanilla/${taken_digest}.json"
+mkdir -p -- "${FAKE_S3_ROOT}/spawnpoint-test-releases/$(dirname -- "${taken_key}")"
+cp -- "${taken_file}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${taken_key}"
+if run_panel "${taken_digest}" "${taken_key}" >/dev/null 2>&1; then
+  printf 'FAIL: a console preset took over a GitHub id\n' >&2
+  exit 1
+fi
+
 printf 'result=passed\n'

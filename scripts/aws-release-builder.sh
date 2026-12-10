@@ -105,6 +105,7 @@ step_timing resolve_mods
 
 RELEASE_CREATED_BY="${RELEASE_CREATED_BY:-github-actions}" \
 RELEASE_CHANGELOG="${RELEASE_CHANGELOG:-Profile ${PROFILE_ID} at ${config_revision}}" \
+PROFILE_SOURCE_KIND="${CONFIG_SOURCE_KIND}" \
 PROFILE_SOURCE_REPOSITORY="${config_origin}" \
 PROFILE_SOURCE_COMMIT="${config_revision}" \
   "${server_scripts}/build-profile-release.sh" \

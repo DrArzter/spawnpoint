@@ -100,6 +100,12 @@ the audit record, not in the preset.
 A console preset never changes. An edit writes a new revision, which builds a new release, as a commit does. Making
 or editing a preset is its own panel permission.
 
+`POST /games/{gameId}/presets` (`create_preset`, permission `preset.create`) takes `{id, displayName, spec}`. It checks
+the spec against the game's schema with the same rules as `preset.jq`, and a version against the game's version list.
+It refuses an id that the catalog already holds, writes the file once, and starts the catalog workflow with
+`configSourceKind: "panel"`; the existing build request then builds it. A console publish owns only its own preset id:
+it keeps every other preset, console presets included, and it never takes over an id that another source holds.
+
 ### 5. The first slice
 
 Vanilla Minecraft from the console: the envelope plus `spec: { "version": "<a Mojang release>" }` and no loader and no

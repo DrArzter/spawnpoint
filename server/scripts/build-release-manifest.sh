@@ -110,10 +110,28 @@ profile_fields=0
   printf 'error: invalid source profile id: %s\n' "${profile_id}" >&2
   exit 1
 }
-[[ "${profile_commit}" =~ ^[0-9a-f]{40}$ ]] || {
-  printf 'error: source profile commit must be a full lowercase Git SHA\n' >&2
-  exit 1
-}
+# RELEASE_PROFILE_REPOSITORY and RELEASE_PROFILE_COMMIT carry the source's
+# origin and revision: a repository and a commit, or the console and the
+# preset's digest (ADR-0116).
+profile_source_kind="${RELEASE_PROFILE_SOURCE_KIND:-github-snapshot}"
+case "${profile_source_kind}" in
+  github-snapshot)
+    [[ "${profile_commit}" =~ ^[0-9a-f]{40}$ ]] || {
+      printf 'error: source profile commit must be a full lowercase Git SHA\n' >&2
+      exit 1
+    }
+    ;;
+  panel)
+    [[ "${profile_repository}" == panel && "${profile_commit}" =~ ^[0-9a-f]{64}$ ]] || {
+      printf 'error: a console preset source is origin panel and its SHA-256 digest\n' >&2
+      exit 1
+    }
+    ;;
+  *)
+    printf 'error: unsupported preset source kind: %s\n' "${profile_source_kind}" >&2
+    exit 1
+    ;;
+esac
 if [[ -n "${runtime_image}" && ! "${runtime_image}" =~ ^[A-Za-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$ ]]; then
   printf 'error: runtime image must be a digest-addressed container reference\n' >&2
   exit 1
@@ -352,6 +370,7 @@ jq -s \
   --argjson loader_versioned "${loader_versioned}" \
   --argjson bare_loader_types "${bare_loader_types}" \
   --arg profile_id "${profile_id}" \
+  --arg profile_source_kind "${profile_source_kind}" \
   --arg profile_repository "${profile_repository}" \
   --arg profile_commit "${profile_commit}" \
   --arg runtime_image "${runtime_image}" \
@@ -378,7 +397,7 @@ jq -s \
     created_at: $created_at,
     created_by: $created_by,
     changelog: $changelog,
-    source: {kind: "github-snapshot", origin: $profile_repository, revision: $profile_commit},
+    source: {kind: $profile_source_kind, origin: $profile_repository, revision: $profile_commit},
     server: ({files: $server_files} + if ($world_data | length) == 0 then {} else {world_data: $world_data} end)
   }
   + (if ($client_files | length) == 0 then {} else {client: {files: $client_files}} end)

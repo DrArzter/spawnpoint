@@ -2,6 +2,7 @@ import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from 
 import { DescribeExecutionCommand, ListExecutionsCommand, SFNClient, StartExecutionCommand, type DescribeExecutionCommandOutput } from "@aws-sdk/client-sfn";
 import { randomUUID } from "node:crypto";
 import { parsePresetCatalog, presetSourceRecord, type PresetObservation, type PresetSourceRecord } from "./preset-catalog.ts";
+import { panelPresetKey } from "./preset-sources.ts";
 import { observeBuild, requestReleaseBuild, type BuildRequest, type BuildSource, type ReleaseBuildPorts } from "./release-builds.ts";
 import { gameModules } from "./game-modules.ts";
 
@@ -66,9 +67,9 @@ export function legacyBuildCandidate(preset: PresetObservation, catalog: unknown
 
 type RunningBuild = Readonly<{ profileId: string; repository: string; name: string }>;
 
-// The repository a running build of this preset would name; a console preset has none.
-const presetRepository = (preset: PresetObservation): string | null =>
-  preset.source.kind === "github-snapshot" ? preset.source.repository.replace(/\.git$/, "") : null;
+// The repository a running build of this preset names: `panel` for a console preset.
+const presetRepository = (preset: PresetObservation): string =>
+  preset.source.kind === "github-snapshot" ? preset.source.repository.replace(/\.git$/, "") : "panel";
 export async function runningReleaseBuilds(): Promise<readonly RunningBuild[]> {
   const stateMachineArn = process.env.BUILD_RELEASE_STATE_MACHINE_ARN;
   if (!stateMachineArn) return [];
@@ -96,7 +97,23 @@ const CONFIG_REPOSITORY_GAMES: ReadonlySet<string> = new Set(gameModules.filter(
 export function catalogBuildSource(value: unknown, gameId: string, presetId: string): BuildSource | null {
   if (parsePresetCatalog(value, gameId)?.some((preset) => preset.id === presetId) !== true) return null;
   const source = presetSourceRecord(value, presetId);
-  return source === null ? null : githubBuildSource(source, gameId);
+  return source === null ? null : presetBuildSource(source, gameId, presetId);
+}
+
+/** The build source of a GitHub snapshot or a console preset, or null. */
+export function presetBuildSource(source: PresetSourceRecord, gameId: string, presetId: string): BuildSource | null {
+  return source.repository === "panel" ? panelBuildSource(source, gameId, presetId) : githubBuildSource(source, gameId);
+}
+
+// A console preset: its revision is its digest, the SHA-256 of its file, and
+// its file sits under the one key its game, id and digest name (ADR-0116).
+function panelBuildSource(source: PresetSourceRecord, gameId: string, presetId: string): BuildSource | null {
+  const digest = source.commit;
+  if (typeof digest !== "string" || !/^[0-9a-f]{64}$/.test(digest)) return null;
+  const snapshot = source.snapshot as { key?: unknown; sha256?: unknown } | null | undefined;
+  const key = panelPresetKey(gameId, presetId, digest);
+  if (snapshot?.key !== key || snapshot.sha256 !== digest) return null;
+  return { configSourceKind: "panel", configCommit: digest, configRepositoryUrl: "panel", configSourceKey: key, configSourceSha256: digest };
 }
 
 /** A GitHub snapshot of this game's configuration repository, or null. */
@@ -120,10 +137,10 @@ function ports(gameId: string, profileId: string): ReleaseBuildPorts {
       try {
         const result = await s3.send(new GetObjectCommand({ Bucket, Key }));
         const request = JSON.parse(await result.Body!.transformToString()) as BuildRequest;
-        const source = githubBuildSource({
+        const source = presetBuildSource({
           repository: request.source?.configRepositoryUrl, commit: request.source?.configCommit,
           snapshot: { key: request.source?.configSourceKey, sha256: request.source?.configSourceSha256 },
-        }, gameId);
+        }, gameId, profileId);
         // Private build records are written only by this adapter. Fail closed
         // on a wrong key or shape instead of dispatching arbitrary SFN input.
         if (request.gameId !== gameId || request.profileId !== profileId || !/^[0-9a-f]{64}$/.test(request.profileDigest) ||

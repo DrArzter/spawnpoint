@@ -69,6 +69,7 @@ test("the workflow runs only the fixed builder and passes no authority", async (
       "CONFIG_COMMIT",
       "CONFIG_SOURCE_KEY",
       "CONFIG_SOURCE_SHA256",
+      "CONFIG_SOURCE_KIND",
       "RELEASE",
       "CONFIG_REPOSITORY_URL",
       "RELEASE_CREATED_BY",

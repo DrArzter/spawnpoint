@@ -19,7 +19,7 @@ import { Copy } from "../src/skins/console/ui/Copy.tsx";
 import { GameGlyph } from "../src/skins/console/ui/GameGlyph.tsx";
 import { DetailList } from "../src/skins/console/ui/DetailList.tsx";
 import { Decision } from "../src/skins/console/ui/Decision.tsx";
-import { Dialog, dimPress, handsOver, HANDOVER_MS, escapeOutcome, FIRST_FOCUS, firstFocus, onDim, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
+import { Dialog, dimPress, escapeOutcome, FIRST_FOCUS, firstFocus, onDim, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
 import { invitationDirty } from "../src/core/data.ts";
 import { Empty, LoadError } from "../src/skins/console/ui/Empty.tsx";
 import { Checkbox, Field, FieldAction, Select, TextArea, TextInput, Toggle } from "../src/skins/console/ui/Fields.tsx";
@@ -939,14 +939,4 @@ test("ProgressBar: an operation's bar takes the busy colour; the first load's ta
   assert.match(boot, /class="c-progress c-progress-accent"/);
   const sheet = readFileSync(new URL("../src/skins/console/styles/skeleton.css", import.meta.url), "utf8");
   assert.match(sheet, /\.c-progress-accent \.c-progress-run \{\s*background: var\(--c-accent\);/);
-});
-
-test("a surface that takes the place of one of its kind opens still, so a drawer never closes and opens again (owner rule)", () => {
-  assert.equal(handsOver(1000, undefined), false, "the first surface of its kind slides in");
-  assert.equal(handsOver(1000, 1000 - 16), true, "one action closes a drawer and opens the next");
-  assert.equal(handsOver(1000, 1000 - HANDOVER_MS - 1), false, "a surface opened later on its own slides in");
-  const sheet = readFileSync(new URL("../src/skins/console/styles/dialog.css", import.meta.url), "utf8");
-  assert.match(sheet, /\[data-handover\]::backdrop \{\s*animation: none;/);
-  const source = readFileSync(new URL("../src/skins/console/ui/Dialog.tsx", import.meta.url), "utf8");
-  assert.match(source, /useModal\(ref, leave, kind\)/, "every dialog and side panel goes through the one handler");
 });

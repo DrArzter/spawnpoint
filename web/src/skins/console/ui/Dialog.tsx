@@ -40,38 +40,17 @@ export function restoreFocus(opener: Readonly<{ isConnected: boolean; focus: (op
 }
 
 /**
- * How soon after one surface closes another of the same kind counts as taking
- * its place: one action that closes a drawer and opens the next lands within it.
- */
-export const HANDOVER_MS = 200;
-
-/** When a surface of each kind last closed; 0 while none has. */
-const lastClosed: Record<string, number> = {};
-
-/**
- * Whether a surface opens in the place of one of its kind that has just
- * closed (owner rule): it then opens still, with no slide and no fading dim,
- * so a drawer that opens another, or a dialog that leads to the next, never
- * looks as if it closed and opened again. One rule for every surface.
- */
-export function handsOver(now: number, closedAt: number | undefined): boolean {
-  return closedAt !== undefined && closedAt > 0 && now - closedAt <= HANDOVER_MS;
-}
-
-/**
  * A native modal dialog for as long as it is mounted: it opens on the first
  * of FIRST_FOCUS, Escape runs `leave` (the model's cancel, or the question a
- * dirty surface asks first), and focus goes back to whatever opened it. A
- * surface that takes the place of one of its `kind` opens still (handsOver).
+ * dirty surface asks first), and focus goes back to whatever opened it.
  */
-export function useModal(ref: RefObject<HTMLDialogElement | null>, leave: () => void, kind = "dialog") {
+export function useModal(ref: RefObject<HTMLDialogElement | null>, leave: () => void) {
   const leaveRef = useRef(leave);
   leaveRef.current = leave;
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (handsOver(performance.now(), lastClosed[kind])) dialog.dataset.handover = "";
     if (!dialog.open) dialog.showModal();
     firstFocus<HTMLElement>(dialog)?.focus();
     const onCancel = (event: Event) => {
@@ -82,8 +61,6 @@ export function useModal(ref: RefObject<HTMLDialogElement | null>, leave: () => 
     return () => {
       dialog.removeEventListener("cancel", onCancel);
       if (dialog.open) dialog.close();
-      // Only a surface that left the page closed; a remount that keeps it (strict mode) is no hand-over.
-      if (!dialog.isConnected) lastClosed[kind] = performance.now();
       restoreFocus(opener);
     };
   }, [ref]);
@@ -154,7 +131,7 @@ export function DialogFrame({ kind, title, cancel, actions, start, dirty = false
   const [asking, setAsking] = useState(false);
   const close = () => { if (!cancel.disabled) cancel.run(); };
   const leave = () => { if (escapeOutcome(dirty) === "ask") setAsking(true); else close(); };
-  useModal(ref, leave, kind);
+  useModal(ref, leave);
   const part = parts[kind];
   const width = usePanelWidth(kind === "panel" ? resize : undefined);
   const resizable = kind === "panel" && resize !== undefined;

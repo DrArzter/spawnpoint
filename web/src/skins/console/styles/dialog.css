@@ -21,12 +21,6 @@ html[data-skin="console"] .c-panel::backdrop {
   animation: c-fade var(--c-d2) var(--c-ease);
 }
 
-/* A surface that takes the place of one of its kind opens still: no slide, no fading dim (owner rule). */
-html[data-skin="console"] :is(.c-dialog, .c-panel)[data-handover],
-html[data-skin="console"] :is(.c-dialog, .c-panel)[data-handover]::backdrop {
-  animation: none;
-}
-
 html[data-skin="console"] .c-dialog:focus-visible,
 html[data-skin="console"] .c-panel:focus-visible {
   outline: none;

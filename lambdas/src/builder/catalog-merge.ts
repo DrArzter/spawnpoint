@@ -34,16 +34,35 @@ const source = (preset: Json) => (isObject(preset.source) ? preset.source : unde
 const or = <T>(value: unknown, fallback: T) => (value === null || value === undefined || value === false ? fallback : value);
 
 /**
+ * A catalog of schema 2 keeps one source at its top for every preset. Each of
+ * its presets takes that source as its own, in the schema 3 shape, so a run of
+ * another source keeps them and the catalog it writes still says where they
+ * came from.
+ */
+export function withOwnSources(published: Json): Json {
+  const top = isObject(published.source) ? published.source : undefined;
+  const origin = top?.origin ?? top?.repository;
+  if (top === undefined || typeof origin !== "string" || !Array.isArray(published.presets)) return published;
+  const held: Json = {
+    kind: typeof top.kind === "string" ? top.kind : "github-snapshot",
+    origin,
+    revision: top.revision ?? top.commit ?? null,
+    ...(isObject(top.snapshot) ? { snapshot: top.snapshot } : {}),
+  };
+  return { ...published, presets: published.presets.map((preset) => (isObject(preset) && source(preset) === undefined ? { ...preset, source: held } : preset)) };
+}
+
+/**
  * The published presets this run does not own: those of another source and,
  * for a console (panel) run, those whose ids are not in the run. A preset
- * without a source (catalog schema 2) belongs to the run.
+ * without any source belongs to a repository run; a console run never owns it.
  */
 export function otherSourcePresets(published: Json, run: Catalog, runSource: CatalogSource): Json[] {
   const runIds = new Set(run.presets.map((preset) => preset.id));
   const presets = Array.isArray(published.presets) ? published.presets.filter(isObject) : [];
   return presets.filter((preset) => {
     const held = source(preset);
-    if (held === undefined) return false;
+    if (held === undefined) return runSource.kind === "panel";
     return held.kind !== runSource.kind || held.origin !== runSource.origin
       || (runSource.kind === "panel" && !runIds.has(preset.id as string));
   });
@@ -81,7 +100,8 @@ const same = (a: unknown, b: unknown) => (a ?? null) === (b ?? null);
  * snapshot records each preset's own last commit (profiles/.source-revisions.json);
  * without it an unchanged preset keeps the commit it was published with.
  */
-export function mergeCatalog(run: Catalog, published: Json, runSource: CatalogSource, hasRevisions: boolean): MergeResult {
+export function mergeCatalog(run: Catalog, schema2OrLater: Json, runSource: CatalogSource, hasRevisions: boolean): MergeResult {
+  const published = withOwnSources(schema2OrLater);
   const others = otherSourcePresets(published, run, runSource);
   const otherIds = new Set(others.map((preset) => preset.id));
   const taken = run.presets.map((preset) => preset.id).filter((id) => otherIds.has(id));

@@ -12,6 +12,8 @@ let result;
 try {
   result = runBuilderCli(process.argv.slice(2), {
     readJson: (path) => JSON.parse(readFileSync(path, "utf8")),
+    readText: (path) => readFileSync(path, "utf8"),
+    writeText: (path, text) => writeFileSync(path, text),
     writeJson: (path, value) => writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`),
   });
 } catch (error) {

@@ -66,8 +66,8 @@ def schema_keywords: ["type", "const", "enum", "pattern", "minLength", "maxLengt
   "exclusiveMinimum", "maximum", "required", "properties", "additionalProperties", "dependentRequired",
   "items", "minItems", "uniqueItems", "allOf", "anyOf", "not", "if", "then", "else"];
 
-def schema_type_is($type):
-  if $type == "integer" then type == "number" and . == floor else type == $type end;
+def schema_type_is($want):
+  if $want == "integer" then type == "number" and . == floor else type == $want end;
 
 def schema_errors($schema; $path):
   . as $value |

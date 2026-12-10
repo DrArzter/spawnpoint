@@ -66,15 +66,6 @@ export function useModal(ref: RefObject<HTMLDialogElement | null>, leave: () => 
   }, [ref]);
 }
 
-/**
- * Whether a press on the dim area closes the surface: every side panel, and a
- * dialog only when it has nothing to confirm (no footer). A confirmation
- * closes only by its buttons, its close button and Escape.
- */
-export function dimCloses(kind: "dialog" | "panel", footer: boolean): boolean {
-  return kind === "panel" || !footer;
-}
-
 type Point = Readonly<{ x: number; y: number }>;
 type Box = Readonly<{ left: number; top: number; right: number; bottom: number }>;
 
@@ -84,12 +75,13 @@ export function onDim(point: Point, box: Box): boolean {
 }
 
 /**
- * What a press on the dim area does: nothing unless it went down and came up
- * there (a drag or a selection that starts inside never closes), and a
- * dirty surface asks before it lets its draft go.
+ * What a press on the dim area does, on every dialog and side panel (owner
+ * rule): it closes as Cancel does, but only when it went down and came up
+ * there (a drag or a selection that starts inside never closes), and a dirty
+ * surface asks before it lets its draft go.
  */
-export function dimPress(closes: boolean, down: boolean, up: boolean, dirty: boolean): "none" | "close" | "ask" {
-  if (!closes || !down || !up) return "none";
+export function dimPress(down: boolean, up: boolean, dirty: boolean): "none" | "close" | "ask" {
+  if (!down || !up) return "none";
   return dirty ? "ask" : "close";
 }
 
@@ -147,18 +139,17 @@ export function DialogFrame({ kind, title, cancel, actions, start, dirty = false
   const footer = Boolean(actions ?? start);
   // The footer's Cancel: always on a confirmation; on a form only with something to discard.
   const cancels = footer && (!form || dirty);
-  const closes = dimCloses(kind, footer);
   const downOnDim = useRef(false);
   const pressed = (event: PointerEvent<HTMLDialogElement>) => event.target === ref.current && onDim({ x: event.clientX, y: event.clientY }, ref.current!.getBoundingClientRect());
   const onPointerDown = (event: PointerEvent<HTMLDialogElement>) => { downOnDim.current = pressed(event); };
   const onPointerUp = (event: PointerEvent<HTMLDialogElement>) => {
-    const outcome = dimPress(closes, downOnDim.current, pressed(event), dirty);
+    const outcome = dimPress(downOnDim.current, pressed(event), dirty);
     downOnDim.current = false;
     if (outcome === "close") close();
     if (outcome === "ask") setAsking(true);
   };
   return (
-    <dialog aria-labelledby={titleId} className={cx(part.root, className)} data-dim={closes ? "close" : undefined} data-resizing={width.dragging || undefined} onPointerDown={onPointerDown} onPointerUp={onPointerUp} ref={ref} style={style}>
+    <dialog aria-labelledby={titleId} className={cx(part.root, className)} data-resizing={width.dragging || undefined} onPointerDown={onPointerDown} onPointerUp={onPointerUp} ref={ref} style={style}>
       {resizable && (
         <div
           aria-label={t("ui.panelWidth")}

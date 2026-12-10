@@ -21,6 +21,13 @@ mock_provider "aws" {
       json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
     }
   }
+
+  override_data {
+    target = data.aws_iam_policy_document.audit
+    values = {
+      json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
+    }
+  }
 }
 
 variables {
@@ -105,5 +112,24 @@ run "anomaly_detection_can_wait_for_cost_explorer" {
   assert {
     condition     = aws_sns_topic.alerts.name == "spawnpoint-alert"
     error_message = "The topic and budget must not depend on the anomaly toggle."
+  }
+}
+
+run "the_account_keeps_an_audit_trail_and_requires_imdsv2" {
+  command = plan
+
+  assert {
+    condition = (
+      aws_cloudtrail.audit.is_multi_region_trail &&
+      aws_cloudtrail.audit.include_global_service_events &&
+      aws_cloudtrail.audit.enable_log_file_validation &&
+      aws_s3_bucket.audit.bucket == "spawnpoint-audit-123456789012"
+    )
+    error_message = "One validated trail records management events of every region into the audit bucket."
+  }
+
+  assert {
+    condition     = aws_ec2_instance_metadata_defaults.imdsv2.http_tokens == "required"
+    error_message = "An instance that names no metadata setting gets IMDSv2."
   }
 }

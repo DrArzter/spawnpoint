@@ -4,13 +4,16 @@
 //
 //   node lambdas/dist/builder-cli/builder-cli.mjs <command> [arguments]
 
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 import { runBuilderCli } from "../src/builder/cli.ts";
 
 let result;
 try {
-  result = runBuilderCli(process.argv.slice(2), { readJson: (path) => JSON.parse(readFileSync(path, "utf8")) });
+  result = runBuilderCli(process.argv.slice(2), {
+    readJson: (path) => JSON.parse(readFileSync(path, "utf8")),
+    writeJson: (path, value) => writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`),
+  });
 } catch (error) {
   console.error(`error: ${error instanceof Error ? error.message : "unknown error"}`);
   process.exit(2);

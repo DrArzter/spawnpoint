@@ -26,6 +26,8 @@ data "aws_iam_policy_document" "api_gateway_cloudwatch_assume" {
 }
 
 resource "aws_iam_role" "api_gateway_cloudwatch" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-apigateway-cloudwatch"
   assume_role_policy = data.aws_iam_policy_document.api_gateway_cloudwatch_assume.json
 }
@@ -69,6 +71,8 @@ resource "aws_api_gateway_account" "current" {
 }
 
 resource "aws_iam_role" "control_plane_subscriptions" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-control-plane-subscriptions"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 }

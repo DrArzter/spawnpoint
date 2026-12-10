@@ -38,6 +38,8 @@ data "aws_iam_policy_document" "control_plane_projector_assume" {
 }
 
 resource "aws_iam_role" "control_plane_projector" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-control-plane-projector"
   assume_role_policy = data.aws_iam_policy_document.control_plane_projector_assume.json
 }
@@ -303,6 +305,8 @@ data "aws_iam_policy_document" "control_plane_reconcile_assume" {
 }
 
 resource "aws_iam_role" "control_plane_reconcile" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-control-plane-reconcile-stopped"
   assume_role_policy = data.aws_iam_policy_document.control_plane_reconcile_assume.json
 }
@@ -384,6 +388,8 @@ data "aws_iam_policy_document" "control_plane_reconcile_events_assume" {
 }
 
 resource "aws_iam_role" "control_plane_reconcile_events" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-control-plane-reconcile-events"
   assume_role_policy = data.aws_iam_policy_document.control_plane_reconcile_events_assume.json
 }

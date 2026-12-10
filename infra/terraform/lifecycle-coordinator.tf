@@ -23,6 +23,8 @@ data "aws_iam_policy_document" "lambda_assume_role" {
 }
 
 resource "aws_iam_role" "lifecycle_coordinator" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-lifecycle-coordinator-v2"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 

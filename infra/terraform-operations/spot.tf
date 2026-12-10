@@ -82,6 +82,8 @@ data "aws_iam_policy_document" "spot_interruption_assume" {
 }
 
 resource "aws_iam_role" "spot_interruption" {
+  permissions_boundary = local.workload_boundary_arn
+
   count              = local.spot_interruption_count
   name               = "spawnpoint-spot-interruption"
   assume_role_policy = data.aws_iam_policy_document.spot_interruption_assume.json

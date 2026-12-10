@@ -20,6 +20,8 @@ data "aws_iam_policy_document" "release_retirement_assume" {
 }
 
 resource "aws_iam_role" "release_retirement" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-release-retirement"
   assume_role_policy = data.aws_iam_policy_document.release_retirement_assume.json
 }

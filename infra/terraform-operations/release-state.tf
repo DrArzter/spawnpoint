@@ -20,6 +20,8 @@ data "aws_iam_policy_document" "release_state_assume" {
 }
 
 resource "aws_iam_role" "release_state" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-release-state"
   assume_role_policy = data.aws_iam_policy_document.release_state_assume.json
 }

@@ -189,6 +189,8 @@ data "aws_iam_policy_document" "session_volume_sweeper_assume" {
 }
 
 resource "aws_iam_role" "session_volume_sweeper" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-session-volume-sweeper"
   assume_role_policy = data.aws_iam_policy_document.session_volume_sweeper_assume.json
 }

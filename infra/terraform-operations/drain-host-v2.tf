@@ -33,6 +33,8 @@ data "aws_iam_policy_document" "lifecycle_v2_drain_assume" {
 }
 
 resource "aws_iam_role" "lifecycle_v2_drain" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-drain-host-v2"
   assume_role_policy = data.aws_iam_policy_document.lifecycle_v2_drain_assume.json
 

@@ -28,6 +28,8 @@ data "aws_iam_policy_document" "release_reconciler_assume" {
 
 # The bucket policy in ../terraform-storage names this role; keep the name.
 resource "aws_iam_role" "release_reconciler" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-release-reconciler"
   assume_role_policy = data.aws_iam_policy_document.release_reconciler_assume.json
 }

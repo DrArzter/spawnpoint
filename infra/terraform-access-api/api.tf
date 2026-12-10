@@ -6,6 +6,8 @@ locals {
 }
 
 resource "aws_iam_role" "access_api" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-access-api"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 }

@@ -641,6 +641,13 @@ data "aws_iam_policy_document" "github_deploy_iam" {
   }
 
   statement {
+    sid       = "NeverMutateTheIdentityAnchor"
+    effect    = "Deny"
+    actions   = ["iam:*"]
+    resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/anchor/*"]
+  }
+
+  statement {
     sid       = "NeverMutateOwnDeploymentIdentity"
     effect    = "Deny"
     actions   = ["iam:*"]

@@ -91,7 +91,7 @@ class DeploymentSecurityTest(unittest.TestCase):
     def test_github_identities_are_applied_only_by_the_gated_identity_job(self) -> None:
         workflow = (REPOSITORY / ".github/workflows/deploy-production.yml").read_text()
         identity_job = workflow.split("\n  identity:\n", 1)[1].split("\n  infrastructure:", 1)[0]
-        self.assertIn("if: needs.plan.result == 'success'", identity_job)
+        self.assertIn("needs.plan.result == 'success'", identity_job)
         self.assertIn("uses: ./.github/workflows/deploy-identity.yml", identity_job)
         self.assertIn("tested_sha: ${{ github.event.workflow_run.head_sha }}", identity_job)
         self.assertNotIn("actions/checkout", identity_job)
@@ -107,14 +107,45 @@ class DeploymentSecurityTest(unittest.TestCase):
             self.assertNotIn(forbidden, identity_workflow)
         after_identity = workflow.split("\n  infrastructure:", 1)[1]
         self.assertNotIn("infra/terraform-github", after_identity)
-        self.assertIn("needs: [plan, identity]", after_identity)
+        self.assertIn("needs: [plan, identity-admin, identity]", after_identity)
 
-        anchor = (REPOSITORY / "infra/terraform-identity-admin/main.tf").read_text()
-        self.assertIn("environment:production-identity", anchor)
-        self.assertNotIn("iam:Delete", anchor)
-        self.assertIn("NeverTouchItself", anchor)
+        admin = (REPOSITORY / "infra/terraform-identity-admin/main.tf").read_text()
+        self.assertIn("environment:production-identity", admin)
+        self.assertNotIn("iam:Delete", admin)
+        self.assertIn("NeverTouchItself", admin)
+        self.assertIn("NeverTouchTheAnchor", admin)
         github = (REPOSITORY / "infra/terraform-github/main.tf").read_text()
         self.assertIn("NeverMutateTheIdentityAdmin", github)
+        self.assertIn(":role/anchor/*", github)
+
+    def test_identity_admin_is_applied_only_by_the_gated_anchor_job(self) -> None:
+        workflow = (REPOSITORY / ".github/workflows/deploy-production.yml").read_text()
+        job = workflow.split("\n  identity-admin:\n", 1)[1].split("\n  identity:", 1)[0]
+        self.assertIn("if: needs.plan.result == 'success' && needs.plan.outputs.identity_admin == 'true'", job)
+        self.assertIn("uses: ./.github/workflows/deploy-identity-admin.yml", job)
+        self.assertNotIn("actions/checkout", job)
+        for name in ("infrastructure", "lambdas", "web"):
+            later = workflow.split(f"\n  {name}:\n", 1)[1].split("\n\n", 1)[0]
+            self.assertIn("needs.identity-admin.result == 'success'", later)
+
+        anchor_workflow = (REPOSITORY / ".github/workflows/deploy-identity-admin.yml").read_text()
+        self.assertIn("environment: production-identity-admin", anchor_workflow)
+        self.assertIn("role-to-assume: ${{ vars.AWS_IDENTITY_ANCHOR_ROLE_ARN }}", anchor_workflow)
+        self.assertIn("scripts/terraform-apply-safe.sh infra/terraform-identity-admin", anchor_workflow)
+        self.assertIn("ref: main", anchor_workflow)
+        self.assertIn('git rev-parse HEAD)', anchor_workflow)
+        for forbidden in ("AWS_DEPLOY_ROLE_ARN", "AWS_PLAN_ROLE_ARN", "AWS_IDENTITY_ROLE_ARN", "github.event.workflow_run"):
+            self.assertNotIn(forbidden, anchor_workflow)
+
+        anchor = (REPOSITORY / "infra/terraform-identity-admin/anchor.tf").read_text()
+        self.assertIn("environment:production-identity-admin", anchor)
+        self.assertIn('path                 = "/anchor/"', anchor)
+        self.assertIn("NeverChangeItself", anchor)
+        hand_only = (REPOSITORY / "infra/terraform-identity-admin/hand-apply-only.txt").read_text().split()
+        for address in ("aws_iam_role.identity_anchor", "aws_iam_role_policy.identity_anchor"):
+            self.assertIn(address, hand_only)
+        apply = (REPOSITORY / "scripts/terraform-apply-safe.sh").read_text()
+        self.assertIn("hand-apply-only.txt", apply)
 
     def test_pull_request_comments_only_update_the_actions_bot_own_marker(self) -> None:
         script = (REPOSITORY / "scripts/upsert-pr-comment.sh").read_text()

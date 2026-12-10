@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       identity: ${{ steps.read.outputs.identity }}
+      identity_admin: ${{ steps.read.outputs.identity_admin }}
       infrastructure: ${{ steps.read.outputs.infrastructure }}
       lambdas: ${{ steps.read.outputs.lambdas }}
       manual_review: ${{ steps.read.outputs.manual_review }}
@@ -81,6 +82,7 @@ jobs:
             jq -r '.manual_review[] | "::warning::Manual review required: \(.)"' "${plan}"
           fi
           echo "identity=$(jq -r '.identity' "${plan}")" >> "${GITHUB_OUTPUT}"
+          echo "identity_admin=$(jq -r '.identity_admin' "${plan}")" >> "${GITHUB_OUTPUT}"
           echo "infrastructure=$(jq -r '.infrastructure' "${plan}")" >> "${GITHUB_OUTPUT}"
           echo "lambdas=$(jq -r '.lambdas' "${plan}")" >> "${GITHUB_OUTPUT}"
           echo "manual_review=$(jq -c '.manual_review' "${plan}")" >> "${GITHUB_OUTPUT}"
@@ -170,12 +172,24 @@ jobs:
   # The GitHub identities are applied by their own gated identity, never by
   # the deploy identity, and before anything that may depend on the new
   # permissions. See ADR-0044.
-  identity:
+  # The identity-admin role is applied first, by the anchor role, from its own
+  # owner-approved environment; the anchor itself stays a hand apply.
+  identity-admin:
     permissions:
       contents: read
       id-token: write
     needs: plan
-    if: needs.plan.result == 'success' && needs.plan.outputs.identity == 'true'
+    if: needs.plan.result == 'success' && needs.plan.outputs.identity_admin == 'true'
+    uses: ./.github/workflows/deploy-identity-admin.yml
+    with:
+      tested_sha: ${{ github.event.workflow_run.head_sha }}
+
+  identity:
+    permissions:
+      contents: read
+      id-token: write
+    needs: [plan, identity-admin]
+    if: always() && needs.plan.result == 'success' && (needs.identity-admin.result == 'success' || needs.identity-admin.result == 'skipped') && needs.plan.outputs.identity == 'true'
     uses: ./.github/workflows/deploy-identity.yml
     with:
       tested_sha: ${{ github.event.workflow_run.head_sha }}
@@ -184,8 +198,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    needs: [plan, identity]
-    if: always() && needs.plan.result == 'success' && (needs.identity.result == 'success' || needs.identity.result == 'skipped') && needs.plan.outputs.infrastructure == 'true'
+    needs: [plan, identity-admin, identity]
+    if: always() && needs.plan.result == 'success' && (needs.identity-admin.result == 'success' || needs.identity-admin.result == 'skipped') && (needs.identity.result == 'success' || needs.identity.result == 'skipped') && needs.plan.outputs.infrastructure == 'true'
     uses: ./.github/workflows/deploy-infrastructure.yml
     with:
       ref: ${{ github.event.workflow_run.head_sha }}
@@ -196,8 +210,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    needs: [plan, identity, infrastructure]
-    if: always() && needs.plan.result == 'success' && (needs.identity.result == 'success' || needs.identity.result == 'skipped') && (needs.infrastructure.result == 'success' || needs.infrastructure.result == 'skipped') && needs.plan.outputs.lambdas == 'true'
+    needs: [plan, identity-admin, identity, infrastructure]
+    if: always() && needs.plan.result == 'success' && (needs.identity-admin.result == 'success' || needs.identity-admin.result == 'skipped') && (needs.identity.result == 'success' || needs.identity.result == 'skipped') && (needs.infrastructure.result == 'success' || needs.infrastructure.result == 'skipped') && needs.plan.outputs.lambdas == 'true'
     uses: ./.github/workflows/deploy-lambdas.yml
     with:
       ref: ${{ github.event.workflow_run.head_sha }}
@@ -207,8 +221,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    needs: [plan, identity, infrastructure, lambdas]
-    if: always() && needs.plan.result == 'success' && (needs.identity.result == 'success' || needs.identity.result == 'skipped') && (needs.infrastructure.result == 'success' || needs.infrastructure.result == 'skipped') && (needs.lambdas.result == 'success' || needs.lambdas.result == 'skipped') && needs.plan.outputs.web == 'true'
+    needs: [plan, identity-admin, identity, infrastructure, lambdas]
+    if: always() && needs.plan.result == 'success' && (needs.identity-admin.result == 'success' || needs.identity-admin.result == 'skipped') && (needs.identity.result == 'success' || needs.identity.result == 'skipped') && (needs.infrastructure.result == 'success' || needs.infrastructure.result == 'skipped') && (needs.lambdas.result == 'success' || needs.lambdas.result == 'skipped') && needs.plan.outputs.web == 'true'
     uses: ./.github/workflows/deploy-web.yml
     with:
       ref: ${{ github.event.workflow_run.head_sha }}

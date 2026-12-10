@@ -318,10 +318,8 @@ jq -e --arg digest "${factorio_digest}" --arg commit "${factorio_commit}" '
 
 # catalog schema 3 (ADR-0116): the source is on each preset. A build keeps the
 # schema and records the preset's revision.
-jq '.schema_version = 3 | .source as $source | del(.source)
-  | .presets |= map(del(.source_commit) | .source = {kind: "github-snapshot", origin: $source.repository, revision: $source.commit, snapshot: $source.snapshot})' \
-  "${factorio_catalog}" >"${factorio_catalog}.v3"
-mv -- "${factorio_catalog}.v3" "${factorio_catalog}"
+jq '.presets |= map(del(.source_commit))' "${factorio_catalog}" >"${factorio_catalog}.bare"
+mv -- "${factorio_catalog}.bare" "${factorio_catalog}"
 factorio_third="$(
   env \
     PATH="${fixture}/bin:${PATH}" \

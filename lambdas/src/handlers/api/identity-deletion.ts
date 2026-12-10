@@ -256,6 +256,8 @@ async function anonymiseWorlds(identityId: string, worlds: WorldStore): Promise<
   return count;
 }
 
+const TRANSACTION_LIMIT = 100;
+
 type Cancellation = Error & { CancellationReasons?: readonly { Code?: string }[] };
 type Transaction = TableTransactItem[];
 
@@ -310,6 +312,14 @@ async function cancellationResponse(error: Cancellation, deletion: Deletion): Pr
 
 // Returns the refusal when the transaction was cancelled, or null once committed.
 async function commitDeletion(caller: Identity, deletion: Deletion): Promise<Response | null> {
+  // DynamoDB takes at most 100 items in one transaction. Past that, the
+  // identity's own items other than its profile go first; the profile, its
+  // accounts and its credentials still go together, under the caller check.
+  if (deletionTransaction(caller, deletion).length > TRANSACTION_LIMIT) {
+    const rest = deletion.partition.filter((item) => item.sk !== profileSort);
+    await inBatches(rest, async (item) => { await accessTable.delete({ TableName: tableName, Key: keyOf(item) }); });
+    deletion = { ...deletion, partition: deletion.partition.filter((item) => item.sk === profileSort) };
+  }
   try {
     await accessTable.transact({ TransactItems: deletionTransaction(caller, deletion) });
     return null;

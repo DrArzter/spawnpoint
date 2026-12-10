@@ -167,6 +167,8 @@ export function accessTable(t: TestContext, document: { send: unknown }, items: 
       case "TransactWriteCommand": {
         // Checked and applied with no await between, so transactions serialise.
         options.beforeTransact?.(table);
+        // DynamoDB refuses a transaction of more than 100 items.
+        if ((input.TransactItems as unknown[]).length > 100) throw Object.assign(new Error("Member must have length less than or equal to 100"), { name: "ValidationException" });
         const writes = (input.TransactItems as Record<string, Input>[]).map((entry) => {
           const [kind, write] = Object.entries(entry)[0]!;
           const target = kind === "Put" ? write.Item as Item : write.Key!;

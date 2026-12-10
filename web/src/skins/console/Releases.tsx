@@ -40,7 +40,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
     { id: "latest", header: t("common.latestRelease"), render: (row) => row.preset.latestRelease ? <span className="c-mono">{row.preset.latestRelease}</span> : <span className="c-faint">—</span> },
     { id: "releases", header: t("common.releases"), kind: "wide", className: "c-col-num", render: (row) => row.preset.releases.length },
     { id: "source", header: t("common.source"), kind: "wide", clip: true, render: (row) => <SourceRef source={sourceView(row.preset.source)} link={false} /> },
-    { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <>{row.build && <ActionButton action={row.build} size="sm" />}{row.createWorld && <ActionButton action={row.createWorld} size="sm" />}{row.remove && <Overflow actions={[row.remove]} label={t("common.moreLabel", { label: row.preset.displayName })} size="sm" />}</> },
+    { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <PresetActions row={row} /> },
   ];
   const pointers: Column<PointerRow>[] = [
     { id: "world", header: t("common.world"), kind: "lead", className: "c-releases-world", render: (row) => <a href={row.href} data-cut={row.world.displayName}>{row.world.displayName}</a> },
@@ -124,4 +124,10 @@ function Searchable<Row>({ label, search, placeholder, columns, rows, rowKey, lo
       <Table columns={columns} empty={rows.length > 0 ? <Empty icon="search" size="sm" title={t("common.noMatches")} /> : empty} label={label} loading={loading} rowKey={rowKey} rows={shown} />
     </Card>
   );
+}
+
+/** One menu per row, as in Worlds and Access: the action column keeps one control (DESIGN.md, `Overflow`). */
+function PresetActions({ row }: Readonly<{ row: PresetRow }>) {
+  const actions = [row.build, row.createWorld, row.remove].filter((item): item is NonNullable<typeof item> => item !== null && item !== undefined);
+  return actions.length > 0 ? <Overflow actions={actions} label={t("common.moreLabel", { label: row.preset.displayName })} size="sm" /> : null;
 }

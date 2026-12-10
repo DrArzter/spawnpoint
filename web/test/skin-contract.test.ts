@@ -137,7 +137,7 @@ const rcon: ConsoleModel = {
   unavailable: null,
 };
 const rconUnreadable: ConsoleModel = { ...rcon, log: { status: "error", error: "boom", kind: "failed", retry: spy("console.retry", "Try again") } };
-const releases: ReleasesModel = { game, loading: false, createPreset: spy("preset.form", "Create preset"), presets: [{ preset: game.presets[0]!, status: { kind: "ok", label: "Ready" }, createWorld: spy("world.create", "Create world"), build: spy("release.build", "Build new release") }], pointers: [{ world, href: "#/w", presetName: "Industrial", summary: "Release 1.2" }] };
+const releases: ReleasesModel = { game, loading: false, createPreset: spy("preset.form", "Create preset"), presets: [{ preset: game.presets[0]!, status: { kind: "ok", label: "Ready" }, createWorld: spy("world.create", "Create world"), build: spy("release.build", "Build new release"), remove: spy("preset.delete", "Delete preset") }], pointers: [{ world, href: "#/w", presetName: "Industrial", summary: "Release 1.2", orphan: { kind: "absent", label: "Preset removed", reason: "The world keeps its releases." } }] };
 
 const accessRoles = [aRole({ id: "role-a", name: "Role A", protected: true }), aRole({ id: "role-b", name: "Role B", permissions: ["perm.two"], builtIn: false })];
 
@@ -496,6 +496,8 @@ for (const skin of SKINS) {
 
   test(`${skin.name}: releases draw their verbs`, () => {
     checkSurface("Releases", renderToStaticMarkup(createElement(skin.Releases, { model: releases })), releases);
+    // ADR-0119: a world whose preset left the catalog says so once, as a mark with its reason.
+    assert.match(renderToStaticMarkup(createElement(skin.Releases, { model: releases })), /Preset removed/);
   });
 
   test(`${skin.name}: access draws approve, dismiss, delete, roles, invitations and subscriptions on their tabs`, () => {

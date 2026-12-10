@@ -97,9 +97,9 @@ export const demoSession: ActiveSession = {
   identity: { id: "identity-owner", displayName: "Demo owner", roleId: "owner", directGrants: [] },
   // Demo capabilities include unfinished prototypes so their screens remain
   // explorable without advertising those destinations in production.
-  capabilities: ["releaseBuilds", "presetCreation", "releaseManifest", "hostMetrics", "worldMetrics", "consoleGateway", "invitations", "clientPacks", "backups", "worldLifecycle", "accessManagement", "accessInvitations", "gameSettings", "releaseFiles", "releaseDiff", "backupDownloads", "whitelist", "configFiles", "worldLog", "assistant", "releasePromotion", "operationProgress", "hostDeletion"],
+  capabilities: ["releaseBuilds", "presetCreation", "presetDeletion", "releaseManifest", "hostMetrics", "worldMetrics", "consoleGateway", "invitations", "clientPacks", "backups", "worldLifecycle", "accessManagement", "accessInvitations", "gameSettings", "releaseFiles", "releaseDiff", "backupDownloads", "whitelist", "configFiles", "worldLog", "assistant", "releasePromotion", "operationProgress", "hostDeletion"],
   skins: null,
-  role: { id: "owner", name: "Owner", description: "Full access to Spawnpoint, including access management.", protected: true, permissions: ["status.read", "connection.read", "session.start", "session.stop", "session.stop.force", "invitation.send", "metrics.read", "console.use", "whitelist.manage", "config.edit", "log.read", "assistant.use", "release.read", "release.build", "release.promote", "backup.read", "backup.download", "backup.restore", "world.manage", "host.manage", "access.read", "access.manage", "access.invite", "release.retire", "preset.create", "access.owner.grant"] },
+  role: { id: "owner", name: "Owner", description: "Full access to Spawnpoint, including access management.", protected: true, permissions: ["status.read", "connection.read", "session.start", "session.stop", "session.stop.force", "invitation.send", "metrics.read", "console.use", "whitelist.manage", "config.edit", "log.read", "assistant.use", "release.read", "release.build", "release.promote", "backup.read", "backup.download", "backup.restore", "world.manage", "host.manage", "access.read", "access.manage", "access.invite", "release.retire", "preset.create", "preset.delete", "access.owner.grant"] },
   profile: { provider: "telegram", platformUserId: "100000001", telegramId: "100000001", username: "demo_owner", email: null, photoUrl: null },
   bootstrap: { state: "claimed", ownerId: "identity-owner", telegramId: "100000001", claimedAt: "2026-08-28T18:24:00.000Z" },
 };
@@ -123,6 +123,7 @@ export const PERMISSION_CATALOGUE: readonly AccessPermission[] = [
   { id: "release.promote", group: "Releases", label: "Promote", description: "Move a world onto another release.", reserved: false },
   { id: "release.retire", group: "Releases", label: "Retire", description: "Retire a release, so no world can move onto it.", reserved: false },
   { id: "preset.create", group: "Releases", label: "Create presets", description: "Make a preset in the console, from its game's version and settings.", reserved: false },
+  { id: "preset.delete", group: "Releases", label: "Delete presets", description: "Delete a preset made in the console. Its worlds keep working.", reserved: false },
   { id: "backup.read", group: "Backups", label: "See backups", description: "List the verified backups of a world.", reserved: false },
   { id: "backup.download", group: "Backups", label: "Download", description: "Download a world's backup archives, each recorded against your identity.", reserved: false },
   { id: "backup.restore", group: "Backups", label: "Restore", description: "Restore a backup, which opens a new wipe.", reserved: false },

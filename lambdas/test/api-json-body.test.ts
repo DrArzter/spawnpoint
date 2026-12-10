@@ -75,6 +75,7 @@ const READS_BODY = [
   "PUT /me/appearance",
   "PUT /me/subscriptions",
   "DELETE /hosts/{instanceId}",
+  "DELETE /games/{gameId}/presets/{presetId}",
 ];
 
 // Writes that do not read a body, or that answer in a protocol's own error format.

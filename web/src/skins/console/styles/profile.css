@@ -4,18 +4,3 @@
 html[data-skin="console"] .c-profile-accent {
   align-items: center;
 }
-
-html[data-skin="console"] .c-profile-account {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-html[data-skin="console"] .c-profile-account-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}

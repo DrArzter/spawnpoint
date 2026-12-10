@@ -15,4 +15,12 @@ export const presetsRoutes: Readonly<Record<string, Route>> = {
     },
     required: ["id", "displayName", "spec"],
   }),
+  // ADR-0119: a console preset only; its worlds stay, and releases no world holds are retired.
+  "DELETE /games/{gameId}/presets/{presetId}": permissionRoute("preset.delete", (identity, event) =>
+    deployedPresets.deletePreset(identity, parameter(event, "gameId"), parameter(event, "presetId"), event.body), {
+    name: "delete_preset", title: "Delete preset", effect: "write", destructive: true,
+    description: "Delete a preset made in the console. Its worlds keep working on the releases they hold; each release no world or backup holds is retired. A preset from a repository is deleted in its repository.",
+    input: { confirmation: { type: "string", description: "The preset's id again, to confirm" } },
+    required: ["confirmation"],
+  }),
 };

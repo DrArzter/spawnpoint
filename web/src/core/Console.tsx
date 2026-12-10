@@ -459,13 +459,25 @@ function releasesModel(console: ConsoleController): ReleasesModel {
         hint: createWorldHint(canManage, startableReleases(preset).length > 0),
       }) : null,
       build: game ? presetBuildAction(console, game, preset) : null,
+      // Every row has it, so the rows keep one action track; a repository's preset is deleted there.
+      remove: game && console.capabilities.has("presetDeletion") && granted.has("preset.delete")
+        ? action("preset.delete", t("releases.deletePreset"), () => console.requestPresetDeletion(game, preset), {
+          icon: "delete_forever", danger: true,
+          disabled: preset.source.kind !== "panel" || buildRunning(preset),
+          hint: preset.source.kind !== "panel" ? t("error.preset_in_repository") : buildRunning(preset) ? t("error.preset_building") : undefined,
+        })
+        : null,
     })),
-    pointers: (game?.worlds ?? []).map((world) => ({
-      world,
-      href: routeHash({ page: "worlds", accessTab: "users", gameId: game?.id ?? null, worldId: world.id }),
-      presetName: game?.presets.find((preset) => preset.id === (world.preset?.id ?? world.profileId))?.displayName ?? world.profileId,
-      summary: releaseSummary(world),
-    })),
+    pointers: (game?.worlds ?? []).map((world) => {
+      const preset = game?.presets.find((item) => item.id === (world.preset?.id ?? world.profileId));
+      return {
+        world,
+        href: routeHash({ page: "worlds", accessTab: "users", gameId: game?.id ?? null, worldId: world.id }),
+        presetName: preset?.displayName ?? world.profileId,
+        summary: releaseSummary(world),
+        orphan: preset === undefined ? { kind: "absent" as const, label: t("releases.presetRemoved"), reason: t("releases.presetRemovedReason") } : null,
+      };
+    }),
   };
 }
 

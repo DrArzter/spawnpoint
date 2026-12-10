@@ -315,4 +315,19 @@ if run_panel "${taken_digest}" "${taken_key}" >/dev/null 2>&1; then
   exit 1
 fi
 
+# The catalog is written under the ETag it was merged with. A preset deleted in
+# the console while a publish runs stays deleted: the lost race merges again.
+panel_id="$(jq -r 'first(.presets[] | select(.source.kind == "panel") | .id)' "${catalog}")"
+[[ -n "${panel_id}" && "${panel_id}" != null ]] || { printf 'FAIL: no console preset to delete\n' >&2; exit 1; }
+raced="${fixture}/raced-catalog.json"
+jq --arg id "${panel_id}" '.presets |= map(select(.id != $id))' "${catalog}" >"${raced}"
+race_log="${fixture}/race.log"
+FAKE_S3_RACE_KEY=presets/factorio/catalog.json FAKE_S3_RACE_BODY="${raced}" run_builder >/dev/null 2>"${race_log}"
+grep -q 'catalog_changed=retry attempt=1' "${race_log}" || { printf 'FAIL: the lost race was not retried\n' >&2; exit 1; }
+[[ ! -e "${raced}" ]] || { printf 'FAIL: the race did not happen\n' >&2; exit 1; }
+if jq -e --arg id "${panel_id}" 'any(.presets[]; .id == $id)' "${catalog}" >/dev/null; then
+  printf 'FAIL: a publish brought back a deleted console preset\n' >&2
+  exit 1
+fi
+
 printf 'result=passed\n'

@@ -2,14 +2,31 @@ import type { Identity } from "../../access/domain.ts";
 import { findGameModule } from "../../control-plane/game-modules.ts";
 import { listDependencies, listVersions, VersionQueryError, type VersionDocuments } from "../../control-plane/game-versions.ts";
 import { panelPreset } from "../../control-plane/panel-presets.ts";
+import { deletePreset, type PresetDeletionPorts } from "../../control-plane/preset-deletion.ts";
 import { specValue } from "../../control-plane/preset-form.ts";
 import type { PanelPresetPorts } from "../../control-plane/s3-panel-presets.ts";
 import { errorResponse, parseJsonObject, response, type Response } from "./http.ts";
 
 // Presets made in the console (ADR-0116 section 4): checked, stored once,
 // then published to the catalog. A release is built from it as from any preset.
-export function presetsFeature(ports: PanelPresetPorts, documents: VersionDocuments) {
+const DELETE_REFUSALS: Readonly<Record<string, number>> = {
+  invalid_preset_reference: 400, invalid_delete_confirmation: 400, unknown_preset: 404,
+  preset_in_repository: 409, preset_building: 409, catalog_changed: 409,
+};
+
+export function presetsFeature(ports: PanelPresetPorts, documents: VersionDocuments, deletion?: PresetDeletionPorts) {
   return {
+    // ADR-0119: a console preset leaves the catalog; its worlds stay, and its releases are offered to retirement.
+    async deletePreset(identity: Identity, gameId: string, presetId: string, body: string | undefined): Promise<Response> {
+      if (deletion === undefined || findGameModule(gameId) === undefined) return errorResponse(404, "not_found");
+      const input = parseJsonObject({ body });
+      if (Object.keys(input).some((key) => key !== "confirmation")) return errorResponse(400, "invalid_delete_confirmation");
+      const result = await deletePreset(deletion, { gameId, presetId, confirmation: input.confirmation, requestedBy: `identity:${identity.id}` });
+      if (result.status === "refused") return errorResponse(DELETE_REFUSALS[result.error] ?? 400, result.error);
+      console.info(JSON.stringify({ event: "preset_deleted", gameId, presetId, ...result, requestedBy: `identity:${identity.id}` }));
+      return response(202, { gameId, presetId, ...result });
+    },
+
     async createPreset(identity: Identity, gameId: string, body: string | undefined): Promise<Response> {
       const module = findGameModule(gameId);
       if (module === undefined) return errorResponse(404, "not_found");

@@ -559,13 +559,31 @@ export function createPreset(gameId: string, draft: PresetDraft): { presetId: st
     || (demoList("loader.version", { "loader.type": loader.type ?? "", version: version ?? "" }, gameId) ?? []).some((listed) => listed.id === loader.version);
   if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(draft.id) || draft.displayName.trim() === "" || [...draft.displayName].length > 80
     || !(demoList("version", {}, gameId) ?? []).some((listed) => listed.id === version) || !loaderListed) refuse(400, "invalid_preset");
-  if (owner.presets.some((preset) => preset.id === draft.id)) refuse(409, "preset_exists");
+  // A deleted preset's id stays claimed, as in the deployment (ADR-0119).
+  if (owner.presets.some((preset) => preset.id === draft.id) || deletedPresets.has(`${gameId}/${draft.id}`)) refuse(409, "preset_exists");
   const revision = demoDigest(JSON.stringify({ gameId, ...draft }));
   owner.presets.push({
     id: draft.id, displayName: draft.displayName, source: { kind: "panel", revision }, profileDigest: demoDigest(revision),
     releases: [], buildStatus: "unbuilt", latestRelease: null, buildAvailable: true,
   });
   return { presetId: draft.id, revision };
+}
+
+const deletedPresets = new Set<string>();
+
+/** A console preset leaves the game; its worlds stay and keep their releases (ADR-0119). */
+export function deletePreset(gameId: string, presetId: string): void {
+  settle();
+  const owner = game(gameId);
+  const preset = owner.presets.find((item) => item.id === presetId);
+  if (preset === undefined) {
+    if (deletedPresets.has(`${gameId}/${presetId}`)) return;
+    refuse(404, "unknown_preset");
+  }
+  if (preset.source.kind !== "panel") refuse(409, "preset_in_repository");
+  if (preset.buildStatus === "building") refuse(409, "preset_building");
+  owner.presets = owner.presets.filter((item) => item.id !== presetId);
+  deletedPresets.add(`${gameId}/${presetId}`);
 }
 
 export function createWorld(gameId: string, presetId: string, displayName: string, release: string, placement: "configured" | "fleet", connectivity: "zerotier" | "raw" | "route53", auth?: "game" | "external"): { id: string; displayName: string } {

@@ -343,6 +343,34 @@ jq -e --arg digest "${factorio_digest}" --arg commit "${factorio_commit}" '
     and .built_from["5.2"] == {profile_digest: $digest, source_commit: $commit})
 ' "${factorio_catalog}" >/dev/null
 
+# Another writer changes the catalog during the build (ADR-0119): the write loses,
+# reads again and keeps that writer's change.
+raced="${fixture}/raced-factorio-catalog.json"
+jq '.presets += [(.presets[0] | .id = "raced-in")]' "${factorio_catalog}" >"${raced}"
+race_log="${fixture}/factorio-race.log"
+factorio_fourth="$(
+  env \
+    PATH="${fixture}/bin:${PATH}" \
+    CONFIG_REPOSITORY_URL="${factorio_url}" \
+    CONFIG_COMMIT="${factorio_commit}" \
+    CONFIG_SOURCE_KEY="${factorio_source_key}" \
+    CONFIG_SOURCE_SHA256="${factorio_source_sha256}" \
+    PROFILE_ID=factorio-vanilla \
+    RELEASE=5.3 \
+    RELEASE_BUCKET=spawnpoint-test-releases \
+    FAKE_FACTORIO_ROOT="${FAKE_FACTORIO_ROOT}" \
+    FACTORIO_USERNAME=arzter \
+    FACTORIO_TOKEN=portal-token \
+    FAKE_S3_RACE_KEY=presets/factorio/catalog.json \
+    FAKE_S3_RACE_BODY="${raced}" \
+    "${builder}" 2>"${race_log}"
+)"
+grep -qx 'preset_catalog=updated' <<<"${factorio_fourth}"
+grep -q 'catalog_changed=retry attempt=1' "${race_log}" || { printf 'FAIL: the lost race was not retried\n' >&2; exit 1; }
+[[ ! -e "${raced}" ]] || { printf 'FAIL: the race did not happen\n' >&2; exit 1; }
+jq -e 'any(.presets[]; .id == "raced-in") and (.presets[] | select(.id == "factorio-vanilla") | .latest_release == "5.3")' \
+  "${factorio_catalog}" >/dev/null || { printf 'FAIL: the retry lost what the other writer changed\n' >&2; exit 1; }
+
 # the CurseForge key is a minecraft requirement, enforced once the profile is
 # known rather than for every game
 if minecraft_without_key="$(

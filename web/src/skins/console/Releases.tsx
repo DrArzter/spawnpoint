@@ -9,6 +9,9 @@ import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
 import { Empty } from "./ui/Empty";
 import { applyFilter, FilterBar, type FilterProperty, type FilterToken } from "./ui/FilterBar";
+import { Indicator } from "./ui/Indicator";
+import { MarkedText } from "./ui/MarkedText";
+import { Overflow } from "./ui/Overflow";
 import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
 import { SourceRef } from "./ui/SourceRef";
@@ -37,11 +40,11 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
     { id: "latest", header: t("common.latestRelease"), render: (row) => row.preset.latestRelease ? <span className="c-mono">{row.preset.latestRelease}</span> : <span className="c-faint">—</span> },
     { id: "releases", header: t("common.releases"), kind: "wide", className: "c-col-num", render: (row) => row.preset.releases.length },
     { id: "source", header: t("common.source"), kind: "wide", clip: true, render: (row) => <SourceRef source={sourceView(row.preset.source)} link={false} /> },
-    { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <>{row.build && <ActionButton action={row.build} size="sm" />}{row.createWorld && <ActionButton action={row.createWorld} size="sm" />}</> },
+    { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <>{row.build && <ActionButton action={row.build} size="sm" />}{row.createWorld && <ActionButton action={row.createWorld} size="sm" />}{row.remove && <Overflow actions={[row.remove]} label={t("common.moreLabel", { label: row.preset.displayName })} size="sm" />}</> },
   ];
   const pointers: Column<PointerRow>[] = [
     { id: "world", header: t("common.world"), kind: "lead", className: "c-releases-world", render: (row) => <a href={row.href} data-cut={row.world.displayName}>{row.world.displayName}</a> },
-    { id: "preset", header: t("common.preset"), clip: true, render: (row) => <span data-cut={row.presetName}>{row.presetName}</span> },
+    { id: "preset", header: t("common.preset"), clip: true, render: (row) => <MarkedText mark={row.orphan && <Indicator status={row.orphan} />} text={row.presetName} /> },
     { id: "release", header: t("common.release"), render: (row) => <PointerRelease row={row} /> },
     { id: "wipe", header: t("common.wipe"), kind: "num", render: (row) => { const wipe = row.world.wipes.find((item) => item.state === "current"); return wipe ? `#${wipe.number}` : <span className="c-faint">—</span>; } },
   ];

@@ -125,6 +125,7 @@ metadata=""
 checksum=""
 query=""
 if_none_match=""
+if_match=""
 destination=""
 prefix=""
 
@@ -154,6 +155,10 @@ while (( $# > 0 )); do
       if_none_match="$2"
       shift 2
       ;;
+    --if-match)
+      if_match="$2"
+      shift 2
+      ;;
     --prefix)
       prefix="$2"
       shift 2
@@ -177,11 +182,23 @@ done
 
 object="${FAKE_S3_ROOT}/${bucket}/${key}"
 metadata_file="${object}.fake-metadata"
+# An ETag is the quoted MD5 of the bytes, as S3 gives one for a simple put.
+etag_of() { printf '"%s"' "$(md5sum <"$1" | cut -d' ' -f1)"; }
 
 case "${operation}" in
   put-object)
     [[ -z "${FAKE_S3_PUT_FAIL_KEY:-}" || "${key}" != "${FAKE_S3_PUT_FAIL_KEY}" ]] || exit 255
     [[ "${if_none_match}" != "*" || ! -f "${object}" ]] || exit 255
+    # FAKE_S3_RACE_KEY and FAKE_S3_RACE_BODY stand for another writer that
+    # changes the key between this writer's read and its conditional put, once.
+    if [[ -n "${if_match}" && "${key}" == "${FAKE_S3_RACE_KEY:-}" && -f "${FAKE_S3_RACE_BODY:-}" ]]; then
+      cp -- "${FAKE_S3_RACE_BODY}" "${object}"
+      rm -f -- "${FAKE_S3_RACE_BODY}"
+    fi
+    if [[ -n "${if_match}" && ( ! -f "${object}" || "$(etag_of "${object}")" != "${if_match}" ) ]]; then
+      printf 'An error occurred (PreconditionFailed) when calling the PutObject operation\n' >&2
+      exit 254
+    fi
     # FAKE_S3_INFLIGHT_DIR makes puts overlap long enough to log how many ran
     # at once: one line per put in FAKE_S3_INFLIGHT_LOG.
     if [[ -n "${FAKE_S3_INFLIGHT_DIR:-}" ]]; then
@@ -230,8 +247,11 @@ case "${operation}" in
       exit 254
     fi
     cp -- "${object}" "${destination}"
+    if [[ "${query}" == ETag ]]; then
+      etag_of "${object}"
+      printf '\n'
     # Objects placed directly into the fake bucket have no metadata sidecar.
-    if [[ -f "${metadata_file}" ]]; then
+    elif [[ -f "${metadata_file}" ]]; then
       stored_checksum="$(sed -n '2p' "${metadata_file}")"
       jq -n --arg checksum "${stored_checksum}" '{ChecksumSHA256: $checksum}'
     else

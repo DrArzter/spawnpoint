@@ -255,6 +255,11 @@ export const demoApi: SpawnpointApi = {
     return store.createPreset(gameId, draft);
   },
 
+  async requestPresetDeletion(gameId: string, presetId: string) {
+    await demoLatency();
+    store.deletePreset(gameId, presetId);
+  },
+
   async requestCreateWorld(gameId: string, presetId: string, displayName: string, release: string, placement: "configured" | "fleet", connectivity: "zerotier" | "raw" | "route53", auth?: "game" | "external") {
     await demoLatency();
     return store.createWorld(gameId, presetId, displayName, release, placement, connectivity, auth);

@@ -51,6 +51,9 @@ def client_files:
     + [(.client.addons // [])[] | {path: ("client-mods/" + .file), sha256, bytes}]
   end;
 
+def client_files_in($root):
+  [client_files[] | select(.path | startswith($root + "/")) | . + {name: (.path | ltrimstr($root + "/"))}];
+
 # The game's own part. Schema 1 keeps it at the top level in Minecraft words;
 # this maps it to the spec a schema 2 manifest has. A schema 1 loader is a
 # placeholder in a game without loaders: Factorio names its own game with the

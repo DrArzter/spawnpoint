@@ -282,14 +282,14 @@ stage_set_pack() {
     [[ "$(file_sha256 "${candidate}")" == "${expected_sha}" ]] ||
       die "SHA-256 mismatch for ${name} pack file ${filename}"
     cp -- "${candidate}" "${directory}/${filename}"
-  done < <(jq -r "${filter}" "${manifest}")
+  done < <(release_manifest_jq -r "${RELEASE_MANIFEST} ${filter}" "${manifest}")
   printf '%s\n' "${title}" >"${directory}/README.txt"
 }
 
 set_pack_title_server="Spawnpoint ${preset_id} release ${release}: every mod the server runs. Players install the client pack."
 set_pack_title_full="Spawnpoint ${preset_id} release ${release}: every mod, server and players together. Players install the client pack."
-set_pack_filter_server='.server.mods[] | [.file, .sha256] | @tsv'
-set_pack_filter_full='([.server.mods[], .client.mods[]] | unique_by(.file))[] | [.file, .sha256] | @tsv'
+set_pack_filter_server='server_files_in("mods")[] | [.name, .sha256] | @tsv'
+set_pack_filter_full='(server_files_in("mods") + client_files_in("client-mods") | unique_by(.name))[] | [.name, .sha256] | @tsv'
 
 # A release with its own players set (ADR-0069) also offers the server's set
 # and every mod together. They are built here because no request can zip
@@ -421,7 +421,7 @@ publish_objects_release() {
 # The result lines of an objects-v1 release: the legacy names, then the writer's.
 print_objects_result() {
   local result="$1" final_manifest="$2" writer_lines="$3" client_digest
-  client_digest="$(jq -r '.client.sha256 // .packs.client.sha256 // empty' "${final_manifest}")"
+  client_digest="$(release_manifest_jq -r "${RELEASE_MANIFEST}"' first(client_files[] | select(.path == "client.zip") | .sha256) // .packs.client.sha256 // empty' "${final_manifest}")"
   printf 'result=%s\n' "${result}"
   printf 'bucket=%s\n' "${RELEASE_BUCKET}"
   printf 'release=%s\n' "${release}"

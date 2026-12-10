@@ -138,6 +138,16 @@ grep -qx 'full_pack=uploaded' <<<"${output}"
 output="$(RELEASE_SOURCE_DIR="${fixture}/sides" "${scripts}/upload-release.sh" "${manifest}")"
 grep -qx 'result=already_present' <<<"${output}"
 grep -qx 'server_pack=already_present' <<<"${output}"
+# The schema 2 twin (ADR-0116) publishes the same three packs.
+jq -L "${repository_root}/server/scripts" --from-file "${repository_root}/server/tests/fixtures/release-manifest/to-v2.jq" \
+  "${manifest}" | jq '.release = "1.1"' >"${fixture}/sides-v2.json"
+output="$(RELEASE_SOURCE_DIR="${fixture}/sides" "${scripts}/upload-release.sh" "${fixture}/sides-v2.json")"
+grep -qx 'result=uploaded' <<<"${output}"
+grep -qx 'client_mods=3' <<<"${output}"
+release_v2="${FAKE_S3_ROOT}/${RELEASE_BUCKET}/releases/minecraft/sides/1.1"
+for pack in client server full; do
+  [[ "$(unzip -Z1 "${release_v2}/${pack}.zip" | sort | paste -sd ' ' -)" == "$(unzip -Z1 "${release}/${pack}.zip" | sort | paste -sd ' ' -)" ]]
+done
 
 # --- a pack built from the stored files alone: shared mods from the server's ---
 rm -- "${release}/client.zip"

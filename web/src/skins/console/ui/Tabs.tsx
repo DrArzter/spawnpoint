@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import { MOTION, reducedMotion } from "./motion";
 import { canTransition, runTransition } from "./transition";
@@ -150,10 +151,6 @@ export function Tabs<Id extends string>({ label, prefix, tabs, value, onChange, 
 
 /** A tab switch (A3) runs as the panel's transition, sideways by the tab bar's order. */
 function useTabTransition<Id extends string>(tabs: readonly TabItem<Id>[], value: Id, onChange: (id: Id) => void, prefix: string): (id: Id) => void {
-  const arrived = useRef<{ id: Id; done: () => void } | null>(null);
-  useLayoutEffect(() => {
-    if (arrived.current?.id === value) arrived.current.done();
-  }, [value]);
   return (id: Id) => {
     holdPageLength(document.getElementById(tabPanelId(prefix, value))?.parentElement ?? null);
     if (id === value || !canTransition()) {
@@ -162,9 +159,10 @@ function useTabTransition<Id extends string>(tabs: readonly TabItem<Id>[], value
     }
     const from = tabs.findIndex((tab) => tab.id === value);
     const to = tabs.findIndex((tab) => tab.id === id);
+    // The switch commits at once (flushSync), so the new panel is on screen when the transition is told so.
     runTransition("tab", to > from ? "forward" : "back", (done) => {
-      arrived.current = { id, done: () => { arrived.current = null; done(); } };
-      onChange(id);
+      flushSync(() => onChange(id));
+      done();
     });
   };
 }

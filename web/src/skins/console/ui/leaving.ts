@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
-import { MOTION, reducedMotion } from "./motion";
+import { reducedMotion } from "./motion";
 
 export type Staying<T> = Readonly<{ item: T; leaving: boolean }>;
 export type Leaving<T> = ReadonlyMap<string, Readonly<{ item: T; index: number }>>;
@@ -31,30 +31,40 @@ export function stackOf<T>(items: readonly T[], leaving: Leaving<T>): Staying<T>
   return out;
 }
 
+/** The collapse that `.c-leaving` runs (notify.css); no other animation's end lets an item go. */
+export const COLLAPSE = "c-collapse";
+
+/** The end of an animation on a leaving element: only its own collapse counts, not a child's or another motion. */
+type Ended = Readonly<{ target: EventTarget | null; currentTarget: EventTarget | null; animationName: string }>;
+
+export type Drawn<T> = Staying<T> & Readonly<{
+  /** For a leaving item: hand it the element's animationend; it goes when its collapse does. */
+  gone?: (event: Ended) => void;
+}>;
+
 /**
  * A stack whose items collapse out (A10) instead of vanishing in one frame: an
- * item that leaves the list stays in its place, marked `leaving`, for the
- * collapse's length, so the rest of the stack closes up over it. Each new
- * departure starts its own collapse time. Under reduced motion it goes at once.
+ * item that leaves the list stays in its place, marked `leaving`, until its own
+ * collapse ends, so the rest of the stack closes up over it. Under reduced
+ * motion there is no collapse, and it goes at once.
  */
-export function useLeaving<T>(items: readonly T[], keyOf: (item: T) => string): readonly Staying<T>[] {
+export function useLeaving<T>(items: readonly T[], keyOf: (item: T) => string): readonly Drawn<T>[] {
   const leaving = useRef<Leaving<T>>(new Map());
   const previous = useRef<readonly T[]>(items);
-  const departures = useRef(0);
   const [, redraw] = useState(0);
   if (previous.current !== items) {
     const next = nextLeaving(leaving.current, previous.current, items, keyOf);
-    leaving.current = next.leaving;
-    if (next.added) departures.current += 1;
+    leaving.current = reducedMotion() ? new Map() : next.leaving;
     previous.current = items;
   }
-  const departure = departures.current;
-  useEffect(() => {
-    if (departure === 0) return;
-    const timer = window.setTimeout(() => { leaving.current = new Map(); redraw((count) => count + 1); }, reducedMotion() ? 0 : MOTION["--c-d2"]);
-    return () => window.clearTimeout(timer);
-  }, [departure]);
-  return stackOf(items, leaving.current);
+  const gone = (key: string) => (event: Ended) => {
+    if (event.target !== event.currentTarget || event.animationName !== COLLAPSE || !leaving.current.has(key)) return;
+    const next = new Map(leaving.current);
+    next.delete(key);
+    leaving.current = next;
+    redraw((count) => count + 1);
+  };
+  return stackOf(items, leaving.current).map((each) => (each.leaving ? { ...each, gone: gone(keyOf(each.item)) } : each));
 }
 
 /** Holds a leaving element's height in --c-leave-h, so its collapse starts from where it stands. */

@@ -940,3 +940,15 @@ test("ProgressBar: an operation's bar takes the busy colour; the first load's ta
   const sheet = readFileSync(new URL("../src/skins/console/styles/skeleton.css", import.meta.url), "utf8");
   assert.match(sheet, /\.c-progress-accent \.c-progress-run \{\s*background: var\(--c-accent\);/);
 });
+
+test("a timer in the console measures time, never stands in for an event: motion ends on its own animation (owner rule)", async () => {
+  const { readdirSync } = await import("node:fs");
+  const root = new URL("../src/skins/console/", import.meta.url);
+  const files = (dir: URL): URL[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(new URL(`${entry.name}/`, dir)) : /\.tsx?$/.test(entry.name) ? [new URL(entry.name, dir)] : []));
+  // Each of these waits out a span a person reads by: a dwell, a clock, the front door's own loop.
+  const allowed = new Set(["ui/Copy.tsx", "ui/Toast.tsx", "ui/Flashbar.tsx", "DoorExample.tsx"]);
+  const timed = files(root).filter((file) => /set(Timeout|Interval)\(/.test(readFileSync(file, "utf8"))).map((file) => file.pathname.slice(root.pathname.length));
+  assert.deepEqual(timed.filter((file) => !allowed.has(file)), []);
+  const hooks = readFileSync(new URL("../src/shell/hooks.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(hooks, /BOOT_(DELAY|MINIMUM)_MS|setTimeout/, "the boot card neither waits to appear nor holds the console back");
+});

@@ -12,6 +12,58 @@
     }
   ],
   "game": "minecraft",
+  "gate": {
+    "client_files": [
+      {
+        "bytes": 12,
+        "path": "client-mods/map.jar",
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      {
+        "bytes": 900,
+        "path": "client.zip",
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      }
+    ],
+    "game": "minecraft",
+    "release": "1.3",
+    "server_files": [
+      {
+        "bytes": 30,
+        "path": "mods/ae2-1.0.jar",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "bytes": 21,
+        "path": "mods/jei-15.1.jar",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      {
+        "bytes": 1,
+        "path": "overrides/config/a.toml",
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    ],
+    "spec": {
+      "addons": [
+        {
+          "bytes": 12,
+          "file": "map.jar",
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "side": "client"
+        }
+      ],
+      "client_kind": "curseforge-modpack",
+      "loader": {
+        "type": "forge",
+        "version": "47.4.10"
+      },
+      "version": "1.20.1"
+    },
+    "world_data": [
+      "config/waystones"
+    ]
+  },
   "preset": "industrial",
   "server_files": [
     {
@@ -30,6 +82,30 @@
       "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
     }
   ],
+  "server_files_in": {
+    "mods": [
+      {
+        "bytes": 30,
+        "name": "ae2-1.0.jar",
+        "path": "mods/ae2-1.0.jar",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "bytes": 21,
+        "name": "jei-15.1.jar",
+        "path": "mods/jei-15.1.jar",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ],
+    "overrides": [
+      {
+        "bytes": 1,
+        "name": "config/a.toml",
+        "path": "overrides/config/a.toml",
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    ]
+  },
   "source": {
     "kind": "github-snapshot",
     "origin": "https://github.com/example/presets",

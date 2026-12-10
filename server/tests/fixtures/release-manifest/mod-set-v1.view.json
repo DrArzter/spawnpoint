@@ -17,6 +17,43 @@
     }
   ],
   "game": "minecraft",
+  "gate": {
+    "client_files": [
+      {
+        "bytes": 7,
+        "path": "client-mods/minimap.jar",
+        "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+      },
+      {
+        "bytes": 4,
+        "path": "client-mods/shared.jar",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+        "bytes": 50,
+        "path": "client.zip",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    ],
+    "game": "minecraft",
+    "release": "2.1",
+    "server_files": [
+      {
+        "bytes": 4,
+        "path": "mods/shared.jar",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      }
+    ],
+    "spec": {
+      "client_kind": "mod-set",
+      "loader": {
+        "type": "forge",
+        "version": "47.4.10"
+      },
+      "version": "1.20.1"
+    },
+    "world_data": []
+  },
   "preset": "players",
   "server_files": [
     {
@@ -25,6 +62,17 @@
       "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
     }
   ],
+  "server_files_in": {
+    "mods": [
+      {
+        "bytes": 4,
+        "name": "shared.jar",
+        "path": "mods/shared.jar",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      }
+    ],
+    "overrides": []
+  },
   "source": {
     "kind": "github-snapshot",
     "origin": "https://github.com/example/presets",

@@ -1,8 +1,22 @@
 {
   "client_files": [],
   "game": "minecraft",
+  "gate": {
+    "client_files": [],
+    "game": "minecraft",
+    "release": "1.0",
+    "server_files": [],
+    "spec": {
+      "version": "1.21.4"
+    },
+    "world_data": []
+  },
   "preset": "vanilla-1-21",
   "server_files": [],
+  "server_files_in": {
+    "mods": [],
+    "overrides": []
+  },
   "source": {
     "kind": "panel",
     "origin": "panel",

@@ -62,7 +62,7 @@ BUNDLED_BY_WEB = ("contract/",)
 # and the notification router.
 # A change to their code must apply these roots; a root whose zips are
 # unchanged plans no change.
-LAMBDA_CODE = ("lambdas/src/", "lambdas/scripts/build.sh", "lambdas/package.json", "lambdas/package-lock.json")
+LAMBDA_CODE = ("lambdas/src/", "lambdas/tools/builder-cli.ts", "lambdas/scripts/build.sh", "lambdas/package.json", "lambdas/package-lock.json")
 ROOTS_PACKAGING_LAMBDAS = (TF_OPERATIONS, TF_ACCESS_API, TF_RELEASES, TF_NOTIFICATIONS)
 
 RELEASE_SCRIPTS = {

@@ -14,6 +14,13 @@ data "archive_file" "release_builder_source" {
     filename = "buildspec.yml"
   }
 
+  # Built by lambdas/scripts/build.sh before Terraform runs; the scripts call it
+  # at the same path as in the repository.
+  source {
+    content  = file("${path.module}/../../lambdas/dist/builder-cli/builder-cli.mjs")
+    filename = "lambdas/dist/builder-cli/builder-cli.mjs"
+  }
+
   source {
     content  = file("${path.module}/../../scripts/aws-release-builder.sh")
     filename = "scripts/aws-release-builder.sh"

@@ -179,6 +179,8 @@ fetch_shard() {
 download_objects_v1() {
   local sha bytes relative object target tmp fetched_file cache_root shard parallel running
   local -A bytes_of=() shard_shas=()
+  # A vanilla release has no server files. printf with no words still prints one
+  # empty line, so each list of digests is printed only when it has one.
   local -a missing=()
   downloaded=0
   kept=0
@@ -218,7 +220,7 @@ download_objects_v1() {
     fi
     [[ ! -e "${object}" && ! -L "${object}" ]] || die "unsafe object cache path: ${object}"
     missing+=("${sha}")
-  done < <(printf '%s\n' "${!bytes_of[@]}" | sort)
+  done < <(((${#bytes_of[@]} == 0)) || printf '%s\n' "${!bytes_of[@]}" | sort)
 
   if ((${#missing[@]} > 0)); then
     for sha in "${missing[@]}"; do
@@ -244,7 +246,7 @@ download_objects_v1() {
         wait -n || true
         running=$((running - 1))
       fi
-    done < <(printf '%s\n' "${!shard_shas[@]}" | sort)
+    done < <(((${#shard_shas[@]} == 0)) || printf '%s\n' "${!shard_shas[@]}" | sort)
     wait
     shards_fetched="${#shard_shas[@]}"
     if find "${fetch_dir}" -maxdepth 1 -name '.failed.*' -print -quit | grep -q .; then

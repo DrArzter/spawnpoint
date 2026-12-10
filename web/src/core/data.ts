@@ -819,7 +819,7 @@ export function useRoles(opts: Readonly<{ directory: AccessDirectory; granted: R
     setBusy(true);
     setRefusal(null);
     try {
-      const saved = current.mode === "create" ? await api.createAccessRole(draft.id, body) : await api.updateAccessRole(current.roleId, body, current.version);
+      const saved = current.mode === "create" ? await api.createAccessRole(draftId, body) : await api.updateAccessRole(current.roleId, body, current.version);
       setForm(null);
       notify({ message: current.mode === "create" ? t("access.savedNameCreated", { savedName: saved.name }) : t("access.savedNameSaved", { savedName: saved.name }) });
       await refresh();
@@ -859,19 +859,25 @@ export function useRoles(opts: Readonly<{ directory: AccessDirectory; granted: R
   }
 
   const editing = form?.mode === "edit" ? roles.find((role) => role.id === form.roleId) : undefined;
-  const idError = form?.mode === "create" && draft.id !== "" && !ROLE_ID_PATTERN.test(draft.id) ? t("access.useLowerCaseLetterFirst") : null;
-  const valid = draft.name.trim() !== "" && (form?.mode !== "create" || ROLE_ID_PATTERN.test(draft.id));
+  // A new role's id is suggested from its name, never one another role has, until the person types one.
+  const takenRoleIds = new Set(roles.map((role) => role.id));
+  const draftId = form?.mode === "create" && !draft.idTouched ? roleIdFor(draft.name, takenRoleIds) : draft.id;
+  const idError = form?.mode !== "create" || draftId === "" ? null
+    : !ROLE_ID_PATTERN.test(draftId) ? t("access.useLowerCaseLetterFirst")
+    : takenRoleIds.has(draftId) ? t("error.role_exists")
+    : null;
+  const valid = draft.name.trim() !== "" && (form?.mode !== "create" || (ROLE_ID_PATTERN.test(draftId) && !takenRoleIds.has(draftId)));
   const changed = form?.mode !== "edit" || !editing || draft.name.trim() !== editing.name || draft.description.trim() !== editing.description || !sameSet(draft.permissions, editing.permissions);
   const removing = deleting === null ? undefined : roles.find((role) => role.id === deleting.roleId);
 
   const editor: RoleEditorModel | null = form === null || (form.mode === "edit" && !editing) ? null : {
     mode: form.mode,
     title: form.mode === "create" ? t("access.newRole") : t("common.editPath", { path: editing!.name }),
-    id: draft.id,
-    setId: (value) => setDraft((current) => ({ ...current, id: value, idTouched: true })),
+    id: draftId,
+    setId: (value) => setDraft((current) => ({ ...current, id: value, idTouched: value !== "" })),
     idError,
     name: draft.name,
-    setName: (value) => setDraft((current) => ({ ...current, name: value, id: current.idTouched ? current.id : roleIdFor(value) })),
+    setName: (value) => setDraft((current) => ({ ...current, name: value })),
     description: draft.description,
     setDescription: (value) => setDraft((current) => ({ ...current, description: value })),
     permissions: offeredPermissions(directory.permissions, granted).map(({ permission, locked }) => {
@@ -1059,8 +1065,11 @@ export function useCreatePreset(game: Game, opts: Readonly<{ onClose: () => void
   // After the reads: load the lists this render read that are not loaded yet.
   useEffect(lists.load, [game.id, lists.signature(), lists.revision]);
 
-  const id = typedId ?? presetIdFor(name);
-  const taken = game.presets.some((preset) => preset.id === id);
+  // The id is suggested from the name and the choices made (a loader, say), never one another preset has.
+  const presetIds = new Set(game.presets.map((preset) => preset.id));
+  const choices = form.filter((field) => field.kind === "choice").map((field) => values[field.path] ?? "").filter((value) => value !== "");
+  const id = typedId ?? presetIdFor(name, choices, presetIds);
+  const taken = presetIds.has(id);
   const idInvalid = id !== "" && (!PRESET_ID_PATTERN.test(id) || taken);
   const trimmed = name.trim();
   const unfilled = fields.find((field) => field.options.status !== "ready" || !field.options.value.some((option) => option.value === field.value));

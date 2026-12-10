@@ -1,3 +1,4 @@
+import { suggestId } from "./suggest-id";
 import type { Preset } from "../model";
 
 /*
@@ -38,9 +39,7 @@ export function onlyOlderRevisions(preset: Releases): boolean {
 /** A preset id, as the API takes it: lowercase letters, digits and hyphens, up to 32 (ADR-0116). */
 export const PRESET_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
-/** The id a console preset takes from its name until someone types one. */
-export function presetIdFor(name: string): string {
-  let slug = name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 32);
-  while (slug.endsWith("-")) slug = slug.slice(0, -1);
-  return slug;
+/** The id a console preset takes from its name, and the words its form adds, until someone types one. */
+export function presetIdFor(name: string, extras: readonly string[] = [], taken: ReadonlySet<string> = new Set()): string {
+  return suggestId(name, extras, { taken, valid: (id) => PRESET_ID_PATTERN.test(id), prefix: "preset" });
 }

@@ -1,3 +1,4 @@
+import { suggestId } from "./suggest-id";
 import type { PermissionInfo, Role } from "../model";
 import type { RoleChoice, RoleEditorModel } from "./models";
 import { t } from "../i18n";
@@ -54,11 +55,9 @@ export function roleFormFields(model: RoleEditorModel) {
   };
 }
 
-/** A slug for a name, until the person types an id of their own. */
-export function roleIdFor(name: string): string {
-  let slug = name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+/, "").slice(0, 32);
-  while (slug.endsWith("-")) slug = slug.slice(0, -1);
-  return slug;
+/** The id a new role takes from its name, until the person types one: never one another role has. */
+export function roleIdFor(name: string, taken: ReadonlySet<string> = new Set()): string {
+  return suggestId(name, [], { taken, valid: (id) => ROLE_ID_PATTERN.test(id), prefix: "role" });
 }
 
 /** The roles an owner may name as the default: never the protected one. */

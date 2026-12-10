@@ -88,7 +88,12 @@ for (const skin of Object.values(SKINS)) {
 
 test("a console preset's id follows its name and fits the API's shape", () => {
   assert.equal(presetIdFor("Vanilla 1.21.4"), "vanilla-1-21-4");
-  assert.equal(presetIdFor("  Ünïcode -- pack! "), "n-code-pack");
+  assert.equal(presetIdFor("  Ünïcode -- pack! "), "unicode-pack");
+  assert.equal(presetIdFor("Ванильный 1.21"), "vanilnyy-1-21", "a Russian name gives a Latin id");
+  assert.equal(presetIdFor("Пак", ["fabric"], new Set(["pak"])), "pak-fabric", "a taken name adds the choice made");
+  assert.equal(presetIdFor("Пак", ["fabric"], new Set(["pak", "pak-fabric"])), "pak-fabric-2", "then a number");
+  assert.equal(presetIdFor("Pack", [], new Set(["pack", "pack-2"])), "pack-3");
+  assert.equal(presetIdFor("!!!"), "", "a name with no letter or digit suggests nothing");
   assert.equal(presetIdFor("1.21 Survival"), "1-21-survival");
   assert.equal(presetIdFor("x".repeat(40)).length, 32);
   for (const name of ["Vanilla 1.21.4", "1.21 Survival", "a".repeat(50)]) assert.match(presetIdFor(name), PRESET_ID_PATTERN);

@@ -108,7 +108,9 @@ SKIN=console AUDIT_ROUTES=world AUDIT_WIDTHS=360,1440 AUDIT_STRIDE=0 AUDIT_STATE
 ```
 
 `AUDIT_ROUTES`, `AUDIT_WIDTHS` and `AUDIT_STATES` narrow a run while you fix; `AUDIT_STRIDE=0` drops the stride;
-`AUDIT_WORKERS` sets the tabs; `AUDIT_JSON=file` keeps every probe's raw findings. `AUDIT_OUT` names the report folder. `CHROME_BIN` names the browser; `scripts/check.sh ui` sets it from `google-chrome` or `chromium` when it is empty. The report is in `web/out/ui-audit` unless `AUDIT_OUT` says otherwise:
+`AUDIT_WORKERS` sets the tabs; `AUDIT_SHARD=index/count` runs one part of the jobs, as CI does on four runners
+(the jobs of one state stay in one part; a sharded or narrowed run does not report stale `accepted.txt` lines, the full
+local run does); `AUDIT_JSON=file` keeps every probe's raw findings. `AUDIT_OUT` names the report folder. `CHROME_BIN` names the browser; `scripts/check.sh ui` sets it from `google-chrome` or `chromium` when it is empty. The report is in `web/out/ui-audit` unless `AUDIT_OUT` says otherwise:
 `report.md`, `report.json` and a screenshot per page or state with each finding outlined.
 
 `scripts/check.sh ui` builds, runs the self-test, serves the build and runs the gate with `--gate`. CI sets

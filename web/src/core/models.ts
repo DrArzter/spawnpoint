@@ -111,12 +111,12 @@ export type InboxModel = Readonly<{
   close: Action;
   shown: boolean;
   unread: number;
-  /** The alarm the inbox shows in its own drawer, in place of the list: what it means and what to do; null while none is. */
+  /** The alarm whose drawer is open: what it means and what to do; null while none is. */
   alarm: AlarmView | null;
   rows: Loading<Readonly<{ fresh: readonly InboxRow[]; earlier: readonly InboxRow[] }>>;
 }>;
 
-/** An alarm notification opened in the inbox's drawer. */
+/** An alarm notification opened in its drawer. */
 export type AlarmView = Readonly<{
   /** The alarm's name in AWS, as CloudWatch and its logs know it. */
   name: string;
@@ -127,8 +127,7 @@ export type AlarmView = Readonly<{
   steps: string;
   /** The log group, queue or state machine to read; null when the alarm names none. */
   where: string | null;
-  /** Back to the list, in the same drawer. */
-  back: Action;
+  close: Action;
 }>;
 
 /** One line of a conversation as both skins draw it (ADR-0096). */

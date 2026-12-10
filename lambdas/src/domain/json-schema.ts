@@ -1,8 +1,8 @@
 /*
- * The JSON Schema subset a game's preset.schema.json may use (ADR-0116). It
- * mirrors `schema_errors` in server/scripts/preset.jq, so the API refuses what
- * the builder would refuse. An unknown keyword is an error; `x-*` keys and
- * annotations are allowed.
+ * The JSON Schema subset a game's preset.schema.json may use (ADR-0116). The
+ * API and the builders (through the builder CLI) both check with it, so the API
+ * refuses what the builder would refuse. An unknown keyword is an error; `x-*`
+ * keys and annotations are allowed.
  */
 
 const ANNOTATIONS = new Set(["$schema", "$id", "$comment", "title", "description", "examples", "default"]);

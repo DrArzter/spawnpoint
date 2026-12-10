@@ -109,7 +109,7 @@ A console preset never changes. An edit writes a new revision, which builds a ne
 or editing a preset is its own panel permission.
 
 `POST /games/{gameId}/presets` (`create_preset`, permission `preset.create`) takes `{id, displayName, spec}`. It checks
-the spec against the game's schema with the same rules as `preset.jq`, and a version against the game's version list.
+the spec against the game's schema with the same rules as the builders (`lambdas/src/domain/json-schema.ts`), and a version against the game's version list.
 It refuses an id that the catalog already holds, writes the file once, and starts the catalog workflow with
 `configSourceKind: "panel"`; the existing build request then builds it. A console publish owns only its own preset id:
 it keeps every other preset, console presets included, and it never takes over an id that another source holds.
@@ -127,10 +127,11 @@ the preset repositories can move to schema 2 one commit at a time. The reader go
 schema 1 file. A schema 1 file without `game` is read as Minecraft by that reader only, until the repositories name
 their game; new input never gets that default.
 
-That reader is `server/scripts/preset.jq`, used by `_profiles.sh`, the release builder, the mod resolver and the catalog
-builder. It is held to the twin fixtures in `server/tests/fixtures/preset`. It checks a `spec` against its game's
-`preset.schema.json` with a small JSON Schema subset written in jq, so the host and the builder need no new tool. A
-keyword the subset does not know is an error, never skipped. The module's `release` block stays in `game.json` while
+That reader is `lambdas/src/domain/preset-reader.ts`, which the builders call through the builder CLI
+(`_profiles.sh`, the release builder, the mod resolver and the catalog builder). It is held to the twin fixtures in
+`server/tests/fixtures/preset`. It checks a `spec` against its game's `preset.schema.json` with a small JSON Schema
+subset (`lambdas/src/domain/json-schema.ts`), the same check the API runs. A keyword the subset does not know is an
+error, never skipped. No game host reads a preset file. The module's `release` block stays in `game.json` while
 the compatibility reader needs its version field and loader rules, and the release manifest rules still read it.
 
 ### 7. A release manifest is split the same way

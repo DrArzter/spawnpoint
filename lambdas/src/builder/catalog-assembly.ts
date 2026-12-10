@@ -7,7 +7,7 @@
  * server/tests/fixtures/catalog-assembly/ hold that jq's output.
  */
 
-import { displayNameShape, presetEnvelopeShape, presetGame } from "../domain/preset-envelope.ts";
+import { displayNameShape, presetEnvelopeShape, presetGame } from "../domain/preset-reader.ts";
 
 type Json = Record<string, unknown>;
 

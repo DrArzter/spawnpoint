@@ -189,10 +189,11 @@ if grep -Fxq 'server/scripts/_release-manifest.sh' <<<"${packaged}"; then
     exit 1
   }
 fi
-# The preset reader is loaded by name too, and every game with a release block
-# brings the schema its presets' spec is checked against (ADR-0116).
-grep -Fxq 'server/scripts/preset.jq' <<<"${packaged}" || {
-  printf 'error: the release bundle does not package the preset reader\n' >&2
+# The builder CLI reads presets (lambdas/src/domain/preset-reader.ts), and
+# every game with a release block brings the schema its presets' spec is
+# checked against (ADR-0116).
+grep -Fxq 'lambdas/dist/builder-cli/builder-cli.mjs' <<<"${packaged}" || {
+  printf 'error: the release bundle does not package the builder CLI\n' >&2
   exit 1
 }
 grep -Fq '"*/preset.schema.json"' "${repository_root}/infra/terraform-releases/release-builder.tf" || {

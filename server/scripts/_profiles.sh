@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 
 # A preset file (profile.json) and its game's facts (ADR-0034, ADR-0116). The
-# file is read through the preset reader, preset.jq: an envelope the platform
-# reads and the game's spec, which its module's preset.schema.json describes.
-# Schema 1 files are read by that reader's compatibility branch; there a file
-# without `game` is the legacy game (ADR-0089), and nowhere else.
+# file is read through the preset reader, lambdas/src/domain/preset-reader.ts,
+# by the builder CLI: an envelope the platform reads and the game's spec, which
+# its module's preset.schema.json describes. Schema 1 files are read by that
+# reader's compatibility branch; there a file without `game` is the legacy game
+# (ADR-0089), and nowhere else.
 #
 # The facts come from the game's manifest (server/games/<id>/game.json,
 # ADR-0088), never from sourcing its module: these scripts also run inside the
@@ -19,18 +20,13 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../games/_legacy-gam
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../games/_manifest.sh"
 
 PRESET_LIBRARY="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-PRESET='include "preset";'
 # The builders' rules in TypeScript (lambdas/tools/builder-cli.ts). The
 # release builder source carries the bundle at the same path; elsewhere
 # `npm run build` in lambdas/ writes it.
 BUILDER_CLI="${BUILDER_CLI:-$(cd -- "${PRESET_LIBRARY}/../.." && pwd)/lambdas/dist/builder-cli/builder-cli.mjs}"
 
-preset_jq() {
-  jq -L "${PRESET_LIBRARY}" "$@"
-}
-
 profile_game() {
-  preset_jq -r --arg legacy_game "${LEGACY_GAME_ID}" "${PRESET} preset_game(\$legacy_game) // empty" "$1"
+  node "${BUILDER_CLI}" preset-game "profile=$1" "legacy_game=${LEGACY_GAME_ID}" | sed -n 's/^game=//p'
 }
 
 profile_game_facts() {
@@ -40,12 +36,12 @@ profile_game_facts() {
     printf 'error: unsupported profile game: %s\n' "${game}" >&2
     exit 1
   }
+  PROFILE_GAME_MANIFEST="${manifest}"
   PRESET_SCHEMA_FILE="$(dirname -- "${manifest}")/preset.schema.json"
   [[ -f "${PRESET_SCHEMA_FILE}" ]] || {
     printf 'error: game %s declares no preset schema\n' "${game}" >&2
     exit 1
   }
-  PROFILE_RELEASE="$(jq -c '.release' "${manifest}")"
   PROFILE_LOADER_VERSIONED="$(jq -r '.release.loader_versioned' "${manifest}")"
   PROFILE_MOD_EXTENSION="$(jq -r '.release.mod_extension' "${manifest}")"
   PROFILE_RESOLVER="$(jq -r '.release.resolver' "${manifest}")"
@@ -56,25 +52,22 @@ profile_game_facts() {
 # The envelope, the schema 1 rules for a schema 1 file, and the spec against
 # the game's schema. Each spec error is printed before the refusal.
 validate_profile_metadata() {
-  local profile="$1" directory_id spec_file
-  directory_id="$(basename -- "$(dirname -- "${profile}")")"
-  preset_jq -e --arg legacy_game "${LEGACY_GAME_ID}" --arg id "${directory_id}" --argjson release "${PROFILE_RELEASE}" \
-    "${PRESET}"' preset_envelope_shape($legacy_game; $id) and (preset_v2 or preset_v1_shape($release))' \
-    "${profile}" >/dev/null || {
+  local profile="$1"
+  node "${BUILDER_CLI}" check-preset "profile=${profile}" "directory=$(basename -- "$(dirname -- "${profile}")")" \
+    "legacy_game=${LEGACY_GAME_ID}" "game_manifest=${PROFILE_GAME_MANIFEST}" "schema=${PRESET_SCHEMA_FILE}" >/dev/null || {
     printf 'error: unsupported or invalid profile metadata: %s\n' "${profile}" >&2
     exit 1
   }
-  spec_file="$(mktemp)"
-  profile_spec "${profile}" >"${spec_file}" || exit 1
-  node "${BUILDER_CLI}" spec-errors "${spec_file}" "${PRESET_SCHEMA_FILE}" >/dev/null || {
-    rm -f -- "${spec_file}"
-    printf 'error: unsupported or invalid profile metadata: %s\n' "${profile}" >&2
-    exit 1
-  }
-  rm -f -- "${spec_file}"
 }
 
 # The game's spec as compact JSON, from either schema.
 profile_spec() {
-  preset_jq -c --argjson release "${PROFILE_RELEASE}" "${PRESET} preset_spec(\$release)" "$1"
+  local spec_file
+  spec_file="$(mktemp)"
+  node "${BUILDER_CLI}" preset-spec "profile=$1" "game_manifest=${PROFILE_GAME_MANIFEST}" "out=${spec_file}" >/dev/null || {
+    rm -f -- "${spec_file}"
+    exit 1
+  }
+  cat -- "${spec_file}"
+  rm -f -- "${spec_file}"
 }

@@ -17,16 +17,38 @@ const files = (contents: Record<string, unknown>) => {
   };
 };
 
-test("spec-errors prints valid and the count, and the errors on standard error", () => {
-  const schema = { type: "object", required: ["version"], properties: { version: { type: "string" } } };
-  assert.deepEqual(runBuilderCli(["spec-errors", "spec", "schema"], files({ spec: { version: "1" }, schema })),
-    { code: 0, stdout: ["valid=true", "errors=0"], stderr: [] });
-  assert.deepEqual(runBuilderCli(["spec-errors", "spec", "schema"], files({ spec: { version: 1 }, schema })),
-    { code: 1, stdout: ["valid=false", "errors=1"], stderr: ["error: spec.version: must be string"] });
+const RELEASE = { version_field: "factorio_version", loader_types: ["factorio"], loader_versioned: false, runtime_image_required: false };
+const SCHEMA = { type: "object", required: ["version"], properties: { version: { type: "string" } } };
+
+test("check-preset checks the envelope, then the spec against the game's schema", () => {
+  const contents: Record<string, unknown> = {
+    game: { release: RELEASE }, schema: SCHEMA,
+    good: { schema_version: 2, game: "factorio", id: "space", display_name: "Space", spec: { version: "2.0" } },
+    bad: { schema_version: 2, game: "factorio", id: "space", display_name: "Space", spec: { version: 2 } },
+    v1: { schema_version: 1, game: "factorio", id: "space", factorio_version: "2.0", loader: { type: "factorio" } },
+  };
+  const check = (profile: string, directory = "space") => runBuilderCli(["check-preset", `profile=${profile}`, `directory=${directory}`,
+    "legacy_game=minecraft", "game_manifest=game", "schema=schema"], files(contents));
+  assert.deepEqual(check("good"), { code: 0, stdout: ["valid=true", "errors=0"], stderr: [] });
+  assert.deepEqual(check("v1"), { code: 0, stdout: ["valid=true", "errors=0"], stderr: [] });
+  assert.deepEqual(check("bad"), { code: 1, stdout: ["valid=false", "errors=1"], stderr: ["error: spec.version: must be string"] });
+  assert.deepEqual(check("good", "other"), { code: 1, stdout: ["valid=false", "errors=0"], stderr: [] });
+  assert.deepEqual(check("missing"), { code: 1, stdout: ["valid=false", "errors=0"], stderr: [] });
+});
+
+test("preset-game and preset-spec read either schema", () => {
+  const contents: Record<string, unknown> = {
+    game: { release: RELEASE },
+    v1: { schema_version: 1, id: "space", factorio_version: "2.0", loader: { type: "factorio" } },
+  };
+  assert.deepEqual(runBuilderCli(["preset-game", "profile=v1", "legacy_game=minecraft"], files(contents)).stdout, ["game=minecraft"]);
+  assert.deepEqual(runBuilderCli(["preset-game", "profile=missing", "legacy_game=minecraft"], files(contents)).stdout, ["game="]);
+  assert.equal(runBuilderCli(["preset-spec", "profile=v1", "game_manifest=game", "out=spec"], files(contents)).code, 0);
+  assert.equal(contents.spec, '{"version":"2.0"}\n');
 });
 
 test("an unknown command or a wrong argument count prints the usage", () => {
-  for (const argv of [[], ["nope"], ["spec-errors", "one"]]) {
+  for (const argv of [[], ["nope"], ["check-preset", "profile=one"]]) {
     const result = runBuilderCli(argv, files({}));
     assert.equal(result.code, 2);
     assert.match(result.stderr[0] ?? "", /^usage: builder-cli/);

@@ -9,6 +9,7 @@
 
 import { schemaErrors } from "../domain/json-schema.ts";
 import { mergeCatalog, type Catalog, type CatalogSource } from "./catalog-merge.ts";
+import { recoverReleases, type FoundRelease } from "./release-recovery.ts";
 
 export interface CliResult {
   readonly code: number;
@@ -21,7 +22,7 @@ export interface CliFiles {
   writeJson(path: string, value: unknown): void;
 }
 
-const USAGE = "usage: builder-cli <command> [arguments]\ncommands:\n  spec-errors <spec.json> <schema.json>\n  merge-catalog <run.json> <published.json> <has-revisions:true|false> <out.json>";
+const USAGE = "usage: builder-cli <command> [arguments]\ncommands:\n  spec-errors <spec.json> <schema.json>\n  merge-catalog <run.json> <published.json> <has-revisions:true|false> <out.json>\n  recover-releases <catalog.json> <found.json> <out.json>";
 
 // The spec against its game's preset.schema.json.
 function specErrors(args: readonly string[], files: CliFiles): CliResult {
@@ -54,11 +55,24 @@ function mergeCatalogCommand(args: readonly string[], files: CliFiles): CliResul
   return { code: 0, stdout: ["result=merged", "taken="], stderr: [] };
 }
 
+// Every release with a manifest is listed (release-recovery.ts). found.json is
+// the array of manifests the script found and checked.
+function recoverReleasesCommand(args: readonly string[], files: CliFiles): CliResult {
+  const [catalogFile, foundFile, outFile] = args;
+  if (args.length !== 3 || catalogFile === undefined || foundFile === undefined || outFile === undefined) return usage();
+  const catalog = files.readJson(catalogFile) as Catalog;
+  const found = files.readJson(foundFile);
+  if (!Array.isArray(found)) return { code: 1, stdout: ["result=invalid", "recovered=0"], stderr: ["error: the found releases are not a list"] };
+  files.writeJson(outFile, recoverReleases(catalog, found as FoundRelease[]));
+  return { code: 0, stdout: ["result=recovered", `recovered=${found.filter((release: FoundRelease) => !release.listed).length}`], stderr: [] };
+}
+
 export function runBuilderCli(argv: readonly string[], files: CliFiles): CliResult {
   const [command, ...args] = argv;
   switch (command) {
     case "spec-errors": return specErrors(args, files);
     case "merge-catalog": return mergeCatalogCommand(args, files);
+    case "recover-releases": return recoverReleasesCommand(args, files);
     default: return { code: 2, stdout: [], stderr: [USAGE] };
   }
 }

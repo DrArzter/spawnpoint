@@ -36,3 +36,16 @@ test("merge-catalog writes the merged catalog, or names the ids another source h
     { code: 1, stdout: ["result=taken", "taken=space"], stderr: ["error: preset id already held by another source: space"] });
   assert.equal(runBuilderCli(["merge-catalog", "run", "published", "maybe", "out"], files(contents)).code, 2);
 });
+
+test("recover-releases writes the catalog with every found release", () => {
+  const catalog = { presets: [{ id: "space", releases: ["1.1"], latest_release: "1.1" }] };
+  const found = [
+    { id: "space", release: "1.1", created_at: "2026-02-01T00:00:00Z", listed: true, revision: { source_commit: "c" } },
+    { id: "space", release: "1.0", created_at: "2026-01-01T00:00:00Z", listed: false, revision: { source_commit: "c" } },
+  ];
+  const contents: Record<string, unknown> = { catalog, found };
+  assert.deepEqual(runBuilderCli(["recover-releases", "catalog", "found", "out"], files(contents)),
+    { code: 0, stdout: ["result=recovered", "recovered=1"], stderr: [] });
+  assert.deepEqual((contents.out as typeof catalog).presets[0]?.releases, ["1.0", "1.1"]);
+  assert.equal(runBuilderCli(["recover-releases", "catalog", "catalog", "out"], files(contents)).code, 1);
+});

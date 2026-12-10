@@ -85,13 +85,6 @@ data "archive_file" "release_builder_source" {
     filename = "server/scripts/_profiles.sh"
   }
 
-  # The preset reader (ADR-0116): the envelope, the compatibility branch for
-  # schema 1 and the JSON Schema subset the games' preset schemas use.
-  source {
-    content  = file("${path.module}/../../server/scripts/preset.jq")
-    filename = "server/scripts/preset.jq"
-  }
-
   # A record that names no game belongs to the manifest that sets legacy_default (ADR-0089).
   source {
     content  = file("${path.module}/../../server/games/_legacy-game.sh")

@@ -8,6 +8,7 @@
  */
 
 import { schemaErrors } from "../domain/json-schema.ts";
+import { presetGame, presetShape, presetSpec, type GameRelease } from "../domain/preset-reader.ts";
 import { mergeCatalog, type Catalog, type CatalogSource } from "./catalog-merge.ts";
 import { assembleCatalog, type PresetDirectory } from "./catalog-assembly.ts";
 import { foundRelease, recoverReleases, releaseCandidates } from "./release-recovery.ts";
@@ -28,7 +29,9 @@ export interface CliFiles {
 const USAGE = [
   "usage: builder-cli <command> [arguments]",
   "commands:",
-  "  spec-errors <spec.json> <schema.json>",
+  "  preset-game profile=<json> legacy_game=",
+  "  check-preset profile=<json> directory= legacy_game= game_manifest=<game.json> schema=<preset.schema.json>",
+  "  preset-spec profile=<json> game_manifest=<game.json> out=<json>",
   "  assemble-catalog kind= origin= revision= snapshot_key= snapshot_sha256= legacy_game= directories=<tsv> source_revisions=<json or empty> out=<json>",
   "  merge-catalog <run.json> <published.json> <has-revisions:true|false> <out.json>",
   "  release-candidates catalog=<json> listing=<json> game= out=<keys.txt>",
@@ -57,16 +60,37 @@ function readJsonOrUndefined(files: CliFiles, path: string): unknown {
   }
 }
 
-// The spec against its game's preset.schema.json.
-function specErrors(args: readonly string[], files: CliFiles): CliResult {
-  const [specFile, schemaFile] = args;
-  if (args.length !== 2 || specFile === undefined || schemaFile === undefined) return { code: 2, stdout: [], stderr: [USAGE] };
-  const errors = schemaErrors(files.readJson(specFile), files.readJson(schemaFile) as never, "spec");
+// The game a preset file names; empty when it names none.
+function presetGameCommand(args: readonly string[], files: CliFiles): CliResult {
+  const o = options(args, ["profile", "legacy_game"]);
+  if (o === undefined) return usage();
+  const game = presetGame(readJsonOrUndefined(files, o.profile), o.legacy_game);
+  return { code: 0, stdout: [`game=${typeof game === "string" ? game : ""}`], stderr: [] };
+}
+
+// A preset file for a build: the envelope, schema 1's rules, and the spec
+// against the game's preset.schema.json. Each spec error goes to standard error.
+function checkPresetCommand(args: readonly string[], files: CliFiles): CliResult {
+  const o = options(args, ["profile", "directory", "legacy_game", "game_manifest", "schema"]);
+  if (o === undefined) return usage();
+  const preset = readJsonOrUndefined(files, o.profile);
+  const release = ((files.readJson(o.game_manifest) as { release?: GameRelease }).release ?? {}) as GameRelease;
+  if (!presetShape(preset, o.legacy_game, o.directory, release)) return { code: 1, stdout: ["valid=false", "errors=0"], stderr: [] };
+  const errors = schemaErrors(presetSpec(preset as Record<string, unknown>, release), files.readJson(o.schema) as never, "spec");
   return {
     code: errors.length === 0 ? 0 : 1,
     stdout: [`valid=${errors.length === 0}`, `errors=${errors.length}`],
     stderr: errors.map((line) => `error: ${line}`),
   };
+}
+
+// The game's spec of a preset file, in either schema, as one line of JSON.
+function presetSpecCommand(args: readonly string[], files: CliFiles): CliResult {
+  const o = options(args, ["profile", "game_manifest", "out"]);
+  if (o === undefined) return usage();
+  const release = ((files.readJson(o.game_manifest) as { release?: GameRelease }).release ?? {}) as GameRelease;
+  files.writeText(o.out, `${JSON.stringify(presetSpec(files.readJson(o.profile) as Record<string, unknown>, release))}\n`);
+  return { code: 0, stdout: ["result=written"], stderr: [] };
 }
 
 const usage = (): CliResult => ({ code: 2, stdout: [], stderr: [USAGE] });
@@ -136,7 +160,9 @@ function recoverReleasesCommand(args: readonly string[], files: CliFiles): CliRe
 export function runBuilderCli(argv: readonly string[], files: CliFiles): CliResult {
   const [command, ...args] = argv;
   switch (command) {
-    case "spec-errors": return specErrors(args, files);
+    case "preset-game": return presetGameCommand(args, files);
+    case "check-preset": return checkPresetCommand(args, files);
+    case "preset-spec": return presetSpecCommand(args, files);
     case "assemble-catalog": return assembleCatalogCommand(args, files);
     case "merge-catalog": return mergeCatalogCommand(args, files);
     case "release-candidates": return releaseCandidatesCommand(args, files);

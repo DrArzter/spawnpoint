@@ -17,7 +17,7 @@ import { SKINS } from "../src/skins/index.ts";
 // panel shows them as ready and the build of the new revision beside them.
 
 const base: Preset = {
-  id: "prominence", displayName: "Prominence II", repository: "https://github.com/x/y", commit: "a".repeat(40), profileDigest: "b".repeat(64),
+  id: "prominence", displayName: "Prominence II", source: { kind: "github-snapshot", repository: "https://github.com/x/y", commit: "a".repeat(40) }, repository: "https://github.com/x/y", commit: "a".repeat(40), profileDigest: "b".repeat(64),
   releases: ["39127124115.1"], olderReleases: ["39127124115.1"], latestRelease: "39127124115.1", buildStatus: "unbuilt",
 };
 

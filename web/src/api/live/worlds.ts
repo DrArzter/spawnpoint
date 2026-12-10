@@ -95,13 +95,14 @@ export const worldsApi = {
     return { release: result.release as string, attempt: result.attempt as number };
   },
 
-  async loadGameVersions(gameId: string): Promise<GameVersionList> {
-    const list = await request<{ gameId?: unknown; latest?: unknown; versions?: unknown }>(`/games/${encodeURIComponent(gameId)}/versions`, {
+  async loadGameVersions(gameId: string, field: string, values: Readonly<Record<string, string>>): Promise<GameVersionList> {
+    const query = new URLSearchParams({ field, ...(Object.keys(values).length > 0 ? { values: JSON.stringify(values) } : {}) });
+    const list = await request<{ gameId?: unknown; latest?: unknown; versions?: unknown }>(`/games/${encodeURIComponent(gameId)}/versions?${query}`, {
       failure: t("error.version_list_unavailable"),
       valid: (answer) => Array.isArray(answer.versions) && answer.versions.every((version: unknown) =>
         typeof version === "object" && version !== null && typeof (version as { id?: unknown }).id === "string"),
     });
-    return { gameId, latest: typeof list.latest === "string" ? list.latest : null, versions: list.versions as GameVersionList["versions"] };
+    return { gameId, field, latest: typeof list.latest === "string" ? list.latest : null, versions: list.versions as GameVersionList["versions"] };
   },
 
   async requestCreatePreset(gameId: string, draft: PresetDraft): Promise<{ presetId: string; revision: string }> {

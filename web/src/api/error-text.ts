@@ -152,6 +152,7 @@ export const API_ERROR_TEXT: Readonly<Record<ApiErrorCode, string>> = {
   game_has_no_presets: t("error.game_has_no_presets"),
   game_has_no_settings: t("error.game_has_no_settings"),
   invalid_preset: t("error.invalid_preset"),
+  invalid_version_query: t("error.invalid_version_query"),
   preset_exists: t("error.preset_exists"),
   preset_publish_failed: t("error.preset_publish_failed"),
   game_has_no_version_list: t("error.game_has_no_version_list"),

@@ -1,7 +1,8 @@
 import type { Identity } from "../../access/domain.ts";
 import { findGameModule } from "../../control-plane/game-modules.ts";
-import { gameVersions, type VersionDocuments } from "../../control-plane/game-versions.ts";
+import { listDependencies, listVersions, VersionQueryError, type VersionDocuments } from "../../control-plane/game-versions.ts";
 import { panelPreset } from "../../control-plane/panel-presets.ts";
+import { specValue } from "../../control-plane/preset-form.ts";
 import type { PanelPresetPorts } from "../../control-plane/s3-panel-presets.ts";
 import { errorResponse, InvalidBodyError, parseJsonObject, response, type Response } from "./http.ts";
 
@@ -12,7 +13,9 @@ export function presetsFeature(ports: PanelPresetPorts, documents: VersionDocume
     async createPreset(identity: Identity, gameId: string, body: string | undefined): Promise<Response> {
       const module = findGameModule(gameId);
       if (module === undefined) return errorResponse(404, "not_found");
-      if (module.presetSchema === null) return errorResponse(404, "game_has_no_presets");
+      // The console makes the presets its game's schema describes a form for.
+      const form = module.presetForm;
+      if (module.presetSchema === null || form === null) return errorResponse(404, "game_has_no_presets");
       let input;
       try {
         input = parseJsonObject({ body });
@@ -23,16 +26,22 @@ export function presetsFeature(ports: PanelPresetPorts, documents: VersionDocume
       const result = panelPreset(module, input);
       if ("errors" in result) return errorResponse(400, "invalid_preset", { problems: result.errors });
       const { preset } = result;
-      // A version from the game's list (Mojang's releases for Minecraft).
-      if (module.versionList !== null) {
+      // Every list field the spec fills names a value from its list, read with the spec's own values.
+      for (const [path, list] of Object.entries(form.lists)) {
+        const value = specValue(input.spec, path);
+        if (value === undefined) continue;
+        const values = Object.fromEntries(listDependencies(list).flatMap((dependency) => {
+          const given = specValue(input.spec, dependency);
+          return given === undefined ? [] : [[dependency, given]];
+        }));
         let versions;
         try {
-          versions = await gameVersions(module.versionList, documents);
-        } catch {
+          versions = await listVersions(list, values, documents);
+        } catch (error) {
+          if (error instanceof VersionQueryError) return errorResponse(400, "invalid_preset", { problems: [`spec.${path}: has no list for this preset`] });
           return errorResponse(502, "version_list_unavailable");
         }
-        const version = (input.spec as Readonly<Record<string, unknown>>).version;
-        if (!versions.some((listed) => listed.id === version)) return errorResponse(400, "invalid_preset", { problems: ["spec.version: not a listed version"] });
+        if (!versions.some((listed) => listed.id === value)) return errorResponse(400, "invalid_preset", { problems: [`spec.${path}: not a listed version`] });
       }
       if ((await ports.presetIds(gameId)).includes(preset.id)) return errorResponse(409, "preset_exists");
       try {

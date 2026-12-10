@@ -244,10 +244,10 @@ export const demoApi: SpawnpointApi = {
     return store.promoteWorld(gameId, worldId, release);
   },
 
-  async loadGameVersions(gameId: string) {
+  async loadGameVersions(gameId: string, field: string, values: Readonly<Record<string, string>>) {
     await demoLatency();
     failWhenAsked("versions", "list versions");
-    return store.gameVersions(gameId);
+    return store.gameVersions(gameId, field, values);
   },
 
   async requestCreatePreset(gameId: string, draft) {

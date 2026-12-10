@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { action } from "../src/core/actions.ts";
 import type { ReleasesModel } from "../src/core/models.ts";
+import { specOf } from "../src/core/data.ts";
 import { PRESET_ID_PATTERN, presetIdFor, promotableReleases, startableLatest, startableReleases } from "../src/core/presets.ts";
 import { presetBuildStates } from "../src/core/status.ts";
 import { promotionTargets, worldMoreActions, rowActions, type WorldCallbacks } from "../src/core/worlds.ts";
@@ -91,4 +92,10 @@ test("a console preset's id follows its name and fits the API's shape", () => {
   assert.equal(presetIdFor("1.21 Survival"), "1-21-survival");
   assert.equal(presetIdFor("x".repeat(40)).length, 32);
   for (const name of ["Vanilla 1.21.4", "1.21 Survival", "a".repeat(50)]) assert.match(presetIdFor(name), PRESET_ID_PATTERN);
+});
+
+test("the form's fields make the spec at their paths; a choice left out adds nothing", () => {
+  const field = (path: string, value: string) => ({ path, label: path, options: { status: "loading" } as const, value, set: () => {} });
+  assert.deepEqual(specOf([field("version", "1.21.4"), field("loader.type", "")]), { version: "1.21.4" });
+  assert.deepEqual(specOf([field("version", "1.21.4"), field("loader.type", "fabric"), field("loader.version", "0.16.10")]), { version: "1.21.4", loader: { type: "fabric", version: "0.16.10" } });
 });

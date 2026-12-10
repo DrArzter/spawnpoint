@@ -948,7 +948,7 @@
   {
     "name": "list_game_versions",
     "title": "List game versions",
-    "description": "List the game versions a preset of this game may name, newest first, from the list its module declares (Mojang's releases for Minecraft).",
+    "description": "List the versions a field of this game's preset may name, newest first, from the list its schema declares: the game version by default (Mojang's releases for Minecraft), or another list field of the game's presetForm in get_control_plane, such as a loader version.",
     "effect": "read",
     "destructive": false,
     "inputSchema": {
@@ -958,6 +958,17 @@
           "type": "string",
           "minLength": 1,
           "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "field": {
+          "type": "string",
+          "description": "The field's path in the preset spec; left out, version"
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The values of the fields this list depends on, by path, as the field's dependsOn names them"
         }
       },
       "required": [

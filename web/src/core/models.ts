@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { AccessCandidate, AccessInvitation, ApiFailureKind, AssistantModel, BackupEntry, GameVersion, HostMetrics, LinkedLoginAccount, MetricRange, ModSortKey, ModSource, ModSourceFilter, SubscriptionState } from "../api/contract";
+import type { AccessCandidate, AccessInvitation, ApiFailureKind, AssistantModel, BackupEntry, HostMetrics, LinkedLoginAccount, MetricRange, ModSortKey, ModSource, ModSourceFilter, SubscriptionState } from "../api/contract";
 import type { ModSortDirection } from "./release-mods";
 import type { StatusDescriptor } from "./status";
 import type { AccessTab, ControlPlaneSnapshot, Game, Member, Operation, OwnerBootstrap, Page, PermissionInfo, Preset, Role, ServerState, Wipe, World, WorldTab } from "../model";
@@ -781,7 +781,17 @@ export type CreateWorldModel = Readonly<{
   cancel: Action;
 }>;
 
-/** A preset made in the console (ADR-0116): a name, an id taken from it, and a version from the game's list. */
+/** One field of the preset form, as the game's schema describes it: a choice, or a value from a version list. */
+export type PresetFieldModel = Readonly<{
+  path: string;
+  label: string;
+  /** A list's first option is its newest; a choice that may be left out offers its none first, as "". */
+  options: Loading<readonly Readonly<{ value: string; label: string }>[]>;
+  value: string;
+  set: (value: string) => void;
+}>;
+
+/** A preset made in the console (ADR-0116): a name, an id taken from it, and the fields the game's schema describes. */
 export type CreatePresetModel = Readonly<{
   game: Game;
   name: string;
@@ -790,10 +800,9 @@ export type CreatePresetModel = Readonly<{
   setId: (value: string) => void;
   /** The id cannot be used: its shape, or another preset of the game has it. */
   idInvalid: boolean;
-  versions: Loading<readonly GameVersion[]>;
-  version: string;
-  setVersion: (value: string) => void;
-  /** A name was typed or a version picked that a close would lose. */
+  /** The fields the form shows now: a field under a choice left out is not shown. */
+  fields: readonly PresetFieldModel[];
+  /** A name was typed or a value picked that a close would lose. */
   dirty: boolean;
   submit: Action;
   cancel: Action;

@@ -3,7 +3,7 @@ import type { Footprint } from "../domain/placement.ts";
 import type { PresetObservation } from "./preset-catalog.ts";
 import type { WorldRecord } from "./world-registry.ts";
 import { gameModules } from "./game-modules.ts";
-import type { GamePresentation } from "../../../contract/control-plane.ts";
+import type { GamePresentation, PresetFormField } from "../../../contract/control-plane.ts";
 import { legacySourceFields } from "./preset-sources.ts";
 import type { WorldPreset } from "../../../contract/control-plane.ts";
 
@@ -69,8 +69,8 @@ export type CatalogGame = Readonly<{
   consoleSuggestions?: readonly string[];
   /** How the skins draw it (ADR-0090). */
   presentation?: GamePresentation;
-  /** The console can make its presets: its module has a preset schema and a version list (ADR-0116). */
-  consolePresets?: boolean;
+  /** The form the console makes its presets with (ADR-0116). */
+  presetForm?: readonly PresetFormField[];
   presets?: readonly CatalogPreset[];
   worlds: readonly CatalogWorld[];
 }>;
@@ -88,7 +88,7 @@ export const gameCatalog: readonly CatalogGame[] = gameModules.map((module) => (
   ...(module.whitelist && module.whitelistRules !== null ? { playerName: { pattern: module.whitelistRules.namePattern.source, hint: module.whitelistRules.nameHint } } : {}),
   consoleSuggestions: module.console.suggestions,
   presentation: module.presentation,
-  ...(module.presetSchema !== null && module.versionList !== null ? { consolePresets: true } : {}),
+  ...(module.presetForm !== null ? { presetForm: module.presetForm.fields } : {}),
   worlds: [],
 }));
 

@@ -446,8 +446,8 @@ function releasesModel(console: ConsoleController): ReleasesModel {
   return {
     game,
     loading: listStatus === "loading",
-    // Only a game whose versions the console can list, for a role that may make presets (ADR-0116).
-    createPreset: game?.consolePresets === true && console.capabilities.has("presetCreation") && granted.has("preset.create")
+    // Only a game whose schema describes a form, for a role that may make presets (ADR-0116).
+    createPreset: game !== undefined && game.presetForm !== null && console.capabilities.has("presetCreation") && granted.has("preset.create")
       ? action("preset.form", t("releases.createPreset"), () => console.requestCreatePreset(game), { icon: "add" })
       : null,
     presets: (game?.presets ?? []).map((preset) => ({

@@ -55,6 +55,14 @@ Minecraft, Mojang's version manifest). The console builds the preset form from t
 It declares the list on its schema's version field as `x-version-list` (`kind`, `url`, `types`). Minecraft names
 Mojang's version manifest and its `release` type. `GET /games/{gameId}/versions` (permission `release.read`) returns
 that list, newest first; the Lambda keeps a copy for an hour and serves the last good copy when Mojang does not answer.
+
+The schema describes the whole form, and the platform names no game and no field. A field with `x-version-list` takes a
+value from that list. A list may depend on other fields: `by` picks one source per value of a field, and a source URL
+names other fields as `{path}`. An object with `x-form` is one choice of its `x-labels`; with `none`, the choice may be
+left out, and the object with it. Minecraft offers vanilla, Fabric (Fabric's stable loaders for the game version) and
+Forge (Forge's builds for the game version). The snapshot gives each game its `presetForm`; the versions route takes
+`field` and the `values` the list depends on. Creating a preset checks every list field the spec fills against its
+list.
 A Minecraft release without a loader is vanilla: the builder writes none for the bare loader, the manifest shape refuses
 `vanilla` as a schema 2 loader, and the host starts such a release with `TYPE=VANILLA`.
 

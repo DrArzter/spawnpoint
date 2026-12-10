@@ -132,7 +132,6 @@ export function CreateWorldSheet({ model }: Readonly<{ model: CreateWorldModel }
 }
 
 export function CreatePresetSheet({ model }: Readonly<{ model: CreatePresetModel }>) {
-  const { versions } = model;
   return (
     <Drawer cancel={model.cancel} closeActionId={model.cancel.id} footer={<Verb action={model.submit} tone="primary" />} onClose={model.cancel.run} open title={t("releases.createPreset")}>
       <form className="t-form" onSubmit={(event) => { event.preventDefault(); model.submit.run(); }}>
@@ -142,17 +141,19 @@ export function CreatePresetSheet({ model }: Readonly<{ model: CreatePresetModel
         <Field label={t("releases.presetId")}>
           <TextInput aria-invalid={model.idInvalid} autoComplete="off" maxLength={32} onChange={(event) => model.setId(event.target.value)} value={model.id} />
         </Field>
-        <Field label={t("releases.gameVersion")}>
-          {versions.status === "error"
-            ? <LoadError state={versions} title={t("error.version_list_unavailable")} verb={t("releases.createPreset")} />
-            : (
-              <SelectInput disabled={versions.status === "loading"} onChange={(event) => model.setVersion(event.target.value)} value={model.version}>
-                {versions.status === "loading"
-                  ? <option value="">{t("common.loading")}</option>
-                  : versions.value.map((version) => <option key={version.id} value={version.id}>{version.id}</option>)}
-              </SelectInput>
-            )}
-        </Field>
+        {model.fields.map((field) => (
+          <Field key={field.path} label={field.label}>
+            {field.options.status === "error"
+              ? <LoadError state={field.options} title={t("error.version_list_unavailable")} verb={t("releases.createPreset")} />
+              : (
+                <SelectInput disabled={field.options.status === "loading"} onChange={(event) => field.set(event.target.value)} value={field.value}>
+                  {field.options.status === "loading"
+                    ? <option value="">{t("common.loading")}</option>
+                    : field.options.value.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </SelectInput>
+              )}
+          </Field>
+        ))}
       </form>
     </Drawer>
   );

@@ -189,7 +189,7 @@ const profile: ProfileModel = {
 const confirmation: ConfirmationModel = { title: "Permanently delete Survival?", description: "Gone.", destructive: true, confirm: spy("confirm", "Delete forever", { danger: true }), cancel: spy("cancel", "Cancel"), releaseChoice: { label: "Release for the new wipe", value: "1.2", options: [{ version: "1.2", latest: true }], set: noop }, typedConfirmation: { label: "World ID", expected: world.id, value: "", set: noop } };
 const connection = { placement: "fleet" as const, setPlacement: noop, fleetAvailable: true, connectivity: "raw" as const, setConnectivity: noop, dnsAvailable: true, connections: connectionOptions("fleet", true) };
 const createWorld: CreateWorldModel = { game, presets: game.presets, presetId: "industrial", setPresetId: noop, preset: game.presets[0]!, name: "", setName: noop, release: "1.2", setRelease: noop, connection, valid: false, submit: spy("world.create", "Create world"), cancel: spy("sheet.close", "Close panel") };
-const createPreset: CreatePresetModel = { game, name: "Vanilla", setName: noop, id: "vanilla", setId: noop, idInvalid: false, versions: { status: "ready", value: [{ id: "1.21.4", releasedAt: "2024-12-03T10:12:57Z" }] }, version: "1.21.4", setVersion: noop, dirty: true, submit: spy("preset.create", "Create preset"), cancel: spy("sheet.close", "Cancel") };
+const createPreset: CreatePresetModel = { game, name: "Vanilla", setName: noop, id: "vanilla", setId: noop, idInvalid: false, fields: [{ path: "version", label: "Minecraft version", options: { status: "ready", value: [{ value: "1.21.4", label: "1.21.4 · latest" }] }, value: "1.21.4", set: noop }], dirty: true, submit: spy("preset.create", "Create preset"), cancel: spy("sheet.close", "Cancel") };
 const worldSettings: WorldSettingsModel = { game, world, stopped: false, connection, market: { value: "on-demand", set: noop }, valid: true, save: spy("world.settings.save", "Save settings"), cancel: spy("sheet.close", "Cancel") };
 const whitelist: WhitelistModel = {
   world,
@@ -537,7 +537,7 @@ for (const skin of SKINS) {
     assert.match(refused, /role="alert"[^>]*>The last Owner cannot be deleted\./, "a refusal is read inside the open dialog");
     checkSurface("CreateWorld", renderToStaticMarkup(createElement(skin.CreateWorldSheet, { model: createWorld })), createWorld);
     checkSurface("CreatePreset", renderToStaticMarkup(createElement(skin.CreatePresetSheet, { model: createPreset })), createPreset);
-    const unlisted = { ...createPreset, versions: { status: "error" as const, error: "The list of versions is not available.", kind: "unavailable" as const, retry: spy("preset.versions.retry", "Try again") } };
+    const unlisted = { ...createPreset, fields: [{ ...createPreset.fields[0]!, options: { status: "error" as const, error: "The list of versions is not available.", kind: "unavailable" as const, retry: spy("preset.versions.retry", "Try again") } }] };
     checkSurface("CreatePreset unavailable", renderToStaticMarkup(createElement(skin.CreatePresetSheet, { model: unlisted })), unlisted);
     const settings = renderToStaticMarkup(createElement(skin.WorldSettingsSheet, { model: worldSettings }));
     checkSurface("WorldSettings", settings, worldSettings);

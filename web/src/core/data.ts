@@ -9,7 +9,7 @@ import { GOOGLE_CLIENT_ID } from "../lib/signin";
 import type { Game, Member, OwnerBootstrap, Role, World } from "../model";
 import { action, type Action } from "./actions";
 import type { Notify } from "./notify";
-import type { AssistantChoice, BackupsModel, CandidateRow, CreatePresetModel, HostLogRow, WorldLogModel, ConfigEditorModel, ConfigFileRow, ConfigFilesModel, ConfirmationModel, InvitationModel, InvitationsModel, Loading, LoginAccountsModel, MetricsModel, ModsModel, ModsPage, NotificationsModel, ReleaseChangesModel, RequestSummary, RoleEditorModel, RolesModel, UsersModel, WhitelistModel } from "./models";
+import type { AssistantChoice, BackupsModel, CandidateRow, CreatePresetModel, PresetFieldModel, HostLogRow, WorldLogModel, ConfigEditorModel, ConfigFileRow, ConfigFilesModel, ConfirmationModel, InvitationModel, InvitationsModel, Loading, LoginAccountsModel, MetricsModel, ModsModel, ModsPage, NotificationsModel, ReleaseChangesModel, RequestSummary, RoleEditorModel, RolesModel, UsersModel, WhitelistModel } from "./models";
 import { releaseChangeRows } from "./release-diff";
 import { PRESET_ID_PATTERN, presetIdFor } from "./presets";
 import { candidateKey, type AccessDirectory } from "./access-directory";
@@ -1014,33 +1014,68 @@ function sendHint(audience: "broadcast" | "direct", selected: number): string {
   return selected === 0 ? t("access.chooseLeastOnePlayer") : t("access.playersSelected", { players: players(selected) });
 }
 
-// Mounted only while the form is open: its drafts and the version list start
-// fresh each time. The id follows the name until someone types one.
+// Mounted only while the form is open: its drafts and lists start fresh each
+// time. The id follows the name until someone types one. The fields are the
+// game's schema form (ADR-0116); the hook names no game and no field.
 export function useCreatePreset(game: Game, opts: Readonly<{ onClose: () => void; onCreated: () => void; notify: Notify }>): CreatePresetModel {
   const api = useApi();
+  const form = game.presetForm ?? [];
   const [name, setName] = useState("");
   const [typedId, setTypedId] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Readonly<Record<string, string>>>({});
   const [busy, setBusy] = useState(false);
-  const [state, retry] = useLoad<GameVersionList>(() => api.loadGameVersions(game.id), [game.id]);
-  const listed = state.status === "ready" ? state.value.versions : [];
-  const version = picked ?? (state.status === "ready" ? state.value.latest ?? listed[0]?.id ?? "" : "");
+
+  const lists = useVersionLists(game.id);
+
+  // Each value in form order: a list waits for the fields it depends on.
+  const values: Record<string, string> = {};
+  const omitted = new Set<string>();
+  const fields: PresetFieldModel[] = [];
+  for (const field of form) {
+    if ([...omitted].some((object) => field.path.startsWith(`${object}.`))) continue;
+    const set = (value: string) => setPicked((current) => ({ ...current, [field.path]: value }));
+    if (field.kind === "choice") {
+      const value = picked[field.path] ?? (field.none !== null ? "" : field.options[0]?.value ?? "");
+      values[field.path] = value;
+      if (value === "" && field.none !== null) omitted.add(field.none.omits);
+      const options = [...(field.none !== null ? [{ value: "", label: field.none.label }] : []), ...field.options];
+      fields.push({ path: field.path, label: field.label, options: { status: "ready", value: options }, value, set });
+      continue;
+    }
+    const needed = field.dependsOn.map((path) => [path, values[path] ?? ""] as const);
+    const list = needed.every(([, value]) => value !== "") ? lists.read(field.path, Object.fromEntries(needed)) : { status: "loading" } as const;
+    if (list.status !== "ready") {
+      fields.push({ path: field.path, label: field.label, options: list, value: "", set });
+      continue;
+    }
+    const listed = list.value.versions;
+    const value = listed.some((version) => version.id === picked[field.path]) ? picked[field.path]! : list.value.latest ?? listed[0]?.id ?? "";
+    values[field.path] = value;
+    fields.push({
+      path: field.path, label: field.label, value, set,
+      options: { status: "ready", value: listed.map((version, index) => ({ value: version.id, label: index === 0 ? t("world.versionLatest", { version: version.id }) : version.id })) },
+    });
+  }
+  // After the reads: load the lists this render read that are not loaded yet.
+  useEffect(lists.load, [game.id, lists.signature(), lists.revision]);
+
   const id = typedId ?? presetIdFor(name);
   const taken = game.presets.some((preset) => preset.id === id);
   const idInvalid = id !== "" && (!PRESET_ID_PATTERN.test(id) || taken);
   const trimmed = name.trim();
+  const unfilled = fields.find((field) => field.options.status !== "ready" || !field.options.value.some((option) => option.value === field.value));
   // The first reason the preset cannot be made, as the refused button's tooltip.
   const refusal = trimmed === "" ? t("releases.presetNeedsName")
     : !PRESET_ID_PATTERN.test(id) ? t("releases.presetIdShape")
     : taken ? t("error.preset_exists")
-    : !listed.some((listedVersion) => listedVersion.id === version) ? t("releases.presetNeedsVersion")
+    : unfilled !== undefined ? t("releases.presetNeedsField", { field: unfilled.label })
     : null;
 
   async function create() {
     if (refusal !== null || busy) return;
     setBusy(true);
     try {
-      await api.requestCreatePreset(game.id, { id, displayName: trimmed, spec: { version } });
+      await api.requestCreatePreset(game.id, { id, displayName: trimmed, spec: specOf(fields) });
       opts.notify({ tone: "success", message: t("releases.presetCreated", { name: trimmed }) });
       opts.onCreated();
     } catch (error) {
@@ -1057,14 +1092,60 @@ export function useCreatePreset(game: Game, opts: Readonly<{ onClose: () => void
     id,
     setId: (value) => setTypedId(value === "" ? null : value),
     idInvalid,
-    versions: state.status === "ready" ? { status: "ready", value: listed } : asLoading(state, retry, "preset.versions.retry"),
-    version,
-    setVersion: setPicked,
-    dirty: trimmed !== "" || typedId !== null || picked !== null,
+    fields,
+    dirty: trimmed !== "" || typedId !== null || Object.keys(picked).length > 0,
     submit: action("preset.create", t("releases.createPreset"), () => void create(), {
       icon: "add", disabled: refusal !== null || busy, busy, ...(refusal !== null ? { hint: refusal } : {}),
     }),
     cancel: action("sheet.close", t("common.cancel"), opts.onClose),
+  };
+}
+
+/** The spec the shown fields make: each value at its dotted path; a choice left out adds nothing. */
+export function specOf(fields: readonly PresetFieldModel[]): Record<string, unknown> {
+  const spec: Record<string, unknown> = {};
+  for (const field of fields) {
+    if (field.value === "") continue;
+    const parts = field.path.split(".");
+    let node = spec;
+    for (const part of parts.slice(0, -1)) node = (node[part] ??= {}) as Record<string, unknown>;
+    node[parts.at(-1)!] = field.value;
+  }
+  return spec;
+}
+
+// The version lists a form reads in one render, each by its field and the
+// values it is read with; load is the effect that fetches the ones missing.
+function useVersionLists(gameId: string) {
+  const api = useApi();
+  const [loaded, setLoaded] = useState<Readonly<Record<string, LoadState<GameVersionList>>>>({});
+  const [revision, setRevision] = useState(0);
+  const retry = useCallback(() => {
+    setLoaded((now) => Object.fromEntries(Object.entries(now).filter(([, state]) => state.status !== "error")));
+    setRevision((value) => value + 1);
+  }, []);
+  const wanted: Record<string, Readonly<{ path: string; values: Readonly<Record<string, string>> }>> = {};
+  return {
+    revision,
+    signature: (): string => JSON.stringify(Object.keys(wanted).sort()),
+    read(path: string, values: Readonly<Record<string, string>>): Loading<GameVersionList> {
+      const key = JSON.stringify([path, values]);
+      wanted[key] = { path, values };
+      const state = loaded[key];
+      return state === undefined ? { status: "loading" } : asLoading(state, retry, "preset.versions.retry");
+    },
+    load() {
+      let current = true;
+      for (const [key, { path, values }] of Object.entries(wanted)) {
+        if (loaded[key] !== undefined) continue;
+        api.loadGameVersions(gameId, path, values)
+          .then((list) => { if (current) setLoaded((now) => ({ ...now, [key]: { status: "ready", value: list } })); })
+          .catch((cause: unknown) => {
+            if (current) setLoaded((now) => ({ ...now, [key]: { status: "error", error: cause instanceof Error ? cause.message : t("common.requestFailed"), kind: failureKind(cause) } }));
+          });
+      }
+      return () => { current = false; };
+    },
   };
 }
 

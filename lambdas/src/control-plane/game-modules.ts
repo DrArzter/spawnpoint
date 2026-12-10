@@ -11,7 +11,7 @@ import zomboid from "../../../server/games/zomboid/game.json" with { type: "json
 import zomboidPreset from "../../../server/games/zomboid/preset.schema.json" with { type: "json" };
 import type { GameMark, GamePresentation } from "../../../contract/control-plane.ts";
 import type { Footprint } from "../domain/placement.ts";
-import { versionListOf, type VersionList } from "./game-versions.ts";
+import { presetFormOf, type PresetForm } from "./preset-form.ts";
 import type { WhitelistRules } from "./whitelist.ts";
 import type { ConfigFileRules } from "./world-config.ts";
 
@@ -49,8 +49,8 @@ export type GameModule = Readonly<{
   whitelistRules: WhitelistRules | null;
   /** Presets of this game build releases: its manifest has release facts (ADR-0034). */
   buildsReleases: boolean;
-  /** Where its presets' versions come from, as its preset schema declares (ADR-0116); null when it declares none. */
-  versionList: VersionList | null;
+  /** The form the console makes its presets with, read from its preset schema (ADR-0116); null when it describes none. */
+  presetForm: PresetForm | null;
   /** Its preset schema (ADR-0116): the rules a preset's spec meets. Null when its presets build no releases. */
   presetSchema: Readonly<Record<string, unknown>> | null;
   /** How the skins draw it: a tint and a scene, by name (ADR-0090), and the game's own mark. */
@@ -222,7 +222,7 @@ export function gameModule(raw: unknown, settings?: SettingsFile, presetSchema?:
     whitelistRules: whitelistRules(manifest, id),
     configFileRules: configFileRules(manifest, id),
     buildsReleases: typeof manifest.release === "object" && manifest.release !== null,
-    versionList: presetSchema === undefined ? null : versionListOf(presetSchema, id),
+    presetForm: presetSchema === undefined ? null : presetFormOf(presetSchema, id),
     presetSchema: presetSchema === undefined ? null : object(presetSchema, `${id} preset schema`),
     settings: settings?.settings ?? [],
     requiredSecrets: requiredSecretsOf(manifest, id),

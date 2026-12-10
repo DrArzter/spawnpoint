@@ -118,7 +118,6 @@ export function CreateWorldSheet({ model }: Readonly<{ model: CreateWorldModel }
 
 /** A preset made in the console (ADR-0116): a short form, a dialog sized to its rows. */
 export function CreatePresetSheet({ model }: Readonly<{ model: CreatePresetModel }>) {
-  const { versions } = model;
   return (
     <Dialog actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("releases.createPreset")}>
       <Settings>
@@ -128,33 +127,33 @@ export function CreatePresetSheet({ model }: Readonly<{ model: CreatePresetModel
         <Setting label={t("releases.presetId")}>
           <TextInput aria-invalid={model.idInvalid} aria-label={t("releases.presetId")} autoComplete="off" maxLength={32} mono onChange={(event) => model.setId(event.target.value)} spellCheck={false} value={model.id} />
         </Setting>
-        <Setting label={t("releases.gameVersion")}>
-          {versions.status === "error"
-            ? <VersionsUnavailable state={versions} />
-            : (
-              <Select
-                aria-busy={versions.status === "loading"}
-                aria-label={t("releases.gameVersion")}
-                disabled={versions.status === "loading"}
-                onChange={(event) => model.setVersion(event.target.value)}
-                options={versions.status === "loading"
-                  ? [{ value: "", label: t("common.loading") }]
-                  : versions.value.map((version, index) => ({ value: version.id, label: index === 0 ? t("world.versionLatest", { version: version.id }) : version.id }))}
-                value={model.version}
-              />
-            )}
-        </Setting>
+        {model.fields.map((field) => (
+          <Setting key={field.path} label={field.label}>
+            {field.options.status === "error"
+              ? <ListUnavailable label={field.label} state={field.options} />
+              : (
+                <Select
+                  aria-busy={field.options.status === "loading"}
+                  aria-label={field.label}
+                  disabled={field.options.status === "loading"}
+                  onChange={(event) => field.set(event.target.value)}
+                  options={field.options.status === "loading" ? [{ value: "", label: t("common.loading") }] : field.options.value}
+                  value={field.value}
+                />
+              )}
+          </Setting>
+        ))}
       </Settings>
     </Dialog>
   );
 }
 
 /** A failed version list: one short word in the field, its reason as Try again's tooltip. */
-function VersionsUnavailable({ state }: Readonly<{ state: Readonly<{ error: string; kind: ApiFailureKind; retry: Action }> }>) {
+function ListUnavailable({ label, state }: Readonly<{ label: string; state: Readonly<{ error: string; kind: ApiFailureKind; retry: Action }> }>) {
   const failure = failureView(state.kind, t("error.version_list_unavailable"), t("releases.createPreset"), state.error);
   return (
     <FieldAction>
-      <Select aria-label={t("releases.gameVersion")} disabled options={[{ value: "", label: failure.kind === "failed" ? t("common.unavailable") : failure.title }]} value="" />
+      <Select aria-label={label} disabled options={[{ value: "", label: failure.kind === "failed" ? t("common.unavailable") : failure.title }]} value="" />
       {failure.retry && <ActionButton action={{ ...state.retry, hint: failure.message ?? failure.title }} />}
     </FieldAction>
   );

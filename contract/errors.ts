@@ -95,6 +95,7 @@ export const API_ERROR_CODES = [
   "invalid_snapshot_choice",
   "invalid_start_after",
   "invalid_subscriptions",
+  "invalid_version_query",
   "invalid_whitelist",
   "invalid_world_connectivity",
   "invalid_world_name",

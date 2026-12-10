@@ -58,8 +58,8 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
           label={t("releases.presets")}
           loading={model.loading}
           placeholder={t("releases.searchByPreset")}
-          properties={[]}
-          read={() => ""}
+          properties={[countedProperty("source", t("common.source"), model.presets, presetFacts.source!), countedProperty("build", t("common.build"), model.presets, presetFacts.build!)]}
+          read={(row, property) => presetFacts[property]?.(row) ?? ""}
           rowKey={(row) => row.preset.id}
           rows={model.presets}
           search={t("releases.searchPresets")}
@@ -72,7 +72,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
           label={t("releases.releasePointers")}
           loading={model.loading}
           placeholder={t("releases.searchByWorld")}
-          properties={[presetProperty(model.pointers)]}
+          properties={[countedProperty("preset", t("common.preset"), model.pointers, (row) => row.presetName)]}
           read={(row) => row.presetName}
           rowKey={(row) => row.world.id}
           rows={model.pointers}
@@ -95,12 +95,18 @@ function PointerRelease({ row }: Readonly<{ row: PointerRow }>) {
   );
 }
 
-/** The preset a world points at, offered as a filter with each one's count. */
-function presetProperty(rows: readonly PointerRow[]): FilterProperty {
+/** One property of a list's rows, offered as a filter with each value's count. */
+function countedProperty<Row>(id: string, label: string, rows: readonly Row[], value: (row: Row) => string): FilterProperty {
   const counts = new Map<string, number>();
-  for (const row of rows) counts.set(row.presetName, (counts.get(row.presetName) ?? 0) + 1);
-  return { id: "preset", label: t("common.preset"), values: [...counts].map(([value, count]) => ({ value, count })) };
+  for (const row of rows) counts.set(value(row), (counts.get(value(row)) ?? 0) + 1);
+  return { id, label, values: [...counts].map(([item, count]) => ({ value: item, count })) };
 }
+
+// What the presets' filter reads: where a preset comes from, and its build.
+const presetFacts: Readonly<Record<string, (row: PresetRow) => string>> = {
+  source: (row) => sourceView(row.preset.source).name,
+  build: (row) => row.status.label,
+};
 
 /** A list in its own card, with a search over it once it has rows. */
 function Searchable<Row>({ label, search, placeholder, columns, rows, rowKey, loading, empty, properties, read, text }: Readonly<{

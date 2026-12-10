@@ -41,6 +41,7 @@ function probe(options) {
   checkTallCells(ctx);
   checkHeadLines(ctx);
   checkFieldActions(ctx);
+  checkMarkContent(ctx);
   checkSectionSteps(ctx);
   checkEmptyCentre(ctx);
   checkRowLinks(ctx);
@@ -71,7 +72,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], cutRow: [], previewMore: [], listGap: [], worldLine: [], fillInk: [], moreTracks: [], tallCell: [], headLine: [], fieldAction: [], sectionStep: [], emptyCentre: [], rowLink: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], cutRow: [], previewMore: [], listGap: [], worldLine: [], fillInk: [], moreTracks: [], tallCell: [], headLine: [], fieldAction: [], markOffCentre: [], sectionStep: [], emptyCentre: [], rowLink: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -1167,6 +1168,39 @@ function checkRowLinks(ctx) {
 // remove) is part of the field.
 const FIELD_INPUTS = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]), select';
 const BESIDE = "button, a.c-btn, .c-icon-btn";
+
+// A small fixed-size button (a page number, an icon, a count) holds its content
+// in its middle. The base reset leaves a button's text at its start, so a mark
+// that does not centre its own content shows it at one side of its fill.
+const MARK_MAX = 64;
+
+function contentBox(el) {
+  const rects = [];
+  for (const node of el.childNodes) {
+    if (node.nodeType === 3 && node.textContent.trim()) {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      rects.push(...Array.from(range.getClientRects()));
+    } else if (node.nodeType === 1 && !node.matches('[data-layer="glyph"]')) {
+      rects.push(node.getBoundingClientRect());
+    }
+  }
+  const drawn = rects.filter((r) => r.width > 0 && r.height > 0);
+  return drawn.length === 0 ? null : { left: Math.min(...drawn.map((r) => r.left)), right: Math.max(...drawn.map((r) => r.right)) };
+}
+
+function checkMarkContent(ctx) {
+  for (const button of document.querySelectorAll("button, [role=button]")) {
+    const r = button.getBoundingClientRect();
+    if (r.width > MARK_MAX || r.height > MARK_MAX || !inScope(ctx, button) || !visible(ctx, button, r)) continue;
+    const content = contentBox(button);
+    if (!content || r.width - (content.right - content.left) < 4) continue;
+    const style = getComputedStyle(button);
+    const middle = (r.left + parseFloat(style.paddingLeft) + r.right - parseFloat(style.paddingRight)) / 2;
+    const off = (content.left + content.right) / 2 - middle;
+    if (Math.abs(off) > 1) finding(ctx, "markOffCentre", button, { by: `${off > 0 ? "+" : ""}${off.toFixed(1)}px` });
+  }
+}
 
 function checkFieldActions(ctx) {
   const seen = new Set();

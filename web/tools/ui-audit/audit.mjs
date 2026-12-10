@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { launch } from "./cdp.mjs";
+import { parseShard, shardJobs } from "./shard.mjs";
 import { STATES, WORLD } from "./states.mjs";
 import { en } from "../../src/i18n/en.ts";
 import { ru } from "../../src/i18n/ru.ts";
@@ -20,6 +21,8 @@ import { APPEARANCE_PALETTES } from "../../../contract/access.ts";
 //
 // While fixing, narrow a run: SKIN=console AUDIT_ROUTES=world,worlds AUDIT_WIDTHS=360,600
 // AUDIT_STATES=stop AUDIT_STRIDE=0. AUDIT_OUT names the report folder (default out/ui-audit).
+// AUDIT_SHARD=index/count runs one CI shard of the jobs (shard.mjs).
+const shard = parseShard(process.env.AUDIT_SHARD);
 const flags = new Set(process.argv.slice(2).filter((arg) => arg.startsWith("--")));
 const gate = flags.has("--gate");
 const advise = flags.has("--advise");
@@ -182,6 +185,7 @@ const KINDS = {
   tallCell: "card taller than its content",
   headLine: "heads or header rows off one line",
   fieldAction: "button off its input",
+  markOffCentre: "small button content off its centre",
   sectionStep: "sections not one step apart",
   emptyCentre: "empty state off its cell's centre",
   rowLink: "row link not across the row",
@@ -901,7 +905,8 @@ async function runJobs(browser, tabs, jobs) {
 function summaryOf(probes, jobs, workers, blocking, fresh, advisory) {
   const advisoryNote = advise ? `, ${advisory.length} advisory` : "";
   const seconds = Math.round((Date.now() - started) / 1000);
-  return `${probes} probes (${jobs.length} jobs, ${workers} tabs) in ${seconds}s: ${SKINS.join(" and ")}; ${blocking.length} blocking findings, ${blocking.length - fresh.length} accepted${advisoryNote}.`;
+  const part = shard === null ? "" : `, shard ${shard.index}/${shard.count}`;
+  return `${probes} probes (${jobs.length} jobs${part}, ${workers} tabs) in ${seconds}s: ${SKINS.join(" and ")}; ${blocking.length} blocking findings, ${blocking.length - fresh.length} accepted${advisoryNote}.`;
 }
 
 function printVerdict(fresh) {
@@ -922,7 +927,7 @@ async function runAudit(browser) {
   // A fresh report each run: no picture from an older one stays behind.
   if (advise) rmSync(reportDir, { recursive: true, force: true });
   mkdirSync(reportDir, { recursive: true });
-  const jobs = plan();
+  const jobs = shardJobs(plan(), shard);
   const workers = Math.max(1, Number(process.env.AUDIT_WORKERS ?? Math.min(4, availableParallelism())));
   const tabs = await Promise.all(Array.from({ length: workers }, () => browser.open()));
   const records = await runJobs(browser, tabs, jobs);
@@ -956,7 +961,7 @@ async function runAudit(browser) {
   for (const problem of problems) console.log(problem);
   const unused = rules.filter((rule) => !rule.used);
   // A narrowed run does not see every finding, so it cannot call a line stale.
-  const narrowed = onlyRoutes || onlyWidths || onlyStates || process.env.SKIN || process.env.PALETTE || process.env.AUDIT_STRIDE === "0";
+  const narrowed = onlyRoutes || onlyWidths || onlyStates || process.env.SKIN || process.env.PALETTE || process.env.AUDIT_STRIDE === "0" || shard !== null;
   if (unused.length > 0 && !narrowed) {
     const stale = unused.map((rule) => `  ${rule.line}`).join("\n");
     console.log(`\n${unused.length} accepted lines no longer match; remove them from accepted.txt:\n${stale}`);

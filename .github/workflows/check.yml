@@ -161,12 +161,21 @@ jobs:
         run: scripts/check.sh web
 
   ui:
-    name: Breakpoint gate
+    name: Breakpoint gate (${{ matrix.shard }}/4)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    # Every page, state and width in English and in Russian (ADR-0098).
-    timeout-minutes: 25
+    # Every page, state and width in English and in Russian (ADR-0098), split
+    # over four runners: each probes a quarter of the jobs (shard.mjs).
+    timeout-minutes: 15
+    # actions: read finds the pass mark of the pull request that tested this tree.
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       # The whole history, so the gate can see whether a pull request changed web/.
       - name: Check out the commit under test
@@ -174,7 +183,30 @@ jobs:
         with:
           fetch-depth: 0
 
+      # A push to main whose tree a pull request of this repository already
+      # gated (its merge preview had exactly this tree) does not probe again:
+      # the pages are the same bytes. If main moved before the merge, the trees
+      # differ and the gate runs in full. Any doubt, such as a failed lookup,
+      # runs it too.
+      - name: Find the pull request run that gated this tree
+        id: prior
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          found="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=ui-gate-passed-${tree}-${SHARD}&per_page=100" \
+            --jq '[.artifacts[] | select(.expired == false and .workflow_run.repository_id == .workflow_run.head_repository_id)] | length' || echo 0)"
+          if [[ "${found}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "tree ${tree} passed this shard in a pull request; not probed again"
+            echo "passed=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "no pull request run gated tree ${tree}; probing"
+          fi
+
       - name: Use Node 24
+        if: steps.prior.outputs.passed != 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -182,6 +214,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
 
       - name: Install the mini app dependencies
+        if: steps.prior.outputs.passed != 'true'
         run: npm ci --ignore-scripts
         working-directory: web
 
@@ -190,19 +223,39 @@ jobs:
       # UI_BASE: a pull request's base, or the commit a push replaced. A push
       # without a previous commit (a new branch) runs it in full.
       - name: Probe every page, state and menu at every step
+        if: steps.prior.outputs.passed != 'true'
         run: scripts/check.sh ui
         env:
           UI_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before != '0000000000000000000000000000000000000000' && github.event.before || '' }}
           UI_ADVISE: '1'
+          AUDIT_SHARD: ${{ matrix.shard }}/4
 
       - name: Keep the advisory report and its screenshots
-        if: always()
+        if: always() && steps.prior.outputs.passed != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-audit-report
+          name: ui-audit-report-${{ matrix.shard }}
           path: web/out/ui-audit
           if-no-files-found: ignore
           retention-days: 14
+
+      # The pass mark the push to main looks for: the tree of the merge
+      # preview this run tested. A fork's pull request leaves none.
+      - name: Name the tree this shard passed
+        id: tree
+        if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          mkdir -p ui-gate-pass
+          git rev-parse 'HEAD^{tree}' > ui-gate-pass/tree.txt
+          echo "tree=$(cat ui-gate-pass/tree.txt)" >> "${GITHUB_OUTPUT}"
+
+      - name: Keep the pass mark
+        if: steps.tree.outputs.tree != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-gate-passed-${{ steps.tree.outputs.tree }}-${{ matrix.shard }}
+          path: ui-gate-pass/tree.txt
+          retention-days: 7
 
   mcp:
     name: MCP checks

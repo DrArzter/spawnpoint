@@ -1053,6 +1053,14 @@ run "session_volume_sweeper_deletes_only_tagged_volumes_and_alarms_on_a_survivor
 
   assert {
     condition = alltrue([
+      anytrue([for statement in data.aws_iam_policy_document.session_volume_sweeper.statement : statement.sid == "DeleteOnlySweepSnapshots" && anytrue([for condition in statement.condition : condition.variable == "ec2:ResourceTag/ManagedBy" && contains(condition.values, "spawnpoint-session-volume-snapshot")])]),
+      anytrue([for statement in data.aws_iam_policy_document.session_volume_sweeper.statement : statement.sid == "CreateOnlyTaggedSnapshots" && anytrue([for condition in statement.condition : condition.variable == "aws:RequestTag/ManagedBy" && contains(condition.values, "spawnpoint-session-volume-snapshot")])]),
+    ])
+    error_message = "The sweeper deletes only the snapshots it tagged itself, and tags every snapshot it makes."
+  }
+
+  assert {
+    condition = alltrue([
       aws_cloudwatch_metric_alarm.session_volume_survived.metric_name == "Errors",
       aws_cloudwatch_metric_alarm.session_volume_survived.threshold == 0,
       aws_cloudwatch_metric_alarm.session_volume_survived.evaluation_periods == 1,

@@ -45,10 +45,12 @@ log_entries="${RELEASE_PLAN_LOG_ENTRIES:-50}"
 
 # Only what the plan reads; upload-release.sh owns the full shape check.
 manifest_shape='
+  if .schema_version == 2 then (.release | type == "string") and (.server.files | type == "array") else
   .schema_version == 1 and
   (.release | type == "string") and
   (.server.mods | type == "array") and
   all(.server.mods[]; (.file | type == "string") and (.sha256 | type == "string") and (.bytes | type == "number"))
+  end
 '
 jq -e "${manifest_shape}" "${new_manifest}" >/dev/null || {
   printf 'error: not a release manifest: %s\n' "${new_manifest}" >&2

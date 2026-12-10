@@ -1,0 +1,47 @@
+{
+  "client_files": [
+    {
+      "bytes": 50,
+      "path": "client.zip",
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "bytes": 4,
+      "path": "client-mods/shared.jar",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "bytes": 7,
+      "path": "client-mods/minimap.jar",
+      "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+    }
+  ],
+  "game": "minecraft",
+  "preset": "players",
+  "server_files": [
+    {
+      "bytes": 4,
+      "path": "mods/shared.jar",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  ],
+  "source": {
+    "kind": "github-snapshot",
+    "origin": "https://github.com/example/presets",
+    "profile_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "spec": {
+    "client_kind": "mod-set",
+    "loader": {
+      "type": "forge",
+      "version": "47.4.10"
+    },
+    "sources": {
+      "1111111111111111111111111111111111111111111111111111111111111111": "modrinth",
+      "3333333333333333333333333333333333333333333333333333333333333333": "curseforge"
+    },
+    "version": "1.20.1"
+  },
+  "world_data": []
+}

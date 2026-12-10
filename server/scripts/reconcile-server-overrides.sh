@@ -35,7 +35,8 @@ world_data_path='type == "string" and (test("[\\t\\n\\\\]") | not) and
   test("^(config|defaultconfigs|kubejs|scripts|global_packs|openloader)(/[^/]+)+$") and
   (split("/") | all(. != "." and . != ".."))'
 
-jq -e "
+release_manifest_jq -e "${RELEASE_MANIFEST}
+  if manifest_v2 then manifest_v2_files_shape else
   ((.server.overrides // []) | type == \"array\") and
   all((.server.overrides // [])[];
     (.path | type == \"string\" and length > 0 and (startswith(\"/\") | not) and (contains(\"\\\\\") | not) and
@@ -46,6 +47,7 @@ jq -e "
   ) and
   (([(.server.overrides // [])[].path] | unique | length) == ((.server.overrides // []) | length)) and
   ((.server.world_data // []) | type == \"array\" and all(.[]; ${world_data_path}))
+  end
 " "${manifest}" >/dev/null || die "invalid server overrides in release manifest"
 
 release="$(jq -r '.release' "${manifest}")"

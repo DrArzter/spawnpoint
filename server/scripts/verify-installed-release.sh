@@ -31,7 +31,11 @@ mods_dir="$(realpath -e -- "${2:-${SERVER_MODS_DIR:-${SERVER_DIR}/mods}}")"
 [[ -f "${manifest}" && ! -L "${manifest}" ]] || die "manifest must be a regular non-symlink file: ${manifest}"
 [[ -d "${mods_dir}" && ! -L "${mods_dir}" ]] || die "installed mod directory must be a non-symlink directory: ${mods_dir}"
 
-jq -e '
+# A Minecraft mods directory: its loaders are the Minecraft module's.
+release_manifest_jq -e "${RELEASE_MANIFEST}"'
+  if manifest_v2 then manifest_v2_shape({loader_types: ["vanilla", "forge", "neoforge", "fabric", "quilt"]})
+    and all(server_files_in("mods")[]; .name | test("\\.jar$"))
+  else
   .schema_version == 1 and
   (.release | type == "string" and test("^[0-9]+\\.[0-9]+$")) and
   (.minecraft_version | type == "string" and length > 0) and
@@ -44,6 +48,7 @@ jq -e '
     (.bytes | type == "number" and floor == . and . >= 0)
   ) and
   (([.server.mods[].file] | unique | length) == (.server.mods | length))
+  end
 ' "${manifest}" >/dev/null || die "invalid release manifest: ${manifest}"
 
 release="$(jq -r '.release' "${manifest}")"

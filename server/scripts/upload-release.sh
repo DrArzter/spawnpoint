@@ -51,9 +51,11 @@ source_dir="$(realpath -e -- "${RELEASE_SOURCE_DIR:-$(dirname -- "${manifest}")}
 [[ -d "${source_dir}/mods" && ! -L "${source_dir}/mods" ]] || die "release mods directory is missing or is a symlink: ${source_dir}/mods"
 
 # The release's game states whether its releases carry a runtime image (ADR-0088).
-upload_runtime_required="$(game_fact "$(jq -r '.game // empty' "${manifest}")" '.release.runtime_image_required // false' 2>/dev/null || printf 'false')"
+upload_rules="$(game_fact "$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_game(null) // empty" "${manifest}")" '.release // {}' 2>/dev/null || printf '{}')"
 # The same shape rules reconcile-release.sh enforces before trusting a manifest.
-jq -e --argjson runtime_required "${upload_runtime_required}" '
+release_manifest_jq -e --argjson rules "${upload_rules}" "${RELEASE_MANIFEST}"'
+  ($rules.runtime_image_required // false) as $runtime_required |
+  if manifest_v2 then manifest_v2_shape($rules) else
   .schema_version == 1 and
   (.game | type == "string" and test("^[a-z0-9][a-z0-9-]{0,31}$")) and
   (.release | type == "string" and test("^[0-9]+\\.[0-9]+$")) and
@@ -86,7 +88,7 @@ jq -e --argjson runtime_required "${upload_runtime_required}" '
       test("^(config|defaultconfigs|kubejs|scripts|global_packs|openloader)(/[^/]+)+$") and
       (split("/") | all(. != "." and . != ".."))) and
     ([.server.world_data[] as $path | (.server.overrides // [])[] |
-      select(.path == $path or (.path | startswith($path + "/")) or ($path | startswith(.path + "/")))] | length == 0))) and
+      select(.path == $path or (.path | startswith($path + "/")) or (.path as $file | $path | startswith($file + "/")))] | length == 0))) and
   # mod_index (ADR-0077) is descriptive: SHA-256 to mod ids, outside the identity gate.
   ((has("mod_index") | not) or (.mod_index | type == "object" and all(to_entries[];
     (.key | test("^[0-9a-f]{64}$")) and (.value | type == "array" and all(.[]; type == "string"))))) and
@@ -120,15 +122,16 @@ jq -e --argjson runtime_required "${upload_runtime_required}" '
     ((.server.mods | map({key: .file, value: .sha256}) | from_entries) as $server |
       all(.client.mods[]; ($server[.file] // .sha256) == .sha256))
   ))
+  end
 ' "${manifest}" >/dev/null || die "invalid release manifest: ${manifest}"
 
 release="$(jq -r '.release' "${manifest}")"
-mods_count="$(jq -r '.server.mods | length' "${manifest}")"
-overrides_count="$(jq -r '(.server.overrides // []) | length' "${manifest}")"
-client_kind="$(jq -r '.client.kind // empty' "${manifest}")"
-client_mods_count="$(jq -r 'if .client.kind == "mod-set" then .client.mods | length else [(.client.addons // [])[] | select(.side == "client")] | length end' "${manifest}")"
-game="$(jq -r --arg legacy_game "${LEGACY_GAME_ID}" '.game // $legacy_game' "${manifest}")"
-preset_id="$(jq -r '.source_profile.id' "${manifest}")"
+mods_count="$(release_manifest_jq -r "${RELEASE_MANIFEST} server_files_in(\"mods\") | length" "${manifest}")"
+overrides_count="$(release_manifest_jq -r "${RELEASE_MANIFEST} server_files_in(\"overrides\") | length" "${manifest}")"
+client_kind="$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_spec.client_kind // empty" "${manifest}")"
+client_mods_count="$(release_manifest_jq -r "${RELEASE_MANIFEST}"' if manifest_spec.client_kind == "mod-set" then [client_files[] | select(.path | startswith("client-mods/"))] | length else [(manifest_spec.addons // [])[] | select(.side == "client")] | length end' "${manifest}")"
+game="$(release_manifest_jq -r --arg legacy_game "${LEGACY_GAME_ID}" "${RELEASE_MANIFEST} manifest_game(\$legacy_game)" "${manifest}")"
+preset_id="$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_preset" "${manifest}")"
 release_prefix="releases/${game}/${preset_id}/${release}"
 pack_key="${release_prefix}/client.zip"
 # Checked here rather than at pack time: a missing zip must fail before the
@@ -228,7 +231,8 @@ stage_client_pack() {
       [[ "$(file_sha256 "${candidate}")" == "${expected_sha}" ]] ||
         die "SHA-256 mismatch for players mod ${filename}"
       cp -- "${candidate}" "${directory}/${filename}"
-    done < <(jq -r '.client.mods[] | [.file, .sha256] | @tsv' "${manifest}")
+    done < <(release_manifest_jq -r "${RELEASE_MANIFEST}"' client_files[]
+      | select(.path | startswith("client-mods/")) | [(.path | ltrimstr("client-mods/")), .sha256] | @tsv' "${manifest}")
   else
     while IFS= read -r filename; do
       cp -- "${source_dir}/mods/${filename}" "${directory}/${filename}"
@@ -278,14 +282,14 @@ stage_set_pack() {
     [[ "$(file_sha256 "${candidate}")" == "${expected_sha}" ]] ||
       die "SHA-256 mismatch for ${name} pack file ${filename}"
     cp -- "${candidate}" "${directory}/${filename}"
-  done < <(jq -r "${filter}" "${manifest}")
+  done < <(release_manifest_jq -r "${RELEASE_MANIFEST} ${filter}" "${manifest}")
   printf '%s\n' "${title}" >"${directory}/README.txt"
 }
 
 set_pack_title_server="Spawnpoint ${preset_id} release ${release}: every mod the server runs. Players install the client pack."
 set_pack_title_full="Spawnpoint ${preset_id} release ${release}: every mod, server and players together. Players install the client pack."
-set_pack_filter_server='.server.mods[] | [.file, .sha256] | @tsv'
-set_pack_filter_full='([.server.mods[], .client.mods[]] | unique_by(.file))[] | [.file, .sha256] | @tsv'
+set_pack_filter_server='server_files_in("mods")[] | [.name, .sha256] | @tsv'
+set_pack_filter_full='(server_files_in("mods") + client_files_in("client-mods") | unique_by(.name))[] | [.name, .sha256] | @tsv'
 
 # A release with its own players set (ADR-0069) also offers the server's set
 # and every mod together. They are built here because no request can zip
@@ -417,7 +421,7 @@ publish_objects_release() {
 # The result lines of an objects-v1 release: the legacy names, then the writer's.
 print_objects_result() {
   local result="$1" final_manifest="$2" writer_lines="$3" client_digest
-  client_digest="$(jq -r '.client.sha256 // .packs.client.sha256 // empty' "${final_manifest}")"
+  client_digest="$(release_manifest_jq -r "${RELEASE_MANIFEST}"' first(client_files[] | select(.path == "client.zip") | .sha256) // .packs.client.sha256 // empty' "${final_manifest}")"
   printf 'result=%s\n' "${result}"
   printf 'bucket=%s\n' "${RELEASE_BUCKET}"
   printf 'release=%s\n' "${release}"
@@ -438,12 +442,14 @@ print_objects_result() {
 }
 
 # An existing manifest is the immutability gate. Identity is the deployment
-# content — release, versions and the mods entries — not the whole document:
-# created_at and the changelog are descriptive, and two imports of the same
-# pack legitimately differ there (see server/releases/README.md).
+# content — the release, its files and the game's spec — not the whole
+# document: created_at, the changelog, mod_index and mod sources are
+# descriptive, and two imports of the same pack legitimately differ there (see
+# server/releases/README.md). Both schemas compare through manifest_gate, so a
+# schema 2 rebuild of a schema 1 release with the same content is the same.
 canonical_manifest() {
   local manifest_file="$1"
-  jq -S --arg legacy_game "${LEGACY_GAME_ID}" '{game: (.game // $legacy_game), release, minecraft_version, loader, runtime, server, client}' "${manifest_file}"
+  release_manifest_jq -S --arg legacy_game "${LEGACY_GAME_ID}" "${RELEASE_MANIFEST} manifest_gate(\$legacy_game)" "${manifest_file}"
 }
 
 if head_release_object "${manifest_key}" >/dev/null 2>&1; then

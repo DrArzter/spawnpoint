@@ -54,7 +54,8 @@ mkdir -p -- "${target_parent}"
 release_game="$(release_manifest_jq -r --arg legacy_game "${LEGACY_GAME_ID}" "${RELEASE_MANIFEST} manifest_game(\$legacy_game)" "${manifest}")"
 release_rules="$(game_fact "${release_game}" '.release // {loader_types: [], runtime_image_required: false}')" ||
   die "release names an unknown game: ${release_game}"
-if ! jq -e --argjson rules "${release_rules}" '
+if ! release_manifest_jq -e --argjson rules "${release_rules}" "${RELEASE_MANIFEST}"'
+  if manifest_v2 then manifest_v2_shape($rules) else
   .schema_version == 1 and
   (.release | type == "string" and test("^[0-9]+\\.[0-9]+$")) and
   (.minecraft_version | type == "string" and length > 0) and
@@ -80,6 +81,7 @@ if ! jq -e --argjson rules "${release_rules}" '
     (.source_profile.repository | type == "string" and length > 0) and
     (.source_profile.commit | type == "string" and test("^[0-9a-f]{40}$"))
   ))
+  end
 ' "${manifest}" >/dev/null; then
   die "invalid release manifest: ${manifest}"
 fi

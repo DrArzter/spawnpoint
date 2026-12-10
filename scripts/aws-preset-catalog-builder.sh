@@ -9,6 +9,9 @@ set -Eeuo pipefail
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../server/games/_legacy-game.sh"
 
 repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+# The builders' rules in TypeScript (lambdas/tools/builder-cli.ts); the builder
+# source carries the bundle at this path.
+builder_cli="${BUILDER_CLI:-${repository_root}/lambdas/dist/builder-cli/builder-cli.mjs}"
 # shellcheck source=scripts/_config-source.sh
 source "${repository_root}/scripts/_config-source.sh"
 # shellcheck source=server/scripts/_release-manifest.sh
@@ -21,7 +24,7 @@ source "${repository_root}/scripts/_release-holders.sh"
   exit 1
 }
 
-for command in awk aws find grep jq sha256sum sort tar; do
+for command in awk aws find grep jq node sha256sum sort tar; do
   command -v "${command}" >/dev/null 2>&1 || {
     printf 'error: required command not found: %s\n' "${command}" >&2
     exit 1
@@ -112,43 +115,11 @@ jq -s \
 existing="${workspace}/existing.json"
 catalog_key="presets/${game}/catalog.json"
 if aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${catalog_key}" "${existing}" >/dev/null 2>&1; then
-  # A catalog holds presets of several sources; this run owns only its own.
-  # A schema 2 catalog has one source, the repository of its game. A console
-  # run carries one preset and owns only that id. A preset id names one
-  # preset: a source never takes over an id that another one holds.
-  others="${workspace}/other-sources.json"
-  jq --arg kind "${CONFIG_SOURCE_KIND}" --arg origin "${source_origin}" --slurpfile run "${catalog}" \
-    '[$run[0].presets[].id] as $ids
-    | [.presets[]? | select(.source != null and (.source.kind != $kind or .source.origin != $origin
-        or ($kind == "panel" and (.id | IN($ids[]) | not))))]' \
-    "${existing}" >"${others}"
-  taken="$(jq -r --slurpfile others "${others}" '[.presets[].id | select(IN($others[0][].id))] | join(" ")' "${catalog}")"
-  [[ -z "${taken}" ]] || {
-    printf 'error: preset id already held by another source: %s\n' "${taken}" >&2
-    exit 1
-  }
-  jq --slurpfile old "${existing}" --argjson has_revisions "$(if [[ -f "${checkout}/profiles/.source-revisions.json" ]]; then printf true; else printf false; fi)" '
-    .presets |= map(. as $new |
-      ([$old[0].presets[]? | select(.id == $new.id)] | first // null) as $previous |
-      if $previous == null then .
-      else
-        ($previous.releases // (if $previous.latest_release == null then [] else [$previous.latest_release] end)) as $releases |
-        ($previous.source_commit // $previous.source.revision // $old[0].source.commit) as $previous_commit |
-        ($previous.built_from // {}) as $recorded |
-        (reduce $releases[] as $release ({};
-          .[$release] = ($recorded[$release] // (if $previous.source.kind == "panel"
-            then {profile_digest: $previous.profile_digest, revision: $previous.source.revision}
-            else {profile_digest: $previous.profile_digest, source_commit: $previous_commit} end)))) as $built_from |
-        .releases = $releases |
-        .latest_release = $previous.latest_release |
-        (if ($built_from | length) > 0 then .built_from = $built_from else . end) |
-        if $previous.profile_digest == $new.profile_digest then
-          (if .source.kind == "panel" then . else .source_commit = (if $has_revisions then .source_commit else $previous_commit end) end) |
-          .build_status = $previous.build_status
-        else . end
-      end
-    ) | .presets += $others[0]
-  ' --slurpfile others "${others}" "${catalog}" >"${catalog}.merged"
+  # Which presets this run owns, the ids another source holds, and the carried
+  # history: lambdas/src/builder/catalog-merge.ts.
+  has_revisions=false
+  [[ ! -f "${checkout}/profiles/.source-revisions.json" ]] || has_revisions=true
+  node "${builder_cli}" merge-catalog "${catalog}" "${existing}" "${has_revisions}" "${catalog}.merged" >/dev/null || exit 1
   mv -- "${catalog}.merged" "${catalog}"
 fi
 
@@ -188,23 +159,9 @@ discover_published_releases() {
   # releases after a world's active one. Recovered releases are older than the
   # ones the catalog kept, so every list is ordered by its manifests' created_at.
   # A listed release without a manifest keeps its place at the front.
-  jq --slurpfile found "${found}" '
-    .presets |= map(. as $preset |
-      [$found[] | select(.id == $preset.id)] as $manifests |
-      ($manifests | map(select(.listed | not)) | sort_by(.created_at)) as $recovered |
-      ($manifests | map({key: .release, value: .created_at}) | from_entries) as $created |
-      if ($manifests | length) == 0 then .
-      else
-        .releases = ((.releases // []) + ($recovered | map(.release))
-          | to_entries | sort_by([($created[.value] // ""), .key]) | map(.value)) |
-        if ($recovered | length) == 0 then .
-        else
-          .built_from = ((.built_from // {}) + ($recovered | map({key: .release, value: ({profile_digest: null} + .revision)}) | from_entries)) |
-          .latest_release = (.latest_release // ($recovered | last | .release))
-        end
-      end
-    )
-  ' "${catalog}" >"${catalog}.discovered"
+  # The ordering and the listing: lambdas/src/builder/release-recovery.ts.
+  jq -s . "${found}" >"${found}.json"
+  node "${builder_cli}" recover-releases "${catalog}" "${found}.json" "${catalog}.discovered" >/dev/null
   mv -- "${catalog}.discovered" "${catalog}"
 }
 discover_published_releases

@@ -85,6 +85,8 @@ for profile in "${profiles[@]}"; do
     >>"${entries}"
 done
 
+# Catalog schema 3 (ADR-0116 section 3): each preset carries the source it was
+# materialized from. source_commit stays: it is the preset's own last change.
 catalog="${workspace}/catalog.json"
 jq -s \
   --arg game "${game}" \
@@ -93,7 +95,8 @@ jq -s \
   --arg revision "${source_revision}" \
   --arg snapshot_key "${CONFIG_SOURCE_KEY}" \
   --arg snapshot_sha256 "${CONFIG_SOURCE_SHA256}" \
-  '{schema_version: 2, game: $game, source: {kind: $kind, origin: $origin, revision: $revision, repository: $origin, commit: $revision, snapshot: {key: $snapshot_key, sha256: $snapshot_sha256}}, presets: .}' \
+  '{kind: $kind, origin: $origin, revision: $revision, snapshot: {key: $snapshot_key, sha256: $snapshot_sha256}} as $source
+    | {schema_version: 3, game: $game, presets: map(. + {source: $source})}' \
   "${entries}" >"${catalog}"
 
 # Carry a preset's release history over from the published catalog (ADR-0042).
@@ -107,6 +110,18 @@ jq -s \
 existing="${workspace}/existing.json"
 catalog_key="presets/${game}/catalog.json"
 if aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${catalog_key}" "${existing}" >/dev/null 2>&1; then
+  # A catalog holds presets of several sources; this run owns only its own.
+  # A schema 2 catalog has one source, the repository of its game. A preset id
+  # names one preset: a source never takes over an id that another one holds.
+  others="${workspace}/other-sources.json"
+  jq --arg kind "${CONFIG_SOURCE_KIND}" --arg origin "${source_origin}" \
+    '[.presets[]? | select(.source != null and (.source.kind != $kind or .source.origin != $origin))]' \
+    "${existing}" >"${others}"
+  taken="$(jq -r --slurpfile others "${others}" '[.presets[].id | select(IN($others[0][].id))] | join(" ")' "${catalog}")"
+  [[ -z "${taken}" ]] || {
+    printf 'error: preset id already held by another source: %s\n' "${taken}" >&2
+    exit 1
+  }
   jq --slurpfile old "${existing}" --argjson has_revisions "$(if [[ -f "${checkout}/profiles/.source-revisions.json" ]]; then printf true; else printf false; fi)" '
     .presets |= map(. as $new |
       ([$old[0].presets[]? | select(.id == $new.id)] | first // null) as $previous |
@@ -125,8 +140,8 @@ if aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${catalog_key}" "${e
           .build_status = $previous.build_status
         else . end
       end
-    )
-  ' "${catalog}" >"${catalog}.merged"
+    ) | .presets += $others[0]
+  ' --slurpfile others "${others}" "${catalog}" >"${catalog}.merged"
   mv -- "${catalog}.merged" "${catalog}"
 fi
 

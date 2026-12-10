@@ -61,11 +61,10 @@ grep -qx 'presets=2' <<<"${output}"
 grep -qx 'source_kind=github-snapshot' <<<"${output}"
 grep -qx "source_revision=${commit}" <<<"${output}"
 catalog="${FAKE_S3_ROOT}/spawnpoint-test-releases/presets/factorio/catalog.json"
-jq -e --arg commit "${commit}" '
-  .schema_version == 2 and .game == "factorio"
-  and .source.kind == "github-snapshot"
-  and .source.origin == "https://github.com/DrArzter/my-docker-factorio-server-config"
-  and .source.revision == $commit and .source.commit == $commit
+jq -e --arg commit "${commit}" --arg key "${source_key}" --arg sha256 "${source_sha256}" '
+  .schema_version == 3 and .game == "factorio" and (has("source") | not)
+  and all(.presets[]; .source == {kind: "github-snapshot", origin: "https://github.com/DrArzter/my-docker-factorio-server-config",
+    revision: $commit, snapshot: {key: $key, sha256: $sha256}})
   and ([.presets[].id] | sort) == ["factorio-vanilla", "space-age"]
   and all(.presets[]; .build_status == "unbuilt" and .releases == [] and .latest_release == null and (.profile_digest | length == 64))
 ' "${catalog}" >/dev/null
@@ -93,7 +92,7 @@ source_sha256="$(sha256sum -- "${source_archive}" | awk '{print $1}')"
 cp -- "${source_archive}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${source_key}"
 run_builder >/dev/null
 jq -e --arg original "${original_commit}" --arg current "${commit}" '
-  .source.commit == $current and all(.presets[]; .source_commit == $original)
+  all(.presets[]; .source.revision == $current and .source_commit == $original)
 ' "${catalog}" >/dev/null
 
 # Full-history publishers can correct legacy catalog provenance independently
@@ -216,14 +215,39 @@ run_builder >/dev/null
 FAKE_S3_LIST_FAIL=true run_builder >/dev/null 2>&1
 [[ "$(preset_field factorio-vanilla '.releases | join(",")')" == "1.5,1.7" ]]
 
-# A published schema 3 catalog (ADR-0116) has its source on each preset. An
-# unchanged preset keeps its history and takes its revision from that source.
-jq '.schema_version = 3 | .source as $source | del(.source)
-  | .presets |= map(del(.source_commit) | .source = {kind: "github-snapshot", origin: $source.repository, revision: "'"${original_commit}"'", snapshot: $source.snapshot})' \
-  "${catalog}" >"${catalog}.v3"
-mv -- "${catalog}.v3" "${catalog}"
+# A published schema 2 catalog has one source at the top. The builder rewrites
+# it as schema 3 and keeps every preset's history.
+jq '.schema_version = 2 | .presets[0].source as $source
+  | .source = {repository: $source.origin, commit: $source.revision, snapshot: $source.snapshot}
+  | .presets |= map(del(.source))' "${catalog}" >"${catalog}.v2"
+mv -- "${catalog}.v2" "${catalog}"
 run_builder >/dev/null
 [[ "$(preset_field factorio-vanilla '.releases | join(",")')" == "1.5,1.7" ]]
-jq -e '.schema_version == 2 and .source.commit == $current' --arg current "${commit}" "${catalog}" >/dev/null
+jq -e '.schema_version == 3 and (has("source") | not) and all(.presets[]; .source.revision == $current)' \
+  --arg current "${commit}" "${catalog}" >/dev/null
+
+# A schema 3 entry without source_commit takes its revision from its source.
+jq '(.presets[] | select(.id == "factorio-vanilla")) |= (del(.source_commit) | .source.revision = "'"${original_commit}"'")' \
+  "${catalog}" >"${catalog}.bare"
+mv -- "${catalog}.bare" "${catalog}"
+run_builder >/dev/null
+[[ "$(preset_field factorio-vanilla .source_commit)" == "${original_commit}" ]]
+
+# One catalog holds presets of several sources (ADR-0116): this run keeps the
+# others as they are, and never takes over an id another source holds.
+console_entry='{"id":"console-vanilla","display_name":"Console vanilla","profile_digest":"'"$(printf 'c%.0s' {1..64})"'","build_status":"ready","releases":["1.0"],"latest_release":"1.0","source":{"kind":"panel","origin":"panel","revision":"'"$(printf 'c%.0s' {1..64})"'","snapshot":{"key":"preset-sources/panel/factorio/console-vanilla/x.json","sha256":"'"$(printf 'd%.0s' {1..64})"'"}}}'
+jq --argjson entry "${console_entry}" '.presets += [$entry]' "${catalog}" >"${catalog}.mixed"
+mv -- "${catalog}.mixed" "${catalog}"
+run_builder >/dev/null
+jq -e --argjson entry "${console_entry}" '([.presets[] | select(.id == "console-vanilla")] == [$entry]) and (.presets | length) == 3' \
+  "${catalog}" >/dev/null
+jq --argjson entry "${console_entry}" '.presets += [$entry | .id = "space-age"]' "${catalog}" >"${catalog}.taken"
+cp -- "${catalog}.taken" "${catalog}"
+if taken_output="$(run_builder 2>&1)"; then
+  printf 'FAIL: a source took over an id another source holds\n' >&2
+  exit 1
+fi
+grep -q 'preset id already held by another source: space-age' <<<"${taken_output}"
+cmp -s -- "${catalog}.taken" "${catalog}"
 
 printf 'result=passed\n'

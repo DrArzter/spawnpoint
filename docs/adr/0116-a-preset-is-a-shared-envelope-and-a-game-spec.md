@@ -73,6 +73,10 @@ schema 2, and a build takes its source from its own preset. The release builder 
 and the catalog builder carries a preset's revision over from either schema. Until worlds can record a console preset,
 the readers accept only `github-snapshot` provenance.
 
+The catalog builder writes schema 3. A publish replaces the presets of its own source (`kind` and `origin`) and keeps
+every other preset of the catalog as it was. It fails, and leaves the catalog unchanged, when its source names an id
+that another source holds.
+
 ### 4. The second source: the console
 
 The `panel` adapter materializes a preset that the API wrote to the release bucket. The API validates the envelope and

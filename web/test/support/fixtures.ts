@@ -17,6 +17,7 @@ export function aPreset(over: Partial<Preset> = {}): Preset {
   return {
     id: "industrial",
     displayName: "Industrial",
+    source: { kind: "github-snapshot", repository: "https://github.com/example/presets", commit: "0123456789abcdef" },
     repository: "https://github.com/example/presets",
     commit: "0123456789abcdef",
     profileDigest: "sha256:0",

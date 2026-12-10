@@ -70,9 +70,12 @@ type Host = Readonly<{
   face: (id: string, face: Face) => void;
 }>;
 
-const Hosts = createContext<Readonly<Record<LayerKind, Host>> | null>(null);
+const Hosts = createContext<Readonly<Record<LayerKind, Host | null>> | null>(null);
 
-/** The host of a kind's surfaces, or null outside the console's frame (a test that draws one surface alone). */
+/**
+ * The host of a kind's surfaces once its dialog is in the page; null outside the console's frame and in a render
+ * with no page (the server markup a contract test reads), where a surface draws its own dialog.
+ */
 export function useLayerHost(kind: LayerKind): Host | null {
   return useContext(Hosts)?.[kind] ?? null;
 }
@@ -153,7 +156,7 @@ function useHost(): Readonly<{ host: Host; dialog: ReactNode }> {
 export function Layers({ children }: Readonly<{ children: ReactNode }>) {
   const dialog = useHost();
   const panel = useHost();
-  const hosts = useMemo(() => ({ dialog: dialog.host, panel: panel.host }), [dialog.host, panel.host]);
+  const hosts = useMemo(() => ({ dialog: dialog.host.element ? dialog.host : null, panel: panel.host.element ? panel.host : null }), [dialog.host, panel.host]);
   return (
     <Hosts.Provider value={hosts}>
       {children}

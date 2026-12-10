@@ -72,6 +72,8 @@ One word per thing. If a word here disagrees with a word in the product, the pro
 
 **Release**: An immutable, content-verified build of one preset containing the exact server configuration and mod versions. Its canonical identity is the preset plus a version unique within that preset, such as `industrial@2.1`; a bare version is meaningful only inside an already selected preset. When built from an Upstream modpack, its managed server overrides are authoritative release content, while worlds, player data and operator-owned server files remain outside the release.
 
+**Orphan world**: A world whose preset is no longer in the catalog, because the preset was deleted in the console or removed from its repository. It keeps working on the releases it holds and is offered no other release. _Avoid_: Broken or detached world.
+
 **Release candidate**: A proposed release with a fixed identity and preset snapshot that has not yet been successfully published. It is not deployable until its complete content has been verified and published.
 
 **Build attempt**: One effort to construct and publish a release candidate. Retrying a failed attempt retains the candidate's identity and source; it does not create another release.

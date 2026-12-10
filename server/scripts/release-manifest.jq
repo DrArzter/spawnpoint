@@ -156,9 +156,10 @@ def manifest_v2_shape($rules):
   and (if ($rules.runtime_image_required // false)
     then (.spec.runtime_image | manifest_runtime_image)
     else ((.spec | has("runtime_image") | not) or (.spec.runtime_image | manifest_runtime_image)) end)
-  # A game without a loader has none (ADR-0116); a loader is one the game knows.
+  # A game without a versioned mod loader has none (ADR-0116); a loader is one the game knows.
   and ((.spec | has("loader") | not) or (
-    (.spec.loader.type | IN(($rules.loader_types // [])[])) and .spec.loader.type != .game
+    ($rules.loader_versioned == true)
+    and (.spec.loader.type | IN(($rules.loader_types // [])[])) and .spec.loader.type != .game
     and (.spec.loader.version | type == "string" and length > 0)))
   and ((.spec | has("mod_index") | not) or (.spec.mod_index | type == "object" and all(to_entries[];
     (.key | manifest_sha256) and (.value | type == "array" and all(.[]; type == "string")))))

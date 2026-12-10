@@ -257,23 +257,26 @@ files() {
 
 output="$("${scripts}/build-profile-release.sh" "${config}/profiles/prominence" 1.0 "${payload}/mods" "${payload}/manifest.json")"
 manifest="${payload}/manifest.json"
+# Manifest schema 2 (ADR-0116): the files in the envelope, the modpack's words in the spec.
 jq -e --arg backpacks "${backpacks_file}" --arg core "${core_file}" '
-  (.server.mods | map({key: .file, value: .}) | from_entries) as $server |
-  .client.kind == "curseforge-modpack" and .client.file == "client.zip" and
-  ([.client.addons[] | [.file, .side]] == [[$backpacks, "both"], [$core, "both"]]) and
-  all(.client.addons[]; $server[.file].sha256 == .sha256 and $server[.file].bytes == .bytes)
+  (.server.files | map({key: .path, value: .}) | from_entries) as $server |
+  .schema_version == 2 and .spec.client_kind == "curseforge-modpack" and
+  any(.client.files[]; .path == "client.zip") and
+  ([.spec.addons[] | [.file, .side]] == [[$backpacks, "both"], [$core, "both"]]) and
+  all(.spec.addons[]; $server["mods/" + .file].sha256 == .sha256 and $server["mods/" + .file].bytes == .bytes)
 ' "${manifest}" >/dev/null
 # mod_index: every server file by digest, the addons by their own ids.
 jq -e --arg backpacks "${backpacks_file}" '
-  (.mod_index | keys) == ([.server.mods[].sha256] | unique) and
-  (.server.mods[] | select(.file == $backpacks) | .sha256) as $digest | .mod_index[$digest] == ["sophisticatedbackpacks"]
+  (.spec.mod_index | keys) == ([.server.files[] | select(.path | startswith("mods/")) | .sha256] | unique) and
+  (.server.files[] | select(.path == "mods/" + $backpacks) | .sha256) as $digest | .spec.mod_index[$digest] == ["sophisticatedbackpacks"]
 ' "${manifest}" >/dev/null
-jq -e 'any(.mod_index[]; . == ["fabric", "fabric-api"])' "${manifest}" >/dev/null
-# Sources (descriptive): an addon keeps the one its lock pins, a pack mod is CurseForge's.
+jq -e 'any(.spec.mod_index[]; . == ["fabric", "fabric-api"])' "${manifest}" >/dev/null
+# Sources (descriptive, by digest): an addon keeps the one its lock pins, a pack mod is CurseForge's.
 jq -e --arg backpacks "${backpacks_file}" '
-  (.server.mods[] | select(.file == $backpacks) | .source) == "modrinth" and
-  (.client.addons[] | select(.file == $backpacks) | .source) == "modrinth" and
-  (.server.mods[] | select(.file == "fabric-api-0.92.12+1.20.1.jar") | .source) == "curseforge"
+  (.server.files | map({key: .path, value: .sha256}) | from_entries) as $digest |
+  .spec.sources[$digest["mods/" + $backpacks]] == "modrinth" and
+  .spec.sources[$digest["mods/fabric-api-0.92.12+1.20.1.jar"]] == "curseforge" and
+  all(.spec.addons[]; has("source") | not)
 ' "${manifest}" >/dev/null
 
 # The client pack: one import with the addons and their config inside.
@@ -293,7 +296,7 @@ jq -e --arg backpacks "${backpacks_file}" '
   ([.addons[] | .path] == ["mods/" + $backpacks, "mods/sophisticatedcore-1.20.1-1.2.7.15.166.jar"]) and
   (.addons[0].source == {modrinth: {project_id: "ouNrBQtq", version_id: "Jk6o7s4h"}})
 ' "${client_tree}/spawnpoint-client-lock.json" >/dev/null
-[[ "$(jq -r '.client.sha256' "${manifest}")" == "$(sha256sum "${payload}/client.zip" | awk '{print $1}')" ]]
+[[ "$(jq -r '.client.files[] | select(.path == "client.zip") | .sha256' "${manifest}")" == "$(sha256sum "${payload}/client.zip" | awk '{print $1}')" ]]
 
 # Publication: the pack as built, no server or full pack for a modpack, no client-mods.
 output="$(RELEASE_SOURCE_DIR="${payload}" "${scripts}/upload-release.sh" "${manifest}")"
@@ -305,17 +308,17 @@ cmp -- "${payload}/client.zip" "${release}/client.zip"
 cmp -- "${fixture}/modrinth/Jk6o7s4h/${backpacks_file}" "${release}/mods/${backpacks_file}"
 [[ ! -e "${release}/client-mods" ]]
 # mod_index is descriptive: another index is the same release, another addon is not.
-jq '.mod_index = {} | .created_at = "2000-01-01T00:00:00Z"' "${manifest}" >"${fixture}/reindexed.json"
+jq '.spec.mod_index = {} | .created_at = "2000-01-01T00:00:00Z"' "${manifest}" >"${fixture}/reindexed.json"
 grep -qx 'result=already_present' <<<"$(RELEASE_SOURCE_DIR="${payload}" "${scripts}/upload-release.sh" "${fixture}/reindexed.json")"
-jq '.client.addons |= map(select(.file != "sophisticatedcore-1.20.1-1.2.7.15.166.jar"))' "${manifest}" >"${fixture}/fewer.json"
+jq '.spec.addons |= map(select(.file != "sophisticatedcore-1.20.1-1.2.7.15.166.jar"))' "${manifest}" >"${fixture}/fewer.json"
 refuses "already exists with different content" "the same release with another addon set" \
   env RELEASE_SOURCE_DIR="${payload}" "${scripts}/upload-release.sh" "${fixture}/fewer.json"
 
-# --- a modpack without addons builds exactly as before: no mod_index, no client.addons ---
+# --- a modpack without addons builds exactly as before: no mod_index, no addons ---
 "${scripts}/resolve-profile-mods.sh" "${config}/profiles/pure" "${fixture}/pure/mods" >/dev/null 2>&1
 [[ -f "${fixture}/pure/client.zip" && ! -e "${fixture}/pure/addons" ]]
 "${scripts}/build-profile-release.sh" "${config}/profiles/pure" 1.0 "${fixture}/pure/mods" "${fixture}/pure/manifest.json" >/dev/null
-jq -e '(has("mod_index") | not) and (.client | keys) == ["bytes", "file", "kind", "sha256"]' "${fixture}/pure/manifest.json" >/dev/null
+jq -e '(.spec | has("mod_index") or has("addons") | not) and [.client.files[].path] == ["client.zip"]' "${fixture}/pure/manifest.json" >/dev/null
 [[ "$(unzip -p "${fixture}/pure/client.zip" manifest.json | jq -r '.version')" == "4.1.4" ]]
 
 # --- sides: a client-only addon reaches players only, a server-only addon the server only ---
@@ -324,7 +327,7 @@ grep -qx 'client_mods=1' <<<"${output}"
 [[ "$(files "${fixture}/sides/client-mods")" == "zoomify-2.11.jar" ]]
 [[ -f "${fixture}/sides/mods/spark-1.10.53-fabric.jar" && ! -e "${fixture}/sides/mods/zoomify-2.11.jar" ]]
 "${scripts}/build-profile-release.sh" "${config}/profiles/sides" 2.0 "${fixture}/sides/mods" "${fixture}/sides/manifest.json" >/dev/null
-jq -e '[.client.addons[] | [.file, .side]] == [["spark-1.10.53-fabric.jar", "server"], ["zoomify-2.11.jar", "client"]]' \
+jq -e '[.spec.addons[] | [.file, .side]] == [["spark-1.10.53-fabric.jar", "server"], ["zoomify-2.11.jar", "client"]]' \
   "${fixture}/sides/manifest.json" >/dev/null
 sides_pack="$(unzip -Z1 "${fixture}/sides/client.zip")"
 grep -Fxq overrides/mods/zoomify-2.11.jar <<<"${sides_pack}"
@@ -337,7 +340,7 @@ grep -qx 'client_mods=1' <<<"${output}"
 sides_release="${FAKE_S3_ROOT}/${RELEASE_BUCKET}/releases/minecraft/sides/2.0"
 [[ "$(files "${sides_release}/client-mods")" == "zoomify-2.11.jar" ]]
 [[ -f "${sides_release}/mods/spark-1.10.53-fabric.jar" ]]
-jq '.client.addons[1].file = "spark-1.10.53-fabric.jar" | .client.addons[1].side = "client"' \
+jq '.spec.addons[1].file = "spark-1.10.53-fabric.jar" | .spec.addons[1].side = "client"' \
   "${fixture}/sides/manifest.json" >"${fixture}/client-named-like-server.json"
 refuses "invalid release manifest" "a client addon under a server mod's name" \
   env RELEASE_SOURCE_DIR="${fixture}/sides" "${scripts}/upload-release.sh" "${fixture}/client-named-like-server.json"
@@ -531,8 +534,8 @@ fi
 [[ "$(files "${payload_gh}/mods")" == "ForgeConfigAPIPort-v8.0.3-1.20.1-Fabric.jar fabric-api-0.92.12+1.20.1.jar ${gh_file} ${core_file} travelersbackpack-fabric-1.20.1-9.1.55.jar trinkets-3.7.2.jar" ]]
 cmp -- "${fixture}/github/${gh_tag}/${gh_file}" "${payload_gh}/mods/${gh_file}"
 "${scripts}/build-profile-release.sh" "${config}/profiles/gh-release" 1.0 "${payload_gh}/mods" "${payload_gh}/manifest.json" >/dev/null
-jq -e --arg file "${gh_file}" '[.client.addons[] | select(.file == $file) | .side] == ["both"]' "${payload_gh}/manifest.json" >/dev/null
-jq -e --arg file "${gh_file}" '(.server.mods[] | select(.file == $file) | .source) == "github"' "${payload_gh}/manifest.json" >/dev/null
+jq -e --arg file "${gh_file}" '[.spec.addons[] | select(.file == $file) | .side] == ["both"]' "${payload_gh}/manifest.json" >/dev/null
+jq -e --arg file "${gh_file}" '(.server.files[] | select(.path == "mods/" + $file) | .sha256) as $digest | .spec.sources[$digest] == "github"' "${payload_gh}/manifest.json" >/dev/null
 unzip -q "${payload_gh}/client.zip" -d "${payload_gh}/client-tree"
 cmp -- "${fixture}/github/${gh_tag}/${gh_file}" "${payload_gh}/client-tree/overrides/mods/${gh_file}"
 jq -e --arg tag "${gh_tag}" --arg commit "${gh_commit}" --arg repository "${gh_repository}" '

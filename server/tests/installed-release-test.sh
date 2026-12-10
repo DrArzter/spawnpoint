@@ -4,6 +4,10 @@ set -Eeuo pipefail
 
 REPOSITORY_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCRIPTS="${REPOSITORY_ROOT}/server/scripts"
+# Schema 2 releases always name their preset (ADR-0116).
+export RELEASE_PROFILE_ID=test-preset
+export RELEASE_PROFILE_REPOSITORY=https://github.com/example/config
+export RELEASE_PROFILE_COMMIT=0123456789abcdef0123456789abcdef01234567
 fixture="$(mktemp -d /tmp/spawnpoint-installed-release-test.XXXXXXXX)"
 trap 'rm -rf -- "${fixture}"' EXIT
 

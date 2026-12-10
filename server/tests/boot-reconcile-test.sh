@@ -230,8 +230,8 @@ printf 'jar three\n' >"${next_root}/mods/gamma.jar"
 gamma_sha="$(sha256sum -- "${next_root}/mods/gamma.jar")"
 jq --arg sha "${gamma_sha%% *}" '
   .release = "1.1" |
-  .server.mods = [(.server.mods[] | select(.file == "alpha.jar")),
-    {file: "gamma.jar", sha256: $sha, bytes: 10}]
+  .server.files = [(.server.files[] | select(.path == "mods/alpha.jar")),
+    {path: "mods/gamma.jar", sha256: $sha, bytes: 10}]
 ' "${release_root}/manifest.json" >"${next_root}/manifest.json"
 : >"${calls}"
 reuse_output="$(FAKE_AWS_CALL_LOG="${calls}" \

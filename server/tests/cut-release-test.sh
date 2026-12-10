@@ -117,7 +117,7 @@ grep -qx 'upload=uploaded' <<<"${cut_output}"
 release_root="${FAKE_S3_ROOT}/${RELEASE_BUCKET}"
 [[ -f "${release_root}/releases/minecraft/manual-cut/2.0/manifest.json" ]]
 [[ -f "${release_root}/releases/minecraft/manual-cut/2.0/mods/alpha-1.2.3.jar" ]]
-jq -e '.server.mods | length == 2' "${release_root}/releases/minecraft/manual-cut/2.0/manifest.json" >/dev/null
+jq -e '.server.files | length == 2' "${release_root}/releases/minecraft/manual-cut/2.0/manifest.json" >/dev/null
 
 # The client pack rides along: same payload as a zip, with the wholesale-replace
 # instruction inside, immutable under the preset-scoped release prefix.
@@ -148,7 +148,7 @@ mkdir -p -- "${fixture}/vanilla/mods"
 vanilla_upload="$(RELEASE_SOURCE_DIR="${fixture}/vanilla" \
   "${SCRIPTS}/upload-release.sh" "${fixture}/vanilla/manifest.json")"
 grep -qx 'result=uploaded' <<<"${vanilla_upload}"
-jq -e '.release == "3.0" and .server.mods == []' \
+jq -e '.release == "3.0" and .server.files == []' \
   "${release_root}/releases/minecraft/manual-cut/3.0/manifest.json" >/dev/null
 [[ -z "$(find "${release_root}/releases/minecraft/manual-cut/3.0" -path '*/mods/*.jar' -print -quit)" ]]
 

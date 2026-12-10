@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { AccessCandidate, AccessInvitation, ApiFailureKind, AssistantModel, BackupEntry, BackupInventory, ConfigFile, ConfigFileContent, ConfigFileList, ConsoleEntry, HostMetrics, InvitationRecipient, InvitationSummary, LinkedLoginAccounts, MetricRange, ReleaseDiff, ReleaseMod, ReleaseModPage, SavedWhitelist, SubscriptionState, WorldLogRead, WorldWhitelist } from "../api/contract";
+import type { AccessCandidate, AccessInvitation, ApiFailureKind, AssistantModel, BackupEntry, BackupInventory, GameVersionList, ConfigFile, ConfigFileContent, ConfigFileList, ConsoleEntry, HostMetrics, InvitationRecipient, InvitationSummary, LinkedLoginAccounts, MetricRange, ReleaseDiff, ReleaseMod, ReleaseModPage, SavedWhitelist, SubscriptionState, WorldLogRead, WorldWhitelist } from "../api/contract";
 import { ApiError, failureKind, type SpawnpointApi } from "../api/contract";
 import { useApi, useSignInConfig } from "../api/context";
 import type { StatusKind } from "./status";
@@ -9,8 +9,9 @@ import { GOOGLE_CLIENT_ID } from "../lib/signin";
 import type { Game, Member, OwnerBootstrap, Role, World } from "../model";
 import { action, type Action } from "./actions";
 import type { Notify } from "./notify";
-import type { AssistantChoice, BackupsModel, CandidateRow, HostLogRow, WorldLogModel, ConfigEditorModel, ConfigFileRow, ConfigFilesModel, ConfirmationModel, InvitationModel, InvitationsModel, Loading, LoginAccountsModel, MetricsModel, ModsModel, ModsPage, NotificationsModel, ReleaseChangesModel, RequestSummary, RoleEditorModel, RolesModel, UsersModel, WhitelistModel } from "./models";
+import type { AssistantChoice, BackupsModel, CandidateRow, CreatePresetModel, HostLogRow, WorldLogModel, ConfigEditorModel, ConfigFileRow, ConfigFilesModel, ConfirmationModel, InvitationModel, InvitationsModel, Loading, LoginAccountsModel, MetricsModel, ModsModel, ModsPage, NotificationsModel, ReleaseChangesModel, RequestSummary, RoleEditorModel, RolesModel, UsersModel, WhitelistModel } from "./models";
 import { releaseChangeRows } from "./release-diff";
+import { PRESET_ID_PATTERN, presetIdFor } from "./presets";
 import { candidateKey, type AccessDirectory } from "./access-directory";
 import { defaultRoleChoice, offeredPermissions, ROLE_ID_PATTERN, roleChoice, roleDeleteRefusal, roleEditRefusal, roleIdFor } from "./roles";
 import { FRESH_MODS_VIEW, MOD_SEARCH_DELAY_MS, modListQuery, modSourceEntries, type ModsView } from "./release-mods";
@@ -1011,6 +1012,60 @@ function players(count: number): string {
 function sendHint(audience: "broadcast" | "direct", selected: number): string {
   if (audience === "broadcast") return t("access.oneTelegramMessageGroup");
   return selected === 0 ? t("access.chooseLeastOnePlayer") : t("access.playersSelected", { players: players(selected) });
+}
+
+// Mounted only while the form is open: its drafts and the version list start
+// fresh each time. The id follows the name until someone types one.
+export function useCreatePreset(game: Game, opts: Readonly<{ onClose: () => void; onCreated: () => void; notify: Notify }>): CreatePresetModel {
+  const api = useApi();
+  const [name, setName] = useState("");
+  const [typedId, setTypedId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [state, retry] = useLoad<GameVersionList>(() => api.loadGameVersions(game.id), [game.id]);
+  const listed = state.status === "ready" ? state.value.versions : [];
+  const version = picked ?? (state.status === "ready" ? state.value.latest ?? listed[0]?.id ?? "" : "");
+  const id = typedId ?? presetIdFor(name);
+  const taken = game.presets.some((preset) => preset.id === id);
+  const idInvalid = id !== "" && (!PRESET_ID_PATTERN.test(id) || taken);
+  const trimmed = name.trim();
+  // The first reason the preset cannot be made, as the refused button's tooltip.
+  const refusal = trimmed === "" ? t("releases.presetNeedsName")
+    : !PRESET_ID_PATTERN.test(id) ? t("releases.presetIdShape")
+    : taken ? t("error.preset_exists")
+    : !listed.some((listedVersion) => listedVersion.id === version) ? t("releases.presetNeedsVersion")
+    : null;
+
+  async function create() {
+    if (refusal !== null || busy) return;
+    setBusy(true);
+    try {
+      await api.requestCreatePreset(game.id, { id, displayName: trimmed, spec: { version } });
+      opts.notify({ tone: "success", message: t("releases.presetCreated", { name: trimmed }) });
+      opts.onCreated();
+    } catch (error) {
+      opts.notify({ tone: "error", message: error instanceof Error ? error.message : t("releases.presetCouldNotCreated") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return {
+    game,
+    name,
+    setName,
+    id,
+    setId: (value) => setTypedId(value === "" ? null : value),
+    idInvalid,
+    versions: state.status === "ready" ? { status: "ready", value: listed } : asLoading(state, retry, "preset.versions.retry"),
+    version,
+    setVersion: setPicked,
+    dirty: trimmed !== "" || typedId !== null || picked !== null,
+    submit: action("preset.create", t("releases.createPreset"), () => void create(), {
+      icon: "add", disabled: refusal !== null || busy, busy, ...(refusal !== null ? { hint: refusal } : {}),
+    }),
+    cancel: action("sheet.close", t("common.cancel"), opts.onClose),
+  };
 }
 
 export function useInvitation(game: Game, world: World, opts: Readonly<{ onClose: () => void; notify: Notify }>): InvitationModel {

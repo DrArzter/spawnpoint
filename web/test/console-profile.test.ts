@@ -6,8 +6,8 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { ConfirmationModel, ConnectionFieldsModel, CreateWorldModel, GameSettingsModel, InvitationModel, ProfileModel, WorldSettingsModel } from "../src/core/models.ts";
-import { ConfirmationDialog, CreateWorldSheet, GameSettingsSheet, InvitationSheet, WorldSettingsSheet } from "../src/skins/console/Dialogs.tsx";
+import type { ConfirmationModel, ConnectionFieldsModel, CreatePresetModel, CreateWorldModel, GameSettingsModel, InvitationModel, ProfileModel, WorldSettingsModel } from "../src/core/models.ts";
+import { ConfirmationDialog, CreatePresetSheet, CreateWorldSheet, GameSettingsSheet, InvitationSheet, WorldSettingsSheet } from "../src/skins/console/Dialogs.tsx";
 import { Profile } from "../src/skins/console/Profile.tsx";
 import { aGame, aMember, aPreset, aRole, aWorld, noop, spy } from "./support/fixtures.ts";
 
@@ -199,4 +199,31 @@ test("invitation: direct lists players with a checkbox, marks the unreachable, a
   for (const id of ["invitation.clear", "invitation.history.refresh", "invitation.send"]) assert.match(markup, new RegExp(`data-action="${id.replaceAll(".", "\\.")}"`));
   const broadcast = renderToStaticMarkup(createElement(InvitationSheet, { model: { ...model, audience: "broadcast" } }));
   assert.doesNotMatch(broadcast, /type="checkbox"/, "broadcast has no player list");
+});
+
+test("create preset: name, id and version as settings rows; the newest version is marked", () => {
+  const model: CreatePresetModel = {
+    game, name: "Vanilla", setName: noop, id: "vanilla", setId: noop, idInvalid: false,
+    versions: { status: "ready", value: [{ id: "1.21.4", releasedAt: "2024-12-03T10:12:57Z" }, { id: "1.21.3", releasedAt: "2024-10-23T12:28:15Z" }] },
+    version: "1.21.4", setVersion: noop, dirty: true, submit: spy("preset.create", "Create preset"), cancel: spy("sheet.close", "Cancel"),
+  };
+  const markup = renderToStaticMarkup(createElement(CreatePresetSheet, { model }));
+  assert.equal(markup.match(/class="c-setting"/g)?.length, 3, "one row each for the name, the id and the version");
+  assert.match(markup, /<option value="1\.21\.4"[^>]*>1\.21\.4 · latest<\/option>/);
+  assert.match(markup, /<option value="1\.21\.3"[^>]*>1\.21\.3<\/option>/);
+  assert.match(markup, /aria-label="ID"[^>]*value="vanilla"|value="vanilla"[^>]*aria-label="ID"|aria-invalid="false"[^>]*aria-label="ID"/);
+  assert.match(markup, /data-action="preset\.create"/);
+  const taken = renderToStaticMarkup(createElement(CreatePresetSheet, { model: { ...model, idInvalid: true } }));
+  assert.match(taken, /aria-invalid="true"/, "a taken or malformed id is marked on its field");
+});
+
+test("create preset: the version row waits, and offers Try again when the list fails", () => {
+  const base = {
+    game, name: "", setName: noop, id: "", setId: noop, idInvalid: false, version: "", setVersion: noop, dirty: false,
+    submit: spy("preset.create", "Create preset", { disabled: true, hint: "Enter a name." }), cancel: spy("sheet.close", "Cancel"),
+  };
+  const loading = renderToStaticMarkup(createElement(CreatePresetSheet, { model: { ...base, versions: { status: "loading" } } }));
+  assert.match(loading, /<select[^>]*aria-busy="true"[^>]*disabled=""/);
+  const failed = renderToStaticMarkup(createElement(CreatePresetSheet, { model: { ...base, versions: { status: "error", error: "The list of versions is not available.", kind: "unavailable", retry: spy("preset.versions.retry", "Try again") } } }));
+  assert.match(failed, /data-layout="field-action"[^]*The list of versions is not available\.[^]*data-action="preset\.versions\.retry"/, "the reason in the field, Try again beside it");
 });

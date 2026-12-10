@@ -155,6 +155,8 @@ export type ConsoleController = Readonly<{
   worldCallbacks: WorldCallbacks;
   requestSession: (game: Game, world: World, action: SessionAction) => void;
   requestCreateWorld: (game: Game, preset?: Preset | null) => void;
+  /** Opens the preset form of a game (ADR-0116). */
+  requestCreatePreset: (game: Game) => void;
   requestBuild: (game: Game, preset: Preset) => void;
   /** Asks to delete a persistent host no world is placed on (ADR-0100). */
   requestHostDeletion: (host: Readonly<{ providerRef: string; name: string }>) => void;
@@ -172,6 +174,8 @@ export type ConsoleController = Readonly<{
   closeInvite: () => void;
   creating: { game: Game; preset: Preset | null } | null;
   closeCreating: () => void;
+  creatingPreset: Game | null;
+  closeCreatingPreset: () => void;
   createWorld: (game: Game, preset: Preset, name: string, release: string, placement: WorldPlacement, connectivity: World["connectivity"], auth?: "game") => Promise<void>;
   editing: { game: Game; world: World } | null;
   closeEditing: () => void;
@@ -221,6 +225,7 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [invite, setInvite] = useState<{ game: Game; world: World } | null>(null);
   const [creating, setCreating] = useState<{ game: Game; preset: Preset | null } | null>(null);
+  const [creatingPreset, setCreatingPreset] = useState<Game | null>(null);
   const [editing, setEditing] = useState<{ game: Game; world: World } | null>(null);
   const [savingWorldSettings, setSavingWorldSettings] = useState(false);
   const [editingGameSettings, setEditingGameSettings] = useState<{ game: Game; world: World } | null>(null);
@@ -232,6 +237,7 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     setConfirmation(null);
     setInvite(null);
     setCreating(null);
+    setCreatingPreset(null);
     setEditing(null);
     setEditingGameSettings(null);
   }, [shownPage]);
@@ -625,6 +631,9 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     closeInvite: () => setInvite(null),
     creating,
     closeCreating: () => setCreating(null),
+    requestCreatePreset: (target) => setCreatingPreset(target),
+    creatingPreset,
+    closeCreatingPreset: () => setCreatingPreset(null),
     createWorld,
     editing,
     closeEditing: () => setEditing(null),

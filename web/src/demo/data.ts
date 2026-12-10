@@ -11,7 +11,7 @@ function stoppedLifecycle(serverId: string): WorldSession {
 
 /** A game with no presets and no session running, as the demo seeds Factorio and Zomboid. */
 function stoppedGame(id: string, code: string, displayName: string, worlds: Mutable<World>[], consoleSuggestions: string[], presentation: GamePresentation, proven = true): Mutable<Game> {
-  return { id, code, displayName, lifecycle: stoppedLifecycle(id), settings: [], whitelist: false, playerName: null, consoleSuggestions, presentation, proven, presets: [], worlds };
+  return { id, code, displayName, lifecycle: stoppedLifecycle(id), settings: [], whitelist: false, playerName: null, consoleSuggestions, presentation, proven, consolePresets: false, presets: [], worlds };
 }
 
 /** A fleet world that runs on a host launched for it alone (ADR-0062), up for `minutes`. */
@@ -97,7 +97,7 @@ export const demoSession: ActiveSession = {
   identity: { id: "identity-owner", displayName: "Demo owner", roleId: "owner", directGrants: [] },
   // Demo capabilities include unfinished prototypes so their screens remain
   // explorable without advertising those destinations in production.
-  capabilities: ["releaseBuilds", "releaseManifest", "hostMetrics", "worldMetrics", "consoleGateway", "invitations", "clientPacks", "backups", "worldLifecycle", "accessManagement", "accessInvitations", "gameSettings", "releaseFiles", "releaseDiff", "backupDownloads", "whitelist", "configFiles", "worldLog", "assistant", "releasePromotion", "operationProgress", "hostDeletion"],
+  capabilities: ["releaseBuilds", "presetCreation", "releaseManifest", "hostMetrics", "worldMetrics", "consoleGateway", "invitations", "clientPacks", "backups", "worldLifecycle", "accessManagement", "accessInvitations", "gameSettings", "releaseFiles", "releaseDiff", "backupDownloads", "whitelist", "configFiles", "worldLog", "assistant", "releasePromotion", "operationProgress", "hostDeletion"],
   skins: null,
   role: { id: "owner", name: "Owner", description: "Full access to Spawnpoint, including access management.", protected: true, permissions: ["status.read", "connection.read", "session.start", "session.stop", "session.stop.force", "invitation.send", "metrics.read", "console.use", "whitelist.manage", "config.edit", "log.read", "assistant.use", "release.read", "release.build", "release.promote", "backup.read", "backup.download", "backup.restore", "world.manage", "host.manage", "access.read", "access.manage", "access.invite", "release.retire", "preset.create", "access.owner.grant"] },
   profile: { provider: "telegram", platformUserId: "100000001", telegramId: "100000001", username: "demo_owner", email: null, photoUrl: null },
@@ -190,6 +190,7 @@ function seedState(launched: ReturnType<typeof launchedHost>[]): DemoState {
           consoleSuggestions: ["list", "save-all", "say Server stops in 5 minutes"],
           presentation: { tint: "teal", scene: "creeper", mark: { viewBox: "0 0 512 512", d: "M256 24.585L51.47 118.989 256 213.394l204.53-94.405zM38.998 133.054v258.353L247 487.415V229.063zm434.004 0L265 229.062v258.353l208.002-96.008z" } },
           proven: true,
+          consolePresets: true,
           lifecycle: { serverId: "minecraft", desiredState: "running", observedState: "ready", activeSessionId: "session-42", activeWorldId: "minecraft-survival-12345678", readyAtEpochSeconds: Math.floor(Date.now() / 1000) - 11_520, updatedAtEpochSeconds: Math.floor(Date.now() / 1000), idle: { playersOnline: 3, consecutiveEmpty: 0, lastObservedAtEpochSeconds: Math.floor(Date.now() / 1000) - 45, freshUntilEpochSeconds: Math.floor(Date.now() / 1000) + 2_055 } },
           presets: [
             { id: "industrial", displayName: "Industrial", source: { kind: "github-snapshot", repository: "https://github.com/example/my-docker-minecraft-server-config", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5" }, profileDigest: "41d9a8e0c73b5f26184ad0e9cb7f3520a6e81d4c95f27b03ea6d183c7b40f9e2", releases: ["1.1", "1.2", "1.3"], buildStatus: "ready", latestRelease: "1.3", buildAvailable: true },

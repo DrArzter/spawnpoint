@@ -162,6 +162,8 @@ export type Game = Readonly<{
   presentation: GamePresentation;
   /** A session of this game became ready in this deployment (ADR-0109); until then only an Owner may create or start its worlds. */
   proven: boolean;
+  /** The console can make its presets: a version from the game's list (ADR-0116). */
+  consolePresets: boolean;
   presets: readonly Preset[];
   worlds: readonly World[];
 }>;

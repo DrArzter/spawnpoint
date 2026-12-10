@@ -1,4 +1,4 @@
-import type { ConfirmationModel, ConnectionFieldsModel, CreateWorldModel, GameSettingField, GameSettingsModel, InvitationModel, MarketFieldModel, WorldMarket, WorldPlacement, WorldSettingsModel } from "../../core/models";
+import type { ConfirmationModel, ConnectionFieldsModel, CreatePresetModel, CreateWorldModel, GameSettingField, GameSettingsModel, InvitationModel, MarketFieldModel, WorldMarket, WorldPlacement, WorldSettingsModel } from "../../core/models";
 import { action } from "../../core/actions";
 import { startableLatest, startableReleases } from "../../core/presets";
 import { connectionLabel } from "../../core/worlds";
@@ -11,7 +11,7 @@ import { Chip } from "./ui/Chip";
 import { Choice, type ChoiceOption } from "./ui/Choice";
 import { Dialog } from "./ui/Dialog";
 import { Empty, LoadError } from "./ui/Empty";
-import { Checkbox, Field, NumberInput, Select, TextInput, Toggle, type SelectOption } from "./ui/Fields";
+import { Checkbox, Field, FieldAction, NumberInput, Select, TextInput, Toggle, type SelectOption } from "./ui/Fields";
 import { Indicator } from "./ui/Indicator";
 import { Notice } from "./ui/Notice";
 import { Person } from "./ui/Person";
@@ -109,6 +109,44 @@ export function CreateWorldSheet({ model }: Readonly<{ model: CreateWorldModel }
           </Setting>
         )}
         <ConnectionRows model={model.connection} />
+      </Settings>
+    </Dialog>
+  );
+}
+
+/** A preset made in the console (ADR-0116): a short form, a dialog sized to its rows. */
+export function CreatePresetSheet({ model }: Readonly<{ model: CreatePresetModel }>) {
+  const { versions } = model;
+  return (
+    <Dialog actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("releases.createPreset")}>
+      <Settings>
+        <Setting label={t("common.name")}>
+          <TextInput aria-label={t("common.name")} autoComplete="off" maxLength={80} onChange={(event) => model.setName(event.target.value)} value={model.name} />
+        </Setting>
+        <Setting label={t("releases.presetId")}>
+          <TextInput aria-invalid={model.idInvalid} aria-label={t("releases.presetId")} autoComplete="off" maxLength={32} mono onChange={(event) => model.setId(event.target.value)} spellCheck={false} value={model.id} />
+        </Setting>
+        <Setting label={t("releases.gameVersion")}>
+          {versions.status === "error"
+            ? (
+              <FieldAction>
+                <Select aria-label={t("releases.gameVersion")} disabled options={[{ value: "", label: versions.error }]} value="" />
+                <ActionButton action={versions.retry} />
+              </FieldAction>
+            )
+            : (
+              <Select
+                aria-busy={versions.status === "loading"}
+                aria-label={t("releases.gameVersion")}
+                disabled={versions.status === "loading"}
+                onChange={(event) => model.setVersion(event.target.value)}
+                options={versions.status === "loading"
+                  ? [{ value: "", label: t("common.loading") }]
+                  : versions.value.map((version, index) => ({ value: version.id, label: index === 0 ? t("world.versionLatest", { version: version.id }) : version.id }))}
+                value={model.version}
+              />
+            )}
+        </Setting>
       </Settings>
     </Dialog>
   );

@@ -287,3 +287,15 @@ test("the demo's socket says something only when the store changed", () => {
   watch();
   assert.equal(messages, 1);
 });
+
+test("a console preset is listed at once, unbuilt, with the console as its source", () => {
+  const versions = store.gameVersions(GAME);
+  assert.equal(versions.latest, versions.versions[0]?.id);
+  const created = store.createPreset(GAME, { id: "console-vanilla", displayName: "Console vanilla", spec: { version: versions.latest } });
+  const preset = store.snapshot().games.find((item) => item.id === GAME)!.presets.find((item) => item.id === "console-vanilla")!;
+  assert.equal(preset.buildStatus, "unbuilt");
+  assert.deepEqual(preset.source, { kind: "panel", revision: created.revision });
+  assert.throws(() => store.createPreset(GAME, { id: "console-vanilla", displayName: "Again", spec: { version: versions.latest } }), /already exists/);
+  assert.throws(() => store.createPreset(GAME, { id: "other", displayName: "Other", spec: { version: "0.1" } }), /not valid/);
+  assert.throws(() => store.gameVersions("factorio"), /no list of versions/);
+});

@@ -1,5 +1,5 @@
 import type { ControlPlaneSnapshot, SettingValue, WorldGameSettings } from "../../model";
-import { ApiError, type ApiErrorBody, type AssistantModel, type WorldLogRead, type ConfigFileContent, type ConfigFileList, type SavedConfigFile, type FileLink, type ReleaseDiff, type ReleaseModPage, type ReleaseModQuery, type ReleasePackName, type SavedWhitelist, type SessionOperation, type SpawnpointApi, type StopPlayersPolicy, type WorldLifecycleAction, type WorldWhitelist } from "../contract";
+import { ApiError, type ApiErrorBody, type GameVersionList, type PresetDraft, type AssistantModel, type WorldLogRead, type ConfigFileContent, type ConfigFileList, type SavedConfigFile, type FileLink, type ReleaseDiff, type ReleaseModPage, type ReleaseModQuery, type ReleasePackName, type SavedWhitelist, type SessionOperation, type SpawnpointApi, type StopPlayersPolicy, type WorldLifecycleAction, type WorldWhitelist } from "../contract";
 import { API_ERROR_TEXT } from "../error-text";
 import { request, requestOrNull } from "./request";
 import { t } from "../../i18n";
@@ -93,6 +93,25 @@ export const worldsApi = {
       valid: (built) => typeof built.release === "string" && /^\d+\.\d+$/.test(built.release) && typeof built.attempt === "number" && Number.isSafeInteger(built.attempt) && built.attempt >= 1,
     });
     return { release: result.release as string, attempt: result.attempt as number };
+  },
+
+  async loadGameVersions(gameId: string): Promise<GameVersionList> {
+    const list = await request<{ gameId?: unknown; latest?: unknown; versions?: unknown }>(`/games/${encodeURIComponent(gameId)}/versions`, {
+      failure: t("error.version_list_unavailable"),
+      valid: (answer) => Array.isArray(answer.versions) && answer.versions.every((version: unknown) =>
+        typeof version === "object" && version !== null && typeof (version as { id?: unknown }).id === "string"),
+    });
+    return { gameId, latest: typeof list.latest === "string" ? list.latest : null, versions: list.versions as GameVersionList["versions"] };
+  },
+
+  async requestCreatePreset(gameId: string, draft: PresetDraft): Promise<{ presetId: string; revision: string }> {
+    const created = await request<{ presetId?: unknown; revision?: unknown }>(`/games/${encodeURIComponent(gameId)}/presets`, {
+      method: "POST", body: draft,
+      failure: t("releases.presetCouldNotCreated"),
+      refusals: { forbidden: t("releases.roleCannotCreatePresets") },
+      valid: (answer) => typeof answer.presetId === "string" && typeof answer.revision === "string",
+    });
+    return { presetId: created.presetId as string, revision: created.revision as string };
   },
 
   loadControlPlane(): Promise<ControlPlaneSnapshot> {

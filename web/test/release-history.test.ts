@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { action } from "../src/core/actions.ts";
 import type { ReleasesModel } from "../src/core/models.ts";
-import { promotableReleases, startableLatest, startableReleases } from "../src/core/presets.ts";
+import { PRESET_ID_PATTERN, presetIdFor, promotableReleases, startableLatest, startableReleases } from "../src/core/presets.ts";
 import { presetBuildStates } from "../src/core/status.ts";
 import { promotionTargets, worldMoreActions, rowActions, type WorldCallbacks } from "../src/core/worlds.ts";
 import type { Game, Preset, World } from "../src/model.ts";
@@ -84,3 +84,11 @@ for (const skin of Object.values(SKINS)) {
     assert.match(markup, /data-action="release\.build"/, "the build verb stays reachable");
   });
 }
+
+test("a console preset's id follows its name and fits the API's shape", () => {
+  assert.equal(presetIdFor("Vanilla 1.21.4"), "vanilla-1-21-4");
+  assert.equal(presetIdFor("  Ünïcode -- pack! "), "n-code-pack");
+  assert.equal(presetIdFor("1.21 Survival"), "1-21-survival");
+  assert.equal(presetIdFor("x".repeat(40)).length, 32);
+  for (const name of ["Vanilla 1.21.4", "1.21 Survival", "a".repeat(50)]) assert.match(presetIdFor(name), PRESET_ID_PATTERN);
+});

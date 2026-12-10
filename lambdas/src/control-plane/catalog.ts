@@ -69,6 +69,8 @@ export type CatalogGame = Readonly<{
   consoleSuggestions?: readonly string[];
   /** How the skins draw it (ADR-0090). */
   presentation?: GamePresentation;
+  /** The console can make its presets: its module has a preset schema and a version list (ADR-0116). */
+  consolePresets?: boolean;
   presets?: readonly CatalogPreset[];
   worlds: readonly CatalogWorld[];
 }>;
@@ -86,6 +88,7 @@ export const gameCatalog: readonly CatalogGame[] = gameModules.map((module) => (
   ...(module.whitelist && module.whitelistRules !== null ? { playerName: { pattern: module.whitelistRules.namePattern.source, hint: module.whitelistRules.nameHint } } : {}),
   consoleSuggestions: module.console.suggestions,
   presentation: module.presentation,
+  ...(module.presetSchema !== null && module.versionList !== null ? { consolePresets: true } : {}),
   worlds: [],
 }));
 

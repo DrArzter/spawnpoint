@@ -1,5 +1,5 @@
 import type { Inbox, InboxEntry, MarkRead, AssistantConversation, AssistantModel, ConversationEntry, ConversationSummary, WorldLogRead, ConfigFileContent, ConfigFileList, SavedConfigFile, AccessCandidate, AccessIdentity, AccessRole, AccessRoleDirectory, AccessRoleDraft, AppearancePreference, BackupEntry, BackupInventory, InvitationRecipient, InvitationSummary, SubscriptionState } from "../api/contract";
-import { ApiError, identityDeletionRefusal, type ApiErrorCode, type HostLogLine, type PromotionResult, type ConsoleEntry, type FileLink, type DiffClasses, type DiffMod, type DiffValue, type HostMetrics, type MetricRange, type OperationProgress, type OperationStep, type ReleaseDiff, type ModSource, type ReleaseMod, type ReleaseModPage, type ReleaseModQuery, type ReleasePackName, type SavedWhitelist, type WorldWhitelist } from "../api/contract";
+import { ApiError, identityDeletionRefusal, type ApiErrorCode, type GameVersionList, type PresetDraft, type HostLogLine, type PromotionResult, type ConsoleEntry, type FileLink, type DiffClasses, type DiffMod, type DiffValue, type HostMetrics, type MetricRange, type OperationProgress, type OperationStep, type ReleaseDiff, type ModSource, type ReleaseMod, type ReleaseModPage, type ReleaseModQuery, type ReleasePackName, type SavedWhitelist, type WorldWhitelist } from "../api/contract";
 import { API_ERROR_TEXT } from "../api/error-text";
 import { startableReleases } from "../core/presets";
 import { settingValueValid } from "../core/settings";
@@ -510,6 +510,37 @@ export function worldLifecycle(gameId: string, worldId: string, action: "archive
     next.release = { state: "available", generationId, activeRelease: origin, desiredRelease: origin };
   });
   return { result: "requested", operationId };
+}
+
+// Mojang's newest releases, as the API lists them for Minecraft (ADR-0116).
+const DEMO_VERSIONS = [
+  { id: "1.21.4", releasedAt: "2024-12-03T10:12:57+00:00" },
+  { id: "1.21.3", releasedAt: "2024-10-23T12:28:15+00:00" },
+  { id: "1.21.1", releasedAt: "2024-08-08T12:24:45+00:00" },
+  { id: "1.20.6", releasedAt: "2024-04-29T12:00:00+00:00" },
+  { id: "1.20.1", releasedAt: "2023-06-12T13:25:51+00:00" },
+] as const;
+
+export function gameVersions(gameId: string): GameVersionList {
+  if (!game(gameId).consolePresets) refuse(404, "game_has_no_version_list");
+  return { gameId, latest: DEMO_VERSIONS[0].id, versions: DEMO_VERSIONS };
+}
+
+/** A console preset: listed at once in the demo, where the API's catalog run takes a minute. */
+export function createPreset(gameId: string, draft: PresetDraft): { presetId: string; revision: string } {
+  settle();
+  const owner = game(gameId);
+  if (!owner.consolePresets) refuse(404, "game_has_no_presets");
+  const version = draft.spec.version;
+  if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(draft.id) || draft.displayName.trim() === "" || [...draft.displayName].length > 80
+    || !DEMO_VERSIONS.some((listed) => listed.id === version)) refuse(400, "invalid_preset");
+  if (owner.presets.some((preset) => preset.id === draft.id)) refuse(409, "preset_exists");
+  const revision = demoDigest(JSON.stringify({ gameId, ...draft }));
+  owner.presets.push({
+    id: draft.id, displayName: draft.displayName, source: { kind: "panel", revision }, profileDigest: demoDigest(revision),
+    releases: [], buildStatus: "unbuilt", latestRelease: null, buildAvailable: true,
+  });
+  return { presetId: draft.id, revision };
 }
 
 export function createWorld(gameId: string, presetId: string, displayName: string, release: string, placement: "configured" | "fleet", connectivity: "zerotier" | "raw" | "route53", auth?: "game" | "external"): { id: string; displayName: string } {

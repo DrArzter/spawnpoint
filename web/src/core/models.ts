@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { AccessCandidate, AccessInvitation, ApiFailureKind, AssistantModel, BackupEntry, HostMetrics, LinkedLoginAccount, MetricRange, ModSortKey, ModSource, ModSourceFilter, SubscriptionState } from "../api/contract";
+import type { AccessCandidate, AccessInvitation, ApiFailureKind, AssistantModel, BackupEntry, GameVersion, HostMetrics, LinkedLoginAccount, MetricRange, ModSortKey, ModSource, ModSourceFilter, SubscriptionState } from "../api/contract";
 import type { ModSortDirection } from "./release-mods";
 import type { StatusDescriptor } from "./status";
 import type { AccessTab, ControlPlaneSnapshot, Game, Member, Operation, OwnerBootstrap, Page, PermissionInfo, Preset, Role, ServerState, Wipe, World, WorldTab } from "../model";
@@ -551,6 +551,8 @@ export type PointerRow = Readonly<{ world: World; href: string; presetName: stri
 export type ReleasesModel = Readonly<{
   game: Game | undefined;
   loading: boolean;
+  /** Opens the preset form; null where this game, deployment or role cannot make a preset (ADR-0116). */
+  createPreset: Action | null;
   presets: readonly PresetRow[];
   pointers: readonly PointerRow[];
 }>;
@@ -774,6 +776,24 @@ export type CreateWorldModel = Readonly<{
   connection: ConnectionFieldsModel;
   valid: boolean;
   /** Something was typed or picked that a close would lose. */
+  dirty: boolean;
+  submit: Action;
+  cancel: Action;
+}>;
+
+/** A preset made in the console (ADR-0116): a name, an id taken from it, and a version from the game's list. */
+export type CreatePresetModel = Readonly<{
+  game: Game;
+  name: string;
+  setName: (value: string) => void;
+  id: string;
+  setId: (value: string) => void;
+  /** The id cannot be used: its shape, or another preset of the game has it. */
+  idInvalid: boolean;
+  versions: Loading<readonly GameVersion[]>;
+  version: string;
+  setVersion: (value: string) => void;
+  /** A name was typed or a version picked that a close would lose. */
   dirty: boolean;
   submit: Action;
   cancel: Action;

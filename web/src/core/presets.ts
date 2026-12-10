@@ -34,3 +34,13 @@ export function promotableReleases(preset: Releases): readonly string[] {
 export function onlyOlderRevisions(preset: Releases): boolean {
   return preset.buildStatus !== "ready" && preset.releases.length > 0 && preset.releases.every((release) => isOlderRevision(preset, release));
 }
+
+/** A preset id, as the API takes it: lowercase letters, digits and hyphens, up to 32 (ADR-0116). */
+export const PRESET_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
+
+/** The id a console preset takes from its name until someone types one. */
+export function presetIdFor(name: string): string {
+  let slug = name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 32);
+  while (slug.endsWith("-")) slug = slug.slice(0, -1);
+  return slug;
+}

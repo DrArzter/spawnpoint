@@ -958,6 +958,7 @@ test("one dialog for each kind of surface: a surface that replaces another swaps
   const dialog = readFileSync(new URL("../src/skins/console/ui/Dialog.tsx", import.meta.url), "utf8");
   assert.match(dialog, /createPortal\(parts_, host\.element\)/);
   assert.doesNotMatch(dialog, /setTimeout|performance\.now/, "no timer decides what a surface does");
+});
 
 test("a timer in the console measures time, never stands in for an event: motion ends on its own animation (owner rule)", async () => {
   const { readdirSync } = await import("node:fs");

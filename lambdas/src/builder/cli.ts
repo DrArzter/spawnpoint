@@ -8,6 +8,7 @@
  */
 
 import { schemaErrors } from "../domain/json-schema.ts";
+import { mergeCatalog, type Catalog, type CatalogSource } from "./catalog-merge.ts";
 
 export interface CliResult {
   readonly code: number;
@@ -17,9 +18,10 @@ export interface CliResult {
 
 export interface CliFiles {
   readJson(path: string): unknown;
+  writeJson(path: string, value: unknown): void;
 }
 
-const USAGE = "usage: builder-cli <command> [arguments]\ncommands:\n  spec-errors <spec.json> <schema.json>";
+const USAGE = "usage: builder-cli <command> [arguments]\ncommands:\n  spec-errors <spec.json> <schema.json>\n  merge-catalog <run.json> <published.json> <has-revisions:true|false> <out.json>";
 
 // The spec against its game's preset.schema.json.
 function specErrors(args: readonly string[], files: CliFiles): CliResult {
@@ -33,10 +35,30 @@ function specErrors(args: readonly string[], files: CliFiles): CliResult {
   };
 }
 
+const usage = (): CliResult => ({ code: 2, stdout: [], stderr: [USAGE] });
+
+// The run's catalog takes the published catalog's history (catalog-merge.ts).
+// Every preset of a run carries the run's source.
+function mergeCatalogCommand(args: readonly string[], files: CliFiles): CliResult {
+  const [runFile, publishedFile, hasRevisions, outFile] = args;
+  if (args.length !== 4 || runFile === undefined || publishedFile === undefined || outFile === undefined
+    || (hasRevisions !== "true" && hasRevisions !== "false")) return usage();
+  const run = files.readJson(runFile) as Catalog;
+  const runSource = run.presets[0]?.source as CatalogSource | undefined;
+  if (runSource === undefined) return { code: 1, stdout: ["result=invalid", "taken="], stderr: ["error: the run's catalog has no preset"] };
+  const result = mergeCatalog(run, files.readJson(publishedFile) as Record<string, unknown>, runSource, hasRevisions === "true");
+  if (result.kind === "taken") {
+    return { code: 1, stdout: ["result=taken", `taken=${result.ids.join(" ")}`], stderr: [`error: preset id already held by another source: ${result.ids.join(" ")}`] };
+  }
+  files.writeJson(outFile, result.catalog);
+  return { code: 0, stdout: ["result=merged", "taken="], stderr: [] };
+}
+
 export function runBuilderCli(argv: readonly string[], files: CliFiles): CliResult {
   const [command, ...args] = argv;
   switch (command) {
     case "spec-errors": return specErrors(args, files);
+    case "merge-catalog": return mergeCatalogCommand(args, files);
     default: return { code: 2, stdout: [], stderr: [USAGE] };
   }
 }

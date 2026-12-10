@@ -3,7 +3,10 @@ import test from "node:test";
 
 import { runBuilderCli } from "../src/builder/cli.ts";
 
-const files = (contents: Record<string, unknown>) => ({ readJson: (path: string) => contents[path] });
+const files = (contents: Record<string, unknown>) => ({
+  readJson: (path: string) => contents[path],
+  writeJson: (path: string, value: unknown) => { contents[path] = value; },
+});
 
 test("spec-errors prints valid and the count, and the errors on standard error", () => {
   const schema = { type: "object", required: ["version"], properties: { version: { type: "string" } } };
@@ -19,4 +22,17 @@ test("an unknown command or a wrong argument count prints the usage", () => {
     assert.equal(result.code, 2);
     assert.match(result.stderr[0] ?? "", /^usage: builder-cli/);
   }
+});
+
+test("merge-catalog writes the merged catalog, or names the ids another source holds", () => {
+  const source = { kind: "github-snapshot", origin: "https://github.com/owner/presets", revision: "a".repeat(40) };
+  const run = { schema_version: 3, game: "factorio", presets: [{ id: "space", profile_digest: "1", source }] };
+  const contents: Record<string, unknown> = { run, published: { presets: [] } };
+  assert.deepEqual(runBuilderCli(["merge-catalog", "run", "published", "false", "out"], files(contents)),
+    { code: 0, stdout: ["result=merged", "taken="], stderr: [] });
+  assert.deepEqual(contents.out, run);
+  const held = { presets: [{ id: "space", source: { ...source, origin: "https://github.com/other/presets" } }] };
+  assert.deepEqual(runBuilderCli(["merge-catalog", "run", "held", "false", "out"], files({ run, held })),
+    { code: 1, stdout: ["result=taken", "taken=space"], stderr: ["error: preset id already held by another source: space"] });
+  assert.equal(runBuilderCli(["merge-catalog", "run", "published", "maybe", "out"], files(contents)).code, 2);
 });

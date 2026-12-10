@@ -31,7 +31,7 @@ test("the files of one root carry their name below it", () => {
 });
 
 // Each schema 2 fixture has a schema 1 twin with the same files and spec.
-const twins = [["minecraft-v1.json", "minecraft-modpack-v2.json"], ["factorio-v1.json", "factorio-v2.json"], ["mod-set-v1.json", "mod-set-v2.json"]] as const;
+const twins = [["minecraft-v1.json", "minecraft-modpack-v2.json"], ["factorio-v1.json", "factorio-v2.json"], ["mod-set-v1.json", "mod-set-v2.json"], ["zomboid-v1.json", "zomboid-v2.json"]] as const;
 
 for (const [old, next] of twins) {
   test(`a schema 2 release passes the gate of its schema 1 twin: ${old}`, () => {

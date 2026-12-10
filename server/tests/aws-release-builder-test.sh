@@ -117,7 +117,7 @@ grep -qx "source_revision=${config_commit}" <<<"${builder_output}"
 manifest="${FAKE_S3_ROOT}/spawnpoint-test-releases/releases/minecraft/main/4.0/manifest.json"
 jq -e \
   --arg commit "${config_commit}" \
-  '.release == "4.0" and .source_profile.id == "main" and .source_profile.commit == $commit and (.server.mods | length) == 1' \
+  '.release == "4.0" and .preset == "main" and .source.revision == $commit and (.server.files | length) == 1' \
   "${manifest}" >/dev/null
 [[ -f "${FAKE_S3_ROOT}/spawnpoint-test-releases/releases/minecraft/main/4.0/mods/example-1.0.jar" ]]
 
@@ -254,9 +254,9 @@ grep -qx 'game=factorio' <<<"${factorio_output}"
 factorio_manifest="${FAKE_S3_ROOT}/spawnpoint-test-releases/releases/factorio/factorio-vanilla/5.0/manifest.json"
 jq -e '
   .game == "factorio"
-  and .loader == {type: "factorio", version: "2.0.77"}
-  and .runtime.image == "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  and (.server.mods | length) == 1
+  and (.spec | has("loader") | not)
+  and .spec.runtime_image == "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  and (.server.files | length) == 1
 ' "${factorio_manifest}" >/dev/null
 [[ -f "${FAKE_S3_ROOT}/spawnpoint-test-releases/releases/factorio/factorio-vanilla/5.0/mods/graftorio2_0.4.20.zip" ]]
 

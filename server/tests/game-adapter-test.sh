@@ -352,10 +352,11 @@ RELEASE_RUNTIME_IMAGE=registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaa
   9.0 2.0.55 2.0.55 "${fixture}/factorio-pack/mods" "${fixture}/factorio-pack/manifest.json" >/dev/null
 jq -e '
   .game == "factorio" and
-  .runtime.image == "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" and
-  .loader.type == "factorio" and
-  (.server.mods | length == 1) and
-  .server.mods[0].file == "example-mod_1.0.0.zip"
+  .spec == {
+    version: "2.0.55",
+    runtime_image: "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  } and
+  [.server.files[].path] == ["mods/example-mod_1.0.0.zip"]
 ' "${fixture}/factorio-pack/manifest.json" >/dev/null
 
 # The runtime image is selected from the same verified manifest as the mods;
@@ -376,7 +377,7 @@ cp -- "${fixture}/factorio-pack/manifest.json" "${fixture}/factorio-installed/.s
   [[ "${SPAWNPOINT_GAME_IMAGE}" == "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" ]]
 )
 # Factorio has no loader (ADR-0116): the engine version alone selects the runtime, and a release without one is refused.
-jq 'del(.minecraft_version)' "${fixture}/factorio-pack/manifest.json" >"${fixture}/factorio-pack/versionless-manifest.json"
+jq 'del(.spec.version)' "${fixture}/factorio-pack/manifest.json" >"${fixture}/factorio-pack/versionless-manifest.json"
 expect_failure "a factorio runtime whose manifest names no engine version" \
   bash -c "source '${GAMES}/factorio/game.sh'; game_prepare_runtime '${fixture}/factorio-pack/versionless-manifest.json'"
 

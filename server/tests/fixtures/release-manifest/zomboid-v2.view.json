@@ -1,0 +1,15 @@
+{
+  "client_files": [],
+  "game": "zomboid",
+  "preset": "zomboid-vanilla",
+  "server_files": [],
+  "source": {
+    "kind": "github-snapshot",
+    "origin": "https://github.com/example/zomboid",
+    "revision": "4444444444444444444444444444444444444444"
+  },
+  "spec": {
+    "version": "42.20"
+  },
+  "world_data": []
+}

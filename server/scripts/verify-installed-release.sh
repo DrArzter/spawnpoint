@@ -33,7 +33,7 @@ mods_dir="$(realpath -e -- "${2:-${SERVER_MODS_DIR:-${SERVER_DIR}/mods}}")"
 
 # A Minecraft mods directory: its loaders are the Minecraft module's.
 release_manifest_jq -e "${RELEASE_MANIFEST}"'
-  if manifest_v2 then manifest_v2_shape({loader_types: ["vanilla", "forge", "neoforge", "fabric", "quilt"]})
+  if manifest_v2 then manifest_v2_shape({loader_types: ["vanilla", "forge", "neoforge", "fabric", "quilt"], loader_versioned: true})
     and all(server_files_in("mods")[]; .name | test("\\.jar$"))
   else
   .schema_version == 1 and

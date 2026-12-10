@@ -47,13 +47,14 @@ main_manifest="${fixture}/main-manifest.json"
   "${config_repo}/profiles/main" 1.0 "${fixture}/main-mods" "${main_manifest}" >/dev/null
 jq -e \
   --arg commit "${profile_commit}" '
-    .source_profile == {
-      id: "main",
-      repository: "https://github.com/example/minecraft-config.git",
-      commit: $commit
+    .preset == "main"
+    and .source == {
+      kind: "github-snapshot",
+      origin: "https://github.com/example/minecraft-config.git",
+      revision: $commit
     }
-    and (.server.mods | length) == 1
-    and .server.mods[0].source == "curseforge"
+    and (.server.files | length) == 1
+    and .spec.sources[.server.files[0].sha256] == "curseforge"
   ' "${main_manifest}" >/dev/null
 
 vanilla_manifest="${fixture}/vanilla-manifest.json"
@@ -62,7 +63,7 @@ output="$(
     "${config_repo}/profiles/vanilla-forge" 1.0 "${fixture}/vanilla-mods" "${vanilla_manifest}"
 )"
 grep -Fxq 'mods=0' <<<"${output}"
-jq -e '.source_profile.id == "vanilla-forge" and .server.mods == []' \
+jq -e '.preset == "vanilla-forge" and .server.files == []' \
   "${vanilla_manifest}" >/dev/null
 
 mkdir -p -- "${fixture}/vanilla-release/mods"
@@ -111,16 +112,18 @@ grep -Fxq 'mods=1' <<<"${factorio_output}"
 jq -e \
   --arg commit "${factorio_commit}" '
     .game == "factorio"
-    and .minecraft_version == "2.0.77"
-    and .runtime.image == "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    and .loader == {type: "factorio", version: "2.0.77"}
-    and .source_profile == {
-      id: "factorio-modded",
-      repository: "https://github.com/example/factorio-config.git",
-      commit: $commit
+    and .spec == {
+      version: "2.0.77",
+      runtime_image: "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     }
-    and (.server.mods | length) == 1
-    and .server.mods[0].file == "graftorio2_0.4.20.zip"
+    and .preset == "factorio-modded"
+    and .source == {
+      kind: "github-snapshot",
+      origin: "https://github.com/example/factorio-config.git",
+      revision: $commit
+    }
+    and (.server.files | length) == 1
+    and .server.files[0].path == "mods/graftorio2_0.4.20.zip"
 ' "${factorio_manifest}" >/dev/null
 
 jq 'del(.runtime)' "${factorio_repo}/profiles/factorio-modded/profile.json" >"${fixture}/factorio-without-runtime.json"
@@ -151,10 +154,9 @@ grep -Fxq 'game=zomboid' <<<"${zomboid_output}"
 grep -Fxq 'mods=0' <<<"${zomboid_output}"
 jq -e '
   .game == "zomboid"
-  and .minecraft_version == "42.20"
-  and .loader == {type: "workshop", version: "42.20"}
-  and .source_profile.id == "zomboid-vanilla"
-  and .server.mods == []
+  and .spec == {version: "42.20"}
+  and .preset == "zomboid-vanilla"
+  and .server.files == []
 ' "${zomboid_manifest}" >/dev/null
 
 # a minecraft-shaped profile that claims factorio is refused by the game's own

@@ -39,7 +39,7 @@ release_manifest_jq -e "${RELEASE_MANIFEST} manifest_spec | has(\"loader\") | no
 
 # A schema 2 release and the schema 1 release with the same files and spec
 # pass the same immutability gate.
-for pair in "minecraft-v1 minecraft-modpack-v2" "factorio-v1 factorio-v2" "mod-set-v1 mod-set-v2"; do
+for pair in "minecraft-v1 minecraft-modpack-v2" "factorio-v1 factorio-v2" "mod-set-v1 mod-set-v2" "zomboid-v1 zomboid-v2"; do
   read -r old new <<<"${pair}"
   [[ "$(release_manifest_jq -cS "${RELEASE_MANIFEST} manifest_gate(\"minecraft\")" "${fixtures}/${old}.json")" == \
     "$(release_manifest_jq -cS "${RELEASE_MANIFEST} manifest_gate(\"minecraft\")" "${fixtures}/${new}.json")" ]] ||
@@ -75,6 +75,7 @@ refused unmanaged-override '.server.files[2].path = "overrides/world/level.dat"'
 refused twice '.server.files[1].path = .server.files[0].path' minecraft-modpack-v2
 refused world-data-over-override '.server.world_data = ["config/a.toml"]' minecraft-modpack-v2
 refused placeholder-loader '.spec.loader = {type: "factorio", version: "2.0.77"}' factorio-v2
+refused workshop-loader '.spec.loader = {type: "workshop", version: "42.20"}' zomboid-v2
 refused no-runtime 'del(.spec.runtime_image)' factorio-v2
 refused unknown-source '.spec.sources[.spec.sources | keys[0]] = "elsewhere"' minecraft-modpack-v2
 refused client-addon-on-server '.spec.addons[0].file = "ae2-1.0.jar"' minecraft-modpack-v2

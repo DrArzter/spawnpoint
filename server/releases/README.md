@@ -10,41 +10,44 @@ is a source of truth for a deployed release.
 Each immutable release is stored as `releases/<game>/<preset>/<version>/manifest.json`. Its payload has the same root
 and contains the mod files under `mods/` when staged on a server or published to the release bucket.
 
-Manifest schema version 1 records:
+The builder writes manifest schema 2 ([ADR-0116](../../docs/adr/0116-a-preset-is-a-shared-envelope-and-a-game-spec.md)).
+Every reader also accepts schema 1, which releases built before it keep. Read a manifest through the readers,
+`server/scripts/release-manifest.jq` on a host and `lambdas/src/control-plane/release-manifest.ts` in the Lambdas; do
+not read its fields directly.
 
-- `release` in `MAJOR.MINOR` form;
-- the Minecraft, loader type and exact loader version;
-- creator, UTC creation time and changelog;
-- every server JAR's basename, byte size and SHA-256 digest.
+A schema 2 manifest has an envelope and the game's `spec`:
 
-The mod array may be empty. That is how a vanilla-like profile running on a Forge kernel is represented: the loader is
-still exact, while reconciliation atomically removes every stale JAR and records the empty release marker. A release
-built from the profile repository also records its profile ID, origin URL and full Git commit as `source_profile`.
+- the envelope: `game`, `preset`, `release` in `MAJOR.MINOR` form, `created_at`, `created_by`, `changelog`, and
+  `source` (`kind`, `origin`, `revision`);
+- `server.files`: every file the server runs, as `{path, sha256, bytes}` below `mods/` or a managed root of
+  `overrides/`; the list may be empty;
+- `server.world_data` (optional): paths below a managed root that belong to the world, not the release;
+- `client.files` (optional): what players download, `client.zip` and the files below `client-mods/`;
+- `spec`: the game's own fields, only those the game has. `version`; `loader` only for a game with a versioned mod
+  loader; `runtime_image` where the game requires one; `client_kind`; `addons`
+  ([ADR-0077](../../docs/adr/0077-pin-extra-mods-on-top-of-an-upstream-modpack.md)); and two descriptive maps,
+  `mod_index` (SHA-256 to mod ids) and `sources` (SHA-256 to `curseforge`, `modrinth` or `github`).
 
-SHA-256 plus byte length is the deployment identity. Future builders may add embedded mod IDs, display versions and
-CurseForge/Modrinth file IDs, but reconciliation must ignore those descriptive fields when deciding whether bytes are
-correct. Metadata extraction is necessarily best-effort: one JAR can expose multiple components, placeholders or a
-non-SemVer version. See [ADR-0008](../../docs/adr/0008-versioned-mod-releases.md).
+A release always names its preset: the builder refuses to run without `RELEASE_PROFILE_ID`,
+`RELEASE_PROFILE_REPOSITORY` and `RELEASE_PROFILE_COMMIT`.
 
-A modpack release with addons ([ADR-0077](../../docs/adr/0077-pin-extra-mods-on-top-of-an-upstream-modpack.md))
-records them in `client.addons` as `{file, sha256, bytes, side}`; that is deployment content and part of the identity.
-It also carries a top-level `mod_index` (SHA-256 to mod ids, read from each JAR's metadata). `mod_index` is
-descriptive: the immutability gate in `upload-release.sh` does not compare it.
-
-A mod entry may also carry `source`: `curseforge`, `modrinth` or `github`. It names where the build fetched the file.
-An addon keeps the source its lock pins; a mod of a CurseForge profile is `curseforge`. `source` is descriptive too:
-reconciliation and the identity gate ignore it. A release built before `source` existed has none, and the release
-mods API and the console show its mods as unknown. Only a new build records sources.
+SHA-256 plus byte length is the deployment identity. The immutability gate in `upload-release.sh` compares the files
+and the spec through `manifest_gate`, the same for both schemas; `mod_index`, `sources` and an addon's source only
+describe the release, so reconciliation and the gate ignore them. A release built before sources existed has none, and
+the release mods API and the console show its mods as unknown. See
+[ADR-0008](../../docs/adr/0008-versioned-mod-releases.md).
 
 Create a manifest from a known-good directory:
 
 ```bash
 RELEASE_CREATED_BY=owner RELEASE_CHANGELOG='Initial known-good pack' \
+RELEASE_PROFILE_ID=main RELEASE_PROFILE_REPOSITORY=https://github.com/<owner>/<config-repository> \
+RELEASE_PROFILE_COMMIT=<full commit SHA> \
   server/scripts/build-release-manifest.sh \
   1.0 1.20.1 47.4.10 /path/to/mods server/releases/1.0/manifest.json
 ```
 
-Build from a clean profile checkout when profile provenance is available:
+Build from a clean profile checkout, which sets the preset itself:
 
 ```bash
 server/scripts/build-profile-release.sh \
@@ -119,9 +122,9 @@ server/scripts/build-profile-release.sh \
   1.0 /tmp/factorio-1.0/mods /tmp/factorio-1.0/manifest.json
 ```
 
-The manifest's `minecraft_version` carries the engine version and its `loader` repeats it, because a game that is its
-own loader has no second version to record. That field name is the wart recorded in ADR-0034; renaming a published
-schema costs more than the note.
+The manifest's `spec.version` carries the engine version, and it has no `loader`: Factorio has no mod loader. A
+schema 1 manifest kept the engine version in `minecraft_version` and repeated it as a placeholder loader (the wart
+recorded in ADR-0034); the readers drop that loader.
 
 The resolver delegates to the digest-pinned image's `mc-image-helper curseforge-files` command. It passes the API key
 only as container environment, downloads into a sibling stage, and refuses to overwrite a previous output. The game

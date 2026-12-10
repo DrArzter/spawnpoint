@@ -28,7 +28,7 @@ RELEASE_PROFILE_REPOSITORY=https://github.com/example/config \
 RELEASE_PROFILE_COMMIT=0123456789abcdef0123456789abcdef01234567 \
 RELEASE_SERVER_OVERRIDES_DIR="${fixture}/payload/overrides" \
   "${scripts}/build-release-manifest.sh" 1.0 1.20.1 0.19.3 "${fixture}/payload/mods" "${manifest}" >/dev/null
-[[ "$(jq '.server.overrides | length' "${manifest}")" == "${overrides_total}" ]]
+[[ "$(jq '[.server.files[] | select(.path | startswith("overrides/"))] | length' "${manifest}")" == "${overrides_total}" ]]
 
 ln -s -- "${repository_root}/server/tests/fake-aws" "${fixture}/bin/aws"
 export PATH="${fixture}/bin:${PATH}"

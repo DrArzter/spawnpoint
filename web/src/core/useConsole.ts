@@ -156,6 +156,7 @@ export type ConsoleController = Readonly<{
   requestCreateWorld: (game: Game, preset?: Preset | null) => void;
   /** Opens the preset form of a game (ADR-0116). */
   requestCreatePreset: (game: Game) => void;
+  requestPresetDeletion: (game: Game, preset: Preset) => void;
   requestBuild: (game: Game, preset: Preset) => void;
   /** Asks to delete a persistent host no world is placed on (ADR-0100). */
   requestHostDeletion: (host: Readonly<{ providerRef: string; name: string }>) => void;
@@ -405,6 +406,16 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
     }
   }
 
+  async function runPresetDeletion(target: Game, preset: Preset) {
+    try {
+      await api.requestPresetDeletion(target.id, preset.id);
+      notify({ tone: "success", message: t("releases.presetDeleted", { presetName: preset.displayName }) });
+      await refreshExpecting();
+    } catch (error) {
+      notify({ tone: "error", message: error instanceof Error ? error.message : t("releases.presetCouldNotDeleted") });
+    }
+  }
+
   async function runHostDeletion(host: Readonly<{ providerRef: string; name: string }>, snapshot: boolean) {
     try {
       await api.requestHostDeletion(host.providerRef, snapshot);
@@ -616,6 +627,7 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
     runConfirmation: (item, release, keep) => {
       setConfirmation(null);
       if (item.kind === "delete-host") { void runHostDeletion(item.host, keep ?? true); return; }
+      if (item.kind === "delete-preset") { void runPresetDeletion(item.game, item.preset); return; }
       if (item.kind === "build") void runBuild(item.game, item.preset);
       if (item.kind === "session") void runSession(item.game, item.world, item.action, item.disconnect === undefined ? undefined : "disconnect");
       if (item.kind === "archive") void runLifecycle(item.game, item.world, "archive");
@@ -629,6 +641,7 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
     creating,
     closeCreating: () => setCreating(null),
     requestCreatePreset: (target) => setCreatingPreset(target),
+    requestPresetDeletion: (target, preset) => setConfirmation({ kind: "delete-preset", game: target, preset }),
     creatingPreset,
     closeCreatingPreset: () => setCreatingPreset(null),
     createWorld,

@@ -68,9 +68,15 @@ The owner decided on 2026-12-10:
    tooltip, in its header and in lists. It starts, stops, backs up, restores and wipes on the releases it holds, as
    before. It is offered no other release: promotion and "check for updates" have no preset to read. Its record does
    not change.
-10. **A reused id.** A new preset may take a deleted preset's id. Its releases get new versions from their build run,
-    and a retired version is never used again (ADR-0080, decision 7). The new preset does not adopt the old preset's
-    orphan worlds.
+10. **A deleted id is not taken again.** The preset's claim (`preset-sources/panel/<game>/<id>/claim.json`) stays and
+    is marked deleted, so a new preset with that id is refused (`preset_exists`). The reason: the builder finds a
+    preset's published releases by its id, so a new preset with the old id would list the old preset's releases, and
+    the old preset's orphan worlds would look like its worlds. (Amended at implementation: the first text let a new
+    preset take the id.)
+11. **Every catalog write is conditional.** A deletion, the publish builder and the release builder each write the
+    catalog under the ETag they read (`--if-match`, or `--if-none-match` for a new catalog). A writer that loses reads
+    the catalog again and repeats its change, so a publish or a build that runs during a deletion does not bring the
+    deleted preset back.
 
 ## Consequences
 

@@ -260,6 +260,8 @@ export type SpawnpointApi = Readonly<{
   loadGameVersions(gameId: string, field: string, values: Readonly<Record<string, string>>): Promise<GameVersionList>;
   /** Stores a console preset and asks the catalog to publish it; it is listed, unbuilt, within a minute. */
   requestCreatePreset(gameId: string, draft: PresetDraft): Promise<{ presetId: string; revision: string }>;
+  /** Deletes a console preset (ADR-0119); its worlds stay. */
+  requestPresetDeletion(gameId: string, presetId: string): Promise<void>;
   requestUpdateWorldSettings(gameId: string, worldId: string, placement: "configured" | "fleet", connectivity: "zerotier" | "raw" | "route53", auth?: "game" | "external", market?: "spot" | "on-demand"): Promise<void>;
   requestPackDownload(gameId: string, worldId: string): Promise<{ release: string; url: string }>;
   loadBackups(gameId: string, worldId: string): Promise<BackupInventory>;

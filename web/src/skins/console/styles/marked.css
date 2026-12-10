@@ -1,0 +1,16 @@
+/* MarkedText: a text, cut first, and the one mark that qualifies it. */
+
+html[data-skin="console"] .c-marked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+html[data-skin="console"] .c-marked-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

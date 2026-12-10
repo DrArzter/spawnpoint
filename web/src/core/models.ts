@@ -545,8 +545,10 @@ export type ConsoleModel = Readonly<{
   unavailable: string | null;
 }>;
 
-export type PresetRow = Readonly<{ preset: Preset; status: StatusDescriptor; revision: StatusDescriptor | null; createWorld: Action | null; build?: Action | null }>;
-export type PointerRow = Readonly<{ world: World; href: string; presetName: string; summary: string }>;
+/** `remove` deletes a console preset (ADR-0119); on a repository's preset it is off, as it is deleted there. */
+export type PresetRow = Readonly<{ preset: Preset; status: StatusDescriptor; revision: StatusDescriptor | null; createWorld: Action | null; build?: Action | null; remove?: Action | null }>;
+/** `orphan`: the world's preset left the catalog; the world keeps its releases (ADR-0119). */
+export type PointerRow = Readonly<{ world: World; href: string; presetName: string; summary: string; orphan: StatusDescriptor | null }>;
 
 export type ReleasesModel = Readonly<{
   game: Game | undefined;

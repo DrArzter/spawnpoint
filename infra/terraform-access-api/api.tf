@@ -292,6 +292,12 @@ data "aws_iam_policy_document" "access_api" {
     actions   = ["s3:PutObject"]
     resources = ["${data.aws_s3_bucket.releases.arn}/preset-sources/panel/*"]
   }
+  # Deleting a console preset (ADR-0119) writes the game's catalog, only under If-Match.
+  statement {
+    sid       = "WritePresetCatalogs"
+    actions   = ["s3:PutObject"]
+    resources = ["${data.aws_s3_bucket.releases.arn}/presets/*/catalog.json"]
+  }
   statement {
     sid       = "PublishConsolePresets"
     actions   = ["states:StartExecution"]
@@ -525,6 +531,7 @@ locals {
     "DELETE /hosts/{instanceId}",
     "GET /games/{gameId}/versions",
     "POST /games/{gameId}/presets",
+    "DELETE /games/{gameId}/presets/{presetId}",
     "GET /games/{gameId}/presets/{presetId}/releases/{version}",
     "GET /games/{gameId}/presets/{presetId}/releases/{version}/mods/{sha256}",
     "GET /games/{gameId}/presets/{presetId}/releases/{version}/packs/{pack}",

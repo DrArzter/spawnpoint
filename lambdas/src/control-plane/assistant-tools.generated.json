@@ -339,6 +339,38 @@
     }
   },
   {
+    "name": "delete_preset",
+    "title": "Delete preset",
+    "description": "Delete a preset made in the console. Its worlds keep working on the releases they hold; each release no world or backup holds is retired. A preset from a repository is deleted in its repository.",
+    "effect": "write",
+    "destructive": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "presetId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Preset ID from get_control_plane"
+        },
+        "confirmation": {
+          "type": "string",
+          "description": "The preset's id again, to confirm"
+        }
+      },
+      "required": [
+        "gameId",
+        "presetId",
+        "confirmation"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "delete_role",
     "title": "Delete role",
     "description": "Delete a role nobody holds and that is not the default.",

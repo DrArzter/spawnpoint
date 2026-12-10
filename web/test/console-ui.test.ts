@@ -29,6 +29,7 @@ import { elapsed } from "../src/skins/console/ui/Flashbar.tsx";
 import { frameItems } from "../src/skins/console/ui/Frame.tsx";
 import { Grid } from "../src/skins/console/ui/Grid.tsx";
 import { Indicator } from "../src/skins/console/ui/Indicator.tsx";
+import { MarkedText } from "../src/skins/console/ui/MarkedText.tsx";
 import { menuStep, menuTip, openFocus } from "../src/skins/console/ui/Menu.tsx";
 import { MenuButton } from "../src/skins/console/ui/MenuButton.tsx";
 import { nextLeaving, stackOf } from "../src/skins/console/ui/leaving.ts";
@@ -685,6 +686,12 @@ test("FilterBar: tokens with remove buttons, a combobox, matches only while filt
   assert.match(html(createElement(FilterBar, { ...props, tokens: [], disabled: true })), /<input[^>]* disabled/, "a bar over rows still loading is not typed into");
   const rows = [{ name: "Hollow Pines", hosting: "Fleet" }, { name: "Survival", hosting: "Persistent" }];
   assert.deepEqual(applyFilter(rows, [{ property: "hosting", value: "Fleet" }, { property: null, value: "PINE" }], (row, id) => row[id as "hosting"], (row) => row.name).map((row) => row.name), ["Hollow Pines"]);
+});
+
+test("MarkedText: the text is cut first and its one mark follows it", () => {
+  const marked = html(createElement(MarkedText, { text: "minecraft-vanilla", mark: createElement(Indicator, { status: { kind: "absent", label: "Preset removed" } }) }));
+  assert.match(marked, /^<span class="c-marked"><span class="c-marked-text" data-cut="minecraft-vanilla">minecraft-vanilla<\/span><span aria-label="Preset removed"/);
+  assert.equal(html(createElement(MarkedText, { text: "plain", mark: false })), '<span class="c-marked"><span class="c-marked-text" data-cut="plain">plain</span></span>');
 });
 
 test("Tiles, Pager, preferences, skeleton rows and the stat card", () => {

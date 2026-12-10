@@ -327,7 +327,8 @@ const STEP = `(async (step) => {
   if (step.focus) { const el = first(step.focus); if (!el) return "absent"; el.scrollIntoView({ block: "center" }); el.focus(); el.dispatchEvent(new PointerEvent("pointerover", { bubbles: true })); return "ok"; }
   if (step.key) { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: step.key, bubbles: true })); window.dispatchEvent(new KeyboardEvent("keydown", { key: step.key, bubbles: true })); return "ok"; }
   if (step.action) {
-    const all = Array.from(document.querySelectorAll("[data-action='" + step.action + "']"));
+    const all = Array.from(document.querySelectorAll("[data-action='" + step.action + "']"))
+      .filter((el) => !step.disabled || el.getAttribute("aria-disabled") === "true");
     const direct = all.find((el) => shown(el) && !el.closest("[role=menu]"));
     if (direct) { direct.scrollIntoView({ block: "center" }); direct.click(); return "ok"; }
     for (const item of all) {

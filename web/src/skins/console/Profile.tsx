@@ -21,6 +21,7 @@ import { LoadError } from "./ui/Empty";
 import { ColourInput, Field, FieldAction, TextInput } from "./ui/Fields";
 import { Grid } from "./ui/Grid";
 import { Indicator } from "./ui/Indicator";
+import { MarkedText } from "./ui/MarkedText";
 import { Notice } from "./ui/Notice";
 import { Overflow } from "./ui/Overflow";
 import { PageHeader } from "./ui/PageHeader";
@@ -187,10 +188,7 @@ function accountText(account: LinkedLoginAccount | null): ReactNode {
   if (!account) return <span className="c-faint">{t("profile.notLinked")}</span>;
   const text = account.email ?? (account.username ? `@${account.username}` : account.displayName ?? "");
   return (
-    <span className="c-profile-account">
-      <span className="c-profile-account-text" data-cut={text}>{text}</span>
-      {!account.verified && <Indicator status={{ kind: "pending", label: t("common.pendingVerification") }} />}
-    </span>
+    <MarkedText mark={!account.verified && <Indicator status={{ kind: "pending", label: t("common.pendingVerification") }} />} text={text} />
   );
 }
 

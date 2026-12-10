@@ -115,6 +115,15 @@ export const worldsApi = {
     return { presetId: created.presetId as string, revision: created.revision as string };
   },
 
+  async requestPresetDeletion(gameId: string, presetId: string): Promise<void> {
+    await request<{ status?: unknown }>(`/games/${encodeURIComponent(gameId)}/presets/${encodeURIComponent(presetId)}`, {
+      method: "DELETE", body: { confirmation: presetId },
+      failure: t("releases.presetCouldNotDeleted"),
+      refusals: { forbidden: t("releases.roleCannotDeletePresets") },
+      valid: (answer) => answer.status === "deleted" || answer.status === "already_deleted",
+    });
+  },
+
   loadControlPlane(): Promise<ControlPlaneSnapshot> {
     return request<ControlPlaneSnapshot>("/control-plane", { failure: t("common.controlPlaneStateCouldNot"), refusals: { forbidden: t("world.roleCannotViewServer") } });
   },

@@ -309,3 +309,18 @@ test("a console preset is listed at once, unbuilt, with the console as its sourc
   assert.throws(() => store.gameVersions(GAME, "loader.version", { version: "1.21.4" }), /choices before it/);
   assert.throws(() => store.createPreset(GAME, { id: "bad-loader", displayName: "Bad", spec: { version: "1.21.4", loader: { type: "forge", version: "0.0.1" } } }), /not valid/);
 });
+
+test("a console preset is deleted, its worlds stay and its id is not taken again", () => {
+  const gameOf = () => store.snapshot().games.find((item) => item.id === GAME)!;
+  const worlds = gameOf().worlds.map((world) => world.id);
+  const repository = gameOf().presets.find((preset) => preset.source.kind !== "panel")!;
+  assert.throws(() => store.deletePreset(GAME, repository.id), /repository/);
+  const version = store.gameVersions(GAME, "version", {}).latest;
+  store.createPreset(GAME, { id: "to-delete", displayName: "To delete", spec: { version } });
+  store.deletePreset(GAME, "to-delete");
+  assert.equal(gameOf().presets.some((preset) => preset.id === "to-delete"), false);
+  assert.deepEqual(gameOf().worlds.map((world) => world.id), worlds);
+  store.deletePreset(GAME, "to-delete");
+  assert.throws(() => store.createPreset(GAME, { id: "to-delete", displayName: "Again", spec: { version } }), /already exists/);
+  assert.throws(() => store.deletePreset(GAME, "never-made"), /./);
+});

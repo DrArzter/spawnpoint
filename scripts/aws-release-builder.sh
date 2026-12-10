@@ -188,47 +188,68 @@ step_timing upload
 # profile that was actually built.
 catalog_key="presets/${game}/catalog.json"
 catalog="${workspace}/preset-catalog.json"
-if aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${catalog_key}" "${catalog}" >/dev/null 2>&1; then
-  if jq -e \
+# The write is conditional on the ETag read (ADR-0119): a preset deleted in the
+# console while this build ran stays deleted. A lost race reads and updates again.
+update_catalog() {
+  # Called under ||, where errexit is off: each step returns on its own failure.
+  local etag put_error="${workspace}/catalog-put-error.txt"
+  if ! etag="$(aws s3api get-object --bucket "${RELEASE_BUCKET}" --key "${catalog_key}" "${catalog}" --query ETag --output text 2>/dev/null)"; then
+    catalog_outcome=missing
+    return 0
+  fi
+  if ! jq -e \
     --arg id "${PROFILE_ID}" \
     --arg digest "${profile_digest}" \
     '(.schema_version | IN(1, 2, 3)) and any(.presets[]?; .id == $id and .profile_digest == $digest)' \
     "${catalog}" >/dev/null; then
-    # The history is kept: earlier releases stay, and the new one records the
-    # revision it was built from (ADR-0042). Only a published release is listed.
-    jq \
-      --arg id "${PROFILE_ID}" \
-      --arg digest "${profile_digest}" \
-      --arg commit "${config_revision}" \
-      --arg release "${RELEASE}" '
-      .presets |= map(
-        if .id == $id and .profile_digest == $digest
-        then .build_status = "ready" |
-          .built_from = ((.built_from // {}) + {($release): (if .source.kind == "panel"
-            then {profile_digest: $digest, revision: .source.revision}
-            else {profile_digest: $digest, source_commit: (.source_commit // .source.revision // $commit)} end)}) |
-          .releases = (reduce (((.releases // []) + [$release])[]) as $version ([]; if index($version) == null then . + [$version] else . end)) |
-          .latest_release = $release
-        else . end
-      ) | .schema_version |= (if . == 1 then 2 else . end)
-    ' "${catalog}" >"${catalog}.updated"
-    # Holder first (ADR-0080): the catalog may list a release only after the
-    # table says that the catalog holds it. A failure stops before the write.
-    hold_catalog_releases "${catalog}.updated" "${game}"
-    aws s3api put-object \
-      --bucket "${RELEASE_BUCKET}" \
-      --key "${catalog_key}" \
-      --body "${catalog}.updated" \
-      --server-side-encryption AES256 \
-      --content-type application/json \
-      >/dev/null
-    printf 'preset_catalog=updated\n'
-  else
-    printf 'preset_catalog=stale\n'
+    catalog_outcome=stale
+    return 0
   fi
-else
-  printf 'preset_catalog=missing\n'
-fi
+  # The history is kept: earlier releases stay, and the new one records the
+  # revision it was built from (ADR-0042). Only a published release is listed.
+  jq \
+    --arg id "${PROFILE_ID}" \
+    --arg digest "${profile_digest}" \
+    --arg commit "${config_revision}" \
+    --arg release "${RELEASE}" '
+    .presets |= map(
+      if .id == $id and .profile_digest == $digest
+      then .build_status = "ready" |
+        .built_from = ((.built_from // {}) + {($release): (if .source.kind == "panel"
+          then {profile_digest: $digest, revision: .source.revision}
+          else {profile_digest: $digest, source_commit: (.source_commit // .source.revision // $commit)} end)}) |
+        .releases = (reduce (((.releases // []) + [$release])[]) as $version ([]; if index($version) == null then . + [$version] else . end)) |
+        .latest_release = $release
+      else . end
+    ) | .schema_version |= (if . == 1 then 2 else . end)
+  ' "${catalog}" >"${catalog}.updated" || return 1
+  # Holder first (ADR-0080): the catalog may list a release only after the
+  # table says that the catalog holds it. A failure stops before the write.
+  hold_catalog_releases "${catalog}.updated" "${game}" || return 1
+  if aws s3api put-object \
+    --bucket "${RELEASE_BUCKET}" \
+    --key "${catalog_key}" \
+    --body "${catalog}.updated" \
+    --if-match "${etag}" \
+    --server-side-encryption AES256 \
+    --content-type application/json \
+    >/dev/null 2>"${put_error}"; then
+    catalog_outcome=updated
+    return 0
+  fi
+  grep -qE 'PreconditionFailed|ConditionalRequestConflict' "${put_error}" && return 2
+  cat -- "${put_error}" >&2
+  return 1
+}
+
+for attempt in 1 2 3 4; do
+  status=0
+  update_catalog || status=$?
+  ((status == 2)) || break
+  printf 'catalog_changed=retry attempt=%s\n' "${attempt}" >&2
+done
+((status == 0)) || { printf 'error: could not write the preset catalog\n' >&2; exit 1; }
+printf 'preset_catalog=%s\n' "${catalog_outcome}"
 
 step_timing catalog
 printf 'result=release_ready\n'

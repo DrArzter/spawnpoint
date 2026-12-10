@@ -107,3 +107,24 @@ export function schemaErrors(value: unknown, schema: Schema, path: string): stri
   }
   return errors;
 }
+
+const SUBSCHEMA_MAPS = ["properties"];
+const SUBSCHEMA_LISTS = ["allOf", "anyOf"];
+const SUBSCHEMAS = ["additionalProperties", "items", "not", "if", "then", "else"];
+
+/** Every keyword in `schema` and its subschemas that `schemaErrors` does not know, as `path: keyword` lines. */
+export function unsupportedKeywords(schema: Schema, path: string): string[] {
+  if (!isObject(schema)) return [];
+  const found = Object.keys(schema)
+    .filter((key) => !ANNOTATIONS.has(key) && !KEYWORDS.has(key) && !key.startsWith("x-"))
+    .map((key) => `${path}: ${key}`);
+  for (const key of SUBSCHEMAS) if (key in schema) found.push(...unsupportedKeywords(schema[key] as Schema, `${path}.${key}`));
+  for (const key of SUBSCHEMA_MAPS) {
+    for (const [name, part] of Object.entries(isObject(schema[key]) ? schema[key] : {})) found.push(...unsupportedKeywords(part as Schema, `${path}.${key}.${name}`));
+  }
+  for (const key of SUBSCHEMA_LISTS) {
+    const parts = schema[key];
+    if (Array.isArray(parts)) parts.forEach((part, index) => found.push(...unsupportedKeywords(part as Schema, `${path}.${key}.${index}`)));
+  }
+  return found;
+}

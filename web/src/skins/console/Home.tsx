@@ -1,14 +1,12 @@
 import { Fragment } from "react";
 
 import type { Action } from "../../core/actions";
-import type { RequestSummary, WorldRow, WorldsModel } from "../../core/models";
+import type { WorldRow, WorldsModel } from "../../core/models";
 import { CONSOLE_HOME_HASH, routeHash } from "../../routing";
 import { BuildState } from "./BuildState";
 import { HostingChip, Players, Uptime, statesOf } from "./WorldFacts";
-import { Decision } from "./ui/Decision";
 import { ActionButton, LinkButton } from "./ui/ActionButton";
 import { Address } from "./ui/Address";
-import { Ago } from "./ui/Ago";
 import { Card } from "./ui/Card";
 import { Empty, GamesEmpty, LoadError } from "./ui/Empty";
 import { RunningTime } from "./ui/Flashbar";
@@ -17,11 +15,9 @@ import { Grid } from "./ui/Grid";
 import { Notices } from "./ui/Notice";
 import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
-import { Person } from "./ui/Person";
 import { Status, StatusMark, statusTone } from "./ui/Status";
 import { Tick } from "./ui/Tick";
 import { TrackList, TrackTitle } from "./ui/TrackList";
-import { providerIcon } from "./providers";
 import { t } from "../../i18n";
 
 /** A refresh drawn as an icon needs one even when the model gave it none. */

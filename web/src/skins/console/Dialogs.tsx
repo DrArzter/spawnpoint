@@ -3,7 +3,6 @@ import type { ApiFailureKind } from "../../api/contract";
 import { action, type Action } from "../../core/actions";
 import { failureView } from "../../core/failure";
 import { startableLatest, startableReleases } from "../../core/presets";
-import { connectionLabel } from "../../core/worlds";
 import type { World } from "../../model";
 import { routeHash } from "../../routing";
 import { ActionButton } from "./ui/ActionButton";

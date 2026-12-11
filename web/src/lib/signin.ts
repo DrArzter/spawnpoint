@@ -1,4 +1,3 @@
-import { isLoginProviderId, type LoginProviderId } from "../../../contract/login";
 import { t } from "../i18n";
 
 // The API is the authority on what a password must be; these mirror its rules
@@ -10,7 +9,7 @@ export const DISPLAY_NAME_MAXIMUM_LENGTH = 80;
 /** An OAuth client id from the Google Cloud console, the same test the API applies. */
 export const GOOGLE_CLIENT_ID = /^[A-Za-z0-9-]+\.apps\.googleusercontent\.com$/;
 
-export { isLoginProviderId, type LoginProviderId };
+export { isLoginProviderId, type LoginProviderId } from "../../../contract/login";
 
 // A provider's refusal, in the same voice as the password form's: a route that
 // is not deployed reads as "not offered", every other failure as "start again".

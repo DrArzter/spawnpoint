@@ -8,11 +8,11 @@ import { locateWorldSession, sessionLifecycleKey } from "./world-session.ts";
 import type { PresetObservation } from "./preset-catalog.ts";
 import type { WorldRecord } from "./world-registry.ts";
 import { gameSettingDefinitions } from "./game-settings.ts";
-import type { HostMetricPoint, HostMetrics, HostMetricSeries } from "../../../contract/metrics.ts";
+import type { HostMetrics } from "../../../contract/metrics.ts";
 import type { ControlPlaneSnapshot, HostState, OperationType, ReleasePointer, WorldSession } from "../../../contract/control-plane.ts";
 import { legacySourceFields } from "./preset-sources.ts";
 
-export type { HostMetricPoint, HostMetricSeries };
+export type { HostMetricPoint, HostMetricSeries } from "../../../contract/metrics.ts";
 
 export type HostObservation = Readonly<{
   id: string;

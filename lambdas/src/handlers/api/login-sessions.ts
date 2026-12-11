@@ -1,5 +1,5 @@
 import { type LoginPrincipal, browserSessionCookieName, parseRefreshCredential, equalRefreshHashes, issueRefreshCredential, refreshSessionLifetimeSeconds, browserSessionCookie, expiredRefreshCookie, refreshCookieName, expiredBrowserSessionCookie } from "../../access/login-session.ts";
-import { type Event, type Caller, requestCookie, type Response, responseWithCookies, response, errorResponse } from "./http.ts";
+import { type Event, type Caller, requestCookie, type Response, responseWithCookies, errorResponse } from "./http.ts";
 import { accessTable, tableName, type Item } from "./access-store.ts";
 import { sessionAccountIndex } from "../../access/keys.ts";
 import { refreshCookieSameSite } from "./auth-config.ts";

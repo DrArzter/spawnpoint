@@ -1,21 +1,21 @@
-import type { LoginProviderId } from "../lib/signin";
 import type { ControlPlaneSnapshot, SettingValue, WorldGameSettings } from "../model";
 import type { ConsoleEntry } from "../../../contract/console";
-import type { HostMetricPoint, HostMetrics, HostMetricSeries, MetricRange } from "../../../contract/metrics";
-import type { BackupEntry, BackupInventory } from "../../../contract/backups";
+import type { HostMetrics, MetricRange } from "../../../contract/metrics";
+import type { BackupInventory } from "../../../contract/backups";
 import type { ApiErrorCode } from "../../../contract/errors";
-import type { AccessCandidate, AccessIdentity, AccessInvitation, AccessInvitationCheck, AccessPermission, AccessRole, AccessRoleDirectory, AccountProfile, AppearancePreference, ApprovedIdentity, InvitationRecipient, InvitationSummary, IssuedAccessInvitation, LinkedLoginAccount, LinkedLoginAccounts, LoginOptions, RoleDefinition, SubscriptionState, VisitorSession, ActiveSession as ServedSession } from "../../../contract/access";
-import type { HostLogLine, OperationProgress, OperationStep } from "../../../contract/operations";
+import type { AccessCandidate, AccessIdentity, AccessInvitation, AccessInvitationCheck, AccessRole, AccessRoleDirectory, AppearancePreference, InvitationRecipient, InvitationSummary, IssuedAccessInvitation, LinkedLoginAccounts, LoginOptions, SubscriptionState, VisitorSession, ActiveSession as ServedSession } from "../../../contract/access";
+import type { OperationProgress } from "../../../contract/operations";
 import type { WorldLogRead } from "../../../contract/world-log";
 import type { Inbox, MarkRead } from "../../../contract/notifications";
 import type { AssistantConversation, AssistantModel, ConversationSummary } from "../../../contract/assistant";
-import type { ConfigFile, ConfigFileContent, ConfigFileList, ConfigFileSource, SavedConfigFile } from "../../../contract/config-files";
+import type { ConfigFileContent, ConfigFileList, SavedConfigFile } from "../../../contract/config-files";
 import { t } from "../i18n";
 
 // Shapes the API and the panel share live in ../contract (review X2).
 export type { ApiErrorCode };
 /** What the access, session and profile routes send (contract/access.ts). */
-export type { AccessCandidate, AccessIdentity, AccessInvitation, AccessInvitationCheck, AccessPermission, AccessRole, AccessRoleDirectory, AccountProfile, AppearancePreference, ApprovedIdentity, InvitationRecipient, InvitationSummary, IssuedAccessInvitation, LinkedLoginAccount, LinkedLoginAccounts, LoginOptions, RoleDefinition, SubscriptionState, VisitorSession };
+export type { AccessCandidate, AccessIdentity, AccessInvitation, AccessInvitationCheck, AccessRole, AccessRoleDirectory, AppearancePreference, InvitationRecipient, InvitationSummary, IssuedAccessInvitation, LinkedLoginAccounts, LoginOptions, SubscriptionState, VisitorSession };
+export type { AccessPermission, AccountProfile, ApprovedIdentity, LinkedLoginAccount, RoleDefinition } from "../../../contract/access";
 /** A signed-in session; `demo` is set by a transport whose data is not real, so the panel can say so. */
 export type ActiveSession = ServedSession & Readonly<{ demo?: boolean }>;
 
@@ -30,7 +30,10 @@ export type { Inbox, InboxEntry, MarkRead, NotificationLink, NotificationSeverit
 export type { AssistantConversation, AssistantModel, AssistantProposal, ConversationEntry, ConversationStatus, ConversationSummary } from "../../../contract/assistant";
 /** A world's own config files (contract/config-files.ts). */
 export type { ConfigFile, ConfigFileContent, ConfigFileList, ConfigFileSource, SavedConfigFile } from "../../../contract/config-files";
-export type { BackupEntry, BackupInventory, ConsoleEntry, HostLogLine, HostMetricPoint, HostMetrics, HostMetricSeries, MetricRange, OperationProgress, OperationStep };
+export type { BackupInventory, ConsoleEntry, HostMetrics, MetricRange, OperationProgress };
+export type { BackupEntry } from "../../../contract/backups";
+export type { HostLogLine, OperationStep } from "../../../contract/operations";
+export type { HostMetricPoint, HostMetricSeries } from "../../../contract/metrics";
 
 export type PromotionResult = { result: "requested"; operationId: string } | { result: "switched" };
 

@@ -1,5 +1,5 @@
 import { browserSessionCookieName, refreshCookieName, trustedCookieRequest } from "../../access/login-session.ts";
-import { type Event, type Response, type Caller, InvalidBodyError, response, requestCookie, errorResponse } from "./http.ts";
+import { type Event, type Response, type Caller, InvalidBodyError, requestCookie, errorResponse } from "./http.ts";
 import { type Route } from "./routing.ts";
 import { type Identity } from "../../access/domain.ts";
 import { requirePermission } from "./permissions.ts";

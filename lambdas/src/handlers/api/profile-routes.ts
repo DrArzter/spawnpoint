@@ -4,7 +4,7 @@ import { identityRoute, type Route } from "./routing.ts";
 import { me, subscriptions, updateSubscriptions, appearance, updateAppearance } from "./profile.ts";
 import { linkedAccounts, linkProofAccount } from "./linked-accounts.ts";
 import { proofLinkProviders, loginProviderDisabled } from "./login-providers.ts";
-import { parameter, response, errorResponse } from "./http.ts";
+import { parameter, errorResponse } from "./http.ts";
 import { passwordLoginEnabled } from "./auth-config.ts";
 import { emailDeliveryProvider } from "./aws-mail.ts";
 import { linkPassword, changePassword } from "./passwords.ts";

@@ -1,11 +1,10 @@
-import type { SettingDefinition, SettingValue } from "../../contract/settings";
 import type { AccessPermission, AccessRole } from "../../contract/access";
-import type { ControlPlaneSnapshot, Deployment, Game, GamePresentation, Host, Operation, Preset, ReleasePointer, SessionStopFailure, StopFailureReason, Wipe, World, WorldGameSettings, WorldSession } from "../../contract/control-plane";
+import type { World } from "../../contract/control-plane";
 
 /** One setting a world of this game may set, as its game module defines it (contract/settings.ts). */
-export type { SettingDefinition, SettingValue };
+export type { SettingDefinition, SettingValue } from "../../contract/settings";
 /** What GET /control-plane sends (contract/control-plane.ts). */
-export type { ControlPlaneSnapshot, Deployment, Game, GamePresentation, Host, Operation, Preset, ReleasePointer, SessionStopFailure, StopFailureReason, Wipe, World, WorldGameSettings, WorldSession };
+export type { ControlPlaneSnapshot, Deployment, Game, GamePresentation, Host, Operation, Preset, ReleasePointer, SessionStopFailure, StopFailureReason, Wipe, World, WorldGameSettings, WorldSession } from "../../contract/control-plane";
 export type Page = "worlds" | "releases" | "access" | "profile";
 export type AccessTab = "users" | "roles" | "notifications";
 export type ServerState = "stopped" | "starting" | "running" | "stopping" | "moving" | "unknown";

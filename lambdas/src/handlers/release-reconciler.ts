@@ -13,9 +13,9 @@ import {
 } from "../control-plane/release-sweep.ts";
 import { createSweepWriter } from "../control-plane/s3-release-sweep.ts";
 import { cloudWatchMetrics } from "../control-plane/aws-release-metrics.ts";
-import { METRIC_NAMESPACE, type Metric, type MetricSink } from "../control-plane/release-metrics.ts";
+import { type Metric, type MetricSink } from "../control-plane/release-metrics.ts";
 
-export { METRIC_NAMESPACE, type Metric, type MetricSink };
+export { METRIC_NAMESPACE, type Metric, type MetricSink } from "../control-plane/release-metrics.ts";
 
 // ADR-0080's reconciler. It reads the sources, the table and the object
 // listing, logs what differs and puts metrics. It then plans the sweep. Only a

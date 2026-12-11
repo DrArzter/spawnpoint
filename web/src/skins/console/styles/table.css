@@ -276,6 +276,12 @@ html[data-skin="console"] .c-table-fixed td {
     white-space: normal;
   }
 
+  /* A record cell's parts stand at the top of its line, so a chip or a mark in the middle of it adds no height its
+     placeholder's line lacks. */
+  html[data-skin="console"] .c-table:not(.c-table-matrix) td > * {
+    vertical-align: top;
+  }
+
   html[data-skin="console"] .c-table:not(.c-table-matrix) td[data-label]::before {
     display: block;
     color: var(--c-ink-3);
@@ -284,9 +290,11 @@ html[data-skin="console"] .c-table-fixed td {
     content: attr(data-label);
   }
 
+  /* A record's clip value takes the card's width and is cut on one line there, so its placeholder's line holds it. */
   html[data-skin="console"] .c-table:not(.c-table-matrix) td.c-col-clip {
     width: auto;
     max-width: none;
+    white-space: nowrap;
   }
 
   html[data-skin="console"] .c-table:not(.c-table-matrix) .c-col-lead {

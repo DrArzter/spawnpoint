@@ -57,13 +57,61 @@ export function skeletonRows(count: number, known: Readonly<{ exact?: number; le
   return Math.max(1, known.least ?? 0, remembered ?? known.least ?? fallback);
 }
 
+/** How many rows a list showed the last time in this tab's session, or undefined; 0 means its empty state showed. */
+export function rememberedRows(label: string): number | undefined {
+  return shown.get(label);
+}
+
+type Blankable<Row> = Readonly<{ id: string; blank?: (row: Row) => boolean }>;
+
 /**
  * The columns a list draws: one that is `blank` in every loaded row says
- * nothing, so it goes. While the rows load, or when there are none, all stay.
+ * nothing, so it goes. While the rows load, the columns that went the last
+ * time (`dropped`) stay out of the placeholder too; with no rows, all stay.
  */
-export function filledColumns<Row, Column extends Readonly<{ blank?: (row: Row) => boolean }>>(columns: readonly Column[], rows: readonly Row[], loading: boolean): readonly Column[] {
-  if (loading || rows.length === 0) return columns;
+export function filledColumns<Row, Column extends Blankable<Row>>(columns: readonly Column[], rows: readonly Row[], loading: boolean, dropped: ReadonlySet<string> = new Set()): readonly Column[] {
+  if (loading) return columns.filter((column) => column.blank === undefined || !dropped.has(column.id));
+  if (rows.length === 0) return columns;
   return columns.filter((column) => column.blank === undefined || !rows.every(column.blank));
+}
+
+// The blank columns each list left out, kept for the tab's session beside its row count.
+const DROPPED_KEY = "spawnpoint.skeleton-columns";
+const dropped = new Map<string, readonly string[]>(readDropped());
+
+function readDropped(): [string, readonly string[]][] {
+  try {
+    const raw = JSON.parse(window.sessionStorage.getItem(DROPPED_KEY) ?? "{}") as unknown;
+    return raw && typeof raw === "object" ? Object.entries(raw).filter((entry): entry is [string, string[]] => Array.isArray(entry[1]) && entry[1].every((id) => typeof id === "string")) : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberDropped(label: string, ids: readonly string[]) {
+  if ((dropped.get(label) ?? []).join(" ") === ids.join(" ")) return;
+  dropped.set(label, ids);
+  try {
+    window.sessionStorage.setItem(DROPPED_KEY, JSON.stringify(Object.fromEntries(dropped)));
+  } catch {
+    // Storage is full or blocked: the columns stay for this page only.
+  }
+}
+
+/**
+ * `filledColumns` for a list with a label: a loaded list with rows records the
+ * blank columns it left out, and its next placeholder leaves them out too, so
+ * a column that says nothing does not stand in the skeleton (a phone stacks
+ * every column of a record, so it would add a line).
+ */
+export function useFilledColumns<Row, Column extends Blankable<Row>>(label: string, columns: readonly Column[], rows: readonly Row[], loading: boolean): readonly Column[] {
+  const filled = filledColumns(columns, rows, loading, new Set(dropped.get(label) ?? []));
+  const left = loading || rows.length === 0 ? null : columns.filter((column) => !filled.includes(column)).map((column) => column.id);
+  const key = left?.join(" ");
+  useEffect(() => {
+    if (key !== undefined) rememberDropped(label, key === "" ? [] : key.split(" "));
+  }, [label, key]);
+  return filled;
 }
 
 export type Tracks =Readonly<{ table: number; columns: readonly number[]; act: number | null }>;

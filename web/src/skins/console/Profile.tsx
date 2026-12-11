@@ -192,13 +192,14 @@ function accountText(account: LinkedLoginAccount | null): ReactNode {
   );
 }
 
+// One control in the action column (owner rule): a lone action is its button; two or more share one menu.
 function RowActions({ row }: Readonly<{ row: MethodRow }>) {
-  const [first, ...rest] = row.actions;
+  const [only] = row.actions;
   return (
     <>
       {row.widget}
-      {first && <ActionButton action={first} size="sm" />}
-      {rest.length > 0 && <Overflow actions={rest} label={t("common.moreLabel", { label: provider(row.provider).label })} size="sm" />}
+      {row.actions.length === 1 && only && <ActionButton action={only} size="sm" />}
+      {row.actions.length > 1 && <Overflow actions={row.actions} label={t("common.moreLabel", { label: provider(row.provider).label })} size="sm" />}
     </>
   );
 }

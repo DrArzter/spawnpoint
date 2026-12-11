@@ -5,7 +5,8 @@ import { Icon, type IconName } from "../../../icons";
 
 import { cx } from "../../../lib/cx";
 import { Skeleton } from "./Skeleton";
-import { filledColumns, useSkeletonRows } from "./rows";
+import { EmptyLoading } from "./Empty";
+import { rememberedRows, useFilledColumns, useSkeletonRows } from "./rows";
 import { ARRIVED, useArrivals } from "./Tick";
 import { t } from "../../../i18n";
 
@@ -203,7 +204,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
   const rows = every.slice(0, fitting.shown);
   const tracked = useArrivals(arrivals === true ? rows.map(rowKey) : []);
   const fresh = typeof arrivals === "object" ? arrivals : tracked;
-  const tracks = filledColumns(all, rows, loading);
+  const tracks = useFilledColumns(label, all, rows, loading);
   const style = {
     "--c-tracks": tracks.map((track) => track.width).join(" "),
     "--c-tracks-compact": tracks.filter((track) => track.kind !== "optional").map((track) => track.compactWidth ?? track.width).join(" "),
@@ -212,6 +213,8 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
   const placeholders = useSkeletonRows(label, rows.length, loading, { exact: capped(expected), least: capped(least) });
   // Empty means the list has no rows, not that a preview's one slot holds only its more-row.
   if (!loading && every.length === 0 && empty !== undefined) return <>{empty}</>;
+  // A list that was empty the last time loads as its empty state, not as a row the content will not have.
+  if (loading && every.length === 0 && empty !== undefined && rememberedRows(label) === 0) return <EmptyLoading empty={empty} label={label} />;
   // The box measures the list's own width, so a narrow card drops optional tracks as a narrow window does.
   return (
     <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-cap={preview === undefined || "whole" in preview ? undefined : PREVIEW_CAP} data-total={preview === undefined || "whole" in preview || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>

@@ -1,3 +1,5 @@
+import { isValidElement, type ReactNode } from "react";
+
 import type { ApiFailureKind } from "../../../api/contract";
 import type { Action } from "../../../core/actions";
 import { failureView } from "../../../core/failure";
@@ -39,6 +41,15 @@ export function EmptySkeleton({ size = "md" }: Readonly<{ size?: "md" | "sm" }>)
       <strong className="c-empty-title"><Skeleton inline width="8em" /></strong>
     </div>
   );
+}
+
+/**
+ * What a loading list draws when it was empty the last time: its empty state's skeleton, at the size of the `Empty`
+ * it shows when the rows are none, and announced as loading.
+ */
+export function EmptyLoading({ empty, label }: Readonly<{ empty: ReactNode; label: string }>) {
+  const size = isValidElement<{ size?: "md" | "sm" }>(empty) && empty.type === Empty ? empty.props.size : undefined;
+  return <div aria-busy="true" aria-label={label}><EmptySkeleton size={size} /></div>;
 }
 
 /**

@@ -70,7 +70,8 @@ export function useAssistantChat(offered: boolean, notify: Notify): AssistantCha
   useEffect(() => {
     if (!offered || !shown) return;
     let live = true;
-    setList({ status: "loading" });
+    // A list read before stays in place while the new read runs.
+    setList((now) => (now.status === "ready" ? now : { status: "loading" }));
     api.listConversations()
       .then((value) => { if (live) setList({ status: "ready", value }); })
       .catch((cause: unknown) => {

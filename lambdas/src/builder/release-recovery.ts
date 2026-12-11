@@ -51,7 +51,7 @@ function recover(preset: Json, found: readonly FoundRelease[]): Json {
   for (const manifest of recovered) builtFrom[manifest.release] = { profile_digest: null, ...manifest.revision };
   result.built_from = builtFrom;
   const latest = preset.latest_release;
-  result.latest_release = latest === null || latest === undefined || latest === false ? recovered[recovered.length - 1]?.release : latest;
+  result.latest_release = latest === null || latest === undefined || latest === false ? recovered.at(-1)?.release : latest;
   return result;
 }
 
@@ -77,7 +77,7 @@ export function releaseCandidates(catalog: { readonly presets: readonly Json[] }
   if (listing === null || typeof listing !== "object" || Array.isArray(listing)) return undefined;
   const contents = (listing as Json).Contents ?? [];
   if (!Array.isArray(contents)) return undefined;
-  const key = new RegExp(`^releases/${game}/([a-z0-9][a-z0-9-]{0,31})/([0-9]+\\.[0-9]+)/manifest\\.json$`);
+  const key = new RegExp(String.raw`^releases/${game}/([a-z0-9][a-z0-9-]{0,31})/([0-9]+\.[0-9]+)/manifest\.json$`);
   const known = new Set(catalog.presets.flatMap((preset) =>
     Array.isArray(preset.releases) ? preset.releases.map((release) => `${String(preset.id)}/${String(release)}`) : []));
   const ids = new Set(catalog.presets.map((preset) => preset.id));

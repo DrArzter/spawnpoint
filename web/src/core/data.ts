@@ -1116,7 +1116,10 @@ export function specOf(fields: readonly PresetFieldModel[]): Record<string, unkn
     if (field.value === "") continue;
     const parts = field.path.split(".");
     let node = spec;
-    for (const part of parts.slice(0, -1)) node = (node[part] ??= {}) as Record<string, unknown>;
+    for (const part of parts.slice(0, -1)) {
+      node[part] ??= {};
+      node = node[part] as Record<string, unknown>;
+    }
     node[parts.at(-1)!] = field.value;
   }
   return spec;

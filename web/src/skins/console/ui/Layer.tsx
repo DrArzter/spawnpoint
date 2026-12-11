@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
 const FIRST_FIELD = "input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not(:disabled), select:not(:disabled), textarea:not(:disabled)";
 
@@ -90,7 +90,7 @@ function useHost(): Readonly<{ host: Host; dialog: ReactNode }> {
   const [element, setElement] = useState<HTMLDialogElement | null>(null);
   const [stack, setStack] = useState<Stack>([]);
   const faces = useRef(new Map<string, Face>());
-  const [, redraw] = useState(0);
+  const [, redraw] = useReducer((count: number) => count + 1, 0);
   const opener = useRef<HTMLElement | null>(null);
   const top = topOf(stack);
   const face = top === null ? undefined : faces.current.get(top);
@@ -107,8 +107,8 @@ function useHost(): Readonly<{ host: Host; dialog: ReactNode }> {
   const setFace = useCallback((id: string, next: Face) => {
     const before = faces.current.get(id);
     faces.current.set(id, next);
-    const same = before && before.className === next.className && before.labelledBy === next.labelledBy && before.resizing === next.resizing && JSON.stringify(before.style) === JSON.stringify(next.style);
-    if (!same) redraw((count) => count + 1);
+    const same = before?.className === next.className && before.labelledBy === next.labelledBy && before.resizing === next.resizing && JSON.stringify(before.style) === JSON.stringify(next.style);
+    if (!same) redraw();
   }, []);
 
   useEffect(() => {

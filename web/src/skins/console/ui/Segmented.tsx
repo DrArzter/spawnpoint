@@ -9,7 +9,7 @@ export type SegmentOption<Value extends string> = Readonly<{ value: Value; label
 export function scrollToShow(track: Readonly<{ scrollLeft: number; clientWidth: number }>, segment: Readonly<{ offsetLeft: number; offsetWidth: number }>): number {
   if (segment.offsetLeft < track.scrollLeft) return segment.offsetLeft - track.scrollLeft;
   const end = segment.offsetLeft + segment.offsetWidth - (track.scrollLeft + track.clientWidth);
-  return end > 0 ? end : 0;
+  return Math.max(end, 0);
 }
 
 /**

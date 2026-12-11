@@ -21,7 +21,7 @@ export type ModListQuery = Readonly<{
 export type ModListParse = Readonly<{ kind: "none" }> | Readonly<{ kind: "invalid" }> | Readonly<{ kind: "query"; query: ModListQuery }>;
 
 const PARAMETERS = new Set(["query", "source", "sort", "order", "page", "pageSize"]);
-const INTEGER = /^[0-9]{1,6}$/;
+const INTEGER = /^\d{1,6}$/;
 
 function integer(value: string | undefined, fallback: number): number | null {
   if (value === undefined) return fallback;

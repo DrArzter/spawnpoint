@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useReducer, useRef } from "react";
 
 import { reducedMotion } from "./motion";
 
@@ -51,7 +51,7 @@ export type Drawn<T> = Staying<T> & Readonly<{
 export function useLeaving<T>(items: readonly T[], keyOf: (item: T) => string): readonly Drawn<T>[] {
   const leaving = useRef<Leaving<T>>(new Map());
   const previous = useRef<readonly T[]>(items);
-  const [, redraw] = useState(0);
+  const [, redraw] = useReducer((count: number) => count + 1, 0);
   if (previous.current !== items) {
     const next = nextLeaving(leaving.current, previous.current, items, keyOf);
     leaving.current = reducedMotion() ? new Map() : next.leaving;
@@ -62,7 +62,7 @@ export function useLeaving<T>(items: readonly T[], keyOf: (item: T) => string): 
     const next = new Map(leaving.current);
     next.delete(key);
     leaving.current = next;
-    redraw((count) => count + 1);
+    redraw();
   };
   return stackOf(items, leaving.current).map((each) => (each.leaving ? { ...each, gone: gone(keyOf(each.item)) } : each));
 }

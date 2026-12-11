@@ -54,7 +54,7 @@ export function playerNamesIn(text: string): readonly string[] {
   for (const pattern of PLAYER_PATTERNS) {
     for (const match of text.matchAll(pattern)) found.push({ at: match.index, name: match[1]! });
   }
-  return [...new Set(found.sort((left, right) => left.at - right.at).map(({ name }) => name))];
+  return [...new Set(found.toSorted((left, right) => left.at - right.at).map(({ name }) => name))];
 }
 
 /**

@@ -119,7 +119,7 @@ export function forgeVersions(document: unknown, key: string): readonly GameVers
     .reverse();
 }
 
-const versionParts = (id: string) => id.split(/[^0-9]+/).filter(Boolean).map(Number);
+const versionParts = (id: string) => id.split(/\D+/).filter(Boolean).map(Number);
 function newerFirst(a: string, b: string): number {
   const left = versionParts(a), right = versionParts(b);
   for (let index = 0; index < Math.max(left.length, right.length); index += 1) {

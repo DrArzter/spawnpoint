@@ -1235,7 +1235,7 @@ export function avatar(): string | null {
 export function setAvatar(image: string): string {
   let bytes: Uint8Array;
   try {
-    bytes = Uint8Array.from(atob(image), (character) => character.charCodeAt(0));
+    bytes = Uint8Array.from(atob(image), (character) => character.codePointAt(0)!);
   } catch {
     throw avatarRefusal("invalid_avatar");
   }

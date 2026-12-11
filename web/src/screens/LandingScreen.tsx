@@ -42,13 +42,13 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
   const configured = signInConfig.configured;
   const session = auth.status === "authenticated" && auth.session.state === "active" ? auth.session : null;
   const visitor = auth.status === "authenticated" && auth.session.state === "visitor" ? auth.session : null;
-  const [signIn, setSignInState] = useState<SignInMode | null>(modeOfHash);
+  const [signIn, setSignIn] = useState<SignInMode | null>(modeOfHash);
   useEffect(() => {
-    const follow = () => setSignInState(modeOfHash());
+    const follow = () => setSignIn(modeOfHash());
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
   }, []);
-  const setSignIn = (mode: SignInMode | null) => { window.location.hash = mode === null ? "#/" : SIGN_IN_HASH[mode]; };
+  const openSignIn = (mode: SignInMode | null) => { window.location.hash = mode === null ? "#/" : SIGN_IN_HASH[mode]; };
   const [passwordRegistrationOffered, setPasswordRegistrationOffered] = useState(false);
   const signedOut = !session && !visitor && auth.status !== "loading";
 
@@ -61,7 +61,7 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
     return () => { active = false; };
   }, [configured, signedOut]);
 
-  if (signIn !== null && signedOut) return <SignInPage mode={signIn} onChange={onChange} onModeChange={setSignIn} />;
+  if (signIn !== null && signedOut) return <SignInPage mode={signIn} onChange={onChange} onModeChange={openSignIn} />;
 
   return (
     <div className="landing-shell">
@@ -99,7 +99,7 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
             />
           )}
           {signedOut && (configured
-            ? <Button onClick={() => setSignIn("sign-in")} variant="filled">{t("common.sign")}</Button>
+            ? <Button onClick={() => openSignIn("sign-in")} variant="filled">{t("common.sign")}</Button>
             : <Button disabled reason={t("signin.deploymentOffersNoWay")} variant="filled">{t("common.sign")}</Button>)}
         </div>
       </header>
@@ -114,7 +114,7 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
             </p>
             <div className="landing-links">
               {session && <a className="landing-link" href={CONSOLE_HASH}>{t("landing.openConsole")}<Icon name="chevron_right" size={18} /></a>}
-              {signedOut && configured && passwordRegistrationOffered && <button className="landing-link" onClick={() => setSignIn("register")} type="button">{t("common.createAccount")}<Icon name="chevron_right" size={18} /></button>}
+              {signedOut && configured && passwordRegistrationOffered && <button className="landing-link" onClick={() => openSignIn("register")} type="button">{t("common.createAccount")}<Icon name="chevron_right" size={18} /></button>}
               <a className="landing-link" href={demoUrl()}>{t("landing.tryDemo")}<Icon name="chevron_right" size={18} /></a>
               <a className="landing-link" href="#what-the-console-does">{t("landing.whatConsoleDoes")}<Icon name="chevron_right" size={18} /></a>
             </div>

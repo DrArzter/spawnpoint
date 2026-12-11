@@ -98,16 +98,19 @@ class DeploymentBaseTest(unittest.TestCase):
         self.assertEqual(changed_paths(NOTHING_DEPLOYED, head), tracked)
 
     def test_a_deployed_revision_outside_the_history_is_refused(self) -> None:
+        runs = [ok(OTHER)]
         with self.assertRaises(ValueError):
-            base([ok(OTHER)], C)
+            base(runs, C)
 
     def test_a_commit_that_is_not_on_main_is_refused(self) -> None:
+        runs = [ok(A)]
         with self.assertRaises(ValueError):
-            base([ok(A)], OTHER)
+            base(runs, OTHER)
 
     def test_only_a_full_revision_is_accepted_as_head(self) -> None:
+        runs = [ok(A)]
         with self.assertRaises(ValueError):
-            base([ok(A)], "main")
+            base(runs, "main")
 
     def test_the_workflow_names_each_run_after_the_revision_it_deploys(self) -> None:
         workflow = (REPOSITORY / ".github/workflows/deploy-production.yml").read_text()

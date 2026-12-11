@@ -107,7 +107,6 @@ export function spendDetails(spend: Spend): readonly Detail[] {
     {
       label: t("spend.budget"),
       value: used === null ? { type: "absent", text: "—" } : { type: "meter", label: t("spend.budgetUsed"), value: used },
-      ...(spend.budget === null ? {} : { hint: t("spend.budgetOf", { budget: money(spend.budget, spend.currency) }) }),
     },
   ];
 }

@@ -58,7 +58,7 @@ test("the four facts: what is known is said, what AWS gave none for is absent, n
   assert.equal(facts[1]!.hint, undefined, "no line under the forecast: its words are the label's tooltip");
   assert.equal(facts[1]!.explain, "Spent so far plus the forecast, by month end");
   assert.deepEqual(facts[3]!.value, { type: "meter", label: "Budget used", value: 46 });
-  assert.equal(facts[3]!.hint, "of $20.00", "the limit is said once, on the meter's line");
+  assert.equal(facts[3]!.hint, undefined, "the limit is said once, by the chart's budget line and its key");
   const bare = spendDetails({ ...spend, forecast: null, budget: null });
   assert.deepEqual(bare[1]!.value, { type: "absent", text: "—" });
   assert.equal(bare[1]!.explain, undefined);

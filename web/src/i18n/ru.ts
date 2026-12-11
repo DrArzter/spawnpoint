@@ -1499,7 +1499,6 @@ export const ru: Catalogue = {
   "spend.lastMonth": "Прошлый месяц",
   "spend.budget": "Бюджет",
   "spend.budgetUsed": "Использовано от бюджета",
-  "spend.budgetOf": "из {budget}",
   "spend.budgetKey": "Бюджет {amount}",
   "spend.asOf": "Данные по {date}",
   "spend.asOfTip": "AWS сообщает о расходах с задержкой до суток; суммы приблизительные.",

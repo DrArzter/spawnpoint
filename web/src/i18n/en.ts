@@ -1498,7 +1498,6 @@ export const en = {
   "spend.lastMonth": "Last month",
   "spend.budget": "Budget",
   "spend.budgetUsed": "Budget used",
-  "spend.budgetOf": "of {budget}",
   "spend.budgetKey": "Budget {amount}",
   "spend.asOf": "Data to {date}",
   "spend.asOfTip": "AWS reports spend up to a day late; figures are estimates.",

@@ -474,6 +474,23 @@ test("Table: labels once in the header, one end-edge action column, records labe
   assert.equal(nextSort(null), "ascending");
 });
 
+test("Table: a row's name is cut on one line at every width, its whole text in the tooltip, as tall as its placeholder", () => {
+  const markup = html(createElement(Table<Row>, {
+    label: "Worlds",
+    rows: tableRows.slice(0, 1),
+    rowKey: (row) => row.id,
+    columns: [
+      { id: "name", header: "Name", kind: "lead", render: (row) => row.name },
+      { id: "players", header: "Players", kind: "num", render: (row) => row.players },
+    ],
+  }));
+  assert.match(markup, /<td class="c-col-lead" data-cut="" data-rail="">Survival<\/td>/, "the lead cell offers its own text when it is cut");
+  assert.match(markup, /<td class="c-col-num" data-label="Players">/, "other cells are not tooltipped as cut");
+  const table = readFileSync(new URL("../src/skins/console/styles/table.css", import.meta.url), "utf8");
+  assert.match(table, /\.c-table \.c-col-lead \{[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;/);
+  assert.match(table, /\.c-table:not\(\.c-table-matrix\) \.c-col-lead \{[^}]*width: auto;[^}]*white-space: nowrap;/, "a record's name stays on one line on a phone");
+});
+
 test("a row's primary link is a real anchor whose hit area is the row, and inner controls stay above it", () => {
   const markup = html(createElement(Table<Row>, {
     label: "Worlds",
@@ -484,7 +501,7 @@ test("a row's primary link is a real anchor whose hit area is the row, and inner
       { id: "actions", header: "Actions", kind: "act", render: (row) => createElement(ActionButton, { action: row.act, size: "sm" }) },
     ],
   }));
-  assert.match(markup, /<td class="c-col-lead" data-rail=""><a href="#\/a">Survival<\/a><\/td>/, "the link is an anchor in the lead cell");
+  assert.match(markup, /<td class="c-col-lead" data-cut="" data-rail=""><a href="#\/a">Survival<\/a><\/td>/, "the link is an anchor in the lead cell");
   assert.match(markup, /<td class="c-col-act"[^>]*><button[^>]*data-action="world.invite"/, "the action is a button in its own cell, not inside the link");
   const table = readFileSync(new URL("../src/skins/console/styles/table.css", import.meta.url), "utf8");
   assert.match(table, /\.c-table \.c-col-lead a::after \{\s*position: absolute;\s*inset: 0;/, "the lead link covers the row at every width");

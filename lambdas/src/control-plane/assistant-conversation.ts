@@ -236,18 +236,28 @@ function toolUseEntry(
   return { kind: "read", tool: use.name, title: titles.get(use.name) ?? use.name, ok: outcomes.get(use.toolUseId) ?? true };
 }
 
-/** What the panel shows of a conversation: the owner's and the model's words, its reads and its proposals. */
-export function conversationView(conversation: Conversation, tools: readonly Pick<AgentTool, "name" | "title">[]): AssistantConversation {
-  const titles = new Map(tools.map((tool) => [tool.name, tool.title]));
+function textEntry(role: Message["role"], text: string): ConversationEntry {
+  return role === "user" ? { kind: "owner", text } : { kind: "assistant", text: text.trim() };
+}
+
+// Whether each tool use succeeded: the results stored in the messages, then the ones held for a proposal.
+function toolOutcomes(conversation: Conversation): Map<string, boolean> {
   const outcomes = new Map<string, boolean>();
   for (const message of conversation.messages) {
     for (const block of message.content) if ("toolResult" in block) outcomes.set(block.toolResult.toolUseId, block.toolResult.ok);
   }
   for (const held of conversation.held) outcomes.set(held.toolUseId, held.ok);
+  return outcomes;
+}
+
+/** What the panel shows of a conversation: the owner's and the model's words, its reads and its proposals. */
+export function conversationView(conversation: Conversation, tools: readonly Pick<AgentTool, "name" | "title">[]): AssistantConversation {
+  const titles = new Map(tools.map((tool) => [tool.name, tool.title]));
+  const outcomes = toolOutcomes(conversation);
   const entries: ConversationEntry[] = [];
   for (const message of conversation.messages) {
     for (const block of message.content) {
-      if ("text" in block && block.text.trim() !== "") entries.push(message.role === "user" ? { kind: "owner", text: block.text } : { kind: "assistant", text: block.text.trim() });
+      if ("text" in block && block.text.trim() !== "") entries.push(textEntry(message.role, block.text));
       if ("toolUse" in block) entries.push(toolUseEntry(block.toolUse, conversation.proposals, titles, outcomes));
     }
   }

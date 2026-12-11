@@ -62,6 +62,20 @@ function plannedSessionHost(request: SessionExecution): string | undefined {
   return request.configuredHosts[0]?.providerRef;
 }
 
+// A plan with nothing to do answers at once, unless a stopped host still has a session to recover.
+function idleReason(plan: SessionPlan | FleetSessionPlan, recoverySessionId: string | null): string | null {
+  return plan.kind === "noop" && recoverySessionId === null ? plan.reason : null;
+}
+
+// A fleet world kept warm asks placement to keep its launched host after the stop (ADR-0048).
+function fleetSettings(fleet: boolean, own: WorldRecord | undefined, preset: Readonly<{ footprint?: Footprint }> | undefined): Pick<SessionExecution, "warm" | "onDemand" | "footprint"> {
+  return {
+    warm: fleet && own?.warm === true,
+    onDemand: fleet && own?.onDemand === true,
+    footprint: fleet ? preset?.footprint : undefined,
+  };
+}
+
 type WorldAccess = Readonly<{
   placement: WorldRecord["placement"];
   connectivity: WorldRecord["connectivity"];
@@ -193,15 +207,19 @@ export function worldsFeature({ sources, worlds, machines, gateway, backupReleas
     return missing.length > 0 ? errorResponse(409, "missing_game_secrets", { keys: missing }) : null;
   }
 
-  async function controlSession(identity: Identity, action: SessionAction, gameId: string, worldId: string, body?: string): Promise<Response> {
-    const players = action === "stop" ? stopPlayersPolicy(identity, body) : "refuse";
-    if (typeof players !== "string") return players;
-    const [hosts, allOperations, presets, worldRecords] = await Promise.all([
+  function readSessionInputs() {
+    return Promise.all([
       sources.listHosts(),
       sources.listRunningOperations(),
       sources.listPresets?.() ?? Promise.resolve([]),
       sources.listWorldRecords?.() ?? Promise.resolve([]),
     ]);
+  }
+
+  async function controlSession(identity: Identity, action: SessionAction, gameId: string, worldId: string, body?: string): Promise<Response> {
+    const players = action === "stop" ? stopPlayersPolicy(identity, body) : "refuse";
+    if (typeof players !== "string") return players;
+    const [hosts, allOperations, presets, worldRecords] = await readSessionInputs();
     const effectiveCatalog = catalogWithPresets(presets, gameCatalog, worldRecords);
     const world = effectiveCatalog.find((game) => game.id === gameId)?.worlds.find((candidate) => candidate.id === worldId);
     const fleet = world?.placement === "fleet";
@@ -214,16 +232,14 @@ export function worldsFeature({ sources, worlds, machines, gateway, backupReleas
       : planSessionOperation(gameId, worldId, action, configuredHosts, operations, effectiveCatalog, located.record);
     if (plan.kind === "reject") return errorResponse(plan.reason === "unknown_world" ? 404 : 409, plan.reason);
     const recoverySessionId = action === "stop" && !fleet ? stoppedHostRecoverySession(worldId, configuredHosts, located.record) : null;
-    if (plan.kind === "noop" && recoverySessionId === null) return response(200, { result: plan.reason });
+    const idle = idleReason(plan, recoverySessionId);
+    if (idle !== null) return response(200, { result: idle });
     if (action === "start") {
       const refusal = await startRefusal(identity, gameId);
       if (refusal !== null) return refusal;
     }
-    // A fleet world kept warm asks placement to keep its launched host after the stop (ADR-0048).
     const own = worldRecords.find((record) => record.worldId === worldId);
-    const warm = fleet && own?.warm === true;
-    const onDemand = fleet && own?.onDemand === true;
-    const footprint = fleet ? presets.find((preset) => preset.gameId === gameId && preset.id === own?.preset.id)?.footprint : undefined;
+    const { warm, onDemand, footprint } = fleetSettings(fleet, own, presets.find((preset) => preset.gameId === gameId && preset.id === own?.preset.id));
     return executeSessionOperation({ identity, action, gameId, worldId, worldName: world?.displayName ?? worldId, fleet, warm, onDemand, footprint, plan, configuredHosts, located, recoverySessionId, players });
   }
 
@@ -462,12 +478,7 @@ export function worldsFeature({ sources, worlds, machines, gateway, backupReleas
     const input = lifecycleInput(action, worldId, body);
     if (input.error !== null) return input.error;
     const { backupKey, release } = input.value;
-    const [hosts, allOperations, presets, worldRecords] = await Promise.all([
-      sources.listHosts(),
-      sources.listRunningOperations(),
-      sources.listPresets?.() ?? Promise.resolve([]),
-      sources.listWorldRecords?.() ?? Promise.resolve([]),
-    ]);
+    const [hosts, allOperations, presets, worldRecords] = await readSessionInputs();
     const record = worldRecords.find((candidate) => candidate.gameId === gameId && candidate.worldId === worldId);
     if (record === undefined) return errorResponse(404, "unknown_materialized_world");
     const placement: WorldPlacement = record.placement === "fleet" ? "fleet" : "configured";

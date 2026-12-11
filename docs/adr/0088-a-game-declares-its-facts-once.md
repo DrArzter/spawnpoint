@@ -17,7 +17,8 @@ To add a game meant to edit each copy, and a missed copy failed only in producti
 Each game module has a manifest, `server/games/<id>/game.json`, with the facts the rest of the platform needs:
 
 - identity: `id`, `code`, `display_name`;
-- `connect` (`port`, `protocol`, `port_implied`), `probe_port`, `slottable`, `default_auth`;
+- `connect` (`port`, `protocol`, `port_implied`, and `extra_ports` for a server that uses more than one), `probe_port`,
+  `slottable`, `default_auth`;
 - `footprint` (`memory_mib`, `cores`);
 - `capabilities` (`whitelist` today);
 - `release`, for a game whose presets build releases: the version field, loader, mod extension, resolver and runtime

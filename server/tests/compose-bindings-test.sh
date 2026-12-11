@@ -287,7 +287,7 @@ opened_port() {
   (( port >= 30010 && port <= 32559 )) && return 0
   local module
   for module in "${server_directory}"/games/*/game.json; do
-    [[ "$(jq -r '.connect.port' "${module}")" == "${port}" ]] && return 0
+    jq -e --argjson port "${port}" '[.connect.port] + [(.connect.extra_ports // [])[].port] | index($port) != null' "${module}" >/dev/null && return 0
   done
   return 1
 }

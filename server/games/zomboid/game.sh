@@ -36,7 +36,7 @@ GAME_COMPOSE_SERVICE="zomboid"
 #   and the process is larger than its heap.
 
 # The port a player types after the address the connectivity strategy publishes.
-  # 16262/udp is opened beside it, but players type only this one.
+  # 16262/udp is opened beside it (connect.extra_ports), but players type only this one.
 
 ZOMBOID_GAME_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ZOMBOID_DATA_DIR="${ZOMBOID_DATA_DIR:-${SPAWNPOINT_WORLD_DATA_DIRECTORY:-${ZOMBOID_GAME_DIR}/data}}"

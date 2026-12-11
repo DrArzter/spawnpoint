@@ -3,7 +3,9 @@
  * console replies replace them before anyone reads them back.
  */
 
-export const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+// A match starts only where a run of name characters starts, so one long run is scanned once, not once
+// per character. An address glued to the one before it ("a@b.c+d@e.f") keeps its second half.
+export const EMAIL = /(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 export const IPV4 = /\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b/g;
 // Hex groups joined by colons. A clock time has at most three groups, so an
 // IPv6 address is told apart by a double colon or at least four colons.

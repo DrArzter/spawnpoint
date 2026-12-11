@@ -5,6 +5,7 @@ import type { Identity } from "../src/access/domain.ts";
 import type { CatalogGame } from "../src/control-plane/catalog.ts";
 import type { ConsoleInvocation, ConsoleTarget } from "../src/control-plane/console.ts";
 import { playerNamesIn, redactLog, type WorldLogRecord, type WorldLogRecords, worldLogResult } from "../src/control-plane/world-log.ts";
+import { redactAddresses } from "../src/domain/addresses.ts";
 import type { ConsoleSession } from "../src/handlers/api/console.ts";
 import { worldLogFeature } from "../src/handlers/api/world-log.ts";
 
@@ -114,4 +115,13 @@ test("the log is redacted with the world's whitelist when it is read", async () 
   const response = await feature.logResult("game-a", "world-a", "read-1");
   assert.deepEqual(json(response).read, { id: "read-1", at: "2026-11-24T12:00:00.000Z", status: "succeeded", lines: ["player-1 was here from <ip>"] });
   assert.equal((await feature.logResult("game-a", "world-b", "read-1")).statusCode, 404, "a read belongs to its own world");
+});
+
+test("an email is found in one pass over a long token, and a glued second address stays", () => {
+  assert.equal(redactAddresses("mail ops.team+alerts@example.co.uk now"), "mail <email> now");
+  const started = performance.now();
+  assert.equal(redactAddresses(`${"a".repeat(200_000)} x@example.com`), `${"a".repeat(200_000)} <email>`);
+  // Backtracking from every character of the long token took minutes; one pass takes milliseconds.
+  assert.ok(performance.now() - started < 1000);
+  assert.equal(redactAddresses("a@b.co+d@e.co"), "<email>+d@e.co");
 });

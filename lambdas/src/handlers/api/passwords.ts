@@ -134,7 +134,7 @@ export async function changePassword(identity: Identity, event: Event): Promise<
   const passwordProblem = validatePassword(parsed.password);
   if (passwordProblem !== null) return errorResponse(400, `password_${passwordProblem}`);
   const credential = await passwordCredentials.find(email);
-  if (credential === null || !credential.emailVerified) return errorResponse(401, "invalid_current_password");
+  if (!credential?.emailVerified) return errorResponse(401, "invalid_current_password");
   // Only the caller's own credential is judged, and a wrong guess counts as a
   // failed sign-in: this route is no way around the sign-in lock.
   const linked = await accessTable.get({

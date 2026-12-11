@@ -61,6 +61,6 @@ export function attentionRows(input: Readonly<{
     reason: t("home.newestRequest", { name: newest.displayName }), href: accessItemHash("requests", newest.id), action: null,
   }];
   // The snapshot's rows are known before the requests arrive, so the skeleton draws at least those; the access row is not known yet.
-  if (access && access.status === "loading") return { status: "loading", least: stops.length + builds.length + drifting.length };
+  if (access?.status === "loading") return { status: "loading", least: stops.length + builds.length + drifting.length };
   return { status: "ready", value: [...stops, ...builds, ...drifting, ...people] };
 }

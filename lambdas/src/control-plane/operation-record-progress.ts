@@ -55,7 +55,7 @@ export function scrub(text: string, limit: number): string {
 async function deepestChild(store: OperationRecordStore, record: OperationRecord, depth: number): Promise<OperationProgress["child"]> {
   if (depth > MAX_CHILD_DEPTH || record.childId === null) return null;
   const child = await store.get(record.childId);
-  if (child === null || child.status !== "running" || child.parentId !== record.operationId) return null;
+  if (child?.status !== "running" || child.parentId !== record.operationId) return null;
   const step = stepOfKey(child.step);
   if (step === null || (child.type !== "start" && child.type !== "stop")) return null;
   return await deepestChild(store, child, depth + 1) ?? { type: child.type, step };
@@ -129,7 +129,7 @@ export function createOperationProgressReader(deps: Readonly<{
 }>): OperationProgressReader {
   return async ({ worldId, operationId }) => {
     const record = await deps.records.get(operationId);
-    if (record === null || record.worldId !== worldId || record.parentId !== null) return null;
+    if (record?.worldId !== worldId || record.parentId !== null) return null;
     const machine = deps.machines().find((candidate) => candidate.type === record.type);
     return progressOfRecord(deps.records, record, {
       now: (deps.now ?? (() => new Date()))(),

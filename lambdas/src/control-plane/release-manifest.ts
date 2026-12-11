@@ -118,7 +118,7 @@ export function manifestSpec(manifest: unknown): ManifestSpec {
     .flatMap((entry) => typeof entry.source === "string" && typeof entry.sha256 === "string" ? [[entry.sha256, entry.source]] : []));
   return {
     ...(typeof value.minecraft_version === "string" ? { version: value.minecraft_version } : {}),
-    ...(loader && loader.version != null && loader.type !== value.game ? { loader: { type: loader.type, version: loader.version } } : {}),
+    ...(loader?.version != null && loader.type !== value.game ? { loader: { type: loader.type, version: loader.version } } : {}),
     ...(typeof record(value.runtime)?.image === "string" ? { runtime_image: record(value.runtime)?.image } : {}),
     ...(typeof client.kind === "string" ? { client_kind: client.kind } : {}),
     ...(Array.isArray(client.addons) ? { addons: client.addons } : {}),

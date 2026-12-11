@@ -51,7 +51,7 @@ function validRedirectUri(value: string): boolean {
 export async function oauthClient(clientId: string): Promise<OAuthClient | null> {
   if (!/^[A-Za-z0-9._~-]{8,200}$/.test(clientId)) return null;
   const item = (await accessTable.get({ TableName: tableName, Key: oauthClientKey(clientId), ConsistentRead: true })).Item;
-  if (item === undefined || item.status !== "ACTIVE" || typeof item.client_name !== "string" || !Array.isArray(item.redirect_uris)) return null;
+  if (item?.status !== "ACTIVE" || typeof item.client_name !== "string" || !Array.isArray(item.redirect_uris)) return null;
   const redirectUris = item.redirect_uris.filter((uri): uri is string => typeof uri === "string");
   return { id: clientId, name: item.client_name, redirectUris };
 }

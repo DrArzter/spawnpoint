@@ -52,7 +52,7 @@ export function legacyBuildCandidate(preset: PresetObservation, catalog: unknown
       repository: value.configRepositoryUrl, commit: value.configCommit,
       snapshot: { key: value.configSourceKey, sha256: value.configSourceSha256 },
     }, preset.gameId);
-    if (source === null || source.configRepositoryUrl.replace(/\.git$/, "") !== own.repository.replace(/\.git$/, "") ||
+    if (source?.configRepositoryUrl.replace(/\.git$/, "") !== own.repository.replace(/\.git$/, "") ||
       (source.configCommit !== current.configCommit && source.configCommit !== own.commit)) return [];
     return [{ entry, source, release: value.release }];
   }).sort((a, b) => b.entry.startDate!.getTime() - a.entry.startDate!.getTime());

@@ -4,7 +4,6 @@ import type { Action } from "../../../core/actions";
 import { Icon } from "../../../icons";
 import { cx } from "../../../lib/cx";
 import { actionTip } from "./ActionButton";
-import { t } from "../../../i18n";
 
 /*
  * Form controls. A Field gives its control a label above it and, when the

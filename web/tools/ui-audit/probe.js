@@ -895,7 +895,7 @@ function checkPageLayout(ctx) {
     if (grows.length !== 1) { finding(ctx, "pageLayout", pages[0], { by: `${grows.length} grow blocks` }); continue; }
     const grow = grows[0];
     // A still Grow keeps its cards at their content: no body more than one row (--c-gl-row) taller than what it holds.
-    if (grow.hasAttribute("data-still")) {
+    if (grow.dataset.still !== undefined) {
       const row = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--c-gl-row")) || 52;
       // Cards side by side share one height (R11): a row fails only when every card in it stands that far under its content.
       const cards = Array.from(grow.querySelectorAll(".c-card")).filter((card) => visible(ctx, card));
@@ -956,7 +956,7 @@ function checkWorldLine(ctx) {
     const line = body && Array.from(body.querySelectorAll(":scope > .c-track-line")).find((el) => visible(ctx, el));
     if (line) { finding(ctx, "worldLine", line, { by: "a line under the name" }); continue; }
     const text = name.querySelector(".c-game-name-text");
-    if (text && text.getClientRects().length && text.getBoundingClientRect().height > Number.parseFloat(style(ctx, text).lineHeight || "0") * 1.5) finding(ctx, "worldLine", text, { by: "the name wraps" });
+    if (text?.getClientRects().length && text.getBoundingClientRect().height > Number.parseFloat(style(ctx, text).lineHeight || "0") * 1.5) finding(ctx, "worldLine", text, { by: "the name wraps" });
   }
 }
 
@@ -999,9 +999,9 @@ function checkCutRows(ctx) {
   for (const box of document.querySelectorAll(".c-tracklist-box[data-preview][data-total]")) {
     if (!visible(ctx, box) || !inScope(ctx, box)) continue;
     const shown = box.querySelectorAll(".c-tracklist-row:not(.c-tracklist-more)").length;
-    const more = Number(box.querySelector(".c-tracklist-more")?.getAttribute("data-more") ?? 0);
+    const more = Number(box.querySelector(".c-tracklist-more")?.dataset.more ?? 0);
     const total = Number(box.getAttribute("data-total"));
-    const cap = Number(box.getAttribute("data-cap") ?? Infinity);
+    const cap = Number(box.dataset.cap ?? Infinity);
     if (shown + more !== total) finding(ctx, "previewMore", box, { by: `${shown} shown and ${more} named of ${total}` });
     else if (shown + (more > 0 ? 1 : 0) > cap) finding(ctx, "previewMore", box, { by: `${shown} rows over its cap of ${cap}` });
     else if (total > 0 && shown === 0) finding(ctx, "previewMore", box, { by: `no entry shown of ${total}` });
@@ -1039,7 +1039,7 @@ function checkTallCells(ctx) {
     rows.forEach((row, index) => {
       // A list marked to grow is excused only when its rows really overflow it.
       const grow = grid.closest('[data-layout="grow"]');
-      if (grow && !grow.hasAttribute("data-still") && (row.some(overflows) || index === rows.length - 1)) return;
+      if (grow && grow.dataset.still === undefined && (row.some(overflows) || index === rows.length - 1)) return;
       if (grow?.hasAttribute("data-still") && index === rows.length - 1) return;
       const least = Math.min(...row.map(slackOf));
       if (least > 24) finding(ctx, "tallCell", row[0], { by: `${Math.round(least)}px under its content` });
@@ -1196,7 +1196,7 @@ function checkMarkContent(ctx) {
     const content = contentBox(button);
     if (!content || r.width - (content.right - content.left) < 4) continue;
     const style = getComputedStyle(button);
-    const middle = (r.left + parseFloat(style.paddingLeft) + r.right - parseFloat(style.paddingRight)) / 2;
+    const middle = (r.left + Number.parseFloat(style.paddingLeft) + r.right - Number.parseFloat(style.paddingRight)) / 2;
     const off = (content.left + content.right) / 2 - middle;
     if (Math.abs(off) > 1) finding(ctx, "markOffCentre", button, { by: `${off > 0 ? "+" : ""}${off.toFixed(1)}px` });
   }

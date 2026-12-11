@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import { action } from "../../../core/actions";
 import { cx } from "../../../lib/cx";

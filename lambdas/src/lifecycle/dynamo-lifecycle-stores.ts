@@ -13,6 +13,10 @@ import type { LifecycleRecord } from "../domain/lifecycle.ts";
 import type { HostRecord } from "../domain/placement.ts";
 import type { SessionHost } from "../domain/session-history.ts";
 
+function isConditionalFailure(error: unknown): boolean {
+  return error instanceof Error && error.name === "ConditionalCheckFailedException";
+}
+
 /**
  * The coordinator's stores over the lifecycle table: the lifecycle record per
  * key, the host records ("host#"), the session history ("sessions#") and each
@@ -24,10 +28,6 @@ export function dynamoLifecycleStores(documentClient: DynamoDBDocumentClient, ta
   sessionHistoryStore: SessionHistoryStore;
   gameProofStore: GameProofStore;
 }> {
-  function isConditionalFailure(error: unknown): boolean {
-    return error instanceof Error && error.name === "ConditionalCheckFailedException";
-  }
-
   const store: LifecycleStore = {
     async read(serverId: string): Promise<VersionedLifecycle | null> {
       const response = await documentClient.send(

@@ -163,7 +163,7 @@ function overrideRoots(old: readonly PlanOverride[], next: readonly PlanOverride
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   const item = record(value);
-  if (item) return `{${Object.keys(item).sort(byText).map((key) => `${JSON.stringify(key)}:${canonical(item[key])}`).join(",")}}`;
+  if (item) return `{${Object.keys(item).sort(byText).map((key) => JSON.stringify(key) + ":" + canonical(item[key])).join(",")}}`;
   return JSON.stringify(value ?? null);
 }
 
@@ -190,7 +190,7 @@ function isManifest(value: Manifest | null): value is Manifest {
 }
 
 /** The plan of `next` against `previous`, or `null` when either is not a release manifest. `previous` null is a first release. */
-export function releasePlan(nextValue: unknown, previousValue: unknown | null): ReleasePlan | null {
+export function releasePlan(nextValue: unknown, previousValue: unknown): ReleasePlan | null {
   const next = record(nextValue);
   const previous = previousValue === null ? null : record(previousValue);
   if (!isManifest(next) || (previousValue !== null && !isManifest(previous))) return null;
@@ -217,7 +217,7 @@ export function releasePlan(nextValue: unknown, previousValue: unknown | null): 
 /** A stored plan.json, trusted only when it names the release it is stored under. */
 export function storedReleasePlan(value: unknown, release: string): ReleasePlan | null {
   const plan = record(value);
-  if (plan === null || plan.schema_version !== 1 || plan.release !== release) return null;
+  if (plan?.schema_version !== 1 || plan.release !== release) return null;
   if (plan.previous_release !== null && typeof plan.previous_release !== "string") return null;
   for (const key of ["server_mods", "client_mods"] as const) {
     const section = record(plan[key]);

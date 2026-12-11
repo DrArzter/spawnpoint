@@ -40,7 +40,7 @@ export function promotionFeature({ sources, machines, worlds, hostEnv }: Promoti
     if (parsed.startAfter !== undefined && typeof parsed.startAfter !== "boolean") return errorResponse(400, "invalid_start_after");
     // The world keeps running after its update and the idle watchdog stops it; false restores the old closing stop.
     const startAfter = parsed.startAfter !== false;
-    const [hosts, allOperations, presets, worldRecords] = await Promise.all([
+    const [, allOperations, presets, worldRecords] = await Promise.all([
       sources.listHosts(),
       sources.listRunningOperations(),
       sources.listPresets?.() ?? Promise.resolve([]),

@@ -4,12 +4,12 @@
  * rules are tested without AWS.
  */
 
-import type { WorldLogRead, WorldLogStatus } from "../../../contract/world-log.ts";
+import type { WorldLogStatus } from "../../../contract/world-log.ts";
 import hostOutput from "../../../server/scripts/host-output.json" with { type: "json" };
 import type { ConsoleInvocation } from "./console.ts";
 import { EMAIL, IPV4, IPV6_CANDIDATE, isIpv6 } from "../domain/addresses.ts";
 
-export type { WorldLogRead, WorldLogStatus };
+export type { WorldLogRead, WorldLogStatus } from "../../../contract/world-log.ts";
 
 /** How long a log read is kept: the answer is read within minutes. */
 export const WORLD_LOG_RECORD_HOURS = 24;
@@ -54,7 +54,7 @@ export function playerNamesIn(text: string): readonly string[] {
   for (const pattern of PLAYER_PATTERNS) {
     for (const match of text.matchAll(pattern)) found.push({ at: match.index, name: match[1]! });
   }
-  return [...new Set(found.sort((left, right) => left.at - right.at).map(({ name }) => name))];
+  return [...new Set(found.toSorted((left, right) => left.at - right.at).map(({ name }) => name))];
 }
 
 /**

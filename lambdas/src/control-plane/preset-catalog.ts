@@ -50,7 +50,7 @@ function parseSource(value: unknown): CatalogSource | null {
 // one a build can be started from here.
 function presetProvenance(value: unknown): PresetSourceRecord | null {
   const source = object(value);
-  if (source === null || source.kind !== "github-snapshot") return null;
+  if (source?.kind !== "github-snapshot") return null;
   const snapshot = object(source.snapshot);
   if (snapshot === null || typeof snapshot.key !== "string" || typeof snapshot.sha256 !== "string" || !SHA256.test(snapshot.sha256)) return null;
   return { repository: source.origin, commit: source.revision, snapshot };
@@ -60,7 +60,7 @@ function presetProvenance(value: unknown): PresetSourceRecord | null {
 // one key its game, id and digest name.
 function panelProvenance(value: unknown, gameId: string, presetId: string): PresetSource | null {
   const source = object(value);
-  if (source === null || source.kind !== "panel" || source.origin !== "panel") return null;
+  if (source?.kind !== "panel" || source.origin !== "panel") return null;
   if (typeof source.revision !== "string" || !SHA256.test(source.revision)) return null;
   const snapshot = object(source.snapshot);
   if (snapshot?.key !== panelPresetKey(gameId, presetId, source.revision) || typeof snapshot.sha256 !== "string" || !SHA256.test(snapshot.sha256)) return null;

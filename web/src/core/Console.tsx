@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
-import type { ApiFailureKind, ConsoleEntry } from "../api/contract";
-import type { ActiveSession } from "../api/contract";
+import type { ApiFailureKind, ConsoleEntry, ActiveSession } from "../api/contract";
 import { useSnackbar } from "../components/ui/Snackbar";
 import type { Game, Host, Preset, ServerState, SessionStopFailure, World, WorldTab } from "../model";
 import { routeHash, type WorldsView } from "../routing";

@@ -580,7 +580,8 @@ const BLOCKS = `(() => {
 // The first few innermost changed elements under a block, for the finding's text.
 function innermost(leaves, path, deepNow) {
   const under = leaves.filter(([at]) => at.startsWith(`>${path}>`));
-  return under.length === 0 ? "" : `; inside: ${under.slice(0, 3).map(([at, h]) => `${at.split(">").slice(-3).join(">")} ${h}->${deepNow.get(at)}px`).join(", ")}`;
+  const shown = under.slice(0, 3).map(([at, h]) => at.split(">").slice(-3).join(">") + ` ${h}->${deepNow.get(at)}px`);
+  return under.length === 0 ? "" : `; inside: ${shown.join(", ")}`;
 }
 
 // Opens the route twice: once to read it whole (the lists remember their row counts, as on a revisit), then with

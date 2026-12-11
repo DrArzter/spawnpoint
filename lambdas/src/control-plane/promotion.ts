@@ -91,7 +91,7 @@ type Checked = Readonly<{ kind: "ok"; record: WorldRecord; preset: PresetObserva
 function checkWorld(facts: PromotionFacts): PromotionPlan | Checked {
   const { record, preset, release } = facts;
   if (typeof release !== "string" || !RELEASE.test(release)) return reject(400, "invalid_release");
-  if (record === undefined || record.gameId !== facts.gameId) return reject(404, "unknown_world");
+  if (record?.gameId !== facts.gameId) return reject(404, "unknown_world");
   if (record.status !== "active") return reject(409, "world_archived");
   // A configured world is promoted with scripts/promote-release.sh.
   if (record.placement !== "fleet") return reject(409, "promotion_needs_fleet_world");

@@ -3,7 +3,6 @@ import type { ApiFailureKind } from "../../api/contract";
 import { action, type Action } from "../../core/actions";
 import { failureView } from "../../core/failure";
 import { startableLatest, startableReleases } from "../../core/presets";
-import { connectionLabel } from "../../core/worlds";
 import type { World } from "../../model";
 import { routeHash } from "../../routing";
 import { ActionButton } from "./ui/ActionButton";
@@ -71,7 +70,7 @@ function ConnectionRows({ model, market = null }: Readonly<{ model: ConnectionFi
     { value: "on-demand", label: t("world.marketOnDemand"), icon: "lock" },
   ];
   const connection: readonly ChoiceOption<World["connectivity"]>[] = model.connections.map((option) => ({ value: option.value, label: option.label, icon: CONNECTION_ICONS[option.value], disabled: option.disabled, hint: option.hint }));
-  const privateNetwork = model.connections.find((option) => option.value === "zerotier" && !option.disabled);
+  const privateNetwork = model.connections.some((option) => option.value === "zerotier" && !option.disabled);
   return <>
     <Setting label={t("world.hosting")}><Choice label={t("world.hosting")} name="hosting" onChange={model.setPlacement} options={hosting} value={model.placement} /></Setting>
     {market && <Setting label={t("world.pricing")}><Choice label={t("world.pricing")} name="market" onChange={market.set} options={markets} value={market.value} /></Setting>}

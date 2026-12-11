@@ -104,7 +104,7 @@ export function Tabs<Id extends string>({ label, prefix, tabs, value, onChange, 
     measure();
     // A font that loads late or a resize changes the tab widths; the ink follows.
     // A running slide already ends on the tab; the observer's first notice must not cut it short.
-    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { if (!sliding) place(); measure(); });
+    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { if (!sliding) { place(); } measure(); });
     resized?.observe(row);
     resized?.observe(active);
     row.addEventListener("scroll", measure);

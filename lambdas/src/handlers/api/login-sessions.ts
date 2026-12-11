@@ -1,5 +1,5 @@
 import { type LoginPrincipal, browserSessionCookieName, parseRefreshCredential, equalRefreshHashes, issueRefreshCredential, refreshSessionLifetimeSeconds, browserSessionCookie, expiredRefreshCookie, refreshCookieName, expiredBrowserSessionCookie } from "../../access/login-session.ts";
-import { type Event, type Caller, requestCookie, type Response, responseWithCookies, response, errorResponse } from "./http.ts";
+import { type Event, type Caller, requestCookie, type Response, responseWithCookies, errorResponse } from "./http.ts";
 import { accessTable, tableName, type Item } from "./access-store.ts";
 import { sessionAccountIndex } from "../../access/keys.ts";
 import { refreshCookieSameSite } from "./auth-config.ts";
@@ -21,7 +21,7 @@ async function browserSessionPrincipal(event: Event): Promise<LoginPrincipal | n
   });
   const item = result.Item;
   if (
-    item === undefined || item.status !== "ACTIVE" ||
+    item?.status !== "ACTIVE" ||
     typeof item.expires_at !== "number" || item.expires_at <= Math.floor(Date.now() / 1000) ||
     typeof item.token_hash !== "string" || !equalRefreshHashes(item.token_hash, supplied.tokenHash)
   ) return null;
@@ -93,7 +93,7 @@ export async function refreshLoginSession(event: Event): Promise<Response> {
   const now = Math.floor(Date.now() / 1000);
   const principal = item === undefined ? null : principalFromLoginSession(item);
   if (
-    item === undefined || item.status !== "ACTIVE" ||
+    item?.status !== "ACTIVE" ||
     typeof item.expires_at !== "number" || item.expires_at <= now ||
     typeof item.token_hash !== "string" || !equalRefreshHashes(item.token_hash, supplied.tokenHash) ||
     principal === null

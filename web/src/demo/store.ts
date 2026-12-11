@@ -1,5 +1,4 @@
-import type { Inbox, InboxEntry, MarkRead, AssistantConversation, AssistantModel, ConversationEntry, ConversationSummary, WorldLogRead, ConfigFileContent, ConfigFileList, SavedConfigFile, AccessCandidate, AccessIdentity, AccessRole, AccessRoleDirectory, AccessRoleDraft, AppearancePreference, BackupEntry, BackupInventory, InvitationRecipient, InvitationSummary, SubscriptionState } from "../api/contract";
-import { ApiError, identityDeletionRefusal, type ApiErrorCode, type GameVersionList, type PresetDraft, type HostLogLine, type PromotionResult, type ConsoleEntry, type FileLink, type DiffClasses, type DiffMod, type DiffValue, type HostMetrics, type MetricRange, type OperationProgress, type OperationStep, type ReleaseDiff, type ModSource, type ReleaseMod, type ReleaseModPage, type ReleaseModQuery, type ReleasePackName, type SavedWhitelist, type WorldWhitelist } from "../api/contract";
+import { ApiError, identityDeletionRefusal, type Inbox, type InboxEntry, type MarkRead, type AssistantConversation, type AssistantModel, type ConversationEntry, type ConversationSummary, type WorldLogRead, type ConfigFileContent, type ConfigFileList, type SavedConfigFile, type AccessCandidate, type AccessIdentity, type AccessRole, type AccessRoleDirectory, type AccessRoleDraft, type AppearancePreference, type BackupEntry, type BackupInventory, type InvitationRecipient, type InvitationSummary, type SubscriptionState, type ApiErrorCode, type GameVersionList, type PresetDraft, type HostLogLine, type PromotionResult, type ConsoleEntry, type FileLink, type DiffClasses, type DiffMod, type DiffValue, type HostMetrics, type MetricRange, type OperationProgress, type OperationStep, type ReleaseDiff, type ModSource, type ReleaseMod, type ReleaseModPage, type ReleaseModQuery, type ReleasePackName, type SavedWhitelist, type WorldWhitelist } from "../api/contract";
 import { API_ERROR_TEXT } from "../api/error-text";
 import { startableReleases } from "../core/presets";
 import { settingValueValid } from "../core/settings";
@@ -1236,7 +1235,7 @@ export function avatar(): string | null {
 export function setAvatar(image: string): string {
   let bytes: Uint8Array;
   try {
-    bytes = Uint8Array.from(atob(image), (character) => character.charCodeAt(0));
+    bytes = Uint8Array.from(atob(image), (character) => character.codePointAt(0)!);
   } catch {
     throw avatarRefusal("invalid_avatar");
   }

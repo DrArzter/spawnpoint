@@ -31,7 +31,7 @@ export function openFocus(keyboard: boolean, items: readonly Item[]): number | n
   const checked = items.findIndex((item) => item.getAttribute("aria-checked") === "true");
   if (checked >= 0) return checked;
   const enabled = items.findIndex((item) => item.getAttribute("aria-disabled") !== "true");
-  return enabled >= 0 ? enabled : 0;
+  return Math.max(enabled, 0);
 }
 
 /**

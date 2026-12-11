@@ -124,7 +124,7 @@ const tracks = new Map<string, Tracks>();
  * taken on a desktop never reaches a phone's placeholder.
  */
 export function restoredTracks(known: Tracks | undefined, columns: number, width: number): Tracks | null {
-  if (!known || known.columns.length !== columns || Math.abs(known.table - width) > 1) return null;
+  if (known?.columns.length !== columns || Math.abs(known.table - width) > 1) return null;
   return known;
 }
 

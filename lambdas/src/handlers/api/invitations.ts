@@ -40,7 +40,7 @@ export async function invitationRecipients(identity: Identity): Promise<Response
       delivery: directInvitationReadiness(subscriptions.Item, accounts.Items ?? []),
     };
   }));
-  return response(200, { recipients: recipients.sort((left, right) => left.displayName.localeCompare(right.displayName)) });
+  return response(200, { recipients: recipients.toSorted((left, right) => left.displayName.localeCompare(right.displayName)) });
 }
 
 type InvitationRequest =

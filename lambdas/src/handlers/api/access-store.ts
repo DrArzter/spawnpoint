@@ -1,9 +1,9 @@
-import { type AccessTable, type Item } from "../../access/table.ts";
+import { type AccessTable } from "../../access/table.ts";
 import { dynamoTable } from "../../control-plane/dynamo-table.ts";
 import { document } from "./aws-clients.ts";
 
 export { document };
-export type { Item };
+export type { Item } from "../../access/table.ts";
 
 const configuredTable = process.env.ACCESS_TABLE_NAME;
 if (!configuredTable) throw new Error("missing environment variable: ACCESS_TABLE_NAME");

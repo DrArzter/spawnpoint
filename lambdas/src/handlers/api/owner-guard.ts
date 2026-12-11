@@ -1,6 +1,6 @@
 import { type Identity, type Role, can, isProtectedRoleId, protectedRoleId } from "../../access/domain.ts";
 import { holdsAll } from "../../access/roles.ts";
-import { type Response, response, errorResponse } from "./http.ts";
+import { type Response, errorResponse } from "./http.ts";
 import { profileKey } from "../../access/keys.ts";
 import { activeOwnerCount } from "./identity-store.ts";
 

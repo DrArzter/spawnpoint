@@ -62,7 +62,7 @@ export async function markHostSessionsMoving(
   log: Log,
 ): Promise<InterruptionResult> {
   const host = await ports.placement.readHost(hostId);
-  if (host === null || host.record.provenance !== "launched") return { hostId, worlds: [], skipped: [] };
+  if (host?.record.provenance !== "launched") return { hostId, worlds: [], skipped: [] };
   await reclaimHost(ports, hostId, nowEpochSeconds);
   const worlds: string[] = [];
   const skipped: string[] = [];
@@ -86,7 +86,7 @@ export async function moveHostSessions(
   log: Log,
 ): Promise<InterruptionResult> {
   const host = await ports.placement.readHost(hostId);
-  if (host === null || host.record.provenance !== "launched") return { hostId, worlds: [], skipped: [] };
+  if (host?.record.provenance !== "launched") return { hostId, worlds: [], skipped: [] };
   await reclaimHost(ports, hostId, nowEpochSeconds);
   const volumes = await ports.volumes.list();
   const worlds: string[] = [];

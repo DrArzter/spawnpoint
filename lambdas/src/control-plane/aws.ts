@@ -9,19 +9,16 @@ import {
 import { GetCommand, DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
-import { DescribeExecutionCommand, ListExecutionsCommand, SFNClient, StartExecutionCommand } from "@aws-sdk/client-sfn";
-import { randomUUID } from "node:crypto";
+import { DescribeExecutionCommand, ListExecutionsCommand, SFNClient } from "@aws-sdk/client-sfn";
 
 import { dynamoReleaseStateReader } from "./dynamo-release-state.ts";
 import { parsePresetCatalog, type PresetObservation } from "./preset-catalog.ts";
 import { presetBuildView, runningReleaseBuilds } from "./aws-release-builds.ts";
 import { gameCatalog } from "./catalog.ts";
-import { type ReleaseState } from "./release-state.ts";
 import { releaseHolders } from "./aws-world-records.ts";
 import { S3ReleaseStateStore } from "./s3-release-state-store.ts";
-import { S3WorldReader, S3WorldRepository } from "./s3-world-repository.ts";
-import { switchBeforeFirstStart, type SwitchOutcome, type SwitchRequest } from "./release-switch.ts";
-import { newWorldRecord, withGameSettings, withWhitelist, withWorldAccess, type WorldGameSettings, type WorldRecord, type WorldWhitelist } from "./world-registry.ts";
+import { S3WorldReader } from "./s3-world-repository.ts";
+import { type WorldRecord } from "./world-registry.ts";
 import { parseDynamicProjection } from "./dynamic-projection.ts";
 import { createSessionHostReader } from "./aws-session-history.ts";
 import { createProvenGamesReader } from "./aws-proven-games.ts";
@@ -34,11 +31,10 @@ import { operationIdOfExecution } from "./operation-record.ts";
 import { createHostShapeReader } from "./aws-host-shapes.ts";
 
 import type { LifecycleRecord } from "../domain/lifecycle.ts";
-import { buildLifecycleStartInput, buildLifecycleStopInput, buildPromotionInput, buildStopInput, type StopPlayersPolicy } from "../domain/telegram-bot.ts";
 import type { ControlPlaneSources, HostMetricPoint, HostMetricsWindow, HostObservation, OperationObservation, ReleasePointerObservation } from "./read-model.ts";
 import { operationWorldId } from "./world-session.ts";
 import { expectationFromRuns, type FinishedRun } from "./operation-eta.ts";
-import type { HostRecord, HostShape, SessionPolicy } from "../domain/placement.ts";
+import type { HostRecord, HostShape } from "../domain/placement.ts";
 import type { MetricUnit } from "../../../contract/metrics.ts";
 
 type MachineType = OperationObservation["type"];

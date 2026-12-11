@@ -79,14 +79,12 @@ const SAYERS: Readonly<Record<string, (event: ExecutionEvent) => Said | null>> =
   "spawnpoint-drain-host-v2": drain,
 };
 
-const WORLD_TOPICS = /^worlds\./;
-
 /** The notification an execution's status change makes, or null when it says nothing. */
 export function executionNotification(event: ExecutionEvent, eventId: string, at: string, games: KnownGames): NotifyEvent | null {
   const sayer = Object.hasOwn(SAYERS, event.machine) ? SAYERS[event.machine] : undefined;
   const said = sayer?.(event) ?? null;
   if (said === null) return null;
-  if (!WORLD_TOPICS.test(said.topic)) return { eventId, topic: said.topic, at, args: said.args ?? {}, link: null };
+  if (!said.topic.startsWith("worlds.")) return { eventId, topic: said.topic, at, args: said.args ?? {}, link: null };
   const game = eventGame(event, games);
   const world = str(event.input, "worldName");
   const worldId = str(event.input, "worldId");

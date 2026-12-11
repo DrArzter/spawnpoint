@@ -403,7 +403,7 @@ export function cssRuleTests(name: string, options: CssRuleOptions): void {
 
   if (scope !== undefined) {
     check(`${name}: every rule is scoped to the skin`, () => {
-      const wide = (rule: Rule) => widened !== undefined && rule.sheet === widened.sheet;
+      const wide = (rule: Rule) => rule.sheet === widened?.sheet;
       assert.deepEqual([...unscoped(rules.filter((rule) => !wide(rule)), scope), ...(widened ? unscoped(rules.filter(wide), widened.scope) : [])], []);
     });
   }

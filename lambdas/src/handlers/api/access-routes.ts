@@ -3,7 +3,7 @@ import { candidates, identities, withCandidateAddress, approve, dismiss, updateR
 import { roles, createRoleHandler, updateRoleHandler, deleteRoleHandler, setDefaultRoleHandler } from "./roles.ts";
 import { ROLE_ID } from "../../access/roles.ts";
 import { deleteIdentity } from "./identity-deletion.ts";
-import { type Event, type Response, parameter, response, errorResponse } from "./http.ts";
+import { type Event, type Response, parameter, errorResponse } from "./http.ts";
 
 function withRoleId(event: Event, handle: (roleId: string) => Promise<Response> | Response): Promise<Response> | Response {
   const roleId = parameter(event, "roleId");

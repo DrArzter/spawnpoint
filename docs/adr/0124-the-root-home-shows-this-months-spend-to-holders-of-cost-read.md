@@ -30,7 +30,7 @@ which decides who may use the panel.
   Budgets `DescribeBudget`, by the name in `SPEND_BUDGET_NAME`; `null` when it is unset or the budget does not exist.
   Cost Explorer and Budgets answer from `us-east-1`, so their clients are built there.
 - **Shape.** The port is `SpendSource` (`control-plane/spend.ts`), the adapter `aws-cost-explorer-spend.ts`. The shaping
-  (running totals, the five largest services and the sum of the rest, rounding in cents) is pure and tested without AWS.
+  (running totals, the ten largest services and the sum of the rest, rounding in cents) is pure and tested without AWS.
 - **Cache.** Cost Explorer bills each request (USD 0.01 at the time of writing). The API keeps the last good read as one
   item in the access table (`SPEND` / `THIS_MONTH`, attributes `fetched_at` and `figures`), so every container shares
   it. A request is answered from the container's copy, then from the stored item, and Cost Explorer is read only when

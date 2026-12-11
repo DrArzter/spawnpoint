@@ -5,13 +5,19 @@ import type { Spend, SpendPoint } from "../api/contract";
 // shows the same card and a test can name the day it asks about.
 
 const SERVICES = [
-  { name: "Amazon Elastic Compute Cloud - Compute", daily: (day: number) => 0.36 + 0.04 * (day % 4) },
+  { name: "Amazon Elastic Compute Cloud - Compute", daily: (day: number) => 0.27 + 0.04 * (day % 4) },
   { name: "EC2 - Other", daily: () => 0.11 },
   { name: "Amazon Simple Storage Service", daily: (day: number) => 0.03 + 0.002 * (day % 5) },
   { name: "AWS Key Management Service", daily: () => 0.033 },
   { name: "Amazon CloudWatch", daily: (day: number) => 0.02 + 0.003 * (day % 3) },
   { name: "Amazon Route 53", daily: (day: number) => (day === 1 ? 0.5 : 0.004) },
   { name: "AWS Lambda", daily: () => 0.007 },
+  { name: "Amazon DynamoDB", daily: () => 0.012 },
+  { name: "AWS Systems Manager", daily: (day: number) => 0.004 + 0.001 * (day % 2) },
+  { name: "Amazon API Gateway", daily: () => 0.003 },
+  { name: "AWS Secrets Manager", daily: () => 0.013 },
+  { name: "Amazon Simple Notification Service", daily: () => 0.001 },
+  { name: "AWS Cost Explorer", daily: (day: number) => (day % 3 === 0 ? 0.02 : 0) },
 ] as const;
 
 /** Last month ran a little hotter: a session that stayed up for a long weekend. */
@@ -57,8 +63,8 @@ export function demoSpend(now: Date = new Date()): Spend {
     budget: 20,
     thisMonthDaily,
     lastMonthDaily,
-    services: ranked.slice(0, 5).map((service) => ({ name: service.name, amount: service.amount / 100 })),
-    otherServices: ranked.slice(5).reduce((total, service) => total + service.amount, 0) / 100,
+    services: ranked.slice(0, 10).map((service) => ({ name: service.name, amount: service.amount / 100 })),
+    otherServices: ranked.slice(10).reduce((total, service) => total + service.amount, 0) / 100,
     asOf: today > 1 ? yesterday.toISOString().slice(0, 10) : null,
     fetchedAt: now.toISOString(),
   };

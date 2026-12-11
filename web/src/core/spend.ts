@@ -15,7 +15,7 @@ function format(currency: string, fraction: "cents" | "whole"): Intl.NumberForma
   if (!cached) {
     const digits = fraction === "cents" ? 2 : 0;
     try {
-      cached = new Intl.NumberFormat(intlLocale(), { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits });
+      cached = new Intl.NumberFormat(intlLocale(), { style: "currency", currency, currencyDisplay: "narrowSymbol", minimumFractionDigits: digits, maximumFractionDigits: digits });
     } catch {
       // A code Intl does not know: the plain number, never a thrown render.
       cached = new Intl.NumberFormat(intlLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -82,6 +82,12 @@ export function spendRows(spend: Pick<Spend, "services" | "otherServices">): rea
   ];
 }
 
+/** The rows a cell had no room for, as the one row named in the console's words: their sum, with the services the API already folded. */
+export function foldSpendRows(rest: readonly SpendRow[]): SpendRow {
+  const cents = rest.reduce((sum, row) => sum + Math.round(row.amount * 100), 0);
+  return { id: "other", name: t("spend.other"), amount: cents / 100, other: true };
+}
+
 /** Whether the account has spent anything this month or last: a card with neither has nothing to draw. */
 export function spendIsEmpty(spend: Pick<Spend, "monthToDate" | "lastMonth" | "services">): boolean {
   return spend.monthToDate === 0 && spend.lastMonth === 0 && spend.services.length === 0;
@@ -95,7 +101,7 @@ export function spendDetails(spend: Spend): readonly Detail[] {
     {
       label: t("spend.forecast"),
       value: spend.forecast === null ? { type: "absent", text: "—" } : { type: "text", text: money(spend.forecast, spend.currency), mono: true },
-      ...(spend.forecast === null ? {} : { hint: t("spend.forecastHint") }),
+      ...(spend.forecast === null ? {} : { explain: t("spend.forecastHint") }),
     },
     { label: t("spend.lastMonth"), value: { type: "text", text: money(spend.lastMonth, spend.currency), mono: true } },
     {

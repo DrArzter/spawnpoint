@@ -53,6 +53,28 @@ html[data-skin="console"] :is(.c-detail-two, .c-detail-fit, .c-detail-band) > :i
   }
 }
 
+/*
+ * Figures: four facts in one row, the last, a share with its meter and its whole ("of $20.00" on the value's line), a
+ * little wider; two by two on a phone. A shorter meter keeps the share and its whole in one column.
+ */
+html[data-skin="console"] .c-detail-figures {
+  --c-meter-w: 56px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr);
+}
+
+html[data-skin="console"] .c-detail-figures > .c-detail-item > dd {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+}
+
+@media (max-width: 759px) {
+  html[data-skin="console"] .c-detail-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 html[data-skin="console"] .c-detail-item {
   display: flex;
   flex-direction: column;

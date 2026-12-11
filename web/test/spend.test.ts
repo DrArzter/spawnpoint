@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { Spend } from "../src/api/contract.ts";
 import { action } from "../src/core/actions.ts";
 import type { Loading, RootHomeModel } from "../src/core/models.ts";
-import { budgetUsed, money, moneyTick, spendChart, spendDay, spendDetails, spendIsEmpty, spendRows } from "../src/core/spend.ts";
+import { budgetUsed, foldSpendRows, money, moneyTick, spendChart, spendDay, spendDetails, spendIsEmpty, spendRows } from "../src/core/spend.ts";
 import { demoSpend } from "../src/demo/spend.ts";
 import { demoSession, PERMISSION_CATALOGUE } from "../src/demo/data.ts";
 import { consoleSkin } from "../src/skins/console/index.ts";
@@ -35,11 +35,11 @@ const retry = action("home.spend.retry", "Try again", () => undefined);
 const render = (state: Loading<Spend>) => renderToStaticMarkup(createElement(ThisMonth, { spend: state }));
 
 test("money reads in the account's currency to the cent, and an axis label drops cents it does not need", () => {
-  // The console reads in British English, where the dollar is "US$"; a pound is plain.
-  assert.equal(money(9.12, "USD"), "US$9.12");
-  assert.equal(money(0, "USD"), "US$0.00");
-  assert.equal(moneyTick(20, "USD"), "US$20");
-  assert.equal(moneyTick(2.5, "USD"), "US$2.50");
+  // The narrow symbol: a dollar is "$" even in British English.
+  assert.equal(money(9.12, "USD"), "$9.12");
+  assert.equal(money(0, "USD"), "$0.00");
+  assert.equal(moneyTick(20, "USD"), "$20");
+  assert.equal(moneyTick(2.5, "USD"), "$2.50");
   assert.match(money(9.12, "GBP"), /£9\.12/);
   assert.doesNotThrow(() => money(1, "NOT-A-CODE"), "a currency Intl does not know still reads");
 });
@@ -54,13 +54,14 @@ test("the budget used is a whole percent, null without a budget, and may pass 10
 test("the four facts: what is known is said, what AWS gave none for is absent, never zero", () => {
   const facts = spendDetails(spend);
   assert.deepEqual(facts.map((fact) => fact.label), ["Month to date", "Forecast", "Last month", "Budget"]);
-  assert.deepEqual(facts[0]!.value, { type: "text", text: "US$9.12", mono: true });
-  assert.equal(facts[1]!.hint, "by month end");
+  assert.deepEqual(facts[0]!.value, { type: "text", text: "$9.12", mono: true });
+  assert.equal(facts[1]!.hint, undefined, "no line under the forecast: its words are the label's tooltip");
+  assert.equal(facts[1]!.explain, "Spent so far plus the forecast, by month end");
   assert.deepEqual(facts[3]!.value, { type: "meter", label: "Budget used", value: 46 });
-  assert.equal(facts[3]!.hint, "of US$20.00", "the limit is said once, under the meter");
+  assert.equal(facts[3]!.hint, "of $20.00", "the limit is said once, on the meter's line");
   const bare = spendDetails({ ...spend, forecast: null, budget: null });
   assert.deepEqual(bare[1]!.value, { type: "absent", text: "—" });
-  assert.equal(bare[1]!.hint, undefined);
+  assert.equal(bare[1]!.explain, undefined);
   assert.deepEqual(bare[3]!.value, { type: "absent", text: "—" });
   assert.equal(bare[3]!.hint, undefined);
 });
@@ -78,6 +79,12 @@ test("the chart has a point for each day of this month, a gap for the days not r
   assert.equal(chart.ceiling, 20, "the budget tops the axis when it is the largest");
   assert.equal(spendChart({ ...spend, budget: null }).ceiling, 20, "and last month's total when there is no budget");
   assert.equal(spendChart({ ...spend, budget: 50 }).ceiling, 50);
+});
+
+test("a cell with no room for every service folds the rest into one row that keeps the total", () => {
+  const rows = spendRows({ services: [{ name: "A", amount: 5 }, { name: "B", amount: 3 }, { name: "C", amount: 1.1 }, { name: "D", amount: 0.2 }], otherServices: 0.05 });
+  const folded = foldSpendRows(rows.slice(2));
+  assert.deepEqual([folded.name, folded.amount, folded.other], ["Other services", 1.35, true]);
 });
 
 test("the last day of the month leaves nothing pending", () => {
@@ -99,7 +106,7 @@ test("a day reads in UTC, as AWS bills it", () => {
 
 test("ready: one band of two cards, the figures and chart beside the services; the as-of date carries the caveat as a tooltip, not text", () => {
   const markup = render({ status: "ready", value: spend });
-  assert.match(markup, /^<div class="c-grid c-grid-band" data-layout="grid">/);
+  assert.match(markup, /^<div class="c-grid c-grid-band" data-fit="" data-layout="grid">/);
   assert.equal(markup.match(/<section/g)?.length, 2);
   assert.match(markup, /<h2[^>]*>This month<\/h2>/);
   assert.match(markup, /<h2[^>]*>By service<\/h2>/);
@@ -108,11 +115,11 @@ test("ready: one band of two cards, the figures and chart beside the services; t
   assert.match(markup, /role="meter"/);
   assert.match(markup, /aria-valuetext="46%"/);
   assert.match(markup, /aria-roledescription="chart"/);
-  assert.match(markup, /aria-label="This month, Running total, latest US\$9\.12, peak US\$9\.12"/);
+  assert.match(markup, /aria-label="This month, Running total, latest \$9\.12, peak \$9\.12"/);
   assert.match(markup, /c-chart-compare/);
   assert.match(markup, /c-chart-limit/);
-  assert.match(markup, /c-chart-key c-chart-key-limit">Budget US\$20</);
-  assert.match(markup, /US\$6\.10/);
+  assert.match(markup, /c-chart-key c-chart-key-limit">Budget \$20</);
+  assert.match(markup, /\$6\.10/);
   assert.match(markup, /data-tip="Amazon Elastic Compute Cloud - Compute"/, "a long name keeps its whole text as a tooltip");
   assert.match(markup, /Other services/);
 });
@@ -175,7 +182,7 @@ test("the demo: a $20 budget, about $9 by mid-month, EC2 the largest, the same f
   assert.equal(mid.budget, 20);
   assert.ok(mid.monthToDate > 8.5 && mid.monthToDate < 10, `about 9 dollars, got ${mid.monthToDate}`);
   assert.equal(mid.services[0]?.name, "Amazon Elastic Compute Cloud - Compute");
-  assert.equal(mid.services.length, 5);
+  assert.equal(mid.services.length, 10);
   assert.ok(mid.otherServices > 0);
   assert.equal(mid.thisMonthDaily.length, 15);
   assert.equal(mid.lastMonthDaily.length, 30);

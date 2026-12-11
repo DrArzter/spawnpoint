@@ -1494,7 +1494,7 @@ export const en = {
   "spend.roleCannotRead": "Your role cannot see spend.",
   "spend.monthToDate": "Month to date",
   "spend.forecast": "Forecast",
-  "spend.forecastHint": "by month end",
+  "spend.forecastHint": "Spent so far plus the forecast, by month end",
   "spend.lastMonth": "Last month",
   "spend.budget": "Budget",
   "spend.budgetUsed": "Budget used",

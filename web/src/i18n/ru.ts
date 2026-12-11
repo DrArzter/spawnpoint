@@ -1495,7 +1495,7 @@ export const ru: Catalogue = {
   "spend.roleCannotRead": "Ваша роль не может смотреть расходы.",
   "spend.monthToDate": "С начала месяца",
   "spend.forecast": "Прогноз",
-  "spend.forecastHint": "к концу месяца",
+  "spend.forecastHint": "Потрачено и прогноз, к концу месяца",
   "spend.lastMonth": "Прошлый месяц",
   "spend.budget": "Бюджет",
   "spend.budgetUsed": "Использовано от бюджета",

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import type { Loading } from "../../core/models";
-import { money, moneyTick, spendChart, spendDay, spendDetails, spendDetailsLoading, spendIsEmpty, spendRows, type SpendRow } from "../../core/spend";
+import { foldSpendRows, money, moneyTick, spendChart, spendDay, spendDetails, spendDetailsLoading, spendIsEmpty, spendRows, type SpendRow } from "../../core/spend";
 import type { Spend } from "../../api/contract";
 import { Card } from "./ui/Card";
 import { DetailList } from "./ui/DetailList";
@@ -15,13 +15,15 @@ import { t } from "../../i18n";
 // The charts draw in on the first view in a session (A5), not again when Home is visited a second time.
 let drawn = false;
 
-/** How many service rows the card holds at most: the five largest and the rest as one. */
+/** The rows the skeleton draws while the services load. */
 const SERVICE_SLOTS = 6;
 
 /**
  * The root Home's This month band (ADR-0124): this month's AWS spend for the account. One cell holds the figures and
- * the running total against last month's and the budget; beside it, the services that cost most. A failure or an
- * account that has spent nothing leaves the one cell, with its own state.
+ * the running total against last month's and the budget; beside it, the services that cost most. From 1200px the
+ * figures' cell sets the band's height and the services list shows the whole rows that fit, folding the rest into
+ * Other services (`Grid fit`, `TrackList fold`). A failure or an account that has spent nothing leaves the one cell,
+ * with its own state.
  */
 export function ThisMonth({ spend }: Readonly<{ spend: Loading<Spend> }>) {
   if (spend.status === "error") {
@@ -32,7 +34,7 @@ export function ThisMonth({ spend }: Readonly<{ spend: Loading<Spend> }>) {
   }
   const value = spend.status === "ready" ? spend.value : null;
   return (
-    <Grid kind="band">
+    <Grid fit kind="band">
       <Card body="kv" meta={value?.asOf && <span data-tip={t("spend.asOfTip")} tabIndex={0 /* NOSONAR focusable tooltip trigger */}>{t("spend.asOf", { date: spendDay(value.asOf) })}</span>} title={t("home.thisMonth")}>
         {value ? <Figures spend={value} /> : <FiguresSkeleton />}
       </Card>
@@ -50,7 +52,7 @@ function Figures({ spend }: Readonly<{ spend: Spend }>) {
   const format = (amount: number) => money(amount, spend.currency);
   return (
     <>
-      <DetailList columns="band" details={spendDetails(spend)} label={t("home.thisMonth")} />
+      <DetailList columns="figures" details={spendDetails(spend)} label={t("home.thisMonth")} />
       <div className="c-spend-chart">
         <TimeSeriesChart
           ceiling={chart.ceiling}
@@ -74,7 +76,7 @@ function Figures({ spend }: Readonly<{ spend: Spend }>) {
 function FiguresSkeleton() {
   return (
     <SkeletonGroup flow>
-      <DetailList columns="band" details={spendDetailsLoading()} />
+      <DetailList columns="figures" details={spendDetailsLoading()} />
       <div className="c-spend-chart"><ChartSkeleton /></div>
     </SkeletonGroup>
   );
@@ -89,7 +91,9 @@ function Services({ spend, loading }: Readonly<{ spend: Spend | null; loading: b
       expected={SERVICE_SLOTS}
       header={false}
       label={t("spend.byService")}
+      fold={foldSpendRows}
       loading={loading}
+      preview={{ whole: true }}
       rowKey={(row: SpendRow) => row.id}
       rows={rows}
       tracks={[

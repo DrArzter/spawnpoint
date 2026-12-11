@@ -127,6 +127,16 @@ html[data-skin="console"] .c-grow .c-tracklist-box[data-preview] {
   contain: size;
 }
 
+/* A band whose list shares the row with a taller cell (Grid fit, from 1200px, where the band has two cells): the list
+   takes that cell's height, as a Grow's does, never its own rows'. Stacked, it holds its cap's slots. */
+@media (min-width: 1200px) {
+  html[data-skin="console"] .c-grid[data-fit] .c-tracklist-box[data-preview] {
+    flex: 1 1 0;
+    overflow: hidden;
+    contain: size;
+  }
+}
+
 /* A chart takes its card's height: the plot grows, the times stay under it; the readings in its place too. */
 html[data-skin="console"] .c-grow .c-chart {
   flex: 1 0 auto;

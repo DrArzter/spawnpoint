@@ -28,8 +28,8 @@ export type SpendSource = Readonly<{ read: (now: Date) => Promise<SpendReading> 
 /** The shaped spend, before the feature says when it was read. */
 export type SpendFigures = Omit<Spend, "fetchedAt">;
 
-/** How many services are named; the rest are one sum. */
-export const TOP_SERVICES = 5;
+/** How many services are named; the rest are one sum. The card shows as many as its cell holds and folds the rest. */
+export const TOP_SERVICES = 10;
 
 const cents = (amount: number): number => Math.round(amount * 100);
 const dollars = (amount: number): number => amount / 100;

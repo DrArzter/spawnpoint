@@ -118,7 +118,7 @@ function reportToGrow(box: HTMLElement, content: number | null) {
  * size-contained there) to the whole rows the box holds. The tallest row sets the slot, so a row that wraps is
  * never cut.
  */
-function usePreview(preview: PreviewMore | undefined, total: number) {
+function usePreview(preview: PreviewMore | undefined, total: number, folds: boolean) {
   const box = useRef<HTMLDivElement>(null);
   const [fitted, setFitted] = useState<Readonly<{ slots: number; least: number; row: number }> | null>(null);
   useLayoutEffect(() => {
@@ -139,7 +139,8 @@ function usePreview(preview: PreviewMore | undefined, total: number) {
       // The box's own fractional height: clientHeight rounds, and a rounded-up box would let the last row overflow it.
       const height = element.getBoundingClientRect().height;
       // An illustration's list fills the whole rows its box holds; every other preview stops at the cap.
-      const cap = preview !== undefined && "whole" in preview ? Math.max(total, PREVIEW_LEAST) : PREVIEW_CAP;
+      // A list that folds its left-out rows fills a box a sibling sized, to the last whole row; unlimited, it stops at the cap.
+      const cap = preview !== undefined && "whole" in preview && !(folds && !limited) ? Math.max(total, PREVIEW_LEAST) : PREVIEW_CAP;
       const slots = previewSlots(limited ? height : null, head, natural, PREVIEW_LEAST, cap);
       const cut = limited && total > slots;
       const extra = limited ? Math.floor(previewStretch(height, head, natural, Math.min(slots, total), cut)) : 0;
@@ -164,15 +165,15 @@ function usePreview(preview: PreviewMore | undefined, total: number) {
     let live = true;
     void document.fonts?.ready.then(() => { if (live) measure(); });
     return () => { live = false; observer.disconnect(); reportToGrow(element, null); };
-  }, [preview, total]);
+  }, [preview, total, folds]);
   const counted = preview === undefined ? { shown: total, more: 0 } : previewCount(fitted?.slots ?? PREVIEW_CAP, total);
   // An illustration's list fills its slots with rows, with no more-row in the last.
   const { shown, more } = preview !== undefined && "whole" in preview ? { shown: Math.min(total, fitted?.slots ?? total), more: 0 } : counted;
   const style = fitted ? ({ minHeight: fitted.least ? `${fitted.least}px` : undefined, "--c-preview-row": `${fitted.row}px` } as CSSProperties) : undefined;
-  return { box, shown, more, style };
+  return { box, shown, more, style, slots: fitted?.slots ?? null };
 }
 
-export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty, header = true, loading = false, expected, least, arrivals = false, preview, className }: Readonly<{
+export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty, header = true, loading = false, expected, least, arrivals = false, preview, fold, className }: Readonly<{
   label: string;
   tracks: readonly Track<Row>[];
   rows: readonly Row[];
@@ -198,10 +199,18 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
    * and a last more-row that names how many are left out and opens the full list here. No row is cut, none scrolls.
    */
   preview?: PreviewMore;
+  /**
+   * With `preview={{ whole: true }}`: the rows left out of the slots, as one row of the list's own tracks in the last
+   * slot, so a list whose rows add up (spend by service) loses none of its total. The slots are the whole rows the
+   * cell holds where a sibling sizes it (`Grid fit`), else the cap's.
+   */
+  fold?: (rest: readonly Row[]) => Row;
   className?: string;
 }>) {
-  const fitting = usePreview(preview, every.length);
-  const rows = every.slice(0, fitting.shown);
+  const folds = fold !== undefined && preview !== undefined && "whole" in preview;
+  const fitting = usePreview(preview, every.length, folds);
+  const foldAt = folds && fitting.slots !== null && every.length > fitting.slots ? fitting.slots - 1 : null;
+  const rows = foldAt === null || fold === undefined ? every.slice(0, fitting.shown) : [...every.slice(0, foldAt), fold(every.slice(foldAt))];
   const tracked = useArrivals(arrivals === true ? rows.map(rowKey) : []);
   const fresh = typeof arrivals === "object" ? arrivals : tracked;
   const tracks = useFilledColumns(label, all, rows, loading);

@@ -13,8 +13,7 @@ export function ssmHostEnvKeys(ssm: SSMClient): HostEnvKeys {
       const keys: string[] = [];
       let nextToken: string | undefined;
       do {
-        // Sequential: each page's token comes from the page before.
-        const page = await ssm.send(new GetParametersByPathCommand({ Path: HOST_ENV_PATH, Recursive: false, WithDecryption: false, NextToken: nextToken }));
+        const page = await ssm.send(new GetParametersByPathCommand({ Path: HOST_ENV_PATH, Recursive: false, WithDecryption: false, NextToken: nextToken })); // NOSONAR each page's token comes from the page before
         for (const parameter of page.Parameters ?? []) {
           if (parameter.Name) keys.push(parameter.Name.slice(parameter.Name.lastIndexOf("/") + 1));
         }

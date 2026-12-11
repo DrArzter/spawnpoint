@@ -33,7 +33,7 @@ export async function session(account: Caller, { capabilities, skins }: SessionF
     return response(200, active);
   }
   const visitor: VisitorSession = { state: "visitor", candidate: {
-    ...accountProfile(account, observed), displayName: String(observed.display_name ?? ""), status: candidateStatus(observed.status),
+    ...accountProfile(account, observed), displayName: typeof observed.display_name === "string" ? observed.display_name : "", status: candidateStatus(observed.status),
   } };
   return response(200, visitor);
 }

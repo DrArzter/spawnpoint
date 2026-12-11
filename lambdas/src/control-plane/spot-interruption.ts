@@ -94,19 +94,18 @@ export async function moveHostSessions(
   const volumes = await ports.volumes.list();
   const worlds: string[] = [];
   const skipped: string[] = [];
-  // Sequential: every release writes the same host record, and a concurrent write would lose the compare-and-set.
   for (const reservation of host.record.reservations) {
     const serverId = sessionLifecycleKey(reservation.worldId, reservation.worldId, "fleet");
-    const current = await ports.lifecycle.read(serverId);
+    const current = await ports.lifecycle.read(serverId); // NOSONAR every release writes the same host record, and a concurrent write would lose the compare-and-set
     const record = current?.record;
     if (record?.observedState !== "moving" || record.activeSessionId !== reservation.sessionId) {
       skipped.push(reservation.worldId);
       continue;
     }
-    const origin = record.idle === null ? null : await ports.moves.origin(record.idle.watchdogExecutionId);
-    await releaseReservation(ports, hostId, reservation.sessionId, nowEpochSeconds);
+    const origin = record.idle === null ? null : await ports.moves.origin(record.idle.watchdogExecutionId); // NOSONAR every release writes the same host record, and a concurrent write would lose the compare-and-set
+    await releaseReservation(ports, hostId, reservation.sessionId, nowEpochSeconds); // NOSONAR every release writes the same host record, and a concurrent write would lose the compare-and-set
     const volumeId = volumes.find((volume) => volume.sessionId === reservation.sessionId)?.volumeId ?? "";
-    await ports.moves.start({
+    await ports.moves.start({ // NOSONAR every release writes the same host record, and a concurrent write would lose the compare-and-set
       operationId: moveOperationId(reservation.sessionId, nowEpochSeconds),
       serverId,
       sessionId: reservation.sessionId,

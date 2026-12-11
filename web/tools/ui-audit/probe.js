@@ -1020,7 +1020,7 @@ function checkPreviewRows(ctx) {
     if (!visible(ctx, box) || !inScope(ctx, box)) continue;
     const shown = box.querySelectorAll(".c-tracklist-row:not(.c-tracklist-more)").length;
     const more = Number(box.querySelector(".c-tracklist-more")?.dataset.more ?? 0);
-    const total = Number(box.getAttribute("data-total"));
+    const total = Number(box.dataset.total);
     const cap = Number(box.dataset.cap ?? Infinity);
     if (shown + more !== total) finding(ctx, "previewMore", box, { by: `${shown} shown and ${more} named of ${total}` });
     else if (shown + (more > 0 ? 1 : 0) > cap) finding(ctx, "previewMore", box, { by: `${shown} rows over its cap of ${cap}` });
@@ -1109,7 +1109,7 @@ function checkSectionSteps(ctx) {
   for (const page of document.querySelectorAll(".c-page, .c-tabpanel")) {
     if (!visible(ctx, page)) continue;
     const step = Number.parseFloat(style(ctx, page).rowGap);
-    if (!(step > 0)) continue;
+    if (!(step > 0)) continue; // NOSONAR NaN must skip too
     // A side panel or a dialog drawn from inside the page floats over it: it is no section.
     const parts = visibleChildren(ctx, page).filter((kid) => kid.getBoundingClientRect().height > 0 && !/fixed|absolute/.test(style(ctx, kid).position));
     for (let i = 1; i < parts.length; i += 1) {

@@ -23,7 +23,7 @@ export function resolveRole(roleId: string, item: Readonly<Record<string, unknow
   if (item === undefined) return null;
   return {
     id: roleId,
-    name: String(item.name ?? roleId),
+    name: typeof item.name === "string" ? item.name : roleId,
     description: typeof item.description === "string" ? item.description : "",
     // A stored role never grants a reserved or an unknown permission, whatever its record holds.
     permissions: (Array.isArray(item.permissions) ? item.permissions : [])

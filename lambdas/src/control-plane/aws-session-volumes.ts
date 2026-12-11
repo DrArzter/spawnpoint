@@ -23,8 +23,7 @@ export function awsSessionVolumes(ec2: Pick<EC2Client, "send">): SessionVolumes 
       const volumes: SessionVolume[] = [];
       let NextToken: string | undefined;
       do {
-        // Sequential: each page's token comes from the page before.
-        const page = await ec2.send(new DescribeVolumesCommand({
+        const page = await ec2.send(new DescribeVolumesCommand({ // NOSONAR each page's token comes from the page before
           Filters: [{ Name: "tag:ManagedBy", Values: [SESSION_VOLUME_MANAGED_BY] }],
           NextToken,
         }));
@@ -64,8 +63,7 @@ export function awsSessionVolumes(ec2: Pick<EC2Client, "send">): SessionVolumes 
       const found: SweepSnapshot[] = [];
       let NextToken: string | undefined;
       do {
-        // Sequential: each page's token comes from the page before.
-        const page = await ec2.send(new DescribeSnapshotsCommand({
+        const page = await ec2.send(new DescribeSnapshotsCommand({ // NOSONAR each page's token comes from the page before
           OwnerIds: ["self"],
           Filters: [{ Name: "tag:ManagedBy", Values: [SESSION_VOLUME_SNAPSHOT_MANAGED_BY] }],
           NextToken,

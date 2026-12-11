@@ -93,7 +93,7 @@ export function previewStretch(box: number, head: number, row: number, slots: nu
  * The most height a Grow of one band of previews takes (owner rule: a preview never stretches its rows): its tallest
  * cell's content, every row or the cap's slots. Null where the band holds anything else.
  */
-export function growCap(contents: readonly number[], allLists: boolean): number | null {
+export function growCap(contents: readonly number[], allLists: boolean): number | null { // NOSONAR a pure decision: the flag is its input, the cap its output
   return allLists && contents.length > 0 ? Math.max(...contents) : null;
 }
 

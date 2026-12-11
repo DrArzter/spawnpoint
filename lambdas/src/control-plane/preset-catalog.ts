@@ -130,7 +130,7 @@ function parseFootprint(value: unknown): Footprint | undefined | null {
   if (footprint === null || Object.keys(footprint).some((key) => key !== "memory_mib" && key !== "cores")) return null;
   const { memory_mib: memoryMiB, cores } = footprint;
   if (typeof memoryMiB !== "number" || !Number.isInteger(memoryMiB) || memoryMiB <= 0) return null;
-  if (typeof cores !== "number" || !(cores > 0)) return null;
+  if (typeof cores !== "number" || !(cores > 0)) return null; // NOSONAR NaN is a number and must fail too
   return { memoryMiB, cores };
 }
 

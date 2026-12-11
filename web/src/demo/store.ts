@@ -812,7 +812,7 @@ export function releaseMods(gameId: string, presetId: string, release: string): 
   const preset = state.snapshot.games.find((game) => game.id === gameId)?.presets.find((candidate) => candidate.id === presetId);
   if (!preset?.releases.includes(release)) throw new Error(`Release ${release} is not in the store.`);
   const files = DEMO_MODS.slice(0, 5 + preset.releases.indexOf(release));
-  const recorded = preset.releases.indexOf(release) > 0;
+  const recorded = preset.releases[0] !== release;
   const mod = ([file, bytes]: readonly [string, number]): ReleaseMod => ({ file, bytes, sha256: demoDigest(file), ...(recorded && DEMO_MOD_SOURCES[file] ? { source: DEMO_MOD_SOURCES[file] } : {}) });
   // From 1.2 the industrial preset keeps side lists (ADR-0069): a profiler only
   // the server runs, and a minimap and shaders only players install.

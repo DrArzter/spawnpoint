@@ -52,7 +52,7 @@ export function onDim(point: Point, box: Box): boolean {
  * there (a drag or a selection that starts inside never closes), and a dirty
  * surface asks before it lets its draft go.
  */
-export function dimPress(down: boolean, up: boolean, dirty: boolean): "none" | "close" | "ask" {
+export function dimPress(down: boolean, up: boolean, dirty: boolean): "none" | "close" | "ask" { // NOSONAR a pure decision: the flags are its input, the answer its output
   if (!down || !up) return "none";
   return dirty ? "ask" : "close";
 }

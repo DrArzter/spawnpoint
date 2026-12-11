@@ -165,14 +165,14 @@ export function FilterBar({ label, properties, tokens, onChange, matches, end, p
           <div aria-labelledby={`${listId}-label`} role="group">
             <div className="c-filter-menu-label" id={`${listId}-label`}>{property ? property.label : t("ui.filterBy")}</div>
             {options.map((option, index) => (
-              <div
+              <div // NOSONAR options are chosen through aria-activedescendant; focus stays on the input
                 aria-selected={index === at}
                 className="c-filter-option"
                 id={`${listId}-${index}`}
                 key={option.key}
                 onMouseDown={(event) => { event.preventDefault(); option.pick(); }}
                 onMouseMove={() => setActive(index)}
-                role="option" // NOSONAR options are chosen through aria-activedescendant; focus stays on the input
+                role="option"
               >
                 <span>{option.label}</span>
                 {option.count !== undefined && <span className="c-filter-option-count">{option.count}</span>}

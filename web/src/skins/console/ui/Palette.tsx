@@ -145,7 +145,7 @@ export function Palette({ model, onClose }: Readonly<{ model: ShellModel; onClos
                 const mine = index;
                 const disabled = option.action?.disabled === true;
                 return (
-                  <div
+                  <div // NOSONAR options are chosen through aria-activedescendant; focus stays on the input
                     aria-disabled={disabled || undefined}
                     aria-selected={mine === at}
                     className={cx("c-palette-option", refused?.key === option.key && "c-palette-refused")}
@@ -154,7 +154,7 @@ export function Palette({ model, onClose }: Readonly<{ model: ShellModel; onClos
                     key={refused?.key === option.key ? `${option.key}:${refused.at}` : option.key}
                     onMouseDown={(event) => { event.preventDefault(); run(option); }}
                     onMouseMove={() => setActive(mine)}
-                    role="option" // NOSONAR options are chosen through aria-activedescendant; focus stays on the input
+                    role="option"
                   >
                     <span className="c-palette-icon">{disabled ? <Icon name="lock" size={18} /> : <Icon name={option.icon} size={18} />}</span>
                     <span className="c-palette-label">{option.label}</span>

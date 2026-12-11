@@ -75,6 +75,11 @@ const THEMES: readonly ChoiceOption<ThemePreference>[] = [
   { value: "system", label: t("profile.system"), icon: "contrast" },
 ];
 
+const AMBIENT: readonly ChoiceOption<"on" | "off">[] = [
+  { value: "on", label: t("profile.ambientOn") },
+  { value: "off", label: t("profile.ambientOff") },
+];
+
 const PALETTE_LABEL: Readonly<Record<Palette, string>> = {
   iris: t("profile.paletteIris"),
   autumn: t("profile.paletteAutumn"),
@@ -91,6 +96,9 @@ function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel
   const toast = useToast();
   const choosePalette = (next: Palette) => {
     model.setPalette(next).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.paletteCouldNotSaved"), "err"));
+  };
+  const chooseAmbient = (next: "on" | "off") => {
+    model.setAmbient(next === "on").catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.ambientCouldNotSaved"), "err"));
   };
   const choose = (next: ThemePreference) => {
     model.setPreference(next).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.themeCouldNotSaved"), "err"));
@@ -125,6 +133,9 @@ function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel
         </Setting>
         <Setting label={t("profile.palette")}>
           <Choice grows label={t("profile.palette")} name="palette" onChange={choosePalette} options={PALETTE_OPTIONS} value={model.palette} />
+        </Setting>
+        <Setting label={t("profile.ambient")}>
+          <Choice label={t("profile.ambient")} name="ambient" onChange={chooseAmbient} options={AMBIENT} value={model.ambient ? "on" : "off"} />
         </Setting>
         <Setting label={t("profile.accent")}>
           {/* The well, its hex and Reset are one FieldAction row: Reset at the well's height and line. */}

@@ -19,7 +19,7 @@ const profile: ProfileModel = {
   role: aRole({ id: "role-a", name: "Role A" }),
   viewer: { displayName: "Kai Ashby", inTelegram: false },
   avatar: { change: spy("profile.avatar.change", "Change picture"), remove: null },
-  appearance: { preference: "dark", theme: "dark", accent: "#5747e0", setPreference: async () => undefined, setAccent: async () => undefined, palette: "iris", setPalette: async () => undefined },
+  appearance: { preference: "dark", theme: "dark", accent: "#5747e0", setPreference: async () => undefined, setAccent: async () => undefined, palette: "iris", setPalette: async () => undefined, ambient: true, setAmbient: async () => undefined },
   look: { current: "console", options: [{ id: "terminal", name: "Terminal", choose: spy("look.terminal", "Terminal") }] },
   language: { current: "en", options: [{ id: "en", name: "English", choose: spy("language.en", "English", { disabled: true }) }, { id: "ru", name: "Русский", choose: spy("language.ru", "Русский") }] },
   signOut: spy("profile.signout", "Sign out"),
@@ -50,7 +50,7 @@ test("profile: the name is the title, the role chip follows it at the start, and
 
 test("profile: Appearance is one row a setting, each a Choice; the theme a segmented row with icons, the look a list whose options carry their Actions", () => {
   const markup = renderToStaticMarkup(createElement(Profile, { model: profile }));
-  assert.equal(markup.match(/class="c-setting"/g)?.length, 5, "theme, look, language, palette and accent");
+  assert.equal(markup.match(/class="c-setting"/g)?.length, 6, "theme, look, language, palette, ambient motion and accent");
   const theme = markup.match(/data-choice="theme">.*?<\/div><\/span>/s)?.[0] ?? "";
   assert.equal(theme.match(/role="radio"/g)?.length, 3);
   assert.match(theme, /aria-checked="true"[^>]*><svg[^>]*>.*?<\/svg><span>Dark<\/span>/s, "the current theme is checked and shows its icon");
@@ -59,7 +59,7 @@ test("profile: Appearance is one row a setting, each a Choice; the theme a segme
   assert.match(markup, /data-action="language\.ru"[^>]*role="option"/);
   const single = renderToStaticMarkup(createElement(Profile, { model: { ...profile, look: null } }));
   assert.doesNotMatch(single, /data-choice="look"/, "with one face switched on there is no look to choose");
-  assert.equal(single.match(/class="c-setting"/g)?.length, 4);
+  assert.equal(single.match(/class="c-setting"/g)?.length, 5);
 });
 
 test("profile: the accent well, its hex in mono, and a worded ghost Reset only while a picked colour overrides the palette", () => {
@@ -234,4 +234,11 @@ test("create preset: a list row waits, and offers Try again when its list fails"
   const failed = renderToStaticMarkup(createElement(CreatePresetSheet, { model: { ...base, fields: [listField({ status: "error", error: "The list of versions is not available.", kind: "unavailable", retry: spy("preset.versions.retry", "Try again") })] } }));
   assert.match(failed, /data-layout="field-action"[^]*>Unavailable<\/option>[^]*data-action="preset\.versions\.retry"/, "one word in the field, Try again beside it");
   assert.match(failed, /The list of versions is not available\./, "the reason is Try again's tooltip");
+});
+
+test("profile: Ambient motion is an On and Off choice that shows the account's switch", () => {
+  const part = (ambient: boolean) => renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, ambient } } })).match(/data-choice="ambient">.*?<\/div><\/span>/s)?.[0] ?? "";
+  assert.equal(part(true).match(/role="radio"/g)?.length, 2);
+  assert.match(part(true), /aria-checked="true"[^>]*><span>On<\/span>/);
+  assert.match(part(false), /aria-checked="true"[^>]*><span>Off<\/span>/);
 });

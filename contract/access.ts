@@ -178,6 +178,8 @@ export type AppearancePreference = Readonly<{
   theme: "light" | "dark" | "system";
   accent: string;
   palette: AppearancePalette;
+  /** The live signs that move by themselves (a running world's heartbeat, an operation's glide); off holds them still. */
+  ambient: boolean;
 }>;
 
 /** The console's palettes; a stored preference without one reads as Iris. */

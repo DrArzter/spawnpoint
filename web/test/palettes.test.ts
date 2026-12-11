@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { PALETTE_ACCENT } from "../src/skins/console/ui/accent.ts";
+import { applyAmbient } from "../src/styles/ambient.ts";
 import { applyPalette, askedPalette, DEFAULT_PALETTE, getStoredPalette, isPalette, PALETTES, rememberedPalette } from "../src/styles/palette.ts";
 
 /*
@@ -143,4 +144,14 @@ test("the palette module: Iris carries no attribute, a season is data-palette, a
   assert.equal(root.dataset.palette, undefined);
   assert.deepEqual([...PALETTES], ["iris", "autumn", "winter", "spring", "summer"]);
   for (const name of ["default", "Autumn", "", null, 3]) assert.equal(isPalette(name), false, String(name));
+});
+
+test("ambient motion: on carries no attribute, off is data-ambient, and off holds a live card's rule still", () => {
+  const root = { dataset: {} as Record<string, string | undefined> } as unknown as HTMLElement;
+  applyAmbient(root, false);
+  assert.equal(root.dataset.ambient, "off");
+  applyAmbient(root, true);
+  assert.equal(root.dataset.ambient, undefined);
+  const card = readFileSync(new URL("../src/skins/console/styles/card.css", import.meta.url), "utf8");
+  assert.match(card, /\[data-ambient="off"\] \.c-card\[data-live\] > \.c-card-head::after \{[^}]*animation: none;/);
 });

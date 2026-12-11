@@ -51,6 +51,9 @@ export type AppearanceModel = Readonly<{
   setAccent: (next: string) => Promise<void>;
   palette: Palette;
   setPalette: (next: Palette) => Promise<void>;
+  /** The live signs move by themselves (A22, A23); off holds them still. */
+  ambient: boolean;
+  setAmbient: (next: boolean) => Promise<void>;
 }>;
 
 /** A world of the scoped game, as data a frame can list and link to; its verbs are asked for through `ShellModel.worldActions`. */

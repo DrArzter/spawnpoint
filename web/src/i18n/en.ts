@@ -1641,4 +1641,8 @@ export const en = {
   "profile.paletteSpring": "Spring",
   "profile.paletteSummer": "Summer",
   "profile.paletteCouldNotSaved": "The palette could not be saved.",
+  "profile.ambient": "Ambient motion",
+  "profile.ambientOn": "On",
+  "profile.ambientOff": "Off",
+  "profile.ambientCouldNotSaved": "The ambient motion setting could not be saved.",
 } as const;

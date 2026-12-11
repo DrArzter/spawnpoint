@@ -78,6 +78,23 @@ html[data-skin="console"] .c-chart-line {
   vector-effect: non-scaling-stroke;
 }
 
+/* A second line beside the series (last month's running total) and a level it is measured against (the budget):
+   both quiet, so the series stays the one accent line. */
+html[data-skin="console"] .c-chart-compare {
+  fill: none;
+  stroke: var(--c-ink-3);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+html[data-skin="console"] .c-chart-limit {
+  stroke: var(--c-ink-2);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+
 html[data-skin="console"] .c-chart-point {
   position: absolute;
   width: 6px;
@@ -167,6 +184,40 @@ html[data-skin="console"] .c-chart-foot {
   justify-content: flex-end;
   gap: 12px;
   min-width: 0;
+}
+
+/* The keys of a chart with more than one line: a short stroke in the line's own look, then its name. */
+html[data-skin="console"] .c-chart-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  min-width: 0;
+  margin-inline-end: auto;
+  color: var(--c-ink-2);
+  font-size: var(--c-fs-xs);
+}
+
+html[data-skin="console"] .c-chart-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+html[data-skin="console"] .c-chart-key::before {
+  width: 14px;
+  height: 0;
+  border-top: 2px solid var(--c-accent);
+  content: "";
+}
+
+html[data-skin="console"] .c-chart-key-compare::before {
+  border-top-color: var(--c-ink-3);
+}
+
+html[data-skin="console"] .c-chart-key-limit::before {
+  border-top: 1px dashed var(--c-ink-2);
 }
 
 @media (max-width: 759px) {

@@ -16,7 +16,7 @@ import { AVATAR_ACCEPT } from "./avatar-image";
 import { chooseFile } from "./choose-file";
 import { useConsole, type ConsoleController } from "./useConsole";
 import { attentionRows, attentionShown } from "./attention";
-import { type HostLoad, useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useCreatePreset, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics } from "./data";
+import { type HostLoad, useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useCreatePreset, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics, useSpend } from "./data";
 import { newestRunning, progressModel, useOperationProgress } from "./operation-progress";
 import { backupOverview } from "./world-overview";
 import { persistentHostNotice } from "./hosts";
@@ -151,8 +151,8 @@ export function hostRows(running: readonly (WorldRow & Readonly<{ game: Game }>)
 }
 
 /** Which root Home cards a person sees: each by its own permission, never by another card's (step 6). */
-export function rootHomeShows(granted: ReadonlySet<string>): Readonly<{ running: boolean; games: boolean; attention: boolean; hosts: boolean; notifications: boolean }> {
-  return { running: granted.has("status.read"), games: granted.has("status.read"), attention: attentionShown(granted), hosts: granted.has("metrics.read"), notifications: true };
+export function rootHomeShows(granted: ReadonlySet<string>): Readonly<{ running: boolean; games: boolean; attention: boolean; hosts: boolean; thisMonth: boolean; notifications: boolean }> {
+  return { running: granted.has("status.read"), games: granted.has("status.read"), attention: attentionShown(granted), hosts: granted.has("metrics.read"), thisMonth: granted.has("cost.read"), notifications: true };
 }
 
 // The root Home (step 6): every game at once. Each card shows only with its permission.
@@ -169,6 +169,7 @@ function RootHomePage({ console, skin }: Controlled) {
   const inbox = console.shell.inbox?.rows ?? { status: "loading" as const };
   const running = games.flatMap((game) => rowsOf(game).filter((row) => row.status.kind === "ok").map((row) => ({ ...row, game })));
   const meters = useHostMeters(shows.hosts ? running.map((row) => ({ gameId: row.game.id, worldId: row.world.id })) : null);
+  const spend = useSpend(shows.thisMonth && console.capabilities.has("spend"));
   const shared = configuredHosts(snapshot)[0];
   const hostsOf = (): RootHomeModel["hosts"] => {
     if (!shows.hosts) return null;
@@ -179,6 +180,7 @@ function RootHomePage({ console, skin }: Controlled) {
     status: listStatus,
     running: canRead ? running : null,
     hosts: hostsOf(),
+    thisMonth: spend,
     hostCount: hostRows(running, new Map(), shared, false).length,
     games: shows.games ? games.map((game) => ({
       game,

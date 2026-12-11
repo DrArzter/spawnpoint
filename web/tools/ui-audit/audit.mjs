@@ -79,6 +79,9 @@ const ROUTES = [
   ["root-home", "/?demo&latency=0#/home"],
   // Nothing runs and nobody asks for access: every list card shows its empty state, and the page still fills.
   ["root-home-idle", "/?demo&latency=0&fixture=idle#/home"],
+  // The spend card refused or unanswered: its one card with the failure's own state (src/demo/flag.ts).
+  ["root-home-spend-forbidden", "/?demo&latency=0&failure=forbidden.spend#/home", FAILURE_BOX],
+  ["root-home-spend-unavailable", "/?demo&latency=0&failure=unavailable.spend#/home", FAILURE_BOX],
   ["home", "/?demo&latency=0#/home/minecraft"],
   // A game with no release builds: the home grid's second row has one card fewer.
   ["home-no-builds", "/?demo&latency=0#/home/zomboid"],

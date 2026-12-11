@@ -1,0 +1,5 @@
+/* The root Home's This month card: the chart under its figures, inset as the card's body is. */
+
+html[data-skin="console"] .c-spend-chart {
+  padding: 0 var(--c-card-x) var(--c-card-y);
+}

@@ -2,6 +2,7 @@ import type { ControlPlaneSnapshot, SettingValue, WorldGameSettings } from "../m
 import type { ConsoleEntry } from "../../../contract/console";
 import type { HostMetrics, MetricRange } from "../../../contract/metrics";
 import type { BackupInventory } from "../../../contract/backups";
+import type { Spend } from "../../../contract/spend";
 import type { ApiErrorCode } from "../../../contract/errors";
 import type { AccessCandidate, AccessIdentity, AccessInvitation, AccessInvitationCheck, AccessRole, AccessRoleDirectory, AppearancePreference, InvitationRecipient, InvitationSummary, IssuedAccessInvitation, LinkedLoginAccounts, LoginOptions, SubscriptionState, VisitorSession, ActiveSession as ServedSession } from "../../../contract/access";
 import type { OperationProgress } from "../../../contract/operations";
@@ -30,7 +31,8 @@ export type { Inbox, InboxEntry, MarkRead, NotificationLink, NotificationSeverit
 export type { AssistantConversation, AssistantModel, AssistantProposal, ConversationEntry, ConversationStatus, ConversationSummary } from "../../../contract/assistant";
 /** A world's own config files (contract/config-files.ts). */
 export type { ConfigFile, ConfigFileContent, ConfigFileList, ConfigFileSource, SavedConfigFile } from "../../../contract/config-files";
-export type { BackupInventory, ConsoleEntry, HostMetrics, MetricRange, OperationProgress };
+export type { BackupInventory, ConsoleEntry, HostMetrics, MetricRange, OperationProgress, Spend };
+export type { SpendPoint, SpendService } from "../../../contract/spend";
 export type { BackupEntry } from "../../../contract/backups";
 export type { HostLogLine, OperationStep } from "../../../contract/operations";
 export type { HostMetricPoint, HostMetricSeries } from "../../../contract/metrics";
@@ -303,6 +305,8 @@ export type SpawnpointApi = Readonly<{
   requestReleasePack(gameId: string, presetId: string, release: string, pack: ReleasePackName): Promise<FileLink>;
   /** The host this world's session runs on, measured; null while the world runs nowhere. */
   loadWorldMetrics(gameId: string, worldId: string, range: MetricRange): Promise<HostMetrics | null>;
+  /** This month's AWS spend for the account, up to six hours old (ADR-0124). */
+  loadSpend(): Promise<Spend>;
   /** One operation of the world; null when the API does not know it. */
   loadOperationProgress(gameId: string, worldId: string, operationId: string): Promise<OperationProgress | null>;
   /** The world's recent console commands, newest first; a pending one is settled on read. */

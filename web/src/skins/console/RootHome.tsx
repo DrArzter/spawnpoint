@@ -13,6 +13,7 @@ import { Grid } from "./ui/Grid";
 import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
 import { Status, wordTone } from "./ui/Status";
+import { ThisMonth } from "./Spend";
 import { Tick } from "./ui/Tick";
 import { TrackList, TrackTitle } from "./ui/TrackList";
 import { t } from "../../i18n";
@@ -20,7 +21,8 @@ import { t } from "../../i18n";
 /**
  * The root Home (step 6): every game at once, in one ruled panel of bands, each as tall as its content;
  * Notifications, the one list that can grow, takes the free height up to its preview's content. Hosts, one row a running host with its 6-hour sparklines, show
- * only while a host runs: Running now already says when nothing does. A card shows only with its permission.
+ * only while a host runs: Running now already says when nothing does. This month, the account's spend, ends the
+ * page as a still band. A card shows only with its permission.
  */
 export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
   const loading = model.status === "loading";
@@ -111,6 +113,8 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
       )}
       {/* Hosts take a band of their own: beside Running now a host's name and its sparklines do not fit at 1200px. */}
       {hosts && model.hostCount > 0 && <Grid kind="band">{hosts}</Grid>}
+      {/* The account's spend is a still band at its content, last: only Notifications grows. */}
+      {model.thisMonth && <ThisMonth spend={model.thisMonth} />}
     </Page>
   );
 }

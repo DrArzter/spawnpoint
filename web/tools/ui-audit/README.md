@@ -25,7 +25,7 @@ browser; the self-test proves both. A gate stopped by a signal stops its Chrome 
 | States | every entry in `states.mjs` at 360, 599, 600, 759, 760, 1440 and 2560 |
 | Menus | every menu on a page, opened one at a time, at the same seven widths |
 | Themes | light everywhere; dark at 360 and 1440 |
-| Failures | the backups tab and the worlds list with `?failure=forbidden.<call>` and `?failure=unavailable.<call>` (`src/demo/flag.ts`): the box a role without the permission sees, and the box an API that did not answer shows with Retry |
+| Failures | the backups tab, the worlds list and the root Home's spend card with `?failure=forbidden.<call>` and `?failure=unavailable.<call>` (`src/demo/flag.ts`): the box a role without the permission sees, and the box an API that did not answer shows with Retry |
 | Data | the demo, and `?demo&fixture=stress` (80-character names, more rows) at 360, 840 and 1440 |
 | Loading | every console route but the front door and the failures, at 360 and 1440, light, in English: loaded once whole, then again with the demo slowed (`latency=2500`) to measure it while its parts load and again with their content |
 

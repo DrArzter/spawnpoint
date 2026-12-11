@@ -113,7 +113,7 @@ machine can check.
 | R7 | No theme control in the top bar | Theme is only in Profile › Appearance. |
 | R8 | Full width used | Card grids add columns with width. No content column is capped, except text inputs and dialogs. |
 | R9 | Motion with meaning | Only what the motion inventory lists moves. |
-| R10 | No flash on a page switch | A page switch never shows an empty frame or a skeleton. Notifications do not move during it. |
+| R10 | No flash on a page switch | A page switch never shows an empty frame or a skeleton. A page, tab or list seen before in the session shows what it showed and reads again behind it. Notifications do not move during it. |
 | R11 | Cards in one grid row have one height | Every card grid stretches its rows. Card content stays at the top. |
 | R12 | AWS flavour without its brand | See the overview. |
 | R13 | Light and dark | Every colour is a token in `styles/tokens.css`. |

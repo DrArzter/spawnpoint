@@ -78,6 +78,7 @@ async function publishInvalidation(observedAt: number): Promise<void> {
   const nowEpochSeconds = Math.floor(Date.now() / 1000);
   let exclusiveStartKey: Record<string, unknown> | undefined;
   const failures: unknown[] = [];
+  const posts: Promise<void>[] = [];
   do {
     const page = await table.query({ // NOSONAR paginated: the next token comes from the previous page
       TableName: viewTable,
@@ -87,13 +88,12 @@ async function publishInvalidation(observedAt: number): Promise<void> {
       ExclusiveStartKey: exclusiveStartKey,
     });
     const connectionIds = (page.Items ?? []).flatMap((item) => (typeof item.connection_id === "string" ? [item.connection_id] : []));
-    try {
-      await postToConnections(connectionIds, (connectionId) => connections.post(connectionId, { type: "control-plane-invalidated", observedAt }), removeConnection);
-    } catch (error) {
-      failures.push(error);
-    }
+    // Posts run while the next page is read; a failure is kept, never thrown here.
+    posts.push(postToConnections(connectionIds, (connectionId) => connections.post(connectionId, { type: "control-plane-invalidated", observedAt }), removeConnection)
+      .catch((error: unknown) => { failures.push(error); }));
     exclusiveStartKey = page.LastEvaluatedKey;
   } while (exclusiveStartKey !== undefined);
+  await Promise.all(posts);
   if (failures.length > 0) throw new AggregateError(failures, "some connections were not told");
 }
 

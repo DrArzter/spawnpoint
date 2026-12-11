@@ -66,15 +66,18 @@ export async function markHostSessionsMoving(
   await reclaimHost(ports, hostId, nowEpochSeconds);
   const worlds: string[] = [];
   const skipped: string[] = [];
-  for (const reservation of host.record.reservations) {
+  // Each reservation has its own lifecycle record, so the updates do not depend on each other.
+  const outcomes = await Promise.all(host.record.reservations.map(async (reservation) => {
     const serverId = sessionLifecycleKey(reservation.worldId, reservation.worldId, "fleet");
-    const moved = await updateLifecycle(ports, serverId, (record) => beginMoving(record, reservation.sessionId, nowEpochSeconds));
-    if (moved) worlds.push(reservation.worldId);
+    return updateLifecycle(ports, serverId, (record) => beginMoving(record, reservation.sessionId, nowEpochSeconds));
+  }));
+  host.record.reservations.forEach((reservation, index) => {
+    if (outcomes[index]) worlds.push(reservation.worldId);
     else {
       skipped.push(reservation.worldId);
       log.warn("session does not move", hostId, reservation.worldId, reservation.sessionId);
     }
-  }
+  });
   return { hostId, worlds, skipped };
 }
 
@@ -91,6 +94,7 @@ export async function moveHostSessions(
   const volumes = await ports.volumes.list();
   const worlds: string[] = [];
   const skipped: string[] = [];
+  // Sequential: every release writes the same host record, and a concurrent write would lose the compare-and-set.
   for (const reservation of host.record.reservations) {
     const serverId = sessionLifecycleKey(reservation.worldId, reservation.worldId, "fleet");
     const current = await ports.lifecycle.read(serverId);

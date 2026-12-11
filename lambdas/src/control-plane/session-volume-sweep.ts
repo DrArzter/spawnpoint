@@ -61,14 +61,14 @@ export async function sweepSessionVolumes(
   };
   await Promise.all((await volumes.list()).map(inspect));
   const expiredSnapshots: string[] = [];
-  for (const snapshot of snapshots) {
-    if (snapshot.state === "pending" || nowEpochSeconds - snapshot.startedAtEpochSeconds < SESSION_VOLUME_SNAPSHOT_KEEP_SECONDS) continue;
+  const expired = snapshots.filter((snapshot) => snapshot.state !== "pending" && nowEpochSeconds - snapshot.startedAtEpochSeconds >= SESSION_VOLUME_SNAPSHOT_KEEP_SECONDS);
+  await Promise.all(expired.map(async (snapshot) => {
     try {
       await volumes.deleteSnapshot(snapshot.snapshotId);
       expiredSnapshots.push(snapshot.snapshotId);
     } catch (error) {
       survivors.push(`${snapshot.snapshotId}: expired snapshot delete failed, ${error instanceof Error ? error.name : "unknown error"}`);
     }
-  }
+  }));
   return { deleted, survivors, expiredSnapshots };
 }

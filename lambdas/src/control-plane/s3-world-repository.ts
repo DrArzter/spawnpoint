@@ -47,6 +47,7 @@ export class S3WorldReader {
     const ids: string[] = [];
     let ContinuationToken: string | undefined;
     do {
+      // Sequential: each page's token comes from the page before.
       const listing = await this.s3.send(new ListObjectsV2Command({ Bucket: this.bucket, Prefix: "worlds/", ContinuationToken }));
       for (const object of listing.Contents ?? []) {
         const match = object.Key?.match(/^worlds\/([a-z0-9][a-z0-9-]{0,31})\/world\.json$/);

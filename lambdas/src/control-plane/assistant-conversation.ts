@@ -190,6 +190,7 @@ export async function runTurn(conversation: Conversation, dependencies: TurnDepe
 
     const results: HeldResult[] = [];
     let proposed = false;
+    // Sequential: results and proposals keep the model's order.
     for (const use of uses) {
       const tool = byName.get(use.name);
       if (tool === undefined) {

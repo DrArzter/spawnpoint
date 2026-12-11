@@ -43,7 +43,8 @@ network.
 
 ## Consequences
 
-- A compromised Prometheus or Grafana can read container metadata through the proxy (including a container's logs
+- [ADR-0123](0123-prometheus-reads-only-the-container-list.md) narrows Prometheus to the container list. Before
+  it: a compromised Prometheus or Grafana can read container metadata through the proxy (including a container's logs
   and files through `GET`), but cannot create, start or exec. It is no longer root on the host.
 - cadvisor still holds a socket that is root-equivalent. Nothing in a game can reach cadvisor; an attacker must first
   take a service on `metrics` or `docker-api`.

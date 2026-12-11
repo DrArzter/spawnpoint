@@ -34,7 +34,8 @@ services:
   # read-only does not limit the Docker API: a client of the socket can start
   # a privileged container. The proxy answers reads of containers, networks
   # and the engine's info and version, and refuses every write and exec.
-  # Only cadvisor and Prometheus reach it, on a network with no way out.
+  # Only cadvisor reaches it, on a network with no way out; Prometheus has its
+  # own list-only proxy on a host (ADR-0123).
   docker-api:
     image: tecnativa/docker-socket-proxy@sha256:fd2294f299284d272199257f0455ec0e80557c34d5cf2803ff3fc8b6562a4d99
     environment:
@@ -151,7 +152,7 @@ services:
 
 networks:
   metrics: {}
-  # No route out: the proxy talks to cadvisor and Prometheus and nothing else.
+  # No route out: the proxy talks to cadvisor and nothing else.
   docker-api:
     internal: true
 

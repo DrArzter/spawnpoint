@@ -184,7 +184,10 @@ jq -e '
     and (.[0].source | endswith("/observability/prometheus.host.yml")))
   and ([.services.prometheus.volumes[] | select(.target == "/var/run/docker.sock")] | length == 0)
   and (.services.prometheus.user == null)
-  and (.services.prometheus.networks | has("spawnpoint-observability") and has("docker-api"))
+  and (.services.prometheus.networks | has("spawnpoint-observability") and has("docker-list") and (has("docker-api") | not))
+  and ([.services["docker-list"].volumes[] | select(.target == "/usr/local/etc/haproxy/haproxy.cfg.template")] | length == 1
+    and (.[0].source | endswith("/observability/docker-list.haproxy.cfg.template")) and .[0].read_only == true)
+  and .networks["docker-list"].internal == true
   and .networks["spawnpoint-observability"].external == true
   and ([.services.grafana.volumes[].target] | index("/var/lib/grafana/dashboards/minecraft") != null)
   and ([.services.grafana.volumes[].target] | index("/var/lib/grafana/dashboards/shared") != null)
@@ -194,7 +197,7 @@ jq -e '
 # The host configuration keeps the three static jobs and adds discovery that
 # keeps only what opted in, on the one network it can reach.
 grep -q "docker_sd_configs" "${server_directory}/observability/prometheus.host.yml"
-grep -q "host: tcp://docker-api:2375" "${server_directory}/observability/prometheus.host.yml"
+grep -q "host: tcp://docker-list:2375" "${server_directory}/observability/prometheus.host.yml"
 grep -q "__meta_docker_container_label_spawnpoint_scrape\]" "${server_directory}/observability/prometheus.host.yml"
 grep -q "regex: spawnpoint-observability" "${server_directory}/observability/prometheus.host.yml"
 factorio_slot="$(WORLD_ID=base WORLD_FOOTPRINT_MEMORY_MIB=2048 SPAWNPOINT_SLOT=1 render_game factorio 2>/dev/null)"
@@ -319,20 +322,20 @@ done
 # exporter it scrapes.
 tier_rules='
   ([.services | to_entries[] | select(.value.privileged == true) | .key] == [])
-  and ([.services | to_entries[] | select([(.value.volumes // [])[] | select(.source == "/var/run/docker.sock")] | length > 0) | .key] == ["docker-api"])
+  and ([.services | to_entries[] | select([(.value.volumes // [])[] | select(.source == "/var/run/docker.sock")] | length > 0) | .key] | sort) == $proxies
   and .networks["docker-api"].internal == true
   and ([.services | to_entries[] | select(.key as $k | $tier | index($k))
         | select(((.value.security_opt // []) | index("no-new-privileges:true") | not) or ((.value.cap_drop // []) != ["ALL"]) or ((.value.pids_limit // 0) <= 0))
         | .key] == [])
   and ([.services | to_entries[] | select(.key as $k | $tier | index($k)) | select(.value.networks | has("default")) | .key] == [])
-  and ([.services | to_entries[] | select(.value.userns_mode == "host") | .key] | sort) == ["cadvisor","docker-api","node-exporter"]
+  and ([.services | to_entries[] | select(.value.userns_mode == "host") | .key] | sort) == (["cadvisor","node-exporter"] + $proxies | sort)
 '
-tier='["docker-api","node-exporter","cadvisor","prometheus","grafana"]'
-jq -e --argjson tier "${tier}" "${tier_rules}"'
+tier='["docker-api","docker-list","node-exporter","cadvisor","prometheus","grafana"]'
+jq -e --argjson tier "${tier}" --argjson proxies '["docker-api"]' "${tier_rules}"'
   and (.services.mc.networks | keys) == ["default"]
   and (.services["minecraft-exporter"].networks | keys) == ["default","metrics"]
 ' >/dev/null <<<"${rendered}" || { printf 'FAIL: the session observability tier breaks ADR-0121\n' >&2; exit 1; }
-jq -e --argjson tier "${tier}" "${tier_rules}" >/dev/null <<<"${host_tier}" || { printf 'FAIL: the host observability tier breaks ADR-0121\n' >&2; exit 1; }
+jq -e --argjson tier "${tier}" --argjson proxies '["docker-api","docker-list"]' "${tier_rules}" >/dev/null <<<"${host_tier}" || { printf 'FAIL: the host observability tier breaks ADR-0121\n' >&2; exit 1; }
 
 # Least privilege (ADR-0120): every service a game's own files define drops
 # every capability but the few that switch to its user, cannot gain one from a

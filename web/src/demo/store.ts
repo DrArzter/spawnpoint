@@ -1497,23 +1497,23 @@ function demoInbox(): InboxEntry[] {
   const at = (minutes: number) => new Date(Date.now() - minutes * minute).toISOString();
   const world = demoFixture() === "stress" ? "Survival and the very long name of a world that keeps going past any column" : "Survival";
   const link = { gameId: "minecraft", worldId: "minecraft-survival-12345678" };
-  const entry = (id: string, topic: string, severity: InboxEntry["severity"], message: string, args: Record<string, string>, minutes: number, read: boolean, linked = true): InboxEntry =>
+  const entry = (id: string, topic: string, severity: InboxEntry["severity"], message: string, args: Record<string, string>, { minutes, read, linked = true }: { minutes: number; read: boolean; linked?: boolean }): InboxEntry =>
     ({ id: `${at(minutes)}#${id}`, topic, severity, message, args, link: linked ? link : null, at: at(minutes), read });
   return [
-    entry("e6", "worlds.started", "success", "notification.worldsStarted", { game: "minecraft", world, address: "play.example.test:25565" }, 4, false),
-    entry("e5", "worlds.stop_failed", "critical", "notification.worldsStopFailed", { game: "minecraft", world, execution: "op-20261203T0900" }, 55, false),
-    entry("e4", "worlds.invited_you", "info", "notification.worldsInvitedYou", { sender: "Sam", gameName: "Minecraft", world }, 180, false),
-    entry("e3", "releases.promoted", "success", "notification.releasesPromoted", { release: "1.3" }, 60 * 26, true, false),
-    entry("e2", "costs.budget", "critical", "notification.costsBudget", { subject: "AWS Budgets: spawnpoint-monthly has exceeded 80%" }, 60 * 50, true, false),
-    entry("e1", "alarms.state_changed", "warning", "notification.alarmsStateChanged", { alarm: "spawnpoint-session-volume-survived", state: "ALARM" }, 60 * 74, true, false),
+    entry("e6", "worlds.started", "success", "notification.worldsStarted", { game: "minecraft", world, address: "play.example.test:25565" }, { minutes: 4, read: false }),
+    entry("e5", "worlds.stop_failed", "critical", "notification.worldsStopFailed", { game: "minecraft", world, execution: "op-20261203T0900" }, { minutes: 55, read: false }),
+    entry("e4", "worlds.invited_you", "info", "notification.worldsInvitedYou", { sender: "Sam", gameName: "Minecraft", world }, { minutes: 180, read: false }),
+    entry("e3", "releases.promoted", "success", "notification.releasesPromoted", { release: "1.3" }, { minutes: 60 * 26, read: true, linked: false }),
+    entry("e2", "costs.budget", "critical", "notification.costsBudget", { subject: "AWS Budgets: spawnpoint-monthly has exceeded 80%" }, { minutes: 60 * 50, read: true, linked: false }),
+    entry("e1", "alarms.state_changed", "warning", "notification.alarmsStateChanged", { alarm: "spawnpoint-session-volume-survived", state: "ALARM" }, { minutes: 60 * 74, read: true, linked: false }),
     // An older, read fortnight: enough entries that a tall Notifications cell on the root Home fills.
     ...Array.from({ length: 14 }, (_, index) => {
       const minutes = 60 * (96 + index * 20);
       return index % 3 === 0
-        ? entry(`o${index}`, "worlds.started", "success", "notification.worldsStarted", { game: "minecraft", world, address: "play.example.test:25565" }, minutes, true)
+        ? entry(`o${index}`, "worlds.started", "success", "notification.worldsStarted", { game: "minecraft", world, address: "play.example.test:25565" }, { minutes, read: true })
         : index % 3 === 1
-          ? entry(`o${index}`, "releases.promoted", "success", "notification.releasesPromoted", { release: `1.${index}` }, minutes, true, false)
-          : entry(`o${index}`, "alarms.state_changed", "warning", "notification.alarmsStateChanged", { alarm: "spawnpoint-running-hours", state: "OK" }, minutes, true, false);
+          ? entry(`o${index}`, "releases.promoted", "success", "notification.releasesPromoted", { release: `1.${index}` }, { minutes, read: true, linked: false })
+          : entry(`o${index}`, "alarms.state_changed", "warning", "notification.alarmsStateChanged", { alarm: "spawnpoint-running-hours", state: "OK" }, { minutes, read: true, linked: false });
     }),
   ];
 }

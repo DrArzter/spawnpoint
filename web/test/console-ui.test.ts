@@ -123,6 +123,13 @@ test("PageHeader: the breadcrumb is the title, with a back button for the phone"
   assert.match(markup, /class="c-page-actions"/);
 });
 
+test("Card: a live card names its one moving sign; an idle card carries none (A22, A23)", () => {
+  const card = (live?: "beat" | "work") => html(createElement(Card, { title: "Session", live }, "facts"));
+  assert.match(card("beat"), /<section class="c-card c-card-panel" data-layout="rail" data-live="beat" data-scope="">/);
+  assert.match(card("work"), / data-live="work"/);
+  assert.doesNotMatch(card(), /data-live/);
+});
+
 test("Card and Grid: the title at the start, actions at the end, a grid that stretches", () => {
   const card = html(createElement(Card, { title: "Session", count: 2, actions: "a", body: "flush" }, "body"));
   assert.match(card, /<section class="c-card c-card-panel" data-layout="rail" data-scope=""><header class="c-card-head" data-layout="spread"><h2 data-rail="">Session<span class="c-count"><span class="c-tick">2<\/span><\/span><\/h2><div class="c-card-actions">a<\/div>/);

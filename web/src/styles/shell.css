@@ -151,6 +151,7 @@
 
 /* A sign-in fact, not a fault: which way in this deployment has not set up. */
 .signin-note {
+  display: block;
   margin: 0;
   color: var(--c-ink-2);
 }

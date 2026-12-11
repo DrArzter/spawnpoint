@@ -137,7 +137,7 @@ export function DialogFrame({ kind, title, cancel, actions, start, dirty = false
   const parts_ = (
     <>
       {resizable && (
-        <div
+        <div // NOSONAR the ARIA window splitter: a focusable separator with a value and keys, which an <hr> cannot be
           aria-label={t("ui.panelWidth")}
           aria-orientation="vertical"
           aria-valuemax={width.max}

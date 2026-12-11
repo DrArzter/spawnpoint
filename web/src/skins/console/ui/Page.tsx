@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
  */
 export function Page({ label, children }: Readonly<{ /** Names a page that has no header (the front door's example). */ label?: string; children: ReactNode }>) {
   return (
-    <div aria-label={label} className="c-page" data-layout="page" role={label ? "group" : undefined}>
+    <div aria-label={label} className="c-page" data-layout="page" role={label ? "group" : undefined /* NOSONAR a named group of the page's parts; no native element means that */}>
       {children}
     </div>
   );

@@ -154,7 +154,7 @@ function ChoiceList<Value extends string>({ name, label, options, value, onChang
         <span className="c-choice-face" id={valueId}>{chosen && <OptionFace option={chosen} />}</span>
         <Icon name="expand_more" size={16} />
       </button>
-      <div className="c-choice-pop c-popover" data-layer="menu" onKeyDown={onKey} popover="manual" ref={pop}>
+      <div className="c-choice-pop c-popover" data-layer="menu" onKeyDown={onKey /* NOSONAR keys from the filter and the listbox inside, handled once */} popover="manual" ref={pop}>
         {filter && (
           <input
             aria-activedescendant={shown.length > 0 ? optionId(active) : undefined}

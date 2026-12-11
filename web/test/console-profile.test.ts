@@ -90,8 +90,8 @@ test("profile: the palette is a list from the registry, each option with its pre
 test("profile: sign-in methods share one track list with one action column", () => {
   const markup = renderToStaticMarkup(createElement(Profile, { model: profile }));
   assert.equal(markup.match(/class="c-tracklist"/g)?.length, 1);
-  assert.match(markup, /data-action="accounts\.password\.change"[^>]*class="c-btn c-btn-default c-btn-sm"|class="c-btn c-btn-default c-btn-sm"[^>]*data-action="accounts\.password\.change"/);
-  assert.match(markup, /aria-label="More for Email"/, "a second verb goes to the row's overflow");
+  assert.match(markup, /aria-label="More for Email"/, "a row with two verbs or more holds them in one menu");
+  assert.doesNotMatch(markup, /class="c-btn[^"]*"[^>]*data-action="accounts\.password\.change"|data-action="accounts\.password\.change"[^>]*class="c-btn/, "no verb of that row stands beside its menu as a button");
   assert.match(markup, /Telegram.*Not linked/, "a linkable method that is not linked has its own row");
 });
 

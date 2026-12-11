@@ -63,9 +63,10 @@ html[data-skin="console"] .c-meter-warn .c-meter-value {
   color: var(--c-warn);
 }
 
-/* In a list under 600px wide (a phone) the sparkline gives its room to the row's name: the value alone stays. */
+/* In a list under 600px wide (a phone) the sparkline gives its room to the row's name: the value alone stays. The
+   meter's own child, so its placeholder (a skeleton with the same class) goes too. */
 @container c-tracklist (max-width: 599px) {
-  html[data-skin="console"] .c-meter-spark {
+  html[data-skin="console"] .c-meter > .c-meter-spark {
     display: none;
   }
 }

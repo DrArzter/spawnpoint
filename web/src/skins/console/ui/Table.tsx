@@ -4,7 +4,8 @@ import { Icon, type IconName } from "../../../icons";
 import { cx } from "../../../lib/cx";
 import { ARRIVED, useArrivals } from "./Tick";
 import { Skeleton } from "./Skeleton";
-import { filledColumns, useColumnWidths, useSkeletonRows } from "./rows";
+import { EmptyLoading } from "./Empty";
+import { rememberedRows, useColumnWidths, useFilledColumns, useSkeletonRows } from "./rows";
 import { t } from "../../../i18n";
 
 /**
@@ -73,7 +74,9 @@ export function Table<Row>({ label, columns: all, rows, rowKey, selected, empty,
   const tracked = useArrivals(arrivals === true ? rows.map(rowKey) : []);
   const fresh = typeof arrivals === "object" ? arrivals : tracked;
   const placeholders = useSkeletonRows(label, rows.length, loading);
-  const columns = filledColumns(all, rows, loading);
+  const columns = useFilledColumns(label, all, rows, loading);
+  // A list that was empty the last time loads as its empty state, not as a row the content will not have.
+  const wasEmpty = loading && rows.length === 0 && empty !== undefined && rememberedRows(label) === 0;
   const table = useRef<HTMLTableElement>(null);
   useColumnWidths(label, loading, table, rows.length);
   return (
@@ -88,7 +91,7 @@ export function Table<Row>({ label, columns: all, rows, rowKey, selected, empty,
             ))}
           </tr>
         </thead>
-        {loading ? <LoadingBody columns={columns} count={placeholders} /> : (
+        {loading ? !wasEmpty && <LoadingBody columns={columns} count={placeholders} /> : (
           <tbody>
             {rows.map((row) => (
               <tr className={cx(selected?.(row) && "c-row-selected", fresh.has(rowKey(row)) && ARRIVED) || undefined} key={rowKey(row)}>
@@ -104,6 +107,7 @@ export function Table<Row>({ label, columns: all, rows, rowKey, selected, empty,
       </table>
       {/* Under its header, an empty table's state takes the rest of the card, so it sits in the free area's centre. */}
       {!loading && rows.length === 0 && empty !== undefined && <div className="c-table-empty">{empty}</div>}
+      {wasEmpty && <div className="c-table-empty"><EmptyLoading empty={empty} label={t("common.loading")} /></div>}
     </div>
   );
 }

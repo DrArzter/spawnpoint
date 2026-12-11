@@ -173,12 +173,14 @@ html[data-skin="console"] .c-flash .c-copy {
   color: var(--c-flash-ink);
 }
 
+/* Top of its line, not on a baseline: its placeholder has no text to give one, and would stand a descender taller. */
 html[data-skin="console"] .c-person {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
   max-width: 100%;
+  vertical-align: top;
 }
 
 html[data-skin="console"] .c-person-text {

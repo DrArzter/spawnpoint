@@ -27,10 +27,10 @@ import { t } from "../i18n";
 export type LoadState<T> = { status: "loading" } | { status: "ready"; value: T } | { status: "error"; error: string; kind: ApiFailureKind };
 
 /**
- * The last value of each kept load, for one API (one session). A page that
- * comes back shows what it showed and refreshes it silently, so a page
- * switch never shows a skeleton (R10); a failed refresh keeps the value. A
- * load without a key keeps nothing.
+ * The last value of each load, for one API (one session), by the key that
+ * names what it read. A page that comes back shows what it showed and
+ * refreshes it silently (stale-while-revalidate), so a revisit never shows a
+ * skeleton (R10); a failed refresh keeps the value. A null key keeps nothing.
  */
 export class KeptLoads {
   private readonly values = new Map<string, unknown>();
@@ -62,9 +62,13 @@ export function keptLoads(api: SpawnpointApi): KeptLoads {
   return loads;
 }
 
-function useLoad<T>(load: (() => Promise<T>) | null, deps: readonly unknown[], keep?: string): [LoadState<T>, () => void, (update: (value: T) => T) => void] {
+/**
+ * One read of the API. `key` names what it reads (the same key, the same
+ * thing), so a revisit shows the kept value while it reads again; `deps` adds
+ * what only asks for a fresh read, such as an operation that settled.
+ */
+function useLoad<T>(load: (() => Promise<T>) | null, key: string, deps: readonly unknown[] = []): [LoadState<T>, () => void, (update: (value: T) => T) => void] {
   const loads = keptLoads(useApi());
-  const key = keep === undefined ? null : `${keep}:${JSON.stringify(deps)}`;
   const [state, setState] = useState<LoadState<T>>(() => loads.start<T>(key));
   const [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -80,7 +84,7 @@ function useLoad<T>(load: (() => Promise<T>) | null, deps: readonly unknown[], k
       });
     return () => { current = false; };
   // The caller names what the load depends on; the loader itself is recreated every render.
-  }, [...deps, revision]);
+  }, [key, ...deps, revision]);
   const retry = useCallback(() => setRevision((value) => value + 1), []);
   const update = useCallback((updater: (value: T) => T) => setState((current) => (current.status === "ready" ? loads.succeeded(key, updater(current.value)) : current)), [key, loads]);
   return [state, retry, update];
@@ -97,7 +101,7 @@ export function useBackups(gameId: string, world: World, opts: Readonly<{ canRea
   const api = useApi();
   const [filter, setFilter] = useState<string | null>(null);
   useEffect(() => { setFilter(null); }, [world.id]);
-  const [state, retry] = useLoad<BackupInventory>(opts.canRead ? () => api.loadBackups(gameId, world.id) : null, [opts.canRead, gameId, world.id, opts.settled]);
+  const [state, retry] = useLoad<BackupInventory>(opts.canRead ? () => api.loadBackups(gameId, world.id) : null, `backups:${gameId}/${world.id}`, [opts.canRead, opts.settled]);
   const onDownload = opts.onDownload;
   const inventory = useMemo<Loading<{ entries: readonly BackupEntry[]; unverified: number; truncated: boolean }>>(() => {
     if (state.status !== "ready") return asLoading(state, retry, "backups.retry");
@@ -131,7 +135,7 @@ export function useBackups(gameId: string, world: World, opts: Readonly<{ canRea
  */
 export function useWhitelist(gameId: string, world: World, open: boolean, notify: Notify, playerName: PlayerNameRule | null): WhitelistModel {
   const api = useApi();
-  const [state, retry, update] = useLoad<WorldWhitelist>(open ? () => api.loadWhitelist(gameId, world.id) : null, [open, gameId, world.id]);
+  const [state, retry, update] = useLoad<WorldWhitelist>(open ? () => api.loadWhitelist(gameId, world.id) : null, `whitelist:${gameId}/${world.id}`, [open]);
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const names = state.status === "ready" ? state.value.names : [];
@@ -291,13 +295,13 @@ function configEditorModel(c: Readonly<{
  */
 export function useConfigFiles(gameId: string, world: World, open: boolean, notify: Notify): ConfigFilesModel {
   const api = useApi();
-  const [state, retry, updateList] = useLoad<ConfigFileList>(open ? () => api.loadConfigFiles(gameId, world.id) : null, [open, gameId, world.id]);
+  const [state, retry, updateList] = useLoad<ConfigFileList>(open ? () => api.loadConfigFiles(gameId, world.id) : null, `config:${gameId}/${world.id}`, [open]);
   const [path, setPath] = useState<string | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [working, setWorking] = useState(false);
   useEffect(() => { setPath(null); setDraft(null); setStale(false); }, [open, gameId, world.id]);
-  const [loaded, reloadContent, updateContent] = useLoad<ConfigFileContent>(open && path !== null ? () => api.loadConfigFile(gameId, world.id, path) : null, [open, gameId, world.id, path]);
+  const [loaded, reloadContent, updateContent] = useLoad<ConfigFileContent>(open && path !== null ? () => api.loadConfigFile(gameId, world.id, path) : null, `config:${gameId}/${world.id}:${path}`, [open]);
   // A file's text is its own: the state of the file shown before it is never the new one's.
   const content: LoadState<ConfigFileContent> = loaded.status === "ready" && loaded.value.path !== path ? { status: "loading" } : loaded;
 
@@ -421,6 +425,7 @@ export const ASSISTANT_CHOICES: readonly AssistantChoice[] = [
  */
 export function useWorldLog(gameId: string, world: World, open: boolean, running: boolean, startRows: readonly HostLogRow[] | null): WorldLogModel {
   const api = useApi();
+  const loads = keptLoads(api);
   const key = `${gameId}/${world.id}`;
   const [read, startRead] = usePolled<WorldLogRead>(key, LOG_POLL_MS, LOG_POLL_LIMIT, (value) => value.status !== "pending", (value) => api.loadWorldLog(gameId, world.id, value.id));
   const readLog = () => startRead(() => api.requestWorldLog(gameId, world.id));
@@ -437,7 +442,14 @@ export function useWorldLog(gameId: string, world: World, open: boolean, running
     busy: reading,
     hint: running ? undefined : t("log.worldNotRunning"),
   });
-  if (running) return { world, source: "game", read: readAction, log: logState(read, action("log.retry", t("common.tryAgain"), readLog)) };
+  if (running) {
+    const log = logState(read, action("log.retry", t("common.tryAgain"), readLog));
+    const logKey = `log:${key}`;
+    if (log?.status === "ready") loads.succeeded(logKey, log.value);
+    // Until the new read answers, the tab shows the lines it showed last time.
+    const shown = log === null || log.status === "loading" ? loads.start<{ rows: readonly HostLogRow[] }>(logKey) : log;
+    return { world, source: "game", read: readAction, log: shown.status === "ready" ? shown : log };
+  }
   const rows = startRows ?? [];
   return { world, source: "start", read: readAction, log: rows.length === 0 ? null : { status: "ready", value: { rows } } };
 }
@@ -474,7 +486,7 @@ export function useReleaseMods(gameId: string, release: Readonly<{ presetId: str
   }, [view.search, view.applied, change]);
 
   const query = modListQuery(view);
-  const [state, retry] = useLoad<ReleaseModPage>(release === null ? null : () => api.loadReleaseMods(gameId, release.presetId, release.version, query), [key, query.search, query.source, query.sort, query.order, query.page]);
+  const [state, retry] = useLoad<ReleaseModPage>(release === null ? null : () => api.loadReleaseMods(gameId, release.presetId, release.version, query), `mods:${key}:${JSON.stringify([query.search, query.source, query.sort, query.order, query.page])}`);
   const [held, setHeld] = useState<Readonly<{ key: string; split: boolean; pages: number; sources: ReleaseModPage["sources"] }> | null>(null);
   useEffect(() => {
     if (state.status !== "ready") return;
@@ -524,7 +536,7 @@ export function useReleaseMods(gameId: string, release: Readonly<{ presetId: str
  */
 export function useReleaseChanges(gameId: string, release: Readonly<{ presetId: string; version: string; from: string | null }> | null): ReleaseChangesModel | null {
   const api = useApi();
-  const [state, retry] = useLoad<ReleaseDiff | null>(release === null ? null : () => api.loadReleaseDiff(gameId, release.presetId, release.version, release.from), [gameId, release?.presetId, release?.version, release?.from]);
+  const [state, retry] = useLoad<ReleaseDiff | null>(release === null ? null : () => api.loadReleaseDiff(gameId, release.presetId, release.version, release.from), `changes:${JSON.stringify([gameId, release?.presetId, release?.version, release?.from])}`);
   if (release === null) return null;
   if (state.status !== "ready") return { release: release.version, changes: asLoading(state, retry, "changes.retry") };
   const diff = state.value;
@@ -548,7 +560,7 @@ export const METRIC_RANGES: readonly { id: MetricRange; label: string }[] = [
 export function useWorldMetrics(gameId: string | undefined, worldId: string | undefined, sessionId: string | null): MetricsModel {
   const api = useApi();
   const [range, setRange] = useState<MetricRange>("24h");
-  const [state, retry] = useLoad<HostMetrics | null>(gameId === undefined || worldId === undefined ? null : () => api.loadWorldMetrics(gameId, worldId, range), [gameId, worldId, range, sessionId]);
+  const [state, retry] = useLoad<HostMetrics | null>(gameId === undefined || worldId === undefined ? null : () => api.loadWorldMetrics(gameId, worldId, range), `metrics:${gameId}/${worldId}:${range}`, [sessionId]);
   return { range, ranges: METRIC_RANGES, setRange, metrics: asLoading(state, retry, "metrics.retry") };
 }
 
@@ -572,17 +584,23 @@ export type ConsoleGateway = Readonly<{
  */
 export function useConsoleGateway(gameId: string | undefined, worldId: string | undefined, notify: Notify): ConsoleGateway {
   const api = useApi();
-  const [entries, setEntries] = useState<LoadState<readonly ConsoleEntry[]>>({ status: "loading" });
+  const loads = keptLoads(api);
+  const key = gameId === undefined || worldId === undefined ? null : `console:${gameId}/${worldId}`;
+  const [entries, setEntries] = useState<LoadState<readonly ConsoleEntry[]>>(() => loads.start(key));
   const [sending, setSending] = useState(false);
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     if (gameId === undefined || worldId === undefined) return;
     let current = true;
-    setEntries({ status: "loading" });
+    setEntries(loads.start(key));
     api.loadConsole(gameId, worldId)
-      .then((value) => { if (current) setEntries({ status: "ready", value }); })
-      .catch((cause: unknown) => { if (current) setEntries({ status: "error", error: cause instanceof Error ? cause.message : t("rcon.consoleHistoryCouldNot"), kind: failureKind(cause) }); });
+      .then((value) => { if (current) setEntries(loads.succeeded(key, value)); })
+      .catch((cause: unknown) => {
+        if (!current) return;
+        const shown = loads.failed<readonly ConsoleEntry[]>(key, { status: "error", error: cause instanceof Error ? cause.message : t("rcon.consoleHistoryCouldNot"), kind: failureKind(cause) });
+        if (shown) setEntries(shown);
+      });
     return () => { current = false; };
   }, [gameId, worldId, revision]);
 
@@ -592,7 +610,7 @@ export function useConsoleGateway(gameId: string | undefined, worldId: string | 
     let current = true;
     const timer = window.setTimeout(() => {
       api.loadConsole(gameId, worldId)
-        .then((value) => { if (current) setEntries({ status: "ready", value }); })
+        .then((value) => { if (current) setEntries(loads.succeeded(key, value)); })
         .catch(() => undefined);
     }, pending ? CONSOLE_POLL_PENDING_MS : CONSOLE_POLL_IDLE_MS);
     return () => { current = false; window.clearTimeout(timer); };
@@ -603,7 +621,7 @@ export function useConsoleGateway(gameId: string | undefined, worldId: string | 
     setSending(true);
     try {
       const entry = await api.runConsoleCommand(gameId, worldId, command);
-      setEntries((state) => state.status === "ready" ? { status: "ready", value: [entry, ...state.value.filter((item) => item.id !== entry.id)] } : state);
+      setEntries((state) => state.status === "ready" ? loads.succeeded(key, [entry, ...state.value.filter((item) => item.id !== entry.id)]) : state);
       return true;
     } catch (cause) {
       notify({ tone: "error", message: cause instanceof Error ? cause.message : t("rcon.commandCouldNotSent") });
@@ -756,8 +774,8 @@ function useInvitations(enabled: boolean, notify: Notify): InvitationsModel | nu
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<string | null>(null);
   const [issued, setIssued] = useState<{ url: string; id: string; email: string } | null>(null);
-  const [state, retry] = useLoad<AccessInvitation[]>(enabled ? () => api.loadAccessInvitations() : null, [enabled], "access.invitations");
-  const [emailState] = useLoad<boolean>(enabled ? () => api.loadLoginOptions().then((options) => options.emailActions) : null, [enabled], "access.emailMode");
+  const [state, retry] = useLoad<AccessInvitation[]>(enabled ? () => api.loadAccessInvitations() : null, "access.invitations", [enabled]);
+  const [emailState] = useLoad<boolean>(enabled ? () => api.loadLoginOptions().then((options) => options.emailActions) : null, "access.emailMode", [enabled]);
   const emailMode = emailState.status === "ready" ? emailState.value : null;
   if (!enabled) return null;
 
@@ -1230,6 +1248,7 @@ export function specOf(fields: readonly PresetFieldModel[]): Record<string, unkn
 // values it is read with; load is the effect that fetches the ones missing.
 function useVersionLists(gameId: string) {
   const api = useApi();
+  const loads = keptLoads(api);
   const [loaded, setLoaded] = useState<Readonly<Record<string, LoadState<GameVersionList>>>>({});
   const [revision, setRevision] = useState(0);
   const retry = useCallback(() => {
@@ -1243,15 +1262,16 @@ function useVersionLists(gameId: string) {
     read(path: string, values: Readonly<Record<string, string>>): Loading<GameVersionList> {
       const key = JSON.stringify([path, values]);
       wanted[key] = { path, values };
-      const state = loaded[key];
-      return state === undefined ? { status: "loading" } : asLoading(state, retry, "preset.versions.retry");
+      // A list read before in this session shows while it is read again.
+      const state = loaded[key] ?? loads.start<GameVersionList>(`versions:${gameId}:${key}`);
+      return asLoading(state, retry, "preset.versions.retry");
     },
     load() {
       let current = true;
       for (const [key, { path, values }] of Object.entries(wanted)) {
         if (loaded[key] !== undefined) continue;
         api.loadGameVersions(gameId, path, values)
-          .then((list) => { if (current) setLoaded((now) => ({ ...now, [key]: { status: "ready", value: list } })); })
+          .then((list) => { if (current) setLoaded((now) => ({ ...now, [key]: loads.succeeded(`versions:${gameId}:${key}`, list) })); })
           .catch((cause: unknown) => {
             if (current) setLoaded((now) => ({ ...now, [key]: { status: "error", error: cause instanceof Error ? cause.message : t("common.requestFailed"), kind: failureKind(cause) } }));
           });
@@ -1267,8 +1287,8 @@ export function useInvitation(game: Game, world: World, opts: Readonly<{ onClose
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [sending, setSending] = useState(false);
-  const [recipientState, retryRecipients] = useLoad<InvitationRecipient[]>(() => api.loadInvitationRecipients(), [game.id, world.id]);
-  const [historyState, refreshHistory] = useLoad<InvitationSummary[]>(() => api.loadInvitationHistory(game.id, world.id), [game.id, world.id]);
+  const [recipientState, retryRecipients] = useLoad<InvitationRecipient[]>(() => api.loadInvitationRecipients(), "invitation.recipients");
+  const [historyState, refreshHistory] = useLoad<InvitationSummary[]>(() => api.loadInvitationHistory(game.id, world.id), `invitation.history:${game.id}/${world.id}`);
   const recipients = recipientState.status === "ready" ? recipientState.value : [];
   const needle = query.trim().toLocaleLowerCase();
 
@@ -1327,7 +1347,7 @@ export function useInvitation(game: Game, world: World, opts: Readonly<{ onClose
 export function useLoginAccounts(displayName: string, notify: Notify): LoginAccountsModel {
   const api = useApi();
   const signIn = useSignInConfig();
-  const [state, retry] = useLoad<LinkedLoginAccounts>(() => api.loadLinkedAccounts(), [], "profile.linkedAccounts");
+  const [state, retry] = useLoad<LinkedLoginAccounts>(() => api.loadLinkedAccounts(), "profile.linkedAccounts");
   const [form, setForm] = useState<"add" | "change" | null>(null);
   const [email, setEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -1444,7 +1464,7 @@ export function useHostMeters(keys: readonly Readonly<{ gameId: string; worldId:
   const [state, retry] = useLoad(keys === null ? null : () => Promise.all(keys.map(async (key) => {
     const metrics = await api.loadWorldMetrics(key.gameId, key.worldId, "6h");
     return [key.worldId, { cpu: reading(metrics, "cpu"), memory: reading(metrics, "memory"), metrics }] as const;
-  })).then((entries) => new Map(entries)), [id], "root-home-hosts");
+  })).then((entries) => new Map(entries)), `root-home-hosts:${id}`);
   return asLoading(state, retry, "home.hosts.retry");
 }
 

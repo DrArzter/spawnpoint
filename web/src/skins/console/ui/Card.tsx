@@ -18,7 +18,7 @@ export type CardBody = "pad" | "flush" | "kv" | "bare";
  * one height without centring anything (R11). In a page's `Grow` its body
  * takes the free height and scrolls inside (R14, `Page`).
  */
-export function Card({ title, titleHref, meta, count, titleTip, actions, body = "pad", loading = false, className, label, children }: Readonly<{
+export function Card({ title, titleHref, meta, count, titleTip, actions, body = "pad", loading = false, live, className, label, children }: Readonly<{
   title?: string;
   /** Where the title leads (the full list): the title itself is the one link, with a chevron, never a link alone at the end. */
   titleHref?: string;
@@ -32,6 +32,11 @@ export function Card({ title, titleHref, meta, count, titleTip, actions, body = 
   body?: CardBody;
   /** Its content is loading: the head keeps its height, with a placeholder where the title is not yet known. */
   loading?: boolean;
+  /**
+   * The card shows a state that is live right now, and its head's rule carries the card's one moving sign:
+   * `beat` for a running world (A22), `work` for an operation at work (A23). Leave it out on anything idle.
+   */
+  live?: "beat" | "work";
   className?: string;
   /** Names a card that has no visible title. */
   label?: string;
@@ -39,7 +44,7 @@ export function Card({ title, titleHref, meta, count, titleTip, actions, body = 
 }>) {
   const cell = useContext(InGrid);
   return (
-    <section aria-label={title ? undefined : label} className={cx("c-card", cell ? "c-card-cell" : "c-card-panel", className)} data-layout="rail" data-scope="">
+    <section aria-label={title ? undefined : label} className={cx("c-card", cell ? "c-card-cell" : "c-card-panel", className)} data-layout="rail" data-live={live} data-scope="">
       {(title || loading) && (
         <header className="c-card-head" data-layout={actions ? "spread" : undefined}>
           <h2 data-rail="" data-tip={titleTip} tabIndex={titleTip ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>

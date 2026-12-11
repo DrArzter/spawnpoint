@@ -172,6 +172,7 @@ async function answerToolUses(
 ): Promise<Readonly<{ results: HeldResult[]; proposals: StoredProposal[] }>> {
   const results: HeldResult[] = [];
   const proposals: StoredProposal[] = [];
+  // Sequential: results and proposals keep the model's order.
   for (const use of uses) {
     const tool = byName.get(use.name);
     if (tool === undefined) {

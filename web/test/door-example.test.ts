@@ -79,7 +79,7 @@ test("the door's example: no Example data chip, a world's state as a status mark
 
 test("sign-in with no way in at all says so as a fact, not an error in red", () => {
   const source = readFileSync(new URL("../src/components/SignIn.tsx", import.meta.url), "utf8");
-  assert.match(source, /className="signin-note" role="status">\{t\("signin.deploymentOffersNoWay"\)\}/);
+  assert.match(source, /<output className="signin-note">\{t\("signin.deploymentOffersNoWay"\)\}/, "a status, not an alert");
   assert.doesNotMatch(source, /providersOff|signin\.(telegram|google|telegramGoogle)Off\b/, "a sign-in way that is not offered is not mentioned (owner rule)");
 });
 

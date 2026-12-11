@@ -156,7 +156,7 @@ export function SignInPanel({ onChange, onModeChange, initialMode = "sign-in", i
           {googleOffered && <GoogleLoginButton className="google-login signin-alternative" onChange={onChange} />}
         </div>
       )}
-      {!passwordOffered && !alternativesOffered && <p className="signin-note" role="status">{t("signin.deploymentOffersNoWay")}</p>}
+      {!passwordOffered && !alternativesOffered && <output className="signin-note">{t("signin.deploymentOffersNoWay")}</output>}
     </div>
   );
 }

@@ -186,6 +186,7 @@ written down when it is about to be implemented, not instead of implementing it.
 | [0120](0120-a-game-container-keeps-only-the-powers-its-start-needs.md) | A game container keeps only the powers its start needs | Accepted | M6 |
 | [0121](0121-the-observability-tier-holds-no-socket-a-game-can-reach.md) | The observability tier holds no socket a game can reach | Accepted | M6 |
 | [0122](0122-root-in-a-container-is-nobody-on-the-host.md) | Root in a container is nobody on the host | Accepted | M6 |
+| [0123](0123-prometheus-reads-only-the-container-list.md) | Prometheus reads only the container list | Accepted | M6 |
 
 ## Decisions still to record
 

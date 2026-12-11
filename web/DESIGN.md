@@ -337,8 +337,9 @@ came from. Under `prefers-reduced-motion: reduce` every transition is instant an
 
 Never animated: the top bar, rail and bottom bar; the flashbar and toasts during a page switch (they float above the
 transition); content re-rendered by polling or refresh (only A7–A9 react to a real change); unchanged numbers; table
-rows on sort or filter; focus rings; skeletons on a page switch; any attention pulse on an idle element; more than one ambient sign (A22, A23) in one card. Under reduced motion a
-live card's rule holds still in its tone. Skeleton bars
+rows on sort or filter; focus rings; skeletons on a page switch; any attention pulse on an idle element; more than one ambient sign (A22, A23) in one card. Under reduced motion, or with Ambient
+motion off in Profile (`data-ambient="off"`, kept with the account's appearance), a live card's rule holds still in its
+tone. Skeleton bars
 pulse together, in phase, never as a sweep per bar. A hover state applies only where a pointer can hover
 (`@media (hover: hover)`), so a tap leaves nothing grey behind; keyboard focus keeps its look everywhere.
 

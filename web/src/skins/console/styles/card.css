@@ -67,6 +67,21 @@ html[data-skin="console"] .c-card[data-live="work"] .c-mark-spin {
   animation-play-state: paused;
 }
 
+/* Ambient motion off (Profile): a live card's rule holds still in its tone, as under reduced motion, and a working
+   card's mark turns again, since the rule no longer moves. */
+html[data-skin="console"][data-ambient="off"] .c-card[data-live] > .c-card-head::after {
+  opacity: .6;
+  animation: none;
+}
+
+html[data-skin="console"][data-ambient="off"] .c-card[data-live="work"] > .c-card-head::after {
+  background: var(--c-busy);
+}
+
+html[data-skin="console"][data-ambient="off"] .c-card[data-live="work"] .c-mark-spin {
+  animation-play-state: running;
+}
+
 html[data-skin="console"] .c-card-head h2 {
   min-width: 0;
   margin: 0;

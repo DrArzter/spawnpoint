@@ -1,6 +1,7 @@
 import type { AccessCandidate, AccessIdentity, AccessPermission, AccessRole, ActiveSession, AppearancePreference, BackupEntry, InvitationSummary, SubscriptionState, AssistantConversation, ConsoleEntry, WorldLogRead } from "../api/contract";
 import type { ControlPlaneSnapshot, Game, GamePresentation, SettingDefinition, World, WorldSession } from "../model";
 import { DEFAULT_ACCENT } from "../styles/accent";
+import { getStoredAmbient } from "../styles/ambient";
 import { rememberedPalette } from "../styles/palette";
 
 /** A game whose session record says nothing runs. */
@@ -321,7 +322,7 @@ function seedState(launched: ReturnType<typeof launchedHost>[]): DemoState {
       "invitation.broadcast": true, "invitation.direct": true,
     },
     // The demo account remembers what this browser chose; a ?palette= paints a visit without becoming the account's.
-    appearance: { theme: "system", accent: DEFAULT_ACCENT, palette: rememberedPalette() },
+    appearance: { theme: "system", accent: DEFAULT_ACCENT, palette: rememberedPalette(), ambient: getStoredAmbient() },
     invitations: {
       "minecraft/minecraft-survival-12345678": [
         { id: "invite-1", audience: "broadcast", status: "DELIVERED", recipientCount: null, targetCount: 2, successCount: 2, failureCount: 0, createdAt: "2026-09-14T17:55:00.000Z" },

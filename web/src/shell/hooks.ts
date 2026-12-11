@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AppRoute, ensureRoute, pushRoute, readRoute, replaceRoute } from "../routing";
 import { applyAccent, DEFAULT_ACCENT } from "../styles/accent";
+import { applyAmbient, getStoredAmbient, persistAmbient } from "../styles/ambient";
 import { applyPalette, askedPalette, getStoredPalette, persistPalette, type Palette } from "../styles/palette";
 import { applyTheme, getStoredAccent, getThemePreference, persistAccent, persistThemePreference, resolveTheme, subscribeToSystemTheme, Theme, ThemePreference } from "../telegram";
 import { t } from "../i18n";
@@ -38,8 +39,8 @@ function afterOneTap(now: ThemePreference, showing: Theme): ThemePreference {
   return showing === "dark" ? "light" : "dark";
 }
 
-/** The whole preference the account keeps: theme, accent and palette travel together. */
-export type AppearanceChoice = { theme: ThemePreference; accent: string; palette: Palette };
+/** The whole preference the account keeps: theme, accent, palette and the ambient switch travel together. */
+export type AppearanceChoice = { theme: ThemePreference; accent: string; palette: Palette; ambient: boolean };
 
 /** What the control plane is told when the person changes something. */
 export type AppearanceSync = (next: AppearanceChoice) => Promise<unknown>;
@@ -64,15 +65,16 @@ export function useAppearance({ sync }: { sync?: AppearanceSync } = {}) {
   const [preference, setPreference] = useState<ThemePreference>(getThemePreference);
   const [accent, setAccent] = useState<string>(() => getStoredAccent() ?? DEFAULT_ACCENT);
   const [palette, setPalette] = useState<Palette>(getStoredPalette);
+  const [ambient, setAmbient] = useState<boolean>(getStoredAmbient);
   const [theme, setTheme] = useState<Theme>(() => resolveTheme(getThemePreference()));
   // The latest values, readable inside stable callbacks: the account wants the
   // whole preference on every write, not the part that changed.
-  const current = useRef({ preference, accent, palette, sync });
-  current.current = { preference, accent, palette, sync };
+  const current = useRef({ preference, accent, palette, ambient, sync });
+  current.current = { preference, accent, palette, ambient, sync };
 
   const push = useCallback((change: Partial<AppearanceChoice>): Promise<void> => {
     const send = current.current.sync;
-    const next: AppearanceChoice = { theme: current.current.preference, accent: current.current.accent, palette: current.current.palette, ...change };
+    const next: AppearanceChoice = { theme: current.current.preference, accent: current.current.accent, palette: current.current.palette, ambient: current.current.ambient, ...change };
     return send === undefined ? Promise.resolve() : Promise.resolve(send(next)).then(() => undefined);
   }, []);
 
@@ -93,6 +95,7 @@ export function useAppearance({ sync }: { sync?: AppearanceSync } = {}) {
     applyTheme(theme);
   }, [palette, theme]);
   useEffect(() => { applyAccent(document.documentElement, accent, theme); }, [accent, theme]);
+  useEffect(() => { applyAmbient(document.documentElement, ambient); }, [ambient]);
 
   const chooseAccent = useCallback((next: string): Promise<void> => {
     persistAccent(next);
@@ -107,6 +110,12 @@ export function useAppearance({ sync }: { sync?: AppearanceSync } = {}) {
     return push({ palette: next });
   }, [push]);
 
+  const chooseAmbient = useCallback((next: boolean): Promise<void> => {
+    persistAmbient(next);
+    setAmbient(next);
+    return push({ ambient: next });
+  }, [push]);
+
   /** What the control plane holds, which outranks whatever this browser cached. */
   const adopt = useCallback((remote: AppearanceChoice) => {
     setPreference(remote.theme);
@@ -115,6 +124,8 @@ export function useAppearance({ sync }: { sync?: AppearanceSync } = {}) {
     persistPalette(remote.palette);
     // A ?palette= on the address still paints this visit; the account's choice is what is kept.
     setPalette(askedPalette() ?? remote.palette);
+    persistAmbient(remote.ambient);
+    setAmbient(remote.ambient);
   }, []);
 
   // The bar's one-tap toggle. Its write to the account fails quietly: a palette
@@ -124,7 +135,7 @@ export function useAppearance({ sync }: { sync?: AppearanceSync } = {}) {
   }, [theme, choosePreference]);
 
   const label = themeLabel(preference, theme);
-  return { preference, setPreference: choosePreference, theme, accent, setAccent: chooseAccent, palette, setPalette: choosePalette, adopt, cycle, label };
+  return { preference, setPreference: choosePreference, theme, accent, setAccent: chooseAccent, palette, setPalette: choosePalette, ambient, setAmbient: chooseAmbient, adopt, cycle, label };
 }
 
 export function useMediaQuery(query: string): boolean {

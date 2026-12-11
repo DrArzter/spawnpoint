@@ -1620,4 +1620,8 @@ export const ru: Catalogue = {
   "profile.paletteSpring": "Весна",
   "profile.paletteSummer": "Лето",
   "profile.paletteCouldNotSaved": "Не удалось сохранить палитру.",
+  "profile.ambient": "Фоновая анимация",
+  "profile.ambientOn": "Вкл.",
+  "profile.ambientOff": "Выкл.",
+  "profile.ambientCouldNotSaved": "Не удалось сохранить настройку фоновой анимации.",
 };

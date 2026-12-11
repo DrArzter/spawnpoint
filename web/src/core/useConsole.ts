@@ -529,6 +529,8 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
     setAccent: appearance.setAccent,
     palette: appearance.palette,
     setPalette: appearance.setPalette,
+    ambient: appearance.ambient,
+    setAmbient: appearance.setAmbient,
   };
 
   // The assistant is an Owner's: assistant.use is reserved to the Owner role (ADR-0094, ADR-0096).

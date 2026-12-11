@@ -43,6 +43,7 @@ own_binds=()
 for bind in "${game_binds[@]}"; do
   case "${bind}" in
     "${SERVER_DIR}"/* | "${SPAWNPOINT_DATA_MOUNT:-/srv/spawnpoint}"/*) own_binds+=("${bind}") ;;
+    *) ;; # a host path: never handed over
   esac
 done
 hand_to_containers "${own_binds[@]}"

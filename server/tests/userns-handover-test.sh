@@ -42,9 +42,10 @@ owners() {
 run_handover() {
   bash -c '
     set -Eeuo pipefail
+    repository="$1" folder="$2"
     die() { printf "error: %s\n" "$*" >&2; exit 1; }
-    source <(sed -n "/^userns_offset()/,/^container_id()/p" "$1/server/scripts/_common.sh" | sed "\$d")
-    hand_to_containers "$2" "$2/missing-folder"
+    source <(sed -n "/^userns_offset()/,/^container_id()/p" "${repository}/server/scripts/_common.sh" | sed "\$d")
+    hand_to_containers "${folder}" "${folder}/missing-folder"
   ' _ "${repository_root}" "${world}"
 }
 

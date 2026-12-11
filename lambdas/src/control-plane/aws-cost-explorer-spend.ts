@@ -109,7 +109,7 @@ function collect(days: Map<string, { estimated: boolean; services: Map<string, n
 function configFromEnv(env: NodeJS.ProcessEnv): SpendConfig {
   const name = env.SPEND_BUDGET_NAME?.trim();
   const account = env.SPEND_ACCOUNT_ID?.trim();
-  return { budgetName: name ? name : null, accountId: account ? account : null };
+  return { budgetName: name || null, accountId: account || null };
 }
 
 export const awsSpend: SpendSource = awsCostExplorerSpend(

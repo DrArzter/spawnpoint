@@ -65,7 +65,11 @@ export function spendFeature({ source, store, now, ttlMs = SPEND_TTL_MS, retryMs
   return {
     async spend() {
       if (isFresh(last)) return response(200, last);
-      const body = now().getTime() < retryAt ? last : await (pending ??= refresh());
+      let body: Spend | null = last;
+      if (now().getTime() >= retryAt) {
+        pending ??= refresh();
+        body = await pending;
+      }
       return body === null ? errorResponse(503, "spend_unavailable") : response(200, body);
     },
   };

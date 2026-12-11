@@ -32,6 +32,20 @@ if [[ "${initial_state}" == "running" ]] && game_ready "${initial_health}"; then
   exit 0
 fi
 
+# With userns-remap on, the folders the game mounts move into its range first
+# (ADR-0122). Only the game service's own binds, and only inside this checkout
+# or the data volume: a host path such as /var/run is never touched.
+mapfile -t game_binds < <(
+  compose config --format json |
+    jq -r --arg service "${SERVICE}" '.services[$service].volumes[]? | select(.type == "bind") | .source'
+)
+own_binds=()
+for bind in "${game_binds[@]}"; do
+  case "${bind}" in
+    "${SERVER_DIR}"/* | "${SPAWNPOINT_DATA_MOUNT:-/srv/spawnpoint}"/*) own_binds+=("${bind}") ;;
+  esac
+done
+hand_to_containers "${own_binds[@]}"
 compose up -d >/dev/null
 
 while (( SECONDS - started_at < timeout_seconds )); do

@@ -17,6 +17,9 @@ services:
       - --path.rootfs=/host
       - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+)($$|/)
     pid: host
+    # It reads the host's processes and files as the host sees them, so it
+    # keeps the host's user namespace (ADR-0122), as do cadvisor and the proxy.
+    userns_mode: host
     volumes:
       - /:/host:ro,rslave
     networks:
@@ -40,10 +43,23 @@ services:
       INFO: "1"
       VERSION: "1"
       POST: "0"
+    userns_mode: host
+    # With remapping on, the image's own files belong to the shifted root, which
+    # a process in the host namespace cannot write without a capability; haproxy
+    # writes only its pid file, so /run is its own.
+    tmpfs:
+      - /run
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
       docker-api: {}
+    # cadvisor asks Docker once, at its start, and does not ask again: it and
+    # Prometheus start only when the proxy answers.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/_ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
     restart: "no"
     security_opt:
       - "no-new-privileges:true"
@@ -56,6 +72,7 @@ services:
       - --docker_only=true
       - --housekeeping_interval=15s
       - --docker=tcp://docker-api:2375
+    userns_mode: host
     # Not privileged (ADR-0121). It reads cgroups and Docker's folders, and
     # asks the proxy for names and labels. Docker's containers live in
     # containerd, and cadvisor reads them only through containerd's socket,
@@ -70,7 +87,8 @@ services:
       metrics: {}
       docker-api: {}
     depends_on:
-      - docker-api
+      docker-api:
+        condition: service_healthy
     restart: "no"
     security_opt:
       - "no-new-privileges:true"

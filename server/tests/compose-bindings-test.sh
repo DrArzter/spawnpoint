@@ -325,6 +325,7 @@ tier_rules='
         | select(((.value.security_opt // []) | index("no-new-privileges:true") | not) or ((.value.cap_drop // []) != ["ALL"]) or ((.value.pids_limit // 0) <= 0))
         | .key] == [])
   and ([.services | to_entries[] | select(.key as $k | $tier | index($k)) | select(.value.networks | has("default")) | .key] == [])
+  and ([.services | to_entries[] | select(.value.userns_mode == "host") | .key] | sort) == ["cadvisor","docker-api","node-exporter"]
 '
 tier='["docker-api","node-exporter","cadvisor","prometheus","grafana"]'
 jq -e --argjson tier "${tier}" "${tier_rules}"'
@@ -368,6 +369,7 @@ for module in "${server_directory}"/games/*/game.sh; do
         or (((.value.cap_add // []) - $allowed) != [])
         or ((.value.pids_limit // 0) <= 0)
         or (.value.privileged == true)
+        or (.value.userns_mode == "host")
       )
     | .key' <<<"${own}")"
   [[ -z "${unhardened}" ]] || {

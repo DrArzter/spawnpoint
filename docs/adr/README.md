@@ -185,6 +185,7 @@ written down when it is about to be implemented, not instead of implementing it.
 | [0119](0119-a-deleted-preset-leaves-its-worlds-and-frees-the-releases-no-one-holds.md) | A deleted preset leaves its worlds and frees the releases no one holds | Proposed | M6 |
 | [0120](0120-a-game-container-keeps-only-the-powers-its-start-needs.md) | A game container keeps only the powers its start needs | Accepted | M6 |
 | [0121](0121-the-observability-tier-holds-no-socket-a-game-can-reach.md) | The observability tier holds no socket a game can reach | Accepted | M6 |
+| [0122](0122-root-in-a-container-is-nobody-on-the-host.md) | Root in a container is nobody on the host | Accepted | M6 |
 
 ## Decisions still to record
 

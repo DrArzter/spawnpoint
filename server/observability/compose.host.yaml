@@ -16,6 +16,9 @@ services:
     networks:
       docker-api: {}
       spawnpoint-observability: {}
+    depends_on:
+      docker-api:
+        condition: service_healthy
 
   grafana:
     volumes:

@@ -92,7 +92,6 @@ html[data-skin="console"] .c-spin {
 @keyframes c-bump { 40% { color: var(--c-ink); transform: translateY(-2px); } }
 /* A heartbeat, lub then dub, then rest (A22); a light along a rule (A23). */
 @keyframes c-beat { 0%, 45%, 100% { opacity: .2; } 8% { opacity: 1; } 16% { opacity: .35; } 24% { opacity: .85; } }
-@keyframes c-glide { from { background-position: -70% 0; } to { background-position: 170% 0; } }
 @keyframes c-row-in { from { opacity: 0; transform: translateY(-8px); background-color: var(--c-surface-2); } }
 
 /* A8: a count that changed lifts once while it counts. */
@@ -283,10 +282,6 @@ html[data-skin="console"]::view-transition-old(c-toasts) {
   /* A live card's rule holds still in its tone: only colour says it is live. */
   html[data-skin="console"] .c-card[data-live] > .c-card-head::after {
     opacity: .6;
-  }
-
-  html[data-skin="console"] .c-card[data-live="work"] > .c-card-head::after {
-    background: var(--c-busy);
   }
 
   html[data-skin="console"]::view-transition-group(*),

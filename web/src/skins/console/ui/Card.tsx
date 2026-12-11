@@ -34,9 +34,9 @@ export function Card({ title, titleHref, meta, count, titleTip, actions, body = 
   loading?: boolean;
   /**
    * The card shows a state that is live right now, and its head's rule carries the card's one moving sign:
-   * `beat` for a running world (A22), `work` for an operation at work (A23). Leave it out on anything idle.
+   * `beat` for a running world (A22). Leave it out on anything idle.
    */
-  live?: "beat" | "work";
+  live?: "beat";
   className?: string;
   /** Names a card that has no visible title. */
   label?: string;

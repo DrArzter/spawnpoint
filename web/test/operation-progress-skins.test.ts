@@ -53,10 +53,10 @@ function render(element: ReturnType<typeof createElement>, seconds: number): str
 
 afterEach(() => { mock.timers.reset(); });
 
-test("console: a running operation is a card with one busy status, its step, sub-step, elapsed time and ETA", () => {
+test("console: a running operation is a card with its step, sub-step, elapsed time and ETA, and no status of its own", () => {
   const markup = render(createElement(ConsoleProgress, { model: runningModel() }), 42);
   assert.match(markup, /<h2[^>]*>Promoting release<\/h2>/);
-  assert.equal(count(markup, /data-status="progress"/), 1);
+  assert.equal(count(markup, /data-status="/), 0, "the header's status and the hero's rule say the work");
   assert.match(markup, /<dl aria-label="Promoting release: Running"/);
   for (const text of ["Step", "Starting on the new release", "Sub-step", "Waiting for the host", "Elapsed", "0:42", "Expected", "ETA ~0:18"]) assert.ok(markup.includes(text), text);
   assert.match(markup, /Usually 1:00, from the last 4 runs/);

@@ -309,7 +309,7 @@ radius; the `console-css` test refuses `999px`, `50%` and a raw length in a radi
 
 Tokens: `--c-d1` 140ms (hover, press, colour), `--c-d2` 240ms (small surfaces), `--c-d3` 420ms (panels, page moves),
 `--c-d4` 900ms (drawing), `--c-ease` (`cubic-bezier(.2, .8, .2, 1)`; nothing overshoots), `--c-travel` 24px (how far a page sheet travels), and the named loops and dwells (`--c-d-tick`,
-`--c-loop-bar`, `--c-loop-spin`, `--c-loop-shimmer`, `--c-loop-beat`, `--c-loop-glide`, `--c-shake`, `--c-dwell-copy`, `--c-dwell-toast`). Timers in
+`--c-loop-bar`, `--c-loop-spin`, `--c-loop-shimmer`, `--c-loop-beat`, `--c-shake`, `--c-dwell-copy`, `--c-dwell-toast`). Timers in
 TypeScript read `ui/motion.ts`, which the `console-css` test holds equal to the tokens.
 
 An element moves only when the movement tells a person something: a state changed, a thing arrived, or where a thing
@@ -333,11 +333,10 @@ came from. Under `prefers-reduced-motion: reduce` every transition is instant an
 | A13–A17 | Quick look, dialog, menu and palette, toast, tooltip | Open | Slide or fade at their anchor. Each surface enters from where it stands: a centred dialog rises a little, a phone sheet from the bottom edge, a side panel from the end edge |
 | A18–A21 | Hover and press, toggle, refused-action shake, copy check | Pointer, change, refusal, copy | Colour, a small press, a two-pass shake, a check icon |
 | A22 | Heartbeat | A world's session card while the world runs (`Card live="beat"`) | The rule under the card's head beats in the ok tone, lub then dub then rest, every `--c-loop-beat`; it stops when the world stops |
-| A23 | Work glide | An operation's card while it works (`Card live="work"`) | A light glides along the rule under the card's head in the busy tone, every `--c-loop-glide`; the work's spinning mark in that card holds still, so the card has one moving thing |
 
 Never animated: the top bar, rail and bottom bar; the flashbar and toasts during a page switch (they float above the
 transition); content re-rendered by polling or refresh (only A7–A9 react to a real change); unchanged numbers; table
-rows on sort or filter; focus rings; skeletons on a page switch; any attention pulse on an idle element; more than one ambient sign (A22, A23) in one card. Under reduced motion, or with Ambient
+rows on sort or filter; focus rings; skeletons on a page switch; any attention pulse on an idle element; more than one ambient sign in one card; the hero's game-tinted rule, which holds still from the first step of a start to the end of a stop (the status shows the work). Under reduced motion, or with Ambient
 motion off in Profile (`data-ambient="off"`, kept with the account's appearance), a live card's rule holds still in its
 tone. Skeleton bars
 pulse together, in phase, never as a sweep per bar. A hover state applies only where a pointer can hover

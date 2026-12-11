@@ -153,7 +153,6 @@ html:is([data-skin="console"], [data-door]) {
   --c-loop-spin-reduced: 3s;
   --c-loop-shimmer: 1.1s;
   --c-loop-beat: 2.4s;
-  --c-loop-glide: 1.8s;
   --c-shake: 250ms;
   --c-dwell-copy: 1.4s;
   --c-dwell-toast: 3.6s;

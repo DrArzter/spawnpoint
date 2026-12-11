@@ -164,6 +164,16 @@ export function progressDetails(model: OperationProgressModel, now: number): Det
   return rows;
 }
 
+/**
+ * How much of the hero's rule a running start has filled at `now`, from 0 to 0.95: in step with the expected time
+ * (a minute when none is known), then ever more slowly, so the rule fills only when the world runs.
+ */
+export function progressShare(model: OperationProgressModel, now: number): number {
+  const elapsed = elapsedSeconds(model.startedAt, now) ?? 0;
+  const ratio = elapsed / (model.expectation.expectedSeconds ?? 60);
+  return ratio <= 1 ? 0.9 * ratio : 0.95 - 0.05 * Math.exp(1 - ratio);
+}
+
 /** The time now, read again every second while `live`. */
 export function useSecondClock(live: boolean): number {
   const [now, setNow] = useState(() => Date.now());

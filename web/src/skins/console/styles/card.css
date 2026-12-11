@@ -36,8 +36,8 @@ html[data-skin="console"] .c-card-head {
   border-bottom: 1px solid var(--c-line);
 }
 
-/* A live card (A22, A23): its head's rule carries the card's one moving sign. A running world's session beats in the
-   ok tone; an operation at work glides in the busy tone. */
+/* A live card (A22): its head's rule carries the card's one moving sign. A running world's session beats in the ok
+   tone. */
 html[data-skin="console"] .c-card[data-live] > .c-card-head {
   position: relative;
 }
@@ -56,30 +56,10 @@ html[data-skin="console"] .c-card[data-live="beat"] > .c-card-head::after {
   animation: c-beat var(--c-loop-beat) var(--c-ease) infinite;
 }
 
-html[data-skin="console"] .c-card[data-live="work"] > .c-card-head::after {
-  background: linear-gradient(90deg, transparent, var(--c-busy), transparent) no-repeat;
-  background-size: 40% 100%;
-  animation: c-glide var(--c-loop-glide) linear infinite;
-}
-
-/* In a working card the work's mark holds still: the rule is the card's one moving thing. */
-html[data-skin="console"] .c-card[data-live="work"] .c-mark-spin {
-  animation-play-state: paused;
-}
-
-/* Ambient motion off (Profile): a live card's rule holds still in its tone, as under reduced motion, and a working
-   card's mark turns again, since the rule no longer moves. */
+/* Ambient motion off (Profile): a live card's rule holds still in its tone, as under reduced motion. */
 html[data-skin="console"][data-ambient="off"] .c-card[data-live] > .c-card-head::after {
   opacity: .6;
   animation: none;
-}
-
-html[data-skin="console"][data-ambient="off"] .c-card[data-live="work"] > .c-card-head::after {
-  background: var(--c-busy);
-}
-
-html[data-skin="console"][data-ambient="off"] .c-card[data-live="work"] .c-mark-spin {
-  animation-play-state: running;
 }
 
 html[data-skin="console"] .c-card-head h2 {

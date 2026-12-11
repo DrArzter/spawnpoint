@@ -368,11 +368,14 @@ function WorldPage({ console, skin, game, world }: Controlled & Readonly<{ game:
     metrics: shown.metrics,
     siblings: worldRows(console).map(siblingRow),
     glance: {
-      live: state === "running",
+      // The hero holds its place from the first step of a start to the end of a stop, so the page does not change
+      // shape when the world comes up; the header's status says which.
+      live: state === "running" || state === "starting" || state === "stopping" || state === "moving",
       players: worldPlayers(game, world, sharedSession),
       address: addressFacts(world),
       launchedAt: worldLaunchedAt(game, world, sharedSession, snapshot),
       busy: busy || operations.length > 0,
+      stopping: state === "stopping",
     },
   };
   return <skin.World model={model} />;

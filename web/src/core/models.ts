@@ -510,7 +510,7 @@ export type OperationProgressModel = Readonly<{
 export type HostLogRow = Readonly<{ id: string; at: string | null; text: string; tone: "plain" | "warning" | "error" }>;
 
 /** This world's session in a few facts; `busy` while an operation holds it. */
-export type WorldGlance = Readonly<{ live: boolean; players: number | null; address: AddressFacts | null; launchedAt: string | null; busy: boolean }>;
+export type WorldGlance = Readonly<{ live: boolean; players: number | null; address: AddressFacts | null; launchedAt: string | null; busy: boolean; stopping?: boolean }>;
 
 // --- other console pages -----------------------------------------------------
 

@@ -1,11 +1,12 @@
 /* The world page: the hero and the parts its tabs own. SplitPage owns the list column beside it. */
 
-/* The hero's top rule is its game's tint (ADR-0115), drawn inside the frame so no width changes. */
+/* The hero's top rule is its game's tint (ADR-0115), drawn inside the frame so no width changes. The hero stands from
+   the first step of a start to the end of a stop. While a start runs the rule fills towards the expected time over a
+   faint track of the same tint, and a stop drains it; a running world's rule is full. Nothing else moves on it. */
 html[data-skin="console"] .c-hero {
   --c-hero-tint: var(--c-tint-neutral);
   position: relative;
   overflow: hidden;
-  box-shadow: inset 0 var(--c-tint-rule) 0 var(--c-hero-tint);
 }
 
 html[data-skin="console"] .c-hero-tint-teal {
@@ -20,15 +21,45 @@ html[data-skin="console"] .c-hero-tint-rose {
   --c-hero-tint: var(--c-tint-rose);
 }
 
-html[data-skin="console"] .c-hero-busy {
+html[data-skin="console"] .c-hero-rule {
   position: absolute;
+  inset-inline: 0;
   top: 0;
-  right: 0;
-  left: 0;
-  z-index: 1;
-  height: 3px;
-  border-radius: 0;
-  background: none;
+  height: var(--c-tint-rule);
+  pointer-events: none;
+}
+
+html[data-skin="console"] .c-hero-rule::before,
+html[data-skin="console"] .c-hero-rule::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: var(--c-hero-tint);
+}
+
+html[data-skin="console"] .c-hero-rule::before {
+  opacity: .22;
+}
+
+html[data-skin="console"] .c-hero-rule::after {
+  transform: scaleX(var(--c-hero-fill, 1));
+  transform-origin: left;
+  box-shadow: 0 0 10px var(--c-hero-tint);
+  transition: transform var(--c-d4) var(--c-ease);
+}
+
+/* The step a start or stop is on, in the place the uptime takes once the world runs. */
+html[data-skin="console"] .c-hero-fact .c-hero-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+html[data-skin="console"] .c-hero-step > * {
+  overflow: hidden;
+  font-weight: var(--c-fw-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 html[data-skin="console"] .c-hero-facts {

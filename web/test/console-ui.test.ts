@@ -124,9 +124,8 @@ test("PageHeader: the breadcrumb is the title, with a back button for the phone"
 });
 
 test("Card: a live card names its one moving sign; an idle card carries none (A22, A23)", () => {
-  const card = (live?: "beat" | "work") => html(createElement(Card, { title: "Session", live }, "facts"));
+  const card = (live?: "beat") => html(createElement(Card, { title: "Session", live }, "facts"));
   assert.match(card("beat"), /<section class="c-card c-card-panel" data-layout="rail" data-live="beat" data-scope="">/);
-  assert.match(card("work"), / data-live="work"/);
   assert.doesNotMatch(card(), /data-live/);
 });
 
@@ -1004,4 +1003,16 @@ test("a timer in the console measures time, never stands in for an event: motion
   assert.deepEqual(timed.filter((file) => !allowed.has(file)), []);
   const hooks = readFileSync(new URL("../src/shell/hooks.ts", import.meta.url), "utf8");
   assert.doesNotMatch(hooks, /BOOT_(DELAY|MINIMUM)_MS|setTimeout/, "the boot card neither waits to appear nor holds the console back");
+});
+
+test("Hero: a working session keeps its game-tinted rule as it is; the work is said, not drawn over the rule", async () => {
+  const { Hero } = await import("../src/skins/console/tabs/Hero.tsx");
+  const glance = { live: true, players: 2, address: null, launchedAt: null, busy: false };
+  const idle = html(createElement(Hero, { glance, label: "Restarting", tint: null }));
+  assert.match(idle, /class="c-card c-card-panel c-hero c-hero-tint-neutral"/);
+  assert.doesNotMatch(idle, /role="status"|role="progressbar"/);
+  const working = html(createElement(Hero, { glance: { ...glance, busy: true }, label: "Restarting", tint: null }));
+  assert.match(working, /class="c-card c-card-panel c-hero c-hero-tint-neutral"/);
+  assert.match(working, /<span class="c-sr" role="status">Restarting<\/span>/);
+  assert.doesNotMatch(working, /role="progressbar"/);
 });

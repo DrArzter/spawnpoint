@@ -20,6 +20,7 @@ export function dynamoOperationRecordStore(table: Table, tableName: string): Ope
       const records: OperationRecord[] = [];
       let exclusiveStartKey: Record<string, unknown> | undefined;
       do {
+        // Sequential: each page's key comes from the page before.
         const page = await table.query({
           TableName: tableName,
           IndexName: OPEN_OPERATIONS_INDEX,

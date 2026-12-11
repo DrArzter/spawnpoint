@@ -308,8 +308,11 @@ function usePolled<T>(key: string, intervalMs: number, limit: number, settled: (
     void (async () => {
       try {
         let value = await first();
-        for (let tries = 0; !settled(value); tries += 1) {
+        let tries = 0;
+        while (!settled(value)) {
           if (tries >= limit) throw new Error(t("common.noAnswerCameTime"));
+          tries += 1;
+          // Sequential: each poll starts from the last answer.
           await wait(intervalMs);
           if (run.current !== mine) return;
           value = await next(value);

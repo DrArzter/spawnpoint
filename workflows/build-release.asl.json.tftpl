@@ -21,10 +21,28 @@
             { "Variable": "$.configSourceSha256", "IsPresent": true },
             { "Variable": "$.configSourceSha256", "IsString": true }
           ],
-          "Next": "Select Build Identity"
+          "Next": "Select Source Kind"
         }
       ],
       "Default": "Invalid Release Request"
+    },
+    "Select Source Kind": {
+      "Comment": "ADR-0116: a console preset names configSourceKind panel; a GitHub publisher names none.",
+      "Type": "Choice",
+      "Choices": [{
+        "And": [
+          { "Variable": "$.configSourceKind", "IsPresent": true },
+          { "Variable": "$.configSourceKind", "IsString": true }
+        ],
+        "Next": "Select Build Identity"
+      }],
+      "Default": "Default Source Kind"
+    },
+    "Default Source Kind": {
+      "Type": "Pass",
+      "Result": "github-snapshot",
+      "ResultPath": "$.configSourceKind",
+      "Next": "Select Build Identity"
     },
     "Select Build Identity": {
       "Type": "Choice",
@@ -49,6 +67,7 @@
           { "Name": "CONFIG_REPOSITORY_URL", "Type": "PLAINTEXT", "Value.$": "$.configRepositoryUrl" },
           { "Name": "CONFIG_SOURCE_KEY", "Type": "PLAINTEXT", "Value.$": "$.configSourceKey" },
           { "Name": "CONFIG_SOURCE_SHA256", "Type": "PLAINTEXT", "Value.$": "$.configSourceSha256" },
+          { "Name": "CONFIG_SOURCE_KIND", "Type": "PLAINTEXT", "Value.$": "$.configSourceKind" },
           { "Name": "RELEASE_CREATED_BY", "Type": "PLAINTEXT", "Value.$": "$.requestedBy" }
         ]
       },

@@ -9,6 +9,7 @@ import type { SessionReason } from "../session";
 import type { Theme, ThemePreference, ViewerProfile } from "../telegram";
 import type { Palette } from "../styles/palette";
 import type { Action } from "./actions";
+import type { SourceView } from "./preset-source";
 
 /*
  * The bones hand each surface one of these. A model carries facts and
@@ -259,7 +260,7 @@ export type DetailValue =
   | Readonly<{ type: "release"; active: string | null; desired: string | null }>
   | Readonly<{ type: "address"; address: AddressFacts }>
   /** A preset's name and, when it was built from Git, the commit it came from. */
-  | Readonly<{ type: "preset"; name: string; source: Readonly<{ commit: string; short: string; href: string }> | null }>;
+  | Readonly<{ type: "preset"; name: string; source: SourceView | null }>;
 
 /** What a detail is about, so a skin that shows a fact elsewhere can leave it out here. */
 export type DetailKey = "meaning" | "steps" | "where" | "alarm" | "session" | "host" | "launched" | "players" | "observed" | "world-id" | "availability" | "preset" | "release" | "wipe" | "address" | "hosting" | "connection" | "game-settings" | "cause" | "caught-cause" | "operation";
@@ -293,7 +294,7 @@ export type BackupsModel = Readonly<{
  * and full packs. `packsPending`: the manifest that says which is not read yet;
  * `downloads` holds the client pack meanwhile.
  */
-export type ReleaseRow = Readonly<{ name: string; status: string; downloadable: boolean; sourceHref: string | null; sourceRepository: string | null; sourceCommit: string | null; downloads: readonly Action[]; packsPending?: boolean }>;
+export type ReleaseRow = Readonly<{ name: string; status: string; downloadable: boolean; source: SourceView | null; downloads: readonly Action[]; packsPending?: boolean }>;
 
 /** One player on a world's whitelist, and the way off it (ADR-0066). */
 export type WhitelistRow = Readonly<{ name: string; remove: Action }>;
@@ -544,12 +545,16 @@ export type ConsoleModel = Readonly<{
   unavailable: string | null;
 }>;
 
-export type PresetRow = Readonly<{ preset: Preset; status: StatusDescriptor; revision: StatusDescriptor | null; createWorld: Action | null; build?: Action | null }>;
-export type PointerRow = Readonly<{ world: World; href: string; presetName: string; summary: string }>;
+/** `remove` deletes a console preset (ADR-0119); on a repository's preset it is off, as it is deleted there. */
+export type PresetRow = Readonly<{ preset: Preset; status: StatusDescriptor; revision: StatusDescriptor | null; createWorld: Action | null; build?: Action | null; remove?: Action | null }>;
+/** `orphan`: the world's preset left the catalog; the world keeps its releases (ADR-0119). */
+export type PointerRow = Readonly<{ world: World; href: string; presetName: string; summary: string; orphan: StatusDescriptor | null }>;
 
 export type ReleasesModel = Readonly<{
   game: Game | undefined;
   loading: boolean;
+  /** Opens the preset form; null where this game, deployment or role cannot make a preset (ADR-0116). */
+  createPreset: Action | null;
   presets: readonly PresetRow[];
   pointers: readonly PointerRow[];
 }>;
@@ -773,6 +778,33 @@ export type CreateWorldModel = Readonly<{
   connection: ConnectionFieldsModel;
   valid: boolean;
   /** Something was typed or picked that a close would lose. */
+  dirty: boolean;
+  submit: Action;
+  cancel: Action;
+}>;
+
+/** One field of the preset form, as the game's schema describes it: a choice, or a value from a version list. */
+export type PresetFieldModel = Readonly<{
+  path: string;
+  label: string;
+  /** A list's first option is its newest; a choice that may be left out offers its none first, as "". */
+  options: Loading<readonly Readonly<{ value: string; label: string }>[]>;
+  value: string;
+  set: (value: string) => void;
+}>;
+
+/** A preset made in the console (ADR-0116): a name, an id taken from it, and the fields the game's schema describes. */
+export type CreatePresetModel = Readonly<{
+  game: Game;
+  name: string;
+  setName: (value: string) => void;
+  id: string;
+  setId: (value: string) => void;
+  /** The id cannot be used: its shape, or another preset of the game has it. */
+  idInvalid: boolean;
+  /** The fields the form shows now: a field under a choice left out is not shown. */
+  fields: readonly PresetFieldModel[];
+  /** A name was typed or a value picked that a close would lose. */
   dirty: boolean;
   submit: Action;
   cancel: Action;

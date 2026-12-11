@@ -4,6 +4,8 @@ locals {
 }
 
 resource "aws_iam_role" "world_lifecycle" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-world-lifecycle"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 }
@@ -110,6 +112,14 @@ data "aws_iam_policy_document" "world_lifecycle" {
       "${data.aws_s3_bucket.releases.arn}/worlds/*/generations/*",
     ]
   }
+
+  # After a purge, the releases of a preset no longer in the catalog are
+  # offered to retirement, which decides (ADR-0119).
+  statement {
+    sid       = "OfferReleasesToRetirement"
+    actions   = ["lambda:InvokeFunction"]
+    resources = [local.release_retirement_function_arn]
+  }
 }
 
 resource "aws_iam_role_policy" "world_lifecycle" {
@@ -135,9 +145,10 @@ resource "aws_lambda_function" "world_lifecycle" {
 
   environment {
     variables = {
-      RELEASE_BUCKET     = data.aws_s3_bucket.releases.id
-      BACKUP_BUCKET      = data.aws_s3_bucket.backups.id
-      RELEASE_REFS_TABLE = var.release_refs_table_name
+      RELEASE_BUCKET                   = data.aws_s3_bucket.releases.id
+      BACKUP_BUCKET                    = data.aws_s3_bucket.backups.id
+      RELEASE_REFS_TABLE               = var.release_refs_table_name
+      RELEASE_RETIREMENT_FUNCTION_NAME = local.release_retirement_function_name
     }
   }
 
@@ -160,6 +171,8 @@ data "aws_iam_policy_document" "world_lifecycle_workflow_assume" {
 }
 
 resource "aws_iam_role" "world_lifecycle_workflow" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-world-lifecycle-workflow"
   assume_role_policy = data.aws_iam_policy_document.world_lifecycle_workflow_assume.json
 }

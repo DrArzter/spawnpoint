@@ -676,9 +676,11 @@ A changed digest starts the entry `unbuilt` but keeps its earlier releases, each
 digest it was built from (ADR-0042, amended). The panel shows such a release as ready and the build of the new
 revision beside it. A new world or wipe needs a release of the current revision; a world that exists keeps using
 its own release. The catalog publish also adds a release that has a manifest but is not listed.
-The catalog's top-level source revision and immutable release manifests retain
-the exact repository snapshot used for publishing/building; they are not rewritten
-to the narrower path revision.
+Each entry's `source` (catalog schema 3, ADR-0116) and the immutable release manifests
+retain the exact repository snapshot used for publishing/building; they are not rewritten
+to the narrower path revision. A schema 2 catalog has this block once, at the top. One
+catalog holds presets of several sources: a publish replaces only the presets of its own
+source, and fails if its repository adds an id that another source holds.
 
 ### Operator builds in the panel
 
@@ -697,7 +699,7 @@ The API also refuses while a GitHub-initiated build of that preset is running. B
 under `preset-builds/<game>/<preset>.json`; they never change world pointers or start game sessions. The panel polls
 while builds run, so leaving and reopening it does not own or cancel AWS execution.
 
-Source snapshots must be cataloged by the current publisher (including `source.snapshot.key` and `sha256`). Legacy
+Source snapshots must be cataloged by the current publisher (including each preset's `source.snapshot.key` and `sha256`). Legacy
 catalogs remain readable, but cannot request builds until republished. Preset authoring remains in Git; this feature
 does not write back into configuration repositories. The panel can adopt a historical GitHub attempt while its
 execution history remains available and its pinned commit is provably the current snapshot or the profile's last
@@ -995,6 +997,33 @@ not combine `REMOVE_OLD_MODS=true` with an absent or empty desired-mod list: the
 directory to an empty set, and Forge will then reject dimensions belonging to the missing mods. The 2026-08-12 drill
 reproduced this failure and succeeded after restoring all 111 JARs and disabling reconciliation for the smoke test.
 Production restore uses the immutable release artefact rather than copying a mutable mod directory.
+
+### When the archive itself is gone
+
+Three things keep a world when its archives do not. Each is a read first and a write only with the owner's word.
+
+- **A deleted archive.** The backup bucket is versioned, and a deleted archive stays as a noncurrent version for 30
+  days. List the versions under the world's prefix, then copy the chosen version back as the current object:
+
+  ```bash
+  aws s3api list-object-versions --bucket spawnpoint-backups-${ACCOUNT_ID} \
+    --prefix worlds/<worldId>/archives/ --profile spawnpoint --region eu-central-1
+  ```
+
+  ```bash
+  aws s3api copy-object --bucket spawnpoint-backups-${ACCOUNT_ID} --key <object-key> \
+    --copy-source "spawnpoint-backups-${ACCOUNT_ID}/<object-key>?versionId=<version-id>" \
+    --profile spawnpoint --region eu-central-1
+  ```
+
+  Then restore it in the panel as above. A purged world removed every version on purpose; nothing brings it back.
+- **A session volume the sweeper deleted.** Before it deletes an orphaned session volume, the sweeper keeps a snapshot
+  tagged `ManagedBy=spawnpoint-session-volume-snapshot`, with the `SessionId` and `WorldId` tags of the volume, for 14
+  days. Create a volume from the snapshot in the host's zone, attach it to a scratch instance, pack the world with
+  `server/scripts/archive-world.sh`, check it with `verify-archive.sh`, upload it with `upload-world-backup.sh`, then
+  restore that archive.
+- **A lost lifecycle record.** `spawnpoint-lifecycle-v2` has point-in-time recovery for 35 days. A restore makes a new
+  table; copy the one `server_id` item back into the live table, never swap the tables.
 
 The first 2026-08-13 S3 drill downloaded
 `worlds/world/archives/world-20260812T201024Z-e3909da890fa9a79364617bd4feb1f4c095cc519c1778918cfa6a85403252e87.tar.zst`,

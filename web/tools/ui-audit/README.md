@@ -52,10 +52,10 @@ The runner waits for fonts and finished animations before it probes. It runs up 
 | `gridEdge`, `cardHeights` | rule 8: at every width a grid row, the last one included, starting away from the grid's start edge or short of its end edge (a grid is one ruled panel, ADR-0115); cards of one grid row of different heights |
 | `sectionStep` | S7: two sections of a `.c-page` or a `.c-tabpanel` whose edges part by more than 1px off the container's gap (`--c-sec`); a wrapper that paints nothing at its top passes its padding into the gap |
 | `emptyCentre` | owner rule: a `.c-empty` whose centre is more than 2px off its cell's centre, across or down; the cell is the free area of its card's body under what stands before it (a filter bar, a table's header), or of the card, panel body, tab panel, split pane or main area it stands in |
-| `dimOpen` | owner rule: a state's surface marked `data-dim="close"` (every side panel, a dialog with nothing to confirm) that a real mouse press, down and up on the dim area outside its box, leaves open; a surface that covers the screen is not pressed |
-| `dimShut` | owner rule: a state's dialog with something to confirm (no `data-dim`) that the same press on the dim area closes |
+| `dimOpen` | owner rule: a state's dialog or side panel, a confirmation included, that a real mouse press, down and up on the dim area outside its box, leaves open; a surface that covers the screen is not pressed |
 | `rowLink` | owner rule: a list or table row that holds a link (a `TrackTitle`, a table's lead link) where a press in the row's empty top-left corner, or at the centre of a cell that holds no control, does not reach that link; it runs on every route, panel and dialog the gate opens |
 | `fieldAction` | keyed on the DOM, on every route, state and open surface: a button that stands beside a visible text input or select in one row (it overlaps the field box's height, no more than 24px across, within three levels up and short of a table cell or list row) whose top or bottom is more than 0.5px from the field box's; from 760px, a `FieldAction` button under its input |
+| `markOffCentre` | a button no more than 64px across and high whose content (text, icon; not a `data-layer="glyph"` badge) stands more than 1px off the middle of its padding box, while the button is at least 4px wider than it; the base reset leaves a button's text at its start, so each mark centres its own content |
 | `headLine` | rule 8: in one row of a ruled panel, card heads whose heights, or table header rows whose tops, differ by more than 0.5px |
 | `tallCell` | rule 14: from 760px a grid row whose every card stands more than 24px under its content, unless the row is in the page's `Grow` (its last row, or a row whose list overflows), or is the last row of a still `Grow`; in the front door's example band, any one card of a row that stands more than 24px under its content beside a taller one |
 | `skeletonShift` | owner rule: a block of the page column, or a cell of its grids or of a world's tab, whose height while its part loads differs by more than 2px from its height with the content, on the second load of the route (a list draws the rows the snapshot counts, else the rows it showed last time); blocks in the `Grow` are left out, as their content scrolls inside it |
@@ -108,7 +108,9 @@ SKIN=console AUDIT_ROUTES=world AUDIT_WIDTHS=360,1440 AUDIT_STRIDE=0 AUDIT_STATE
 ```
 
 `AUDIT_ROUTES`, `AUDIT_WIDTHS` and `AUDIT_STATES` narrow a run while you fix; `AUDIT_STRIDE=0` drops the stride;
-`AUDIT_WORKERS` sets the tabs; `AUDIT_JSON=file` keeps every probe's raw findings. `AUDIT_OUT` names the report folder. `CHROME_BIN` names the browser; `scripts/check.sh ui` sets it from `google-chrome` or `chromium` when it is empty. The report is in `web/out/ui-audit` unless `AUDIT_OUT` says otherwise:
+`AUDIT_WORKERS` sets the tabs; `AUDIT_SHARD=index/count` runs one part of the jobs, as CI does on four runners
+(the jobs of one state stay in one part; a sharded or narrowed run does not report stale `accepted.txt` lines, the full
+local run does); `AUDIT_JSON=file` keeps every probe's raw findings. `AUDIT_OUT` names the report folder. `CHROME_BIN` names the browser; `scripts/check.sh ui` sets it from `google-chrome` or `chromium` when it is empty. The report is in `web/out/ui-audit` unless `AUDIT_OUT` says otherwise:
 `report.md`, `report.json` and a screenshot per page or state with each finding outlined.
 
 `scripts/check.sh ui` builds, runs the self-test, serves the build and runs the gate with `--gate`. CI sets

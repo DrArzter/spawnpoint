@@ -1,0 +1,372 @@
+[
+ {
+  "name": "schema 2",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space",
+   "spec": {}
+  },
+  "valid": true,
+  "game": "factorio"
+ },
+ {
+  "name": "schema 2 with icon and footprint",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space",
+   "spec": {},
+   "icon": "lorc/castle",
+   "footprint": {
+    "memory_mib": 4096,
+    "cores": 1.5
+   }
+  },
+  "valid": true,
+  "game": "factorio"
+ },
+ {
+  "name": "id differs from directory",
+  "directory": "other",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space",
+   "spec": {}
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "id shape",
+  "directory": "Space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "Space",
+   "display_name": "Space",
+   "spec": {}
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "id too long",
+  "directory": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "display_name": "Space",
+   "spec": {}
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "game shape",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "Factorio",
+   "id": "space",
+   "display_name": "Space",
+   "spec": {}
+  },
+  "valid": false,
+  "game": "Factorio"
+ },
+ {
+  "name": "schema 2 without game",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "id": "space",
+   "display_name": "Space",
+   "spec": {}
+  },
+  "valid": false,
+  "game": null
+ },
+ {
+  "name": "schema 2 unknown key",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space",
+   "spec": {},
+   "extra": 1
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "schema 2 spec not object",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space",
+   "spec": []
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "schema 2 without display name",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "spec": {}
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "display name empty",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "",
+   "spec": {}
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "display name 80 code points",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日日",
+   "spec": {}
+  },
+  "valid": true,
+  "game": "factorio"
+ },
+ {
+  "name": "display name 81",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "spec": {}
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "display name not text",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": 5,
+   "spec": {}
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "icon shape",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space",
+   "spec": {},
+   "icon": "castle"
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "footprint fraction memory",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space",
+   "spec": {},
+   "footprint": {
+    "memory_mib": 1.5,
+    "cores": 1
+   }
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "footprint zero cores",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space",
+   "spec": {},
+   "footprint": {
+    "memory_mib": 1024,
+    "cores": 0
+   }
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "footprint extra key",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space",
+   "spec": {},
+   "footprint": {
+    "memory_mib": 1024,
+    "cores": 1,
+    "disk": 1
+   }
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "footprint missing cores",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space",
+   "spec": {},
+   "footprint": {
+    "memory_mib": 1024
+   }
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "footprint text",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space",
+   "spec": {},
+   "footprint": {
+    "memory_mib": "1024",
+    "cores": 1
+   }
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "footprint null",
+  "directory": "space",
+  "profile": {
+   "schema_version": 2,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space",
+   "spec": {},
+   "footprint": null
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "schema 1",
+  "directory": "space",
+  "profile": {
+   "schema_version": 1,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space",
+   "minecraft_version": "1.20.1"
+  },
+  "valid": true,
+  "game": "factorio"
+ },
+ {
+  "name": "schema 1 without game takes the legacy game",
+  "directory": "space",
+  "profile": {
+   "schema_version": 1,
+   "id": "space",
+   "display_name": "Space"
+  },
+  "valid": true,
+  "game": "minecraft"
+ },
+ {
+  "name": "schema 1 without display name",
+  "directory": "space",
+  "profile": {
+   "schema_version": 1,
+   "game": "factorio",
+   "id": "space"
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "schema 1 extra keys",
+  "directory": "space",
+  "profile": {
+   "schema_version": 1,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space",
+   "loader": {
+    "type": "forge"
+   }
+  },
+  "valid": true,
+  "game": "factorio"
+ },
+ {
+  "name": "schema 3",
+  "directory": "space",
+  "profile": {
+   "schema_version": 3,
+   "game": "factorio",
+   "id": "space",
+   "display_name": "Space"
+  },
+  "valid": false,
+  "game": "factorio"
+ },
+ {
+  "name": "not an object",
+  "directory": "space",
+  "profile": [
+   1
+  ],
+  "valid": false,
+  "game": null
+ }
+]

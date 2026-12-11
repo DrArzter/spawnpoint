@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project Zomboid preset spec",
+  "description": "The spec of a Project Zomboid preset (ADR-0116). It has no loader and no mod list yet.",
+  "type": "object",
+  "required": ["version"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"type": "string", "minLength": 1, "description": "The Zomboid build."},
+    "runtime_image": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$"
+    }
+  }
+}

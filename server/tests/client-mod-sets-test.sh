@@ -114,9 +114,9 @@ grep -qx 'client_mods=3' <<<"${output}"
 "${scripts}/build-profile-release.sh" "${config}/profiles/sides" 1.0 \
   "${fixture}/sides/mods" "${fixture}/sides/manifest.json" >/dev/null
 manifest="${fixture}/sides/manifest.json"
-jq -e '[.server.mods[].file] == ["lib.jar", "shared.jar", "spark.jar"]' "${manifest}" >/dev/null
-jq -e '.client.kind == "mod-set" and [.client.mods[].file] == ["lib.jar", "minimap.jar", "shared.jar"]' "${manifest}" >/dev/null
-jq -e '(.server.mods[] | select(.file == "shared.jar") | .sha256) == (.client.mods[] | select(.file == "shared.jar") | .sha256)' "${manifest}" >/dev/null
+jq -e '[.server.files[].path] == ["mods/lib.jar", "mods/shared.jar", "mods/spark.jar"]' "${manifest}" >/dev/null
+jq -e '.spec.client_kind == "mod-set" and [.client.files[].path] == ["client-mods/lib.jar", "client-mods/minimap.jar", "client-mods/shared.jar"]' "${manifest}" >/dev/null
+jq -e '(.server.files[] | select(.path == "mods/shared.jar") | .sha256) == (.client.files[] | select(.path == "client-mods/shared.jar") | .sha256)' "${manifest}" >/dev/null
 
 # --- publication: players' own mods beside the server's, and a pack of the players set ---
 output="$(RELEASE_SOURCE_DIR="${fixture}/sides" "${scripts}/upload-release.sh" "${manifest}")"
@@ -138,6 +138,16 @@ grep -qx 'full_pack=uploaded' <<<"${output}"
 output="$(RELEASE_SOURCE_DIR="${fixture}/sides" "${scripts}/upload-release.sh" "${manifest}")"
 grep -qx 'result=already_present' <<<"${output}"
 grep -qx 'server_pack=already_present' <<<"${output}"
+# The schema 2 twin (ADR-0116) publishes the same three packs.
+jq -L "${repository_root}/server/scripts" --from-file "${repository_root}/server/tests/fixtures/release-manifest/to-v2.jq" \
+  "${manifest}" | jq '.release = "1.1"' >"${fixture}/sides-v2.json"
+output="$(RELEASE_SOURCE_DIR="${fixture}/sides" "${scripts}/upload-release.sh" "${fixture}/sides-v2.json")"
+grep -qx 'result=uploaded' <<<"${output}"
+grep -qx 'client_mods=3' <<<"${output}"
+release_v2="${FAKE_S3_ROOT}/${RELEASE_BUCKET}/releases/minecraft/sides/1.1"
+for pack in client server full; do
+  [[ "$(unzip -Z1 "${release_v2}/${pack}.zip" | sort | paste -sd ' ' -)" == "$(unzip -Z1 "${release}/${pack}.zip" | sort | paste -sd ' ' -)" ]]
+done
 
 # --- a pack built from the stored files alone: shared mods from the server's ---
 rm -- "${release}/client.zip"
@@ -173,7 +183,7 @@ cp -R -- "${fixture}/sides/mods" "${fixture}/mismatch/mods"
 refuses "produced no client-mods" "side lists whose players set the resolver did not write" \
   "${scripts}/build-profile-release.sh" "${config}/profiles/sides" 1.1 \
   "${fixture}/mismatch/mods" "${fixture}/mismatch/manifest.json"
-jq '.client.mods[0].sha256 = ("0" * 64)' "${manifest}" >"${fixture}/tampered.json"
+jq '.client.files[0].sha256 = ("0" * 64)' "${manifest}" >"${fixture}/tampered.json"
 refuses "invalid release manifest" "a players mod that shares a server mod's name but not its digest" \
   env RELEASE_SOURCE_DIR="${fixture}/sides" "${scripts}/upload-release.sh" "${fixture}/tampered.json"
 

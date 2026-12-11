@@ -1,20 +1,13 @@
-import { verifyAccessToken, type LoginPrincipal, browserSessionCookieName, parseRefreshCredential, equalRefreshHashes, issueRefreshCredential, refreshSessionLifetimeSeconds, browserSessionCookie, expiredRefreshCookie, refreshCookieName, expiredBrowserSessionCookie } from "../../access/login-session.ts";
-import { verifySessionToken } from "../../access/telegram-auth.ts";
-import { telegramPrincipal } from "../../access/telegram-login-provider.ts";
+import { type LoginPrincipal, browserSessionCookieName, parseRefreshCredential, equalRefreshHashes, issueRefreshCredential, refreshSessionLifetimeSeconds, browserSessionCookie, expiredRefreshCookie, refreshCookieName, expiredBrowserSessionCookie } from "../../access/login-session.ts";
 import { type Event, type Caller, requestCookie, type Response, responseWithCookies, response, errorResponse } from "./http.ts";
-import { sessionSigningSecret, botToken } from "./aws-secrets.ts";
 import { accessTable, tableName, type Item } from "./access-store.ts";
 import { sessionAccountIndex } from "../../access/keys.ts";
 import { refreshCookieSameSite } from "./auth-config.ts";
 
+// The panel signs in with its session cookie only. MCP clients carry OAuth
+// tokens, which their own route checks; no other bearer token is issued.
 export async function caller(event: Event): Promise<Caller | null> {
-  const authorization = Object.entries(event.headers ?? {}).find(([key]) => key.toLowerCase() === "authorization")?.[1] ?? "";
-  const match = /^Bearer ([A-Za-z0-9._-]+)$/.exec(authorization);
-  if (match === null) return browserSessionPrincipal(event);
-  const current = verifyAccessToken(match[1]!, await sessionSigningSecret())?.principal;
-  if (current !== undefined) return current;
-  const legacy = verifySessionToken(match[1]!, await botToken());
-  return legacy === null ? null : telegramPrincipal(legacy);
+  return browserSessionPrincipal(event);
 }
 
 async function browserSessionPrincipal(event: Event): Promise<LoginPrincipal | null> {

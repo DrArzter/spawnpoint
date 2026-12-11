@@ -96,15 +96,27 @@ check_mcp() {
 # headless Chrome in both skins: pages at both sides of every step and on a
 # 40px stride, every dialog, panel and menu opened, both themes, and the
 # stress fixture. It fails on a finding web/tools/ui-audit/accepted.txt does
-# not list. UI_BASE (a commit) skips it when nothing under web/ or this gate's
-# own wiring changed since then; UI_PORT serves elsewhere than 4173; UI_ADVISE=1
+# not list. UI_BASE (a commit) skips it when nothing under web/ and none of
+# this gate's own wiring (ui_wiring) changed since then; UI_PORT serves elsewhere than 4173; UI_ADVISE=1
 # also writes the advisory report with screenshots to web/out/ui-audit.
+# The gate's own wiring at one commit: these functions here and the ui job in
+# check.yml. A change elsewhere in either file does not rerun the gate.
+ui_wiring() {
+  local commit="$1"
+  git show "${commit}:scripts/check.sh" | awk '/^ui_wiring\(\) \{$/ { inside = 1 } inside { print } inside && /^}$/ && ++ended == 3 { exit }'
+  git show "${commit}:.github/workflows/check.yml" | awk '/^  ui:$/ { inside = 1; print; next } inside && /^  [A-Za-z0-9_-]+:$/ { exit } inside { print }'
+}
+
 ui_changed() {
-  local changed
+  local changed base_wiring head_wiring merge_base
   [[ -n "${UI_BASE:-}" ]] || return 0
   # A base git cannot compare with runs the gate rather than skipping it.
-  changed="$(git diff --name-only "${UI_BASE}...HEAD" -- web scripts/check.sh .github/workflows/check.yml)" || return 0
-  [[ -n "${changed}" ]]
+  merge_base="$(git merge-base "${UI_BASE}" HEAD)" || return 0
+  changed="$(git diff --name-only "${merge_base}" HEAD -- web)" || return 0
+  [[ -z "${changed}" ]] || return 0
+  base_wiring="$(ui_wiring "${merge_base}")" || return 0
+  head_wiring="$(ui_wiring HEAD)" || return 0
+  [[ "${base_wiring}" != "${head_wiring}" ]]
 }
 
 check_ui() {
@@ -149,7 +161,7 @@ check_server_suite() {
   local index="${1:-0}" count="${2:-1}"
   docker run --rm -v "${REPOSITORY_ROOT}:/repo:ro" \
     -e SHARD_INDEX="${index}" -e SHARD_COUNT="${count}" "${ALPINE_IMAGE}" sh -c '
-    apk add -q bash coreutils findutils diffutils tar zstd jq util-linux openssl curl zip unzip python3 git rsync >/dev/null
+    apk add -q bash coreutils findutils diffutils tar zstd jq util-linux openssl curl zip unzip python3 git rsync nodejs >/dev/null
     fail=0; position=0; selected=0
     for t in /repo/server/tests/*-test.sh; do
       name="$(basename "$t")"

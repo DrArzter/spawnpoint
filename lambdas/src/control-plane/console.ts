@@ -6,6 +6,7 @@ export type { ConsoleEntry, ConsoleStatus };
  * host's answer means. Pure, so the rules are tested without AWS.
  */
 
+import { redactAddresses } from "../domain/addresses.ts";
 import hostOutput from "../../../server/scripts/host-output.json" with { type: "json" };
 import { findGameModule } from "./game-modules.ts";
 
@@ -31,9 +32,18 @@ export function checkConsoleCommand(gameId: string, raw: unknown): ConsoleComman
   if (command.length === 0 || command.length > MAX_CONSOLE_COMMAND_LENGTH || /[\u0000-\u001f\u007f]/.test(command)) {
     return { ok: false, reason: "invalid_command" };
   }
-  const verb = (command.replace(/^\/+/, "").split(/\s+/)[0] ?? "").toLowerCase();
-  if ((findGameModule(gameId)?.console.lifecycleCommands ?? []).includes(verb)) return { ok: false, reason: "lifecycle_command" };
+  // A leading dash would reach the RCON client as an option of its own, not as the game's command.
+  if (command.startsWith("-")) return { ok: false, reason: "invalid_command" };
+  const rules = findGameModule(gameId)?.console;
+  if (rules !== undefined && runsLifecycleCommand(command, rules.lifecycleCommands, rules.chainWords)) return { ok: false, reason: "lifecycle_command" };
   return { ok: true, command };
+}
+
+// The command itself, or one a chain word runs (`execute as @a run stop`), in
+// any namespace (`minecraft:stop`), with or without a slash.
+function runsLifecycleCommand(command: string, lifecycle: readonly string[], chainWords: readonly string[]): boolean {
+  const words = command.toLowerCase().split(/\s+/).map((word) => word.replace(/^\/+/, "").replace(/^[a-z0-9_.-]+:/, ""));
+  return words.some((word, index) => lifecycle.includes(word) && (index === 0 || chainWords.includes(words[index - 1]!)));
 }
 
 export function encodeConsoleCommand(command: string): string {
@@ -82,8 +92,9 @@ export type ConsoleRecords = Readonly<{
   settle: (entry: ConsoleEntry, result: Readonly<{ status: ConsoleStatus; output: string | null }>) => Promise<void>;
 }>;
 
+// A reply is kept for every console reader: no player's address stays in it (`banlist ips`).
 function clip(text: string): string {
-  const trimmed = text.trimEnd();
+  const trimmed = redactAddresses(text).trimEnd();
   return trimmed.length > CONSOLE_OUTPUT_LIMIT ? `${trimmed.slice(0, CONSOLE_OUTPUT_LIMIT)}\n…` : trimmed;
 }
 

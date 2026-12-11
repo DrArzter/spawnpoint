@@ -1,5 +1,5 @@
 import type { Inbox, InboxEntry, MarkRead, AssistantConversation, AssistantModel, ConversationEntry, ConversationSummary, WorldLogRead, ConfigFileContent, ConfigFileList, SavedConfigFile, AccessCandidate, AccessIdentity, AccessRole, AccessRoleDirectory, AccessRoleDraft, AppearancePreference, BackupEntry, BackupInventory, InvitationRecipient, InvitationSummary, SubscriptionState } from "../api/contract";
-import { ApiError, identityDeletionRefusal, type ApiErrorCode, type HostLogLine, type PromotionResult, type ConsoleEntry, type FileLink, type DiffClasses, type DiffMod, type DiffValue, type HostMetrics, type MetricRange, type OperationProgress, type OperationStep, type ReleaseDiff, type ModSource, type ReleaseMod, type ReleaseModPage, type ReleaseModQuery, type ReleasePackName, type SavedWhitelist, type WorldWhitelist } from "../api/contract";
+import { ApiError, identityDeletionRefusal, type ApiErrorCode, type GameVersionList, type PresetDraft, type HostLogLine, type PromotionResult, type ConsoleEntry, type FileLink, type DiffClasses, type DiffMod, type DiffValue, type HostMetrics, type MetricRange, type OperationProgress, type OperationStep, type ReleaseDiff, type ModSource, type ReleaseMod, type ReleaseModPage, type ReleaseModQuery, type ReleasePackName, type SavedWhitelist, type WorldWhitelist } from "../api/contract";
 import { API_ERROR_TEXT } from "../api/error-text";
 import { startableReleases } from "../core/presets";
 import { settingValueValid } from "../core/settings";
@@ -512,6 +512,80 @@ export function worldLifecycle(gameId: string, worldId: string, action: "archive
   return { result: "requested", operationId };
 }
 
+// Mojang's newest releases, as the API lists them for Minecraft (ADR-0116).
+const DEMO_VERSIONS = [
+  { id: "1.21.4", releasedAt: "2024-12-03T10:12:57+00:00" },
+  { id: "1.21.3", releasedAt: "2024-10-23T12:28:15+00:00" },
+  { id: "1.21.1", releasedAt: "2024-08-08T12:24:45+00:00" },
+  { id: "1.20.6", releasedAt: "2024-04-29T12:00:00+00:00" },
+  { id: "1.20.1", releasedAt: "2023-06-12T13:25:51+00:00" },
+] as const;
+
+// Factorio's image tags that name a version, newest first (server/games/factorio/preset.schema.json).
+const DEMO_FACTORIO_VERSIONS = [
+  { id: "2.0.77", releasedAt: "2026-11-20T10:00:00+00:00" },
+  { id: "2.0.76", releasedAt: "2026-10-30T10:00:00+00:00" },
+  { id: "2.0.60", releasedAt: "2026-07-01T10:00:00+00:00" },
+] as const;
+
+// A loader's builds for a game version, newest first, as Fabric's and Forge's lists give them.
+const DEMO_LOADERS: Readonly<Record<string, (version: string) => readonly string[]>> = {
+  fabric: () => ["0.16.10", "0.16.9", "0.15.11"],
+  forge: (version) => (version.startsWith("1.21") ? ["54.1.0", "54.0.26", "53.0.25"] : ["47.3.0", "47.2.0"]),
+};
+
+// The demo's lists, by field path, read with the values the form sends.
+function demoList(field: string, values: Readonly<Record<string, string>>, gameId = "minecraft"): readonly { id: string; releasedAt: string | null }[] | null {
+  if (field === "version") return gameId === "factorio" ? DEMO_FACTORIO_VERSIONS : DEMO_VERSIONS;
+  const loader = values["loader.type"];
+  if (field !== "loader.version" || loader === undefined || !Object.hasOwn(DEMO_LOADERS, loader) || values.version === undefined) return null;
+  return DEMO_LOADERS[loader]!(values.version).map((id) => ({ id, releasedAt: null }));
+}
+
+export function gameVersions(gameId: string, field: string, values: Readonly<Record<string, string>>): GameVersionList {
+  if (!game(gameId).presetForm?.some((formField) => formField.path === field)) refuse(404, "game_has_no_version_list");
+  const versions = demoList(field, values, gameId);
+  if (versions === null) refuse(400, "invalid_version_query");
+  return { gameId, field, latest: versions[0]?.id ?? null, versions };
+}
+
+/** A console preset: listed at once in the demo, where the API's catalog run takes a minute. */
+export function createPreset(gameId: string, draft: PresetDraft): { presetId: string; revision: string } {
+  settle();
+  const owner = game(gameId);
+  if (owner.presetForm === null) refuse(404, "game_has_no_presets");
+  const { version, loader } = draft.spec as { version?: string; loader?: { type?: string; version?: string } };
+  const loaderListed = loader === undefined
+    || (demoList("loader.version", { "loader.type": loader.type ?? "", version: version ?? "" }, gameId) ?? []).some((listed) => listed.id === loader.version);
+  if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(draft.id) || draft.displayName.trim() === "" || [...draft.displayName].length > 80
+    || !(demoList("version", {}, gameId) ?? []).some((listed) => listed.id === version) || !loaderListed) refuse(400, "invalid_preset");
+  // A deleted preset's id stays claimed, as in the deployment (ADR-0119).
+  if (owner.presets.some((preset) => preset.id === draft.id) || deletedPresets.has(`${gameId}/${draft.id}`)) refuse(409, "preset_exists");
+  const revision = demoDigest(JSON.stringify({ gameId, ...draft }));
+  owner.presets.push({
+    id: draft.id, displayName: draft.displayName, source: { kind: "panel", revision }, profileDigest: demoDigest(revision),
+    releases: [], buildStatus: "unbuilt", latestRelease: null, buildAvailable: true,
+  });
+  return { presetId: draft.id, revision };
+}
+
+const deletedPresets = new Set<string>();
+
+/** A console preset leaves the game; its worlds stay and keep their releases (ADR-0119). */
+export function deletePreset(gameId: string, presetId: string): void {
+  settle();
+  const owner = game(gameId);
+  const preset = owner.presets.find((item) => item.id === presetId);
+  if (preset === undefined) {
+    if (deletedPresets.has(`${gameId}/${presetId}`)) return;
+    refuse(404, "unknown_preset");
+  }
+  if (preset.source.kind !== "panel") refuse(409, "preset_in_repository");
+  if (preset.buildStatus === "building") refuse(409, "preset_building");
+  owner.presets = owner.presets.filter((item) => item.id !== presetId);
+  deletedPresets.add(`${gameId}/${presetId}`);
+}
+
 export function createWorld(gameId: string, presetId: string, displayName: string, release: string, placement: "configured" | "fleet", connectivity: "zerotier" | "raw" | "route53", auth?: "game" | "external"): { id: string; displayName: string } {
   settle();
   const owner = game(gameId);
@@ -539,7 +613,7 @@ export function createWorld(gameId: string, presetId: string, displayName: strin
     auth: auth ?? null,
     market: placement === "fleet" ? "spot" : null,
     materialization: "existing",
-    preset: { id: preset.id, repository: preset.repository, commit: preset.commit, profileDigest: preset.profileDigest, releases: [...preset.releases], buildStatus: preset.buildStatus, latestRelease: preset.latestRelease, ...(preset.olderReleases ? { olderReleases: [...preset.olderReleases] } : {}) },
+    preset: { id: preset.id, source: preset.source, profileDigest: preset.profileDigest, releases: [...preset.releases], buildStatus: preset.buildStatus, latestRelease: preset.latestRelease, ...(preset.olderReleases ? { olderReleases: [...preset.olderReleases] } : {}) },
     wipes: [{ id: generationId, number: 1, state: "current", createdAt: iso(), closedAt: null, originRelease: release }],
     connectionAddress: connectivity === "zerotier" ? owner.worlds[0]?.connectionAddress ?? null : null,
     // Nothing has run yet: the first start commits the release as active.

@@ -1,0 +1,52 @@
+{
+  "client_files": [],
+  "game": "minecraft",
+  "gate": {
+    "client_files": [],
+    "game": "minecraft",
+    "release": "1.0",
+    "server_files": [
+      {
+        "bytes": 3,
+        "path": "mods/a.jar",
+        "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+      }
+    ],
+    "spec": {
+      "loader": {
+        "type": "forge",
+        "version": "47.4.10"
+      },
+      "version": "1.20.1"
+    },
+    "world_data": []
+  },
+  "preset": null,
+  "server_files": [
+    {
+      "bytes": 3,
+      "path": "mods/a.jar",
+      "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+    }
+  ],
+  "server_files_in": {
+    "mods": [
+      {
+        "bytes": 3,
+        "name": "a.jar",
+        "path": "mods/a.jar",
+        "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+      }
+    ],
+    "overrides": []
+  },
+  "source": null,
+  "spec": {
+    "loader": {
+      "type": "forge",
+      "version": "47.4.10"
+    },
+    "version": "1.20.1"
+  },
+  "world_data": []
+}

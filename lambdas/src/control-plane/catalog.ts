@@ -3,7 +3,9 @@ import type { Footprint } from "../domain/placement.ts";
 import type { PresetObservation } from "./preset-catalog.ts";
 import type { WorldRecord } from "./world-registry.ts";
 import { gameModules } from "./game-modules.ts";
-import type { GamePresentation } from "../../../contract/control-plane.ts";
+import type { GamePresentation, PresetFormField } from "../../../contract/control-plane.ts";
+import { legacySourceFields } from "./preset-sources.ts";
+import type { WorldPreset } from "../../../contract/control-plane.ts";
 
 export type CatalogPreset = PresetObservation;
 
@@ -39,16 +41,7 @@ export type CatalogWorld = Readonly<{
   connectivity: "zerotier" | "raw" | "route53";
   placement?: "configured" | "fleet";
   materialization?: "existing" | "not_created" | "archived";
-  preset?: Readonly<{
-    id: string;
-    repository: string;
-    commit: string;
-    profileDigest: string;
-    releases: readonly string[];
-    buildStatus: "unbuilt" | "building" | "ready" | "failed";
-    latestRelease: string | null;
-    olderReleases?: readonly string[];
-  }>;
+  preset?: WorldPreset;
 }>;
 
 export type CatalogGame = Readonly<{
@@ -76,6 +69,8 @@ export type CatalogGame = Readonly<{
   consoleSuggestions?: readonly string[];
   /** How the skins draw it (ADR-0090). */
   presentation?: GamePresentation;
+  /** The form the console makes its presets with (ADR-0116). */
+  presetForm?: readonly PresetFormField[];
   presets?: readonly CatalogPreset[];
   worlds: readonly CatalogWorld[];
 }>;
@@ -93,6 +88,7 @@ export const gameCatalog: readonly CatalogGame[] = gameModules.map((module) => (
   ...(module.whitelist && module.whitelistRules !== null ? { playerName: { pattern: module.whitelistRules.namePattern.source, hint: module.whitelistRules.nameHint } } : {}),
   consoleSuggestions: module.console.suggestions,
   presentation: module.presentation,
+  ...(module.presetForm !== null ? { presetForm: module.presetForm.fields } : {}),
   worlds: [],
 }));
 
@@ -120,16 +116,16 @@ export function catalogWithPresets(
           materialization: record.status === "active" ? "existing" as const : "archived" as const,
           preset: current === undefined ? {
             id: record.preset.id,
-            repository: record.preset.repository,
-            commit: record.preset.commit,
+            source: record.preset.source,
+            ...legacySourceFields(record.preset.source),
             profileDigest: record.preset.profileDigest,
             releases: [record.currentGeneration.release],
             buildStatus: "ready" as const,
             latestRelease: record.currentGeneration.release,
           } : {
             id: current.id,
-            repository: current.repository,
-            commit: current.commit,
+            source: current.source,
+            ...legacySourceFields(current.source),
             profileDigest: current.profileDigest,
             releases: current.releases,
             buildStatus: current.buildStatus,

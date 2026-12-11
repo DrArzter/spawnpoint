@@ -15,7 +15,8 @@ Environment:
   RELEASE_CREATED_BY  Identity recorded in the release (default: local-operator)
   RELEASE_CHANGELOG   Short release description (default: Baseline release)
   RELEASE_PROFILE_ID, RELEASE_PROFILE_REPOSITORY, RELEASE_PROFILE_COMMIT
-                      Optional all-or-nothing provenance for a source profile
+                      Required: the preset the release belongs to and the
+                      commit it was built from (ADR-0116)
   RELEASE_RUNTIME_IMAGE
                       Optional immutable container reference selected by the profile
   RELEASE_LOADER_TYPE Optional Minecraft loader type (default: forge)
@@ -26,10 +27,10 @@ Environment:
                       Optional players' mod set, when it differs from the server's (ADR-0069);
                       not together with RELEASE_CLIENT_PACK
   RELEASE_CLIENT_ADDONS
-                      Optional addons lock (ADR-0077), with RELEASE_CLIENT_PACK only: recorded as client.addons
+                      Optional addons lock (ADR-0077), with RELEASE_CLIENT_PACK only: recorded as spec.addons
   RELEASE_CLIENT_ADDONS_DIR
                       The client-only addon files of that lock
-  RELEASE_MOD_INDEX   Optional descriptive map of SHA-256 to mod ids, recorded as the top-level mod_index
+  RELEASE_MOD_INDEX   Optional descriptive map of SHA-256 to mod ids, recorded as spec.mod_index
   RELEASE_MOD_SOURCE  Optional curseforge, modrinth or github: where the resolver fetched the release's mods.
                       An addon records the source its lock pins. Descriptive only, outside the identity gate.
 EOF
@@ -63,6 +64,11 @@ jq -e --arg loader "${loader_type}" '.release.loader_types | index($loader) != n
   exit 1
 }
 runtime_image_required="$(jq -r '.release.runtime_image_required' "${release_manifest}")"
+# Only a game with a versioned mod loader records one (ADR-0116); a game whose
+# loader_type only names the game itself has none.
+loader_versioned="$(jq -r '.release.loader_versioned == true' "${release_manifest}")"
+# A bare loader (vanilla Minecraft) is the game without a mod loader: none either.
+bare_loader_types="$(jq -c '.release.bare_loader_types // []' "${release_manifest}")"
 profile_id="${RELEASE_PROFILE_ID:-}"
 profile_repository="${RELEASE_PROFILE_REPOSITORY:-}"
 profile_commit="${RELEASE_PROFILE_COMMIT:-}"
@@ -95,20 +101,37 @@ profile_fields=0
 [[ -n "${profile_id}" ]] && profile_fields=$((profile_fields + 1))
 [[ -n "${profile_repository}" ]] && profile_fields=$((profile_fields + 1))
 [[ -n "${profile_commit}" ]] && profile_fields=$((profile_fields + 1))
-[[ "${profile_fields}" == 0 || "${profile_fields}" == 3 ]] || {
-  printf 'error: profile provenance must provide id, repository and commit together\n' >&2
+# A schema 2 release always names its preset and its source (ADR-0116).
+[[ "${profile_fields}" == 3 ]] || {
+  printf 'error: a release needs its preset: set RELEASE_PROFILE_ID, RELEASE_PROFILE_REPOSITORY and RELEASE_PROFILE_COMMIT\n' >&2
   exit 1
 }
-if (( profile_fields == 3 )); then
-  [[ "${profile_id}" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]] || {
-    printf 'error: invalid source profile id: %s\n' "${profile_id}" >&2
+[[ "${profile_id}" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]] || {
+  printf 'error: invalid source profile id: %s\n' "${profile_id}" >&2
+  exit 1
+}
+# RELEASE_PROFILE_REPOSITORY and RELEASE_PROFILE_COMMIT carry the source's
+# origin and revision: a repository and a commit, or the console and the
+# preset's digest (ADR-0116).
+profile_source_kind="${RELEASE_PROFILE_SOURCE_KIND:-github-snapshot}"
+case "${profile_source_kind}" in
+  github-snapshot)
+    [[ "${profile_commit}" =~ ^[0-9a-f]{40}$ ]] || {
+      printf 'error: source profile commit must be a full lowercase Git SHA\n' >&2
+      exit 1
+    }
+    ;;
+  panel)
+    [[ "${profile_repository}" == panel && "${profile_commit}" =~ ^[0-9a-f]{64}$ ]] || {
+      printf 'error: a console preset source is origin panel and its SHA-256 digest\n' >&2
+      exit 1
+    }
+    ;;
+  *)
+    printf 'error: unsupported preset source kind: %s\n' "${profile_source_kind}" >&2
     exit 1
-  }
-  [[ "${profile_commit}" =~ ^[0-9a-f]{40}$ ]] || {
-    printf 'error: source profile commit must be a full lowercase Git SHA\n' >&2
-    exit 1
-  }
-fi
+    ;;
+esac
 if [[ -n "${runtime_image}" && ! "${runtime_image}" =~ ^[A-Za-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$ ]]; then
   printf 'error: runtime image must be a digest-addressed container reference\n' >&2
   exit 1
@@ -344,7 +367,10 @@ jq -s \
   --arg changelog "${changelog}" \
   --arg game "${release_game}" \
   --arg loader_type "${loader_type}" \
+  --argjson loader_versioned "${loader_versioned}" \
+  --argjson bare_loader_types "${bare_loader_types}" \
   --arg profile_id "${profile_id}" \
+  --arg profile_source_kind "${profile_source_kind}" \
   --arg profile_repository "${profile_repository}" \
   --arg profile_commit "${profile_commit}" \
   --arg runtime_image "${runtime_image}" \
@@ -352,37 +378,39 @@ jq -s \
   --arg mod_source "${mod_source}" \
   --argjson client_bytes "${client_bytes}" \
   --argjson world_data "${world_data}" \
-  '# A pinned addon keeps the source its lock names; every other mod has the resolver source.
+  '# Manifest schema 2 (ADR-0116): an envelope with every file the host and a
+  # player get, and the game'"'"'s own spec. A field the game does not have is
+  # left out.
+  # A pinned addon keeps the source its lock names; every other mod has the resolver source.
   ($client_addons | map(select(.source != null) | {key: .sha256, value: .source}) | from_entries) as $addon_sources |
-  def sourced: . + ((($addon_sources[.sha256] // (if $mod_source == "" then null else $mod_source end)) as $source |
-    if $source == null then {} else {source: $source} end));
-  ({
-    schema_version: 1,
+  (if $mod_source == "" then {} else (map({key: .sha256, value: $mod_source}) + ($client_mods | map({key: .sha256, value: $mod_source})) | from_entries) end
+    + $addon_sources) as $sources |
+  (map({path: ("mods/" + .file), sha256, bytes}) + ($overrides | map({path: ("overrides/" + .path), sha256, bytes}))) as $server_files |
+  ((if $client_sha256 == "" then [] else [{path: "client.zip", sha256: $client_sha256, bytes: $client_bytes}] end)
+    + ($client_mods | map({path: ("client-mods/" + .file), sha256, bytes}))
+    + ($client_addons | sort_by(.file) | map(select(.side == "client") | {path: ("client-mods/" + .file), sha256, bytes}))) as $client_files |
+  {
+    schema_version: 2,
     game: $game,
+    preset: $profile_id,
     release: $release,
-    minecraft_version: $minecraft_version,
-    loader: {type: $loader_type, version: $loader_version},
     created_at: $created_at,
     created_by: $created_by,
     changelog: $changelog,
-    server: ({mods: map(sourced)} + if ($overrides | length) == 0 then {} else {overrides: $overrides} end
-      + if ($world_data | length) == 0 then {} else {world_data: $world_data} end)
-  } + if $runtime_image == "" then {} else {
-    runtime: {image: $runtime_image}
-  } end + if $client_sha256 == "" then {} else {
-    client: ({file: "client.zip", sha256: $client_sha256, bytes: $client_bytes, kind: "curseforge-modpack"} +
-      if ($client_addons | length) == 0 then {} else {addons: ($client_addons | sort_by(.file))} end)
-  } end + if ($client_mods | length) == 0 then {} else {
-    client: {kind: "mod-set", mods: ($client_mods | map(sourced))}
-  } end + if $profile_id == "" then {} else {
-    source_profile: {
-      id: $profile_id,
-      repository: $profile_repository,
-      commit: $profile_commit
-    }
-  } end + if ($mod_index | length) == 0 then {} else {
-    mod_index: $mod_index[0]
-  } end)' "${entries_file}" >"${output_tmp}"
+    source: {kind: $profile_source_kind, origin: $profile_repository, revision: $profile_commit},
+    server: ({files: $server_files} + if ($world_data | length) == 0 then {} else {world_data: $world_data} end)
+  }
+  + (if ($client_files | length) == 0 then {} else {client: {files: $client_files}} end)
+  + {spec: (
+    (if $minecraft_version == "" then {} else {version: $minecraft_version} end)
+    + (if $loader_versioned and $loader_version != "" and ($loader_type | IN($bare_loader_types[]) | not)
+        then {loader: {type: $loader_type, version: $loader_version}} else {} end)
+    + (if $runtime_image == "" then {} else {runtime_image: $runtime_image} end)
+    + (if $client_sha256 != "" then {client_kind: "curseforge-modpack"} elif ($client_mods | length) > 0 then {client_kind: "mod-set"} else {} end)
+    + (if ($client_addons | length) == 0 then {} else {addons: ($client_addons | sort_by(.file) | map(del(.source)))} end)
+    + (if ($mod_index | length) == 0 then {} else {mod_index: $mod_index[0]} end)
+    + (if ($sources | length) == 0 then {} else {sources: $sources} end)
+  )}' "${entries_file}" >"${output_tmp}"
 
 chmod 0644 "${output_tmp}"
 mv -- "${output_tmp}" "${output_manifest}"

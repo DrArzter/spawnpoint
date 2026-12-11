@@ -10,6 +10,8 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR
 # shellcheck source=_common.sh
 source "${SCRIPT_DIR}/_common.sh"
+# shellcheck source=_release-manifest.sh
+source "${SCRIPT_DIR}/_release-manifest.sh"
 
 usage() {
   printf 'usage: verify-installed-release.sh <manifest.json> [installed-mod-directory]\n' >&2
@@ -29,7 +31,11 @@ mods_dir="$(realpath -e -- "${2:-${SERVER_MODS_DIR:-${SERVER_DIR}/mods}}")"
 [[ -f "${manifest}" && ! -L "${manifest}" ]] || die "manifest must be a regular non-symlink file: ${manifest}"
 [[ -d "${mods_dir}" && ! -L "${mods_dir}" ]] || die "installed mod directory must be a non-symlink directory: ${mods_dir}"
 
-jq -e '
+# A Minecraft mods directory: its loaders are the Minecraft module's.
+release_manifest_jq -e "${RELEASE_MANIFEST}"'
+  if manifest_v2 then manifest_v2_shape({loader_types: ["vanilla", "forge", "neoforge", "fabric", "quilt"], bare_loader_types: ["vanilla"], loader_versioned: true})
+    and all(server_files_in("mods")[]; .name | test("\\.jar$"))
+  else
   .schema_version == 1 and
   (.release | type == "string" and test("^[0-9]+\\.[0-9]+$")) and
   (.minecraft_version | type == "string" and length > 0) and
@@ -42,10 +48,11 @@ jq -e '
     (.bytes | type == "number" and floor == . and . >= 0)
   ) and
   (([.server.mods[].file] | unique | length) == (.server.mods | length))
+  end
 ' "${manifest}" >/dev/null || die "invalid release manifest: ${manifest}"
 
 release="$(jq -r '.release' "${manifest}")"
-expected_count="$(jq -r '.server.mods | length' "${manifest}")"
+expected_count="$(release_manifest_jq -r "${RELEASE_MANIFEST} server_files_in(\"mods\") | length" "${manifest}")"
 verified_bytes=0
 
 while IFS=$'\t' read -r filename expected_sha expected_bytes; do
@@ -60,7 +67,7 @@ while IFS=$'\t' read -r filename expected_sha expected_bytes; do
   actual_sha="${actual_sha%% *}"
   [[ "${actual_sha}" == "${expected_sha}" ]] || die "installed SHA-256 mismatch for ${filename}"
   verified_bytes=$((verified_bytes + actual_bytes))
-done < <(jq -r '.server.mods[] | [.file, .sha256, (.bytes | tostring)] | @tsv' "${manifest}")
+done < <(release_manifest_jq -r "${RELEASE_MANIFEST} server_files_in(\"mods\")[] | [.name, .sha256, (.bytes | tostring)] | @tsv" "${manifest}")
 
 actual_count="$(find "${mods_dir}" -maxdepth 1 -type f \( -name '*.jar' -o -name '*.zip' \) -printf '.' | wc -c)"
 [[ "${actual_count}" == "${expected_count}" ]] ||

@@ -471,8 +471,8 @@ run "access_api_verifies_telegram_sessions_and_is_scoped" {
       ]) && length([
       for route in aws_apigatewayv2_stage.default.route_settings : route
       if startswith(route.route_key, "POST /auth/")
-    ]) == 6
-    error_message = "Public password and email-action routes must have explicit throttles independent from normal panel traffic."
+    ]) == 8
+    error_message = "Public sign-in, password and email-action routes must have explicit throttles independent from normal panel traffic."
   }
 
   assert {

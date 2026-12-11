@@ -11,6 +11,8 @@ set -Eeuo pipefail
 
 # shellcheck source=../games/_legacy-game.sh
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../games/_legacy-game.sh"
+# shellcheck source=_release-manifest.sh
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/_release-manifest.sh"
 
 usage() {
   cat >&2 <<'EOF'
@@ -43,10 +45,12 @@ log_entries="${RELEASE_PLAN_LOG_ENTRIES:-50}"
 
 # Only what the plan reads; upload-release.sh owns the full shape check.
 manifest_shape='
+  if .schema_version == 2 then (.release | type == "string") and (.server.files | type == "array") else
   .schema_version == 1 and
   (.release | type == "string") and
   (.server.mods | type == "array") and
   all(.server.mods[]; (.file | type == "string") and (.sha256 | type == "string") and (.bytes | type == "number"))
+  end
 '
 jq -e "${manifest_shape}" "${new_manifest}" >/dev/null || {
   printf 'error: not a release manifest: %s\n' "${new_manifest}" >&2
@@ -66,23 +70,31 @@ fi
 # digest under another name (unchanged), then a shared mod id when both
 # manifests carry mod_index (changed). What is left is removed or added.
 read -r -d '' plan_program <<'JQ' || true
+# Every manifest is read through the release manifest reader (ADR-0116): a
+# mod is a file under the mods/ root, and the game's own facts come from its
+# spec.
+def spec($m): $m | manifest_spec;
+
 def entry($m):
   {file, sha256, bytes}
   + (if .side then {side} else {} end)
-  + (if $m.mod_index then {mod_ids: ($m.mod_index[.sha256] // [])} else {} end);
+  + (if spec($m).mod_index then {mod_ids: (spec($m).mod_index[.sha256] // [])} else {} end);
+
+def mod_files($m): [$m | server_files_in("mods")[] | {file: .name, sha256, bytes}];
 
 def server_mods($m):
-  (($m.client.addons // []) | map({key: .file, value: .side}) | from_entries) as $sides |
-  [$m.server.mods[] | (if $sides[.file] then . + {side: $sides[.file]} else . end) | entry($m)];
+  ((spec($m).addons // []) | map({key: .file, value: .side}) | from_entries) as $sides |
+  [mod_files($m)[] | (if $sides[.file] then . + {side: $sides[.file]} else . end) | entry($m)];
 
 # Files players get that the server does not run: the client-only part of a
 # players set (ADR-0069) and client addons (ADR-0077).
 def client_only($m):
-  [$m.server.mods[].file] as $server |
-  if $m.client.kind == "mod-set" then
-    [$m.client.mods[] | select(.file as $f | any($server[]; . == $f) | not) | entry($m)]
+  [mod_files($m)[].file] as $server |
+  if spec($m).client_kind == "mod-set" then
+    [$m | client_files[] | select(.path | startswith("client-mods/")) | {file: (.path | ltrimstr("client-mods/")), sha256, bytes}
+      | select(.file as $f | any($server[]; . == $f) | not) | entry($m)]
   else
-    [($m.client.addons // [])[] | select(.side == "client") | entry($m)]
+    [(spec($m).addons // [])[] | select(.side == "client") | entry($m)]
   end;
 
 def pair($olds; $news; condition):
@@ -106,7 +118,7 @@ def classes($old; $new; $by_id):
     unchanged: (($by_name.pairs | map(select(.[0].sha256 == .[1].sha256)) | length) + ($by_digest.pairs | length))
   };
 
-def overrides($m): [($m.server.overrides // [])[] | {path, sha256, bytes}];
+def overrides($m): [$m | server_files_in("overrides")[] | {path: .name, sha256, bytes}];
 
 def override_roots($old; $new):
   ([$old[], $new[]] | map(.path | split("/")[0]) | unique) as $roots |
@@ -126,23 +138,26 @@ def override_roots($old; $new):
 
 def value_change($from; $to; $first): {from: $from, to: $to, changed: (($first | not) and $from != $to)};
 
-def pack($m): if $m.client.kind == "curseforge-modpack" then {sha256: $m.client.sha256, bytes: $m.client.bytes} else null end;
+def pack($m):
+  if spec($m).client_kind == "curseforge-modpack"
+  then first($m | client_files[] | select(.path == "client.zip") | {sha256, bytes}) // null
+  else null end;
 
 $new[0] as $n |
 ($previous | if length == 0 then null else .[0] end) as $p |
 ($p == null) as $first |
 ($p // {server: {mods: []}}) as $o |
-((($n.mod_index // null) != null) and (($o.mod_index // null) != null)) as $by_id |
+(((spec($n).mod_index // null) != null) and ((spec($o).mod_index // null) != null)) as $by_id |
 {
   schema_version: 1,
-  game: ($n.game // $legacy_game),
-  preset: ($n.source_profile.id // null),
+  game: ($n | manifest_game($legacy_game)),
+  preset: ($n | manifest_preset // null),
   release: $n.release,
   previous_release: (if $first then null else $o.release end),
   matched_by: (if $first then null elif $by_id then "mod_id" else "file_name" end),
-  minecraft: value_change($o.minecraft_version // null; $n.minecraft_version // null; $first),
-  loader: value_change($o.loader // null; $n.loader // null; $first),
-  runtime: value_change($o.runtime.image // null; $n.runtime.image // null; $first),
+  minecraft: value_change(spec($o).version // null; spec($n).version // null; $first),
+  loader: value_change(spec($o).loader // null; spec($n).loader // null; $first),
+  runtime: value_change(spec($o).runtime_image // null; spec($n).runtime_image // null; $first),
   server_mods: classes(server_mods($o); server_mods($n); $by_id),
   server_overrides: {roots: override_roots(overrides($o); overrides($n))},
   client_mods: classes(client_only($o); client_only($n); $by_id),
@@ -152,7 +167,7 @@ JQ
 
 output_tmp="$(mktemp "$(dirname -- "${output}")/.plan.XXXXXX")"
 trap 'rm -f -- "${output_tmp}"' EXIT
-jq -n --arg legacy_game "${LEGACY_GAME_ID}" --slurpfile new "${new_manifest}" --slurpfile previous "${previous_manifest}" "${plan_program}" >"${output_tmp}"
+release_manifest_jq -n --arg legacy_game "${LEGACY_GAME_ID}" --slurpfile new "${new_manifest}" --slurpfile previous "${previous_manifest}" "${RELEASE_MANIFEST} ${plan_program}" >"${output_tmp}"
 chmod 0644 "${output_tmp}"
 mv -- "${output_tmp}" "${output}"
 

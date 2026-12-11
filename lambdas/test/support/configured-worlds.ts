@@ -25,7 +25,7 @@ export function recordsFor(catalog: readonly CatalogGame[]): WorldRecord[] {
     placement: world.placement ?? (world.connectivity === "zerotier" ? "configured" : "fleet"),
     connectivity: world.connectivity,
     ...(world.connectivity === "zerotier" ? {} : { auth: "game" as const }),
-    preset: { id: world.profileId, repository: "https://github.com/example/presets", commit: hex(`${world.id}-commit`, 40), profileDigest: hex(`${world.id}-digest`, 64) },
+    preset: { id: world.profileId, source: { kind: "github-snapshot" as const, repository: "https://github.com/example/presets", commit: hex(`${world.id}-commit`, 40) }, profileDigest: hex(`${world.id}-digest`, 64) },
     currentGeneration: { id: `gen-${hex(world.id, 32)}`, release: "1.0", createdAt: "2026-08-01T00:00:00.000Z", source: { kind: "preset" } },
     previousGenerations: [],
   })));

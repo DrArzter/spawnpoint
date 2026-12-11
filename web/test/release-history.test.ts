@@ -7,7 +7,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { action } from "../src/core/actions.ts";
 import type { ReleasesModel } from "../src/core/models.ts";
-import { promotableReleases, startableLatest, startableReleases } from "../src/core/presets.ts";
+import { specOf } from "../src/core/data.ts";
+import { PRESET_ID_PATTERN, presetIdFor, promotableReleases, startableLatest, startableReleases } from "../src/core/presets.ts";
 import { presetBuildStates } from "../src/core/status.ts";
 import { promotionTargets, worldMoreActions, rowActions, type WorldCallbacks } from "../src/core/worlds.ts";
 import type { Game, Preset, World } from "../src/model.ts";
@@ -17,7 +18,7 @@ import { SKINS } from "../src/skins/index.ts";
 // panel shows them as ready and the build of the new revision beside them.
 
 const base: Preset = {
-  id: "prominence", displayName: "Prominence II", repository: "https://github.com/x/y", commit: "a".repeat(40), profileDigest: "b".repeat(64),
+  id: "prominence", displayName: "Prominence II", source: { kind: "github-snapshot", repository: "https://github.com/x/y", commit: "a".repeat(40) }, repository: "https://github.com/x/y", commit: "a".repeat(40), profileDigest: "b".repeat(64),
   releases: ["39127124115.1"], olderReleases: ["39127124115.1"], latestRelease: "39127124115.1", buildStatus: "unbuilt",
 };
 
@@ -84,3 +85,22 @@ for (const skin of Object.values(SKINS)) {
     assert.match(markup, /data-action="release\.build"/, "the build verb stays reachable");
   });
 }
+
+test("a console preset's id follows its name and fits the API's shape", () => {
+  assert.equal(presetIdFor("Vanilla 1.21.4"), "vanilla-1-21-4");
+  assert.equal(presetIdFor("  Ünïcode -- pack! "), "unicode-pack");
+  assert.equal(presetIdFor("Ванильный 1.21"), "vanilnyy-1-21", "a Russian name gives a Latin id");
+  assert.equal(presetIdFor("Пак", ["fabric"], new Set(["pak"])), "pak-fabric", "a taken name adds the choice made");
+  assert.equal(presetIdFor("Пак", ["fabric"], new Set(["pak", "pak-fabric"])), "pak-fabric-2", "then a number");
+  assert.equal(presetIdFor("Pack", [], new Set(["pack", "pack-2"])), "pack-3");
+  assert.equal(presetIdFor("!!!"), "", "a name with no letter or digit suggests nothing");
+  assert.equal(presetIdFor("1.21 Survival"), "1-21-survival");
+  assert.equal(presetIdFor("x".repeat(40)).length, 32);
+  for (const name of ["Vanilla 1.21.4", "1.21 Survival", "a".repeat(50)]) assert.match(presetIdFor(name), PRESET_ID_PATTERN);
+});
+
+test("the form's fields make the spec at their paths; a choice left out adds nothing", () => {
+  const field = (path: string, value: string) => ({ path, label: path, options: { status: "loading" } as const, value, set: () => {} });
+  assert.deepEqual(specOf([field("version", "1.21.4"), field("loader.type", "")]), { version: "1.21.4" });
+  assert.deepEqual(specOf([field("version", "1.21.4"), field("loader.type", "fabric"), field("loader.version", "0.16.10")]), { version: "1.21.4", loader: { type: "fabric", version: "0.16.10" } });
+});

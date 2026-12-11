@@ -84,8 +84,10 @@ The script:
 5. Applies three roots from your machine: `terraform-github` (the deploy, plan and release identities),
    `terraform-identity-admin` (the identity that changes them) and `terraform-domain` (the Route 53 zone). It shows each
    plan and asks before applying. A plan that deletes anything stops the script.
-6. Turns Actions on in the fork, creates the `production`, `production-plan` and `production-identity` environments
-   (you approve the last two), and sets the role ARNs, the alert address and the repository variables.
+6. Turns Actions on in the fork, creates the `production`, `production-plan`, `production-identity` and
+   `production-identity-admin` environments, and sets the role ARNs, the alert address and the repository variables.
+   The repository's owner approves every one but `production`. For a repository that belongs to an organisation, set
+   `SPAWNPOINT_REVIEWER` to the GitHub login who approves them.
 7. Prints the name servers to add as NS records for your subdomain at its parent's DNS provider.
 
 Every step checks what exists first, so running the script again finishes a run that stopped part-way and changes

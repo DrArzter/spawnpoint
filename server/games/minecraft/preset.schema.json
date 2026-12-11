@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Minecraft preset spec",
+  "description": "The spec of a Minecraft preset (ADR-0116). No loader is vanilla.",
+  "type": "object",
+  "required": ["version"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "title": "Minecraft version",
+      "description": "The Minecraft version.",
+      "x-version-list": {
+        "kind": "mojang",
+        "url": "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
+        "types": ["release"]
+      }
+    },
+    "loader": {
+      "title": "Loader",
+      "$comment": "The console offers the loaders that have a version list; none is vanilla.",
+      "x-form": {"choice": "type", "none": "Vanilla"},
+      "type": "object",
+      "required": ["type", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"enum": ["forge", "neoforge", "fabric", "quilt"], "x-labels": {"fabric": "Fabric", "forge": "Forge"}},
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Loader version",
+          "x-version-list": {
+            "by": "loader.type",
+            "lists": {
+              "fabric": {"kind": "fabric-meta", "url": "https://meta.fabricmc.net/v2/versions/loader/{version}"},
+              "forge": {"kind": "forge-maven", "url": "https://files.minecraftforge.net/net/minecraftforge/forge/maven-metadata.json", "key": "{version}"}
+            }
+          }
+        }
+      }
+    },
+    "runtime_image": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$"
+    },
+    "mods": {
+      "type": "object",
+      "required": ["source"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {"type": "string", "minLength": 1, "description": "A list file inside the preset."},
+        "resolver": {"enum": ["curseforge-files", "curseforge-modpack"]},
+        "server_only": {"type": "string", "minLength": 1},
+        "client_only": {"type": "string", "minLength": 1},
+        "addons": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "$comment": "Side lists (ADR-0069) split one list of CurseForge files; a modpack brings its own client pack.",
+          "if": {"anyOf": [{"required": ["server_only"]}, {"required": ["client_only"]}]},
+          "then": {"properties": {"resolver": {"const": "curseforge-files"}}}
+        },
+        {
+          "$comment": "Addons (ADR-0077) pin extra mods on top of a modpack.",
+          "if": {"required": ["addons"]},
+          "then": {"required": ["resolver"], "properties": {"resolver": {"const": "curseforge-modpack"}}}
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "Addons go on top of a modpack's loader; vanilla has none.",
+      "if": {"required": ["mods"], "properties": {"mods": {"required": ["addons"]}}},
+      "then": {"required": ["loader"]}
+    }
+  ]
+}

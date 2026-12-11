@@ -117,7 +117,7 @@ grep -qx "source_revision=${config_commit}" <<<"${builder_output}"
 manifest="${FAKE_S3_ROOT}/spawnpoint-test-releases/releases/minecraft/main/4.0/manifest.json"
 jq -e \
   --arg commit "${config_commit}" \
-  '.release == "4.0" and .source_profile.id == "main" and .source_profile.commit == $commit and (.server.mods | length) == 1' \
+  '.release == "4.0" and .preset == "main" and .source.revision == $commit and (.server.files | length) == 1' \
   "${manifest}" >/dev/null
 [[ -f "${FAKE_S3_ROOT}/spawnpoint-test-releases/releases/minecraft/main/4.0/mods/example-1.0.jar" ]]
 
@@ -182,6 +182,32 @@ grep -Fxq 'scripts/config-sources/github-snapshot.sh' <<<"${packaged}" || {
   printf 'error: the release bundle does not package the enabled preset source adapter\n' >&2
   exit 1
 }
+# The manifest reader loads its jq definitions by name, not by a path this scan sees.
+if grep -Fxq 'server/scripts/_release-manifest.sh' <<<"${packaged}"; then
+  grep -Fxq 'server/scripts/release-manifest.jq' <<<"${packaged}" || {
+    printf 'error: the release bundle packages the manifest reader without its jq definitions\n' >&2
+    exit 1
+  }
+fi
+# The builder CLI reads presets (lambdas/src/domain/preset-reader.ts), and
+# every game with a release block brings the schema its presets' spec is
+# checked against (ADR-0116).
+grep -Fxq 'lambdas/dist/builder-cli/builder-cli.mjs' <<<"${packaged}" || {
+  printf 'error: the release bundle does not package the builder CLI\n' >&2
+  exit 1
+}
+grep -Fq '"*/preset.schema.json"' "${repository_root}/infra/terraform-releases/release-builder.tf" || {
+  printf 'error: the release bundle does not package the games'"'"' preset schemas\n' >&2
+  exit 1
+}
+for game_manifest in "${repository_root}"/server/games/*/game.json; do
+  if jq -e '.release | type == "object"' "${game_manifest}" >/dev/null; then
+    [[ -f "$(dirname -- "${game_manifest}")/preset.schema.json" ]] || {
+      printf 'error: %s has a release block but no preset.schema.json\n' "${game_manifest}" >&2
+      exit 1
+    }
+  fi
+done
 while IFS= read -r entry; do
   [[ "${entry}" == *.sh && -f "${repository_root}/${entry}" ]] || continue
   while IFS= read -r reference; do
@@ -247,9 +273,9 @@ grep -qx 'game=factorio' <<<"${factorio_output}"
 factorio_manifest="${FAKE_S3_ROOT}/spawnpoint-test-releases/releases/factorio/factorio-vanilla/5.0/manifest.json"
 jq -e '
   .game == "factorio"
-  and .loader == {type: "factorio", version: "2.0.77"}
-  and .runtime.image == "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  and (.server.mods | length) == 1
+  and (.spec | has("loader") | not)
+  and .spec.runtime_image == "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  and (.server.files | length) == 1
 ' "${factorio_manifest}" >/dev/null
 [[ -f "${FAKE_S3_ROOT}/spawnpoint-test-releases/releases/factorio/factorio-vanilla/5.0/mods/graftorio2_0.4.20.zip" ]]
 
@@ -290,6 +316,60 @@ jq -e --arg digest "${factorio_digest}" --arg commit "${factorio_commit}" '
     and .built_from["5.0"].profile_digest == null
     and .built_from["5.1"] == {profile_digest: $digest, source_commit: $commit}
 ' "${factorio_catalog}" >/dev/null
+
+# catalog schema 3 (ADR-0116): the source is on each preset. A build keeps the
+# schema and records the preset's revision.
+jq '.presets |= map(del(.source_commit))' "${factorio_catalog}" >"${factorio_catalog}.bare"
+mv -- "${factorio_catalog}.bare" "${factorio_catalog}"
+factorio_third="$(
+  env \
+    PATH="${fixture}/bin:${PATH}" \
+    CONFIG_REPOSITORY_URL="${factorio_url}" \
+    CONFIG_COMMIT="${factorio_commit}" \
+    CONFIG_SOURCE_KEY="${factorio_source_key}" \
+    CONFIG_SOURCE_SHA256="${factorio_source_sha256}" \
+    PROFILE_ID=factorio-vanilla \
+    RELEASE=5.2 \
+    RELEASE_BUCKET=spawnpoint-test-releases \
+    FAKE_FACTORIO_ROOT="${FAKE_FACTORIO_ROOT}" \
+    FACTORIO_USERNAME=arzter \
+    FACTORIO_TOKEN=portal-token \
+    "${builder}"
+)"
+grep -qx 'preset_catalog=updated' <<<"${factorio_third}"
+jq -e --arg digest "${factorio_digest}" --arg commit "${factorio_commit}" '
+  .schema_version == 3 and (has("source") | not) and (.presets[] | select(.id == "factorio-vanilla")
+  | .releases == ["5.0", "5.1", "5.2"] and .latest_release == "5.2" and .source.revision == $commit
+    and .built_from["5.2"] == {profile_digest: $digest, source_commit: $commit})
+' "${factorio_catalog}" >/dev/null
+
+# Another writer changes the catalog during the build (ADR-0119): the write loses,
+# reads again and keeps that writer's change.
+raced="${fixture}/raced-factorio-catalog.json"
+jq '.presets += [(.presets[0] | .id = "raced-in")]' "${factorio_catalog}" >"${raced}"
+race_log="${fixture}/factorio-race.log"
+factorio_fourth="$(
+  env \
+    PATH="${fixture}/bin:${PATH}" \
+    CONFIG_REPOSITORY_URL="${factorio_url}" \
+    CONFIG_COMMIT="${factorio_commit}" \
+    CONFIG_SOURCE_KEY="${factorio_source_key}" \
+    CONFIG_SOURCE_SHA256="${factorio_source_sha256}" \
+    PROFILE_ID=factorio-vanilla \
+    RELEASE=5.3 \
+    RELEASE_BUCKET=spawnpoint-test-releases \
+    FAKE_FACTORIO_ROOT="${FAKE_FACTORIO_ROOT}" \
+    FACTORIO_USERNAME=arzter \
+    FACTORIO_TOKEN=portal-token \
+    FAKE_S3_RACE_KEY=presets/factorio/catalog.json \
+    FAKE_S3_RACE_BODY="${raced}" \
+    "${builder}" 2>"${race_log}"
+)"
+grep -qx 'preset_catalog=updated' <<<"${factorio_fourth}"
+grep -q 'catalog_changed=retry attempt=1' "${race_log}" || { printf 'FAIL: the lost race was not retried\n' >&2; exit 1; }
+[[ ! -e "${raced}" ]] || { printf 'FAIL: the race did not happen\n' >&2; exit 1; }
+jq -e 'any(.presets[]; .id == "raced-in") and (.presets[] | select(.id == "factorio-vanilla") | .latest_release == "5.3")' \
+  "${factorio_catalog}" >/dev/null || { printf 'FAIL: the retry lost what the other writer changed\n' >&2; exit 1; }
 
 # the CurseForge key is a minecraft requirement, enforced once the profile is
 # known rather than for every game

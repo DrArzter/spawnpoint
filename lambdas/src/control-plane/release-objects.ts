@@ -2,6 +2,7 @@
 // named by their SHA-256, and a manifest refers to them by digest.
 
 import { releasePackKey } from "./release-artifacts.ts";
+import { manifestClientPack } from "./release-manifest.ts";
 
 const SHA256 = /^[0-9a-f]{64}$/;
 
@@ -40,8 +41,10 @@ export type ManifestPack = "client" | "server" | "full";
  */
 export function manifestPackObject(manifest: unknown, pack: ManifestPack): Readonly<{ sha256: string; bytes: number }> | null {
   type Entry = { sha256?: unknown; bytes?: unknown } | undefined;
-  const root = manifest as { client?: Entry; packs?: Record<string, Entry> } | null;
-  const entry = pack === "client" && isSha256(root?.client?.sha256) ? root?.client : root?.packs?.[pack];
+  // A modpack names its client pack among its client files (ADR-0116); other packs are under packs.
+  const modpack = pack === "client" ? manifestClientPack(manifest) : null;
+  if (modpack !== null && isSha256(modpack.sha256)) return modpack;
+  const entry = (manifest as { packs?: Record<string, Entry> } | null)?.packs?.[pack];
   if (!isSha256(entry?.sha256)) return null;
   return { sha256: entry.sha256, bytes: typeof entry.bytes === "number" ? entry.bytes : 0 };
 }

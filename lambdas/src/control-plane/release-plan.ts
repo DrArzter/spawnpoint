@@ -3,6 +3,7 @@
 // both are held to the shared fixtures in server/tests/fixtures/release-plan.
 
 import { LEGACY_GAME_ID } from "./game-modules.ts";
+import { clientFiles, manifestGame, manifestPreset, manifestSpec, serverFilesIn } from "./release-manifest.ts";
 
 export type PlanMod = Readonly<{ file: string; sha256: string; bytes: number; side?: string; mod_ids?: readonly string[] }>;
 export type PlanOverride = Readonly<{ path: string; sha256: string; bytes: number }>;
@@ -49,8 +50,17 @@ function rawFiles(value: unknown): readonly Manifest[] {
     : [];
 }
 
+// Every manifest is read through the release manifest reader (ADR-0116).
+function spec(manifest: Manifest): Manifest {
+  return manifestSpec(manifest);
+}
+
+function modFiles(manifest: Manifest): readonly Manifest[] {
+  return serverFilesIn(manifest, "mods").map(({ name, sha256, bytes }) => ({ file: name, sha256, bytes }));
+}
+
 function modIndex(manifest: Manifest): ModIndex | null {
-  const index = record(manifest.mod_index);
+  const index = record(spec(manifest).mod_index);
   if (index === null) return null;
   return Object.fromEntries(Object.entries(index).map(([digest, ids]) =>
     [digest, Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []]));
@@ -67,14 +77,10 @@ function entry(item: Manifest, index: ModIndex | null): PlanMod {
   };
 }
 
-function client(manifest: Manifest): Manifest {
-  return record(manifest.client) ?? {};
-}
-
 function serverMods(manifest: Manifest): readonly PlanMod[] {
   const index = modIndex(manifest);
-  const sides = new Map(rawFiles(client(manifest).addons).map((addon) => [addon.file as string, text(addon.side)]));
-  return rawFiles(record(manifest.server)?.mods).map((mod) => {
+  const sides = new Map(rawFiles(spec(manifest).addons).map((addon) => [addon.file as string, text(addon.side)]));
+  return modFiles(manifest).map((mod) => {
     const side = sides.get(mod.file as string);
     return entry(side ? { ...mod, side } : mod, index);
   });
@@ -84,10 +90,13 @@ function serverMods(manifest: Manifest): readonly PlanMod[] {
 // players set (ADR-0069) and client addons (ADR-0077).
 function clientOnly(manifest: Manifest): readonly PlanMod[] {
   const index = modIndex(manifest);
-  const server = new Set(rawFiles(record(manifest.server)?.mods).map((mod) => mod.file));
-  const players = client(manifest);
-  if (players.kind === "mod-set") return rawFiles(players.mods).filter((mod) => !server.has(mod.file)).map((mod) => entry(mod, index));
-  return rawFiles(players.addons).filter((addon) => addon.side === "client").map((addon) => entry(addon, index));
+  const server = new Set(modFiles(manifest).map((mod) => mod.file));
+  if (spec(manifest).client_kind === "mod-set") {
+    return clientFiles(manifest).flatMap(({ path, sha256, bytes }) =>
+      path.startsWith("client-mods/") ? [{ file: path.slice("client-mods/".length), sha256, bytes }] : [])
+      .filter((mod) => !server.has(mod.file)).map((mod) => entry(mod, index));
+  }
+  return rawFiles(spec(manifest).addons).filter((addon) => addon.side === "client").map((addon) => entry(addon, index));
 }
 
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -127,15 +136,7 @@ function classes(old: readonly PlanMod[], next: readonly PlanMod[], byId: boolea
 }
 
 function overrides(manifest: Manifest): readonly PlanOverride[] {
-  const list = record(manifest.server)?.overrides;
-  return Array.isArray(list)
-    ? list.flatMap((value) => {
-      const item = record(value);
-      return item && typeof item.path === "string" && typeof item.sha256 === "string" && typeof item.bytes === "number"
-        ? [{ path: item.path, sha256: item.sha256, bytes: item.bytes }]
-        : [];
-    })
-    : [];
+  return serverFilesIn(manifest, "overrides").map(({ name, sha256, bytes }) => ({ path: name, sha256, bytes }));
 }
 
 function overrideRoots(old: readonly PlanOverride[], next: readonly PlanOverride[]): readonly PlanOverrideRoot[] {
@@ -171,17 +172,21 @@ function valueChange<T>(from: T | null, to: T | null, first: boolean): PlanValue
 }
 
 function loader(manifest: Manifest): PlanLoader | null {
-  const value = record(manifest.loader);
+  const value = record(spec(manifest).loader);
   return value ? value as unknown as PlanLoader : null;
 }
 
 function pack(manifest: Manifest): PlanPack | null {
-  const players = client(manifest);
-  return players.kind === "curseforge-modpack" ? { sha256: players.sha256 as string, bytes: players.bytes as number } : null;
+  if (spec(manifest).client_kind !== "curseforge-modpack") return null;
+  const zip = clientFiles(manifest).find((file) => file.path === "client.zip");
+  return zip ? { sha256: zip.sha256, bytes: zip.bytes } : null;
 }
 
+// Only what the plan reads; schema 1 names its mods in server.mods.
 function isManifest(value: Manifest | null): value is Manifest {
-  return value !== null && value.schema_version === 1 && typeof value.release === "string" && Array.isArray(record(value.server)?.mods);
+  if (value === null || typeof value.release !== "string") return false;
+  if (value.schema_version === 2) return Array.isArray(record(value.server)?.files);
+  return value.schema_version === 1 && Array.isArray(record(value.server)?.mods);
 }
 
 /** The plan of `next` against `previous`, or `null` when either is not a release manifest. `previous` null is a first release. */
@@ -194,14 +199,14 @@ export function releasePlan(nextValue: unknown, previousValue: unknown | null): 
   const byId = modIndex(next) !== null && modIndex(old) !== null;
   return {
     schema_version: 1,
-    game: text(next.game) ?? LEGACY_GAME_ID,
-    preset: text(record(next.source_profile)?.id),
+    game: manifestGame(next, LEGACY_GAME_ID) ?? LEGACY_GAME_ID,
+    preset: manifestPreset(next),
     release: next.release as string,
     previous_release: first ? null : old.release as string,
     matched_by: first ? null : byId ? "mod_id" : "file_name",
-    minecraft: valueChange(text(old.minecraft_version), text(next.minecraft_version), first),
+    minecraft: valueChange(text(spec(old).version), text(spec(next).version), first),
     loader: valueChange(loader(old), loader(next), first),
-    runtime: valueChange(text(record(old.runtime)?.image), text(record(next.runtime)?.image), first),
+    runtime: valueChange(text(spec(old).runtime_image), text(spec(next).runtime_image), first),
     server_mods: classes(serverMods(old), serverMods(next), byId),
     server_overrides: { roots: overrideRoots(overrides(old), overrides(next)) },
     client_mods: classes(clientOnly(old), clientOnly(next), byId),

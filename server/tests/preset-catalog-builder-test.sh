@@ -15,7 +15,9 @@ mkdir -p -- "${config}/profiles/factorio-vanilla" "${config}/profiles/space-age"
 git -C "${config}" init --quiet
 jq -n '{schema_version: 1, game: "factorio", id: "factorio-vanilla", display_name: "Factorio vanilla"}' >"${config}/profiles/factorio-vanilla/profile.json"
 # Space Age names its own footprint (ADR-0054); vanilla takes the game's.
-jq -n '{schema_version: 1, game: "factorio", id: "space-age", display_name: "Factorio Space Age", footprint: {memory_mib: 14336, cores: 2}}' >"${config}/profiles/space-age/profile.json"
+# One preset in schema 2 (ADR-0116): a repository moves one file at a time.
+jq -n '{schema_version: 2, game: "factorio", id: "space-age", display_name: "Factorio Space Age", footprint: {memory_mib: 14336, cores: 2},
+  spec: {version: "2.0.77", runtime_image: ("registry.example.invalid/factorio:2.0.77@sha256:" + ("a" * 64))}}' >"${config}/profiles/space-age/profile.json"
 git -C "${config}" add profiles
 git -C "${config}" -c user.name=Test -c user.email=test@example.invalid commit --quiet -m profiles
 commit="$(git -C "${config}" rev-parse HEAD)"
@@ -59,11 +61,10 @@ grep -qx 'presets=2' <<<"${output}"
 grep -qx 'source_kind=github-snapshot' <<<"${output}"
 grep -qx "source_revision=${commit}" <<<"${output}"
 catalog="${FAKE_S3_ROOT}/spawnpoint-test-releases/presets/factorio/catalog.json"
-jq -e --arg commit "${commit}" '
-  .schema_version == 2 and .game == "factorio"
-  and .source.kind == "github-snapshot"
-  and .source.origin == "https://github.com/DrArzter/my-docker-factorio-server-config"
-  and .source.revision == $commit and .source.commit == $commit
+jq -e --arg commit "${commit}" --arg key "${source_key}" --arg sha256 "${source_sha256}" '
+  .schema_version == 3 and .game == "factorio" and (has("source") | not)
+  and all(.presets[]; .source == {kind: "github-snapshot", origin: "https://github.com/DrArzter/my-docker-factorio-server-config",
+    revision: $commit, snapshot: {key: $key, sha256: $sha256}})
   and ([.presets[].id] | sort) == ["factorio-vanilla", "space-age"]
   and all(.presets[]; .build_status == "unbuilt" and .releases == [] and .latest_release == null and (.profile_digest | length == 64))
 ' "${catalog}" >/dev/null
@@ -91,7 +92,7 @@ source_sha256="$(sha256sum -- "${source_archive}" | awk '{print $1}')"
 cp -- "${source_archive}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${source_key}"
 run_builder >/dev/null
 jq -e --arg original "${original_commit}" --arg current "${commit}" '
-  .source.commit == $current and all(.presets[]; .source_commit == $original)
+  all(.presets[]; .source.revision == $current and .source_commit == $original)
 ' "${catalog}" >/dev/null
 
 # Full-history publishers can correct legacy catalog provenance independently
@@ -213,5 +214,142 @@ run_builder >/dev/null
 # Without a listing the catalog still publishes and keeps what it has.
 FAKE_S3_LIST_FAIL=true run_builder >/dev/null 2>&1
 [[ "$(preset_field factorio-vanilla '.releases | join(",")')" == "1.5,1.7" ]]
+
+# A published schema 2 catalog has one source at the top. The builder rewrites
+# it as schema 3 and keeps every preset's history.
+jq '.schema_version = 2 | .presets[0].source as $source
+  | .source = {repository: $source.origin, commit: $source.revision, snapshot: $source.snapshot}
+  | .presets |= map(del(.source))' "${catalog}" >"${catalog}.v2"
+mv -- "${catalog}.v2" "${catalog}"
+run_builder >/dev/null
+[[ "$(preset_field factorio-vanilla '.releases | join(",")')" == "1.5,1.7" ]]
+jq -e '.schema_version == 3 and (has("source") | not) and all(.presets[]; .source.revision == $current)' \
+  --arg current "${commit}" "${catalog}" >/dev/null
+
+# A schema 3 entry without source_commit takes its revision from its source.
+jq '(.presets[] | select(.id == "factorio-vanilla")) |= (del(.source_commit) | .source.revision = "'"${original_commit}"'")' \
+  "${catalog}" >"${catalog}.bare"
+mv -- "${catalog}.bare" "${catalog}"
+run_builder >/dev/null
+[[ "$(preset_field factorio-vanilla .source_commit)" == "${original_commit}" ]]
+
+# One catalog holds presets of several sources (ADR-0116): this run keeps the
+# others as they are, and never takes over an id another source holds.
+console_entry='{"id":"console-vanilla","display_name":"Console vanilla","profile_digest":"'"$(printf 'c%.0s' {1..64})"'","build_status":"ready","releases":["1.0"],"latest_release":"1.0","source":{"kind":"panel","origin":"panel","revision":"'"$(printf 'c%.0s' {1..64})"'","snapshot":{"key":"preset-sources/panel/factorio/console-vanilla/x.json","sha256":"'"$(printf 'd%.0s' {1..64})"'"}}}'
+jq --argjson entry "${console_entry}" '.presets += [$entry]' "${catalog}" >"${catalog}.mixed"
+mv -- "${catalog}.mixed" "${catalog}"
+run_builder >/dev/null
+jq -e --argjson entry "${console_entry}" '([.presets[] | select(.id == "console-vanilla")] == [$entry]) and (.presets | length) == 3' \
+  "${catalog}" >/dev/null
+jq --argjson entry "${console_entry}" '.presets += [$entry | .id = "space-age"]' "${catalog}" >"${catalog}.taken"
+cp -- "${catalog}.taken" "${catalog}"
+if taken_output="$(run_builder 2>&1)"; then
+  printf 'FAIL: a source took over an id another source holds\n' >&2
+  exit 1
+fi
+grep -q 'preset id already held by another source: space-age' <<<"${taken_output}"
+cmp -s -- "${catalog}.taken" "${catalog}"
+
+# A console preset (ADR-0116 section 4): the file the API wrote under its
+# digest, checked against its key and published beside the GitHub presets.
+jq '.presets |= map(select(.id != "space-age"))' "${catalog}" >"${catalog}.clean"
+mv -- "${catalog}.clean" "${catalog}"
+panel_file="${fixture}/panel-preset.json"
+printf '%s\n' '{"schema_version":2,"game":"factorio","id":"console-vanilla","display_name":"Console vanilla","spec":{"version":"2.0.77","runtime_image":"registry.example.invalid/factorio:2@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}' >"${panel_file}"
+panel_digest="$(sha256sum -- "${panel_file}" | awk '{print $1}')"
+panel_key="preset-sources/panel/factorio/console-vanilla/${panel_digest}.json"
+mkdir -p -- "${FAKE_S3_ROOT}/spawnpoint-test-releases/$(dirname -- "${panel_key}")"
+cp -- "${panel_file}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${panel_key}"
+run_panel() {
+  env PATH="${fixture}/bin:${PATH}" CONFIG_SOURCE_KIND=panel CONFIG_REPOSITORY_URL=panel \
+    CONFIG_COMMIT="${1}" CONFIG_SOURCE_KEY="${2}" CONFIG_SOURCE_SHA256="${1}" \
+    RELEASE_BUCKET=spawnpoint-test-releases "${builder}"
+}
+github_before="$(jq -c '[.presets[] | select(.source.kind == "github-snapshot")]' "${catalog}")"
+run_panel "${panel_digest}" "${panel_key}" >/dev/null
+jq -e --arg digest "${panel_digest}" --arg key "${panel_key}" --argjson github "${github_before}" '
+  .schema_version == 3
+  and ([.presets[] | select(.source.kind == "github-snapshot")] == $github)
+  and (.presets[] | select(.id == "console-vanilla")
+    | .source == {kind: "panel", origin: "panel", revision: $digest, snapshot: {key: $key, sha256: $digest}}
+      and .build_status == "unbuilt" and (has("source_commit") | not))
+' "${catalog}" >/dev/null
+
+# A second console preset keeps the first; a GitHub publish keeps both.
+second_file="${fixture}/panel-second.json"
+jq -c '.id = "console-two" | .display_name = "Console two"' "${panel_file}" >"${second_file}"
+second_digest="$(sha256sum -- "${second_file}" | awk '{print $1}')"
+second_key="preset-sources/panel/factorio/console-two/${second_digest}.json"
+mkdir -p -- "${FAKE_S3_ROOT}/spawnpoint-test-releases/$(dirname -- "${second_key}")"
+cp -- "${second_file}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${second_key}"
+run_panel "${second_digest}" "${second_key}" >/dev/null
+run_builder >/dev/null
+jq -e '[.presets[] | select(.source.kind == "panel") | .id] | sort == ["console-two", "console-vanilla"]' "${catalog}" >/dev/null
+
+# The adapter refuses a file whose bytes, key or own id do not agree.
+before="$(sha256sum -- "${catalog}")"
+for refused in \
+  "${panel_digest}|preset-sources/panel/factorio/console-two/${panel_digest}.json" \
+  "${second_digest}|${panel_key}" \
+  "${panel_digest}|preset-sources/panel/minecraft/console-vanilla/${panel_digest}.json"; do
+  digest="${refused%%|*}"
+  key="${refused#*|}"
+  mkdir -p -- "${FAKE_S3_ROOT}/spawnpoint-test-releases/$(dirname -- "${key}")"
+  [[ -f "${FAKE_S3_ROOT}/spawnpoint-test-releases/${key}" ]] || cp -- "${panel_file}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${key}"
+  if run_panel "${digest}" "${key}" >/dev/null 2>&1; then
+    printf 'FAIL: the panel adapter accepted %s\n' "${refused}" >&2
+    exit 1
+  fi
+done
+[[ "$(sha256sum -- "${catalog}")" == "${before}" ]]
+
+# A console preset never takes over a GitHub id.
+taken_file="${fixture}/panel-taken.json"
+jq -c '.id = "factorio-vanilla"' "${panel_file}" >"${taken_file}"
+taken_digest="$(sha256sum -- "${taken_file}" | awk '{print $1}')"
+taken_key="preset-sources/panel/factorio/factorio-vanilla/${taken_digest}.json"
+mkdir -p -- "${FAKE_S3_ROOT}/spawnpoint-test-releases/$(dirname -- "${taken_key}")"
+cp -- "${taken_file}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${taken_key}"
+if run_panel "${taken_digest}" "${taken_key}" >/dev/null 2>&1; then
+  printf 'FAIL: a console preset took over a GitHub id\n' >&2
+  exit 1
+fi
+
+# The catalog is written under the ETag it was merged with. A preset deleted in
+# the console while a publish runs stays deleted: the lost race merges again.
+panel_id="$(jq -r 'first(.presets[] | select(.source.kind == "panel") | .id)' "${catalog}")"
+[[ -n "${panel_id}" && "${panel_id}" != null ]] || { printf 'FAIL: no console preset to delete\n' >&2; exit 1; }
+raced="${fixture}/raced-catalog.json"
+jq --arg id "${panel_id}" '.presets |= map(select(.id != $id))' "${catalog}" >"${raced}"
+race_log="${fixture}/race.log"
+FAKE_S3_RACE_KEY=presets/factorio/catalog.json FAKE_S3_RACE_BODY="${raced}" run_builder >/dev/null 2>"${race_log}"
+grep -q 'catalog_changed=retry attempt=1' "${race_log}" || { printf 'FAIL: the lost race was not retried\n' >&2; exit 1; }
+[[ ! -e "${raced}" ]] || { printf 'FAIL: the race did not happen\n' >&2; exit 1; }
+if jq -e --arg id "${panel_id}" 'any(.presets[]; .id == $id)' "${catalog}" >/dev/null; then
+  printf 'FAIL: a publish brought back a deleted console preset\n' >&2
+  exit 1
+fi
+
+# A preset removed from its repository leaves the catalog at the next publish,
+# and each of its releases is offered to retirement (ADR-0119).
+removed="${fixture}/with-removed.json"
+jq '.presets += [(first(.presets[] | select(.source.kind != "panel")) | .id = "removed-one" | .releases = ["1.0", "1.1"] | .latest_release = "1.1")]' \
+  "${catalog}" >"${removed}"
+cp -- "${removed}" "${catalog}"
+offers="${fixture}/offers.log"
+publish_output="$(FAKE_LAMBDA_LOG="${offers}" run_builder)"
+grep -qx 'retirement_offers=2' <<<"${publish_output}" || { printf 'FAIL: the dropped releases were not offered\n' >&2; exit 1; }
+grep -qx 'retirement_offer_failures=0' <<<"${publish_output}"
+if jq -e 'any(.presets[]; .id == "removed-one")' "${catalog}" >/dev/null; then
+  printf 'FAIL: a preset removed from its repository stayed in the catalog\n' >&2
+  exit 1
+fi
+jq -se 'map(.presetId + "@" + .release + " " + .confirmation) == ["removed-one@1.0 factorio/removed-one@1.0", "removed-one@1.1 factorio/removed-one@1.1"]
+  and all(.[]; .gameId == "factorio" and (.requestedBy | startswith("publish:")))' "${offers}" >/dev/null \
+  || { printf 'FAIL: the offers are not the dropped releases\n' >&2; cat -- "${offers}" >&2; exit 1; }
+# A publish that drops nothing offers nothing.
+: >"${offers}"
+grep -qx 'retirement_offers=0' <<<"$(FAKE_LAMBDA_LOG="${offers}" run_builder)"
+[[ ! -s "${offers}" ]]
 
 printf 'result=passed\n'

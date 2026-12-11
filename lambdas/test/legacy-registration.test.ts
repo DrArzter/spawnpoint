@@ -12,7 +12,7 @@ const ref = (release: string) => ({ gameId: "minecraft", presetId: "industrial",
 const listing = (release: string, manifest: unknown = { schema_version: 1 }) => ({ ref: ref(release), manifest });
 const world: WorldRecord = {
   gameId: "minecraft", worldId: "alpha", displayName: "Alpha", status: "active", placement: "configured", connectivity: "zerotier",
-  preset: { id: "industrial", repository: "https://github.com/example/config", commit: "a".repeat(40), profileDigest: "b".repeat(64) },
+  preset: { id: "industrial", source: { kind: "github-snapshot" as const, repository: "https://github.com/example/config", commit: "a".repeat(40) }, profileDigest: "b".repeat(64) },
   currentGeneration: { id: GEN2, release: "1.2", createdAt: "2026-10-18T00:00:00Z", source: { kind: "preset" } },
   previousGenerations: [{ id: GEN1, release: "1.0", createdAt: "2026-10-01T00:00:00Z", closedAt: "2026-10-18T00:00:00Z", source: { kind: "preset" } }] as never,
 };

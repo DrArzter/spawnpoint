@@ -1,6 +1,7 @@
 # The host tier's configuration (observability/compose.host.yaml): the same
 # host and container jobs as prometheus.yml, plus every session's exporter
-# found through the Docker socket rather than named in a file. A container
+# found through the Docker API rather than named in a file. Prometheus asks the
+# list-only proxy (ADR-0123); it never holds the socket. A container
 # takes part by carrying three labels — see compose.minecraft-host-observability.yaml:
 #   spawnpoint.scrape="true"        opt in
 #   spawnpoint.scrape_port="8080"   the exporter's own port
@@ -27,7 +28,7 @@ scrape_configs:
 
   - job_name: sessions
     docker_sd_configs:
-      - host: unix:///var/run/docker.sock
+      - host: tcp://docker-list:2375
         refresh_interval: 15s
     relabel_configs:
       - source_labels: [__meta_docker_container_label_spawnpoint_scrape]

@@ -10,15 +10,19 @@ export type RetirementRequestPayload = Readonly<ReleaseRef & { confirmation: str
 
 let lambda: LambdaClient | undefined;
 
+/** InvocationType Event: Lambda queues it and answers 202. Throws when it cannot be queued. */
+export async function requestRetirement(client: Pick<LambdaClient, "send">, payload: RetirementRequestPayload): Promise<void> {
+  const functionName = process.env.RELEASE_RETIREMENT_FUNCTION_NAME;
+  if (!functionName) throw new Error("RELEASE_RETIREMENT_FUNCTION_NAME is required");
+  const sent = await client.send(new InvokeCommand({
+    FunctionName: functionName, InvocationType: "Event", Payload: new TextEncoder().encode(JSON.stringify(payload)),
+  }));
+  if (sent.StatusCode !== 202) throw new Error("release retirement was not queued");
+}
+
 export const releaseRetirement = {
-  /** InvocationType Event: Lambda queues it and answers 202. Throws when it cannot be queued. */
   async request(payload: RetirementRequestPayload): Promise<void> {
-    const functionName = process.env.RELEASE_RETIREMENT_FUNCTION_NAME;
-    if (!functionName) throw new Error("RELEASE_RETIREMENT_FUNCTION_NAME is required");
     lambda ??= new LambdaClient({});
-    const sent = await lambda.send(new InvokeCommand({
-      FunctionName: functionName, InvocationType: "Event", Payload: new TextEncoder().encode(JSON.stringify(payload)),
-    }));
-    if (sent.StatusCode !== 202) throw new Error("release retirement was not queued");
+    await requestRetirement(lambda, payload);
   },
 };

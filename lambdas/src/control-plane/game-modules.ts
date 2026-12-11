@@ -1,13 +1,17 @@
 import factorio from "../../../server/games/factorio/game.json" with { type: "json" };
+import factorioPreset from "../../../server/games/factorio/preset.schema.json" with { type: "json" };
 import minecraft from "../../../server/games/minecraft/game.json" with { type: "json" };
+import minecraftPreset from "../../../server/games/minecraft/preset.schema.json" with { type: "json" };
 import minecraftSettings from "../../../server/games/minecraft/settings.json" with { type: "json" };
 import palworld from "../../../server/games/palworld/game.json" with { type: "json" };
 import palworldSettings from "../../../server/games/palworld/settings.json" with { type: "json" };
 import valheim from "../../../server/games/valheim/game.json" with { type: "json" };
 import valheimSettings from "../../../server/games/valheim/settings.json" with { type: "json" };
 import zomboid from "../../../server/games/zomboid/game.json" with { type: "json" };
+import zomboidPreset from "../../../server/games/zomboid/preset.schema.json" with { type: "json" };
 import type { GameMark, GamePresentation } from "../../../contract/control-plane.ts";
 import type { Footprint } from "../domain/placement.ts";
+import { presetFormOf, type PresetForm } from "./preset-form.ts";
 import type { WhitelistRules } from "./whitelist.ts";
 import type { ConfigFileRules } from "./world-config.ts";
 
@@ -38,13 +42,17 @@ export type GameModule = Readonly<{
   /** This module owns the records written before games were an axis, which name no game (ADR-0089). */
   legacyDefault: boolean;
   /** What its console refuses (commands that end the game outside its lifecycle) and offers (ADR-0063). */
-  console: Readonly<{ lifecycleCommands: readonly string[]; suggestions: readonly string[] }>;
+  console: Readonly<{ lifecycleCommands: readonly string[]; chainWords: readonly string[]; suggestions: readonly string[] }>;
   /** The config files a world may keep its own version of (ADR-0093); null when it may keep none. */
   configFileRules: ConfigFileRules | null;
   /** The rules of its whitelist, when it keeps one (ADR-0066, ADR-0090). */
   whitelistRules: WhitelistRules | null;
   /** Presets of this game build releases: its manifest has release facts (ADR-0034). */
   buildsReleases: boolean;
+  /** The form the console makes its presets with, read from its preset schema (ADR-0116); null when it describes none. */
+  presetForm: PresetForm | null;
+  /** Its preset schema (ADR-0116): the rules a preset's spec meets. Null when its presets build no releases. */
+  presetSchema: Readonly<Record<string, unknown>> | null;
   /** How the skins draw it: a tint and a scene, by name (ADR-0090), and the game's own mark. */
   presentation: GamePresentation;
   /** The game settings a world may carry (ADR-0064), as the module's settings.json states them. */
@@ -95,6 +103,8 @@ function consoleRules(manifest: Manifest, id: string): GameModule["console"] {
   const rules = object(manifest.console, `${id} console`);
   return {
     lifecycleCommands: field(rules.lifecycle_commands, isStringList, `${id}.console.lifecycle_commands`).map((command) => command.toLowerCase()),
+    // Words after which a command runs another, such as Minecraft's `execute ... run`.
+    chainWords: rules.command_chain_words === undefined ? [] : field(rules.command_chain_words, isStringList, `${id}.console.command_chain_words`).map((word) => word.toLowerCase()),
     suggestions: field(rules.suggestions, isStringList, `${id}.console.suggestions`),
   };
 }
@@ -187,7 +197,7 @@ function spotOf(capabilities: Manifest, interruption: Interruption | null, id: s
 
 // A malformed manifest stops the bundle loading rather than placing a game wrongly.
 // Exported for the contract tests, which feed it manifests that must be refused.
-export function gameModule(raw: unknown, settings?: SettingsFile): GameModule {
+export function gameModule(raw: unknown, settings?: SettingsFile, presetSchema?: unknown): GameModule {
   const manifest = object(raw, "game manifest");
   const id = field(manifest.id, isString, "id");
   const connect = object(manifest.connect, `${id} connect`);
@@ -214,6 +224,8 @@ export function gameModule(raw: unknown, settings?: SettingsFile): GameModule {
     whitelistRules: whitelistRules(manifest, id),
     configFileRules: configFileRules(manifest, id),
     buildsReleases: typeof manifest.release === "object" && manifest.release !== null,
+    presetForm: presetSchema === undefined ? null : presetFormOf(presetSchema, id),
+    presetSchema: presetSchema === undefined ? null : object(presetSchema, `${id} preset schema`),
     settings: settings?.settings ?? [],
     requiredSecrets: requiredSecretsOf(manifest, id),
     startTimeoutSeconds: startTimeoutOf(manifest, id),
@@ -222,9 +234,9 @@ export function gameModule(raw: unknown, settings?: SettingsFile): GameModule {
 
 /** In the order the panel lists the games. */
 export const gameModules: readonly GameModule[] = [
-  gameModule(minecraft, minecraftSettings),
-  gameModule(factorio),
-  gameModule(zomboid),
+  gameModule(minecraft, minecraftSettings, minecraftPreset),
+  gameModule(factorio, undefined, factorioPreset),
+  gameModule(zomboid, undefined, zomboidPreset),
   gameModule(valheim, valheimSettings),
   gameModule(palworld, palworldSettings),
 ];

@@ -287,3 +287,40 @@ test("the demo's socket says something only when the store changed", () => {
   watch();
   assert.equal(messages, 1);
 });
+
+test("a console preset is listed at once, unbuilt, with the console as its source", () => {
+  const versions = store.gameVersions(GAME, "version", {});
+  assert.equal(versions.latest, versions.versions[0]?.id);
+  const created = store.createPreset(GAME, { id: "console-vanilla", displayName: "Console vanilla", spec: { version: versions.latest } });
+  const preset = store.snapshot().games.find((item) => item.id === GAME)!.presets.find((item) => item.id === "console-vanilla")!;
+  assert.equal(preset.buildStatus, "unbuilt");
+  assert.deepEqual(preset.source, { kind: "panel", revision: created.revision });
+  assert.throws(() => store.createPreset(GAME, { id: "console-vanilla", displayName: "Again", spec: { version: versions.latest } }), /already exists/);
+  assert.throws(() => store.createPreset(GAME, { id: "other", displayName: "Other", spec: { version: "0.1" } }), /not valid/);
+  assert.throws(() => store.gameVersions("zomboid", "version", {}), /no list of versions/);
+  // Factorio's form is its version alone, from the image tags.
+  const factorio = store.gameVersions("factorio", "version", {});
+  store.createPreset("factorio", { id: "console-factorio", displayName: "Factorio", spec: { version: factorio.latest } });
+  assert.throws(() => store.createPreset("factorio", { id: "bad-factorio", displayName: "Bad", spec: { version: "1.21.4" } }), /not valid/);
+  // A loader's list is read with the loader and the game version; its build makes the preset modded.
+  const fabric = store.gameVersions(GAME, "loader.version", { "loader.type": "fabric", version: "1.21.4" });
+  assert.ok(fabric.latest !== null);
+  store.createPreset(GAME, { id: "console-fabric", displayName: "Fabric", spec: { version: "1.21.4", loader: { type: "fabric", version: fabric.latest } } });
+  assert.throws(() => store.gameVersions(GAME, "loader.version", { version: "1.21.4" }), /choices before it/);
+  assert.throws(() => store.createPreset(GAME, { id: "bad-loader", displayName: "Bad", spec: { version: "1.21.4", loader: { type: "forge", version: "0.0.1" } } }), /not valid/);
+});
+
+test("a console preset is deleted, its worlds stay and its id is not taken again", () => {
+  const gameOf = () => store.snapshot().games.find((item) => item.id === GAME)!;
+  const worlds = gameOf().worlds.map((world) => world.id);
+  const repository = gameOf().presets.find((preset) => preset.source.kind !== "panel")!;
+  assert.throws(() => store.deletePreset(GAME, repository.id), /repository/);
+  const version = store.gameVersions(GAME, "version", {}).latest;
+  store.createPreset(GAME, { id: "to-delete", displayName: "To delete", spec: { version } });
+  store.deletePreset(GAME, "to-delete");
+  assert.equal(gameOf().presets.some((preset) => preset.id === "to-delete"), false);
+  assert.deepEqual(gameOf().worlds.map((world) => world.id), worlds);
+  store.deletePreset(GAME, "to-delete");
+  assert.throws(() => store.createPreset(GAME, { id: "to-delete", displayName: "Again", spec: { version } }), /already exists/);
+  assert.throws(() => store.deletePreset(GAME, "never-made"), /./);
+});

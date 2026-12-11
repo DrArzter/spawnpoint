@@ -3,6 +3,12 @@
 # along with observability/compose.yaml — the host's own tier scrapes it
 # through compose.minecraft-host-observability.yaml instead (ADR-0054).
 services:
+  # The exporter is scraped on the tier's own network; the server stays off it.
+  minecraft-exporter:
+    networks:
+      default: {}
+      metrics: {}
+
   prometheus:
     volumes:
       - ./observability/scrape/minecraft.yml:/etc/prometheus/scrape/minecraft.yml:ro

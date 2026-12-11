@@ -47,13 +47,14 @@ main_manifest="${fixture}/main-manifest.json"
   "${config_repo}/profiles/main" 1.0 "${fixture}/main-mods" "${main_manifest}" >/dev/null
 jq -e \
   --arg commit "${profile_commit}" '
-    .source_profile == {
-      id: "main",
-      repository: "https://github.com/example/minecraft-config.git",
-      commit: $commit
+    .preset == "main"
+    and .source == {
+      kind: "github-snapshot",
+      origin: "https://github.com/example/minecraft-config.git",
+      revision: $commit
     }
-    and (.server.mods | length) == 1
-    and .server.mods[0].source == "curseforge"
+    and (.server.files | length) == 1
+    and .spec.sources[.server.files[0].sha256] == "curseforge"
   ' "${main_manifest}" >/dev/null
 
 vanilla_manifest="${fixture}/vanilla-manifest.json"
@@ -62,7 +63,7 @@ output="$(
     "${config_repo}/profiles/vanilla-forge" 1.0 "${fixture}/vanilla-mods" "${vanilla_manifest}"
 )"
 grep -Fxq 'mods=0' <<<"${output}"
-jq -e '.source_profile.id == "vanilla-forge" and .server.mods == []' \
+jq -e '.preset == "vanilla-forge" and .server.files == []' \
   "${vanilla_manifest}" >/dev/null
 
 mkdir -p -- "${fixture}/vanilla-release/mods"
@@ -111,16 +112,18 @@ grep -Fxq 'mods=1' <<<"${factorio_output}"
 jq -e \
   --arg commit "${factorio_commit}" '
     .game == "factorio"
-    and .minecraft_version == "2.0.77"
-    and .runtime.image == "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    and .loader == {type: "factorio", version: "2.0.77"}
-    and .source_profile == {
-      id: "factorio-modded",
-      repository: "https://github.com/example/factorio-config.git",
-      commit: $commit
+    and .spec == {
+      version: "2.0.77",
+      runtime_image: "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     }
-    and (.server.mods | length) == 1
-    and .server.mods[0].file == "graftorio2_0.4.20.zip"
+    and .preset == "factorio-modded"
+    and .source == {
+      kind: "github-snapshot",
+      origin: "https://github.com/example/factorio-config.git",
+      revision: $commit
+    }
+    and (.server.files | length) == 1
+    and .server.files[0].path == "mods/graftorio2_0.4.20.zip"
 ' "${factorio_manifest}" >/dev/null
 
 jq 'del(.runtime)' "${factorio_repo}/profiles/factorio-modded/profile.json" >"${fixture}/factorio-without-runtime.json"
@@ -151,11 +154,43 @@ grep -Fxq 'game=zomboid' <<<"${zomboid_output}"
 grep -Fxq 'mods=0' <<<"${zomboid_output}"
 jq -e '
   .game == "zomboid"
-  and .minecraft_version == "42.20"
-  and .loader == {type: "workshop", version: "42.20"}
-  and .source_profile.id == "zomboid-vanilla"
-  and .server.mods == []
+  and .spec == {version: "42.20"}
+  and .preset == "zomboid-vanilla"
+  and .server.files == []
 ' "${zomboid_manifest}" >/dev/null
+
+# Its schema 2 twin (ADR-0116) builds the same release: the envelope and the
+# game's spec, with no placeholder loader to fill.
+cat >"${zomboid_repo}/profiles/zomboid-vanilla/profile.json" <<'EOF'
+{"schema_version":2,"game":"zomboid","id":"zomboid-vanilla","display_name":"Zomboid","spec":{"version":"42.20"}}
+EOF
+git -C "${zomboid_repo}" -c user.name=Spawnpoint-Test -c user.email=spawnpoint@example.invalid commit --quiet -am 'schema 2'
+"${scripts}/build-profile-release.sh" \
+  "${zomboid_repo}/profiles/zomboid-vanilla" 3.0 "${fixture}/zomboid-mods" "${fixture}/zomboid-v2-manifest.json" >/dev/null
+[[ "$(jq -cS '{game, preset, server, spec}' "${fixture}/zomboid-v2-manifest.json")" == \
+  "$(jq -cS '{game, preset, server, spec}' "${zomboid_manifest}")" ]]
+# A console preset (ADR-0116): its origin is the console, its revision its digest.
+panel_digest="$(printf 'e%.0s' {1..64})"
+PROFILE_SOURCE_KIND=panel PROFILE_SOURCE_REPOSITORY=panel PROFILE_SOURCE_COMMIT="${panel_digest}" \
+  "${scripts}/build-profile-release.sh" \
+  "${zomboid_repo}/profiles/zomboid-vanilla" 3.1 "${fixture}/zomboid-mods" "${fixture}/zomboid-panel-manifest.json" >/dev/null
+jq -e --arg digest "${panel_digest}" '.source == {kind: "panel", origin: "panel", revision: $digest}' \
+  "${fixture}/zomboid-panel-manifest.json" >/dev/null
+for refused in "panel|${profile_commit}" "https://github.com/example/zomboid.git|${panel_digest}"; do
+  if PROFILE_SOURCE_KIND=panel PROFILE_SOURCE_REPOSITORY="${refused%%|*}" PROFILE_SOURCE_COMMIT="${refused#*|}" \
+    "${scripts}/build-profile-release.sh" \
+    "${zomboid_repo}/profiles/zomboid-vanilla" 3.2 "${fixture}/zomboid-mods" "${fixture}/zomboid-refused.json" >/dev/null 2>&1; then
+    printf 'FAIL: a console source took %s\n' "${refused}" >&2
+    exit 1
+  fi
+done
+# A schema 2 preset is checked against its game's schema: Zomboid has no mods.
+jq '.spec.mods = {source: "extras/workshop.txt"}' "${zomboid_repo}/profiles/zomboid-vanilla/profile.json" >"${fixture}/zomboid-mods.json"
+cp -- "${fixture}/zomboid-mods.json" "${zomboid_repo}/profiles/zomboid-vanilla/profile.json"
+git -C "${zomboid_repo}" -c user.name=Spawnpoint-Test -c user.email=spawnpoint@example.invalid commit --quiet -am 'mods'
+expect_failure "a zomboid preset with a mod list" \
+  "${scripts}/build-profile-release.sh" \
+    "${zomboid_repo}/profiles/zomboid-vanilla" 3.1 "${fixture}/zomboid-mods" "${fixture}/zomboid-refused.json"
 
 # a minecraft-shaped profile that claims factorio is refused by the game's own
 # loader contract rather than passing through with the wrong vocabulary

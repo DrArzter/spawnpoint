@@ -1,0 +1,4 @@
+# Addresses the pipeline never applies: a plan that changes one is refused,
+# and the owner applies it by hand (README.md). One address per line.
+aws_iam_role.identity_anchor
+aws_iam_role_policy.identity_anchor

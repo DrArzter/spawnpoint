@@ -2,6 +2,7 @@
 // toast the console can show. A step is one of:
 //   { action: id }        press the control for this Action: the visible one,
 //                         else open the menu that holds it and press it there
+//   { action: id, disabled: true }  the same, among the controls that are off
 //   { click: selector }   press the first visible match
 //   { focus: selector }   focus the first visible match (a tooltip shows)
 //   { key: "?" }          press a key on the page
@@ -24,6 +25,9 @@ export const STATES = [
   // The console top bar names every game at desktop widths; its scope dialog is the phone's.
   { name: "scope", route: "/?demo&latency=0#/worlds/minecraft", steps: [{ action: "scope.show" }], phoneOnly: ["console"] },
   { name: "create-world", route: "/?demo&latency=0#/worlds/minecraft", steps: [{ action: "world.create" }] },
+  // A preset made in the console (ADR-0116): its name, the id taken from it and a version from the game's list.
+  { name: "create-preset", route: "/?demo&latency=0#/releases/minecraft", steps: [{ action: "preset.form" }] },
+  { name: "create-preset-unavailable", route: "/?demo&latency=0&failure=unavailable.versions#/releases/minecraft", steps: [{ action: "preset.form" }] },
   { name: "world-settings", route: WORLD, steps: [{ action: "world.settings" }] },
   { name: "game-settings", route: WORLD, steps: [{ action: "world.game-settings" }] },
   { name: "invite", route: WORLD, steps: [{ action: "world.invite" }] },
@@ -63,7 +67,7 @@ export const STATES = [
   // A mod's source is a mark with its name in the tooltip. The mods sit below the fold: the second focus lands after the scroll that closed the first tip.
   { name: "mod-source", route: `${WORLD}/releases`, steps: [{ focus: (m) => `table[aria-label='${m("releases.mods")}'] [data-tip]` }, { focus: (m) => `table[aria-label='${m("releases.mods")}'] [data-tip]` }], skins: ["console"] },
   { name: "mod-source-terminal", route: `${WORLD}/releases`, steps: [{ focus: (m) => `table[aria-label^='${m.prefix("world.modsWorldNameReleaseRelease")}'] .t-indicator` }], skins: ["terminal"] },
-  { name: "toast", route: "/?demo&latency=0#/releases/minecraft", steps: [{ click: "[aria-disabled=true][data-action]" }], skins: ["console"] },
+  { name: "toast", route: "/?demo&latency=0#/releases/minecraft", steps: [{ action: "world.create", disabled: true }], skins: ["console"] },
   // Layers over a modal. The console raises its toast from the dialog's own
 // disabled button, or from the page behind it. The terminal's snackbar comes
 // from a saved setting, so the dialog opens after it: the host must come
@@ -92,6 +96,7 @@ export const SURFACES = {
     "Dialogs.tsx": {
       ConfirmationDialog: ["stop", "archive", "wipe", "restore", "promote", "promote-unstarted", "delete-user", "delete-role"],
       CreateWorldSheet: ["create-world"],
+      CreatePresetSheet: ["create-preset", "create-preset-unavailable"],
       WorldSettingsSheet: ["world-settings"],
       GameSettingsSheet: ["game-settings"],
       InvitationSheet: ["invite"],
@@ -105,6 +110,7 @@ export const SURFACES = {
       ScopeDialog: ["scope"],
       ConfirmationDialog: ["stop", "archive", "wipe", "restore", "promote", "promote-unstarted", "delete-user", "delete-role-terminal"],
       CreateWorldSheet: ["create-world"],
+      CreatePresetSheet: ["create-preset", "create-preset-unavailable"],
       WorldSettingsSheet: ["world-settings"],
       GameSettingsSheet: ["game-settings"],
       InvitationSheet: ["invite"],

@@ -16,6 +16,14 @@ One word per thing. If a word here disagrees with a word in the product, the pro
 
 **Preset snapshot**: An inert, content-verified tree materialized by a preset-source adapter for cataloging and release construction. It contains authoring input and provenance, not executable build logic or a finished release. _Avoid_: Checkout when the source need not be Git.
 
+**Mod source**: Where a game's mods come from, such as the Factorio mod portal or the Steam Workshop. A game module names its mod source; an adapter searches it, reads a mod's versions and dependencies, and resolves a pasted link ([ADR-0118](docs/adr/0118-a-preset-picks-its-mods-from-a-source-its-game-names.md)). _Avoid_: Mod site, mod repository.
+
+**Mod mode**: How a preset's release holds its mods, one for the whole preset. Stored: the release contains the mod files. Live: the release names the mods, and the host downloads the newest files at each start. A game module declares which modes it supports.
+
+**Update draft**: The list of newer mod versions that a check found for a stored preset, with their changelogs. A person removes lines or approves it, and the approved draft writes a new preset revision. _Avoid_: Proposal, which is the assistant's word.
+
+**Mod suggestion**: A mod that a player asks to add to a preset, with a note. A person who may edit presets accepts it into the next update draft or rejects it.
+
 **Upstream modpack**: A third-party launcher archive and its matching server pack, pinned by immutable provider file identities and used as dependencies while building a preset release. Spawnpoint normalizes their bytes into a client pack, server mods and managed server overrides; the upstream modpack is neither a Preset nor a Release, and is never fetched when a world starts.
 
 **Client pack**: The complete client-side content of a release: mods, configuration, resource packs, shader packs and every additional file supplied by the pack author. It carries the required game and loader versions for a launcher to install, but excludes a player's credentials, personal saves and local runtime caches.
@@ -63,6 +71,8 @@ One word per thing. If a word here disagrees with a word in the product, the pro
 **Headroom**: A deployment's paid choice to keep at least a stated amount of memory free somewhere while anything runs, so the next session lands on a host already up. Zero by default; nothing is kept when nothing runs.
 
 **Release**: An immutable, content-verified build of one preset containing the exact server configuration and mod versions. Its canonical identity is the preset plus a version unique within that preset, such as `industrial@2.1`; a bare version is meaningful only inside an already selected preset. When built from an Upstream modpack, its managed server overrides are authoritative release content, while worlds, player data and operator-owned server files remain outside the release.
+
+**Orphan world**: A world whose preset is no longer in the catalog, because the preset was deleted in the console or removed from its repository. It keeps working on the releases it holds and is offered no other release. _Avoid_: Broken or detached world.
 
 **Release candidate**: A proposed release with a fixed identity and preset snapshot that has not yet been successfully published. It is not deployable until its complete content has been verified and published.
 

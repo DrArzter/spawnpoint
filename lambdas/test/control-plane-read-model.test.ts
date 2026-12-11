@@ -56,12 +56,12 @@ test("each world's address carries its own game's port, and only for callers all
     listPresets: async () => [
       {
         id: "factorio-vanilla", displayName: "Factorio vanilla", gameId: "factorio",
-        repository: "https://github.com/example/factorio", commit: "1".repeat(40), profileDigest: "2".repeat(64),
+        source: { kind: "github-snapshot" as const, repository: "https://github.com/example/factorio", commit: "1".repeat(40) }, profileDigest: "2".repeat(64),
         buildStatus: "ready", releases: ["1.0"], latestRelease: "1.0",
       },
       {
         id: "zomboid-vanilla", displayName: "Project Zomboid vanilla", gameId: "zomboid",
-        repository: "https://github.com/example/zomboid", commit: "3".repeat(40), profileDigest: "4".repeat(64),
+        source: { kind: "github-snapshot" as const, repository: "https://github.com/example/zomboid", commit: "3".repeat(40) }, profileDigest: "4".repeat(64),
         buildStatus: "ready", releases: ["1.0"], latestRelease: "1.0",
       },
     ],
@@ -216,7 +216,7 @@ test("each game carries its settings, and each world with a record what it sets 
   const { newWorldRecord, withGameSettings } = await import("../src/control-plane/world-registry.ts");
   const preset = {
     id: "industrial", displayName: "Industrial", gameId: "minecraft",
-    repository: "https://github.com/DrArzter/config", commit: "a".repeat(40), profileDigest: "b".repeat(64),
+    source: { kind: "github-snapshot" as const, repository: "https://github.com/DrArzter/config", commit: "a".repeat(40) }, profileDigest: "b".repeat(64),
     buildStatus: "ready" as const, releases: ["1.2"], latestRelease: "1.2",
   };
   const created = newWorldRecord(preset, { worldId: "minecraft-rostik-1a2b3c4d", displayName: "Rostik", release: "1.2" }, "12345678-1234-1234-1234-1234567890ab", "2026-10-09T10:00:00.000Z");

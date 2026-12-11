@@ -74,7 +74,7 @@ const GENERATION = `gen-${"c".repeat(32)}`;
 const record: WorldRecord = {
   gameId: "minecraft", worldId: "prominence-a1b2c3d4", displayName: "Prominence", status: "active", placement: "fleet",
   connectivity: "raw", auth: "game",
-  preset: { id: "prominence", repository: "https://github.com/DrArzter/my-docker-minecraft-server-config", commit: COMMIT, profileDigest: OLD_DIGEST },
+  preset: { id: "prominence", source: { kind: "github-snapshot" as const, repository: "https://github.com/DrArzter/my-docker-minecraft-server-config", commit: COMMIT }, profileDigest: OLD_DIGEST },
   currentGeneration: { id: GENERATION, release: "100.1", createdAt: "2026-10-18T00:00:00Z", source: { kind: "preset" } },
   previousGenerations: [],
 };

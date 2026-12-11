@@ -3,7 +3,7 @@ import { createHash, createHmac, generateKeyPairSync, sign } from "node:crypto";
 import test from "node:test";
 
 import { authenticateWith } from "../src/access/login-provider.ts";
-import { issueSessionToken, legacySessionLifetimeSeconds, verifyLoginWidget, verifyMiniAppInitData, verifyOidcIdToken, verifySessionToken } from "../src/access/telegram-auth.ts";
+import { verifyLoginWidget, verifyMiniAppInitData, verifyOidcIdToken } from "../src/access/telegram-auth.ts";
 import { createTelegramLoginProvider } from "../src/access/telegram-login-provider.ts";
 
 const botToken = "123456789:test-bot-token-kept-in-ssm";
@@ -136,14 +136,4 @@ test("verifies a Telegram OIDC ID token against JWKS and its claims", async () =
   assert.equal(await verifyOidcIdToken(token({ iss: "https://attacker.example" }), oidcClientId, now, fetchJwks), null);
   assert.equal(await verifyOidcIdToken(token({ exp: now - 1 }), oidcClientId, now, fetchJwks), null);
   assert.equal(await verifyOidcIdToken(`${token()}x`, oidcClientId, now, fetchJwks), null);
-});
-
-test("issues a signed, expiring Spawnpoint browser session", () => {
-  const profile = verifyLoginWidget(widgetPayload(), botToken, now);
-  assert.ok(profile);
-  const token = issueSessionToken(profile, botToken, now);
-  assert.deepEqual(verifySessionToken(token, botToken, now + 60), profile);
-  assert.deepEqual(verifySessionToken(token, botToken, now + legacySessionLifetimeSeconds - 1), profile);
-  assert.equal(verifySessionToken(token, botToken, now + legacySessionLifetimeSeconds), null);
-  assert.equal(verifySessionToken(`${token}x`, botToken, now + 60), null);
 });

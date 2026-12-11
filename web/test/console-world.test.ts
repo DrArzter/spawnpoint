@@ -142,7 +142,7 @@ test("console world: the partial backup line and uptime read as the spec says", 
 });
 
 test("console world: Releases names the release once, in the Downloads head, and holds the packs' place until the manifest says (G14, P6)", () => {
-  const row = { name: "1.2", status: "Active", downloadable: true, sourceHref: null, sourceRepository: null, sourceCommit: null, downloads: [spy("world.pack", "Download")] };
+  const row = { name: "1.2", status: "Active", downloadable: true, source: null, downloads: [spy("world.pack", "Download")] };
   const releases = (rows: WorldModel["releases"]["rows"]) => render({ tab: "releases", releases: { rows, state: "available", mods: null, changes: null } });
   const ready = releases([row]);
   assert.doesNotMatch(ready, /<h2[^>]*>Release</, "no Release card beside Downloads");

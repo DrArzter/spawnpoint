@@ -1,0 +1,1225 @@
+[
+  {
+    "name": "a new preset keeps the presets of another source",
+    "hasRevisions": false,
+    "run": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "space",
+          "display_name": "Space",
+          "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/owner/presets",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "existing": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "rail",
+          "display_name": "Rail",
+          "profile_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+          "build_status": "built",
+          "releases": [
+            "1.0"
+          ],
+          "latest_release": "1.0",
+          "source_commit": "cccccccccccccccccccccccccccccccccccccccc",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/other/presets",
+            "revision": "cccccccccccccccccccccccccccccccccccccccc",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "expected": {
+      "catalog": {
+        "schema_version": 3,
+        "game": "factorio",
+        "presets": [
+          {
+            "id": "space",
+            "display_name": "Space",
+            "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+            "build_status": "unbuilt",
+            "releases": [],
+            "latest_release": null,
+            "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": {
+              "kind": "github-snapshot",
+              "origin": "https://github.com/owner/presets",
+              "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "snapshot": {
+                "key": "preset-sources/x.tar.gz",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            }
+          },
+          {
+            "id": "rail",
+            "display_name": "Rail",
+            "profile_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+            "build_status": "built",
+            "releases": [
+              "1.0"
+            ],
+            "latest_release": "1.0",
+            "source_commit": "cccccccccccccccccccccccccccccccccccccccc",
+            "source": {
+              "kind": "github-snapshot",
+              "origin": "https://github.com/other/presets",
+              "revision": "cccccccccccccccccccccccccccccccccccccccc",
+              "snapshot": {
+                "key": "preset-sources/x.tar.gz",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "the same digest keeps the build status and the earlier commit",
+    "hasRevisions": false,
+    "run": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "space",
+          "display_name": "Space",
+          "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/owner/presets",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "existing": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "space",
+          "display_name": "Space",
+          "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "build_status": "built",
+          "releases": [
+            "1.0",
+            "1.1"
+          ],
+          "latest_release": "1.1",
+          "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/owner/presets",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          },
+          "built_from": {
+            "1.0": {
+              "profile_digest": "9999999999999999999999999999999999999999999999999999999999999999",
+              "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+            }
+          }
+        }
+      ]
+    },
+    "expected": {
+      "catalog": {
+        "schema_version": 3,
+        "game": "factorio",
+        "presets": [
+          {
+            "id": "space",
+            "display_name": "Space",
+            "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+            "build_status": "built",
+            "releases": [
+              "1.0",
+              "1.1"
+            ],
+            "latest_release": "1.1",
+            "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "source": {
+              "kind": "github-snapshot",
+              "origin": "https://github.com/owner/presets",
+              "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "snapshot": {
+                "key": "preset-sources/x.tar.gz",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            },
+            "built_from": {
+              "1.0": {
+                "profile_digest": "9999999999999999999999999999999999999999999999999999999999999999",
+                "source_commit": "cccccccccccccccccccccccccccccccccccccccc"
+              },
+              "1.1": {
+                "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "the same digest with source revisions keeps the new commit",
+    "hasRevisions": true,
+    "run": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "space",
+          "display_name": "Space",
+          "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source_commit": "cccccccccccccccccccccccccccccccccccccccc",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/owner/presets",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "existing": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "space",
+          "display_name": "Space",
+          "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "build_status": "built",
+          "releases": [
+            "1.0"
+          ],
+          "latest_release": "1.0",
+          "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/owner/presets",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "expected": {
+      "catalog": {
+        "schema_version": 3,
+        "game": "factorio",
+        "presets": [
+          {
+            "id": "space",
+            "display_name": "Space",
+            "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+            "build_status": "built",
+            "releases": [
+              "1.0"
+            ],
+            "latest_release": "1.0",
+            "source_commit": "cccccccccccccccccccccccccccccccccccccccc",
+            "source": {
+              "kind": "github-snapshot",
+              "origin": "https://github.com/owner/presets",
+              "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "snapshot": {
+                "key": "preset-sources/x.tar.gz",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            },
+            "built_from": {
+              "1.0": {
+                "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a changed digest starts unbuilt and keeps every release",
+    "hasRevisions": false,
+    "run": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "space",
+          "display_name": "Space",
+          "profile_digest": "3333333333333333333333333333333333333333333333333333333333333333",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/owner/presets",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "existing": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "space",
+          "display_name": "Space",
+          "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "build_status": "failed",
+          "releases": [
+            "1.0",
+            "1.1"
+          ],
+          "latest_release": "1.1",
+          "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/owner/presets",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "expected": {
+      "catalog": {
+        "schema_version": 3,
+        "game": "factorio",
+        "presets": [
+          {
+            "id": "space",
+            "display_name": "Space",
+            "profile_digest": "3333333333333333333333333333333333333333333333333333333333333333",
+            "build_status": "unbuilt",
+            "releases": [
+              "1.0",
+              "1.1"
+            ],
+            "latest_release": "1.1",
+            "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": {
+              "kind": "github-snapshot",
+              "origin": "https://github.com/owner/presets",
+              "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "snapshot": {
+                "key": "preset-sources/x.tar.gz",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            },
+            "built_from": {
+              "1.0": {
+                "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              },
+              "1.1": {
+                "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a schema 2 catalog without sources or a releases list",
+    "hasRevisions": false,
+    "run": {
+      "schema_version": 3,
+      "game": "minecraft",
+      "presets": [
+        {
+          "id": "main",
+          "display_name": "Main",
+          "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/owner/presets",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        },
+        {
+          "id": "lite",
+          "display_name": "Lite",
+          "profile_digest": "4444444444444444444444444444444444444444444444444444444444444444",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/owner/presets",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "existing": {
+      "schema_version": 2,
+      "game": "minecraft",
+      "source": {
+        "repository": "https://github.com/owner/presets",
+        "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "presets": [
+        {
+          "id": "main",
+          "display_name": "Main",
+          "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "build_status": "built",
+          "latest_release": "2.0"
+        },
+        {
+          "id": "lite",
+          "display_name": "Lite",
+          "profile_digest": "5555555555555555555555555555555555555555555555555555555555555555",
+          "build_status": "built",
+          "latest_release": null
+        },
+        {
+          "id": "gone",
+          "display_name": "Gone",
+          "profile_digest": "6666666666666666666666666666666666666666666666666666666666666666",
+          "build_status": "built",
+          "latest_release": "1.0"
+        }
+      ]
+    },
+    "expected": {
+      "catalog": {
+        "schema_version": 3,
+        "game": "minecraft",
+        "presets": [
+          {
+            "id": "main",
+            "display_name": "Main",
+            "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+            "build_status": "built",
+            "releases": [
+              "2.0"
+            ],
+            "latest_release": "2.0",
+            "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "source": {
+              "kind": "github-snapshot",
+              "origin": "https://github.com/owner/presets",
+              "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "snapshot": {
+                "key": "preset-sources/x.tar.gz",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            },
+            "built_from": {
+              "2.0": {
+                "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          },
+          {
+            "id": "lite",
+            "display_name": "Lite",
+            "profile_digest": "4444444444444444444444444444444444444444444444444444444444444444",
+            "build_status": "unbuilt",
+            "releases": [],
+            "latest_release": null,
+            "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": {
+              "kind": "github-snapshot",
+              "origin": "https://github.com/owner/presets",
+              "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "snapshot": {
+                "key": "preset-sources/x.tar.gz",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a panel run owns only its own preset ids",
+    "hasRevisions": false,
+    "run": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "custom",
+          "display_name": "Custom",
+          "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source": {
+            "kind": "panel",
+            "origin": "panel",
+            "revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "existing": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "custom",
+          "display_name": "Custom",
+          "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "build_status": "built",
+          "releases": [
+            "1.0"
+          ],
+          "latest_release": "1.0",
+          "source": {
+            "kind": "panel",
+            "origin": "panel",
+            "revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        },
+        {
+          "id": "other",
+          "display_name": "Other",
+          "profile_digest": "7777777777777777777777777777777777777777777777777777777777777777",
+          "build_status": "built",
+          "releases": [
+            "1.0"
+          ],
+          "latest_release": "1.0",
+          "source": {
+            "kind": "panel",
+            "origin": "panel",
+            "revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        },
+        {
+          "id": "space",
+          "display_name": "Space",
+          "profile_digest": "8888888888888888888888888888888888888888888888888888888888888888",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/owner/presets",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "expected": {
+      "catalog": {
+        "schema_version": 3,
+        "game": "factorio",
+        "presets": [
+          {
+            "id": "custom",
+            "display_name": "Custom",
+            "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+            "build_status": "built",
+            "releases": [
+              "1.0"
+            ],
+            "latest_release": "1.0",
+            "source": {
+              "kind": "panel",
+              "origin": "panel",
+              "revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "snapshot": {
+                "key": "preset-sources/x.tar.gz",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            },
+            "built_from": {
+              "1.0": {
+                "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                "revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+              }
+            }
+          },
+          {
+            "id": "other",
+            "display_name": "Other",
+            "profile_digest": "7777777777777777777777777777777777777777777777777777777777777777",
+            "build_status": "built",
+            "releases": [
+              "1.0"
+            ],
+            "latest_release": "1.0",
+            "source": {
+              "kind": "panel",
+              "origin": "panel",
+              "revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "snapshot": {
+                "key": "preset-sources/x.tar.gz",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            }
+          },
+          {
+            "id": "space",
+            "display_name": "Space",
+            "profile_digest": "8888888888888888888888888888888888888888888888888888888888888888",
+            "build_status": "unbuilt",
+            "releases": [],
+            "latest_release": null,
+            "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": {
+              "kind": "github-snapshot",
+              "origin": "https://github.com/owner/presets",
+              "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "snapshot": {
+                "key": "preset-sources/x.tar.gz",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a panel preset with a changed digest",
+    "hasRevisions": false,
+    "run": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "custom",
+          "display_name": "Custom",
+          "profile_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source": {
+            "kind": "panel",
+            "origin": "panel",
+            "revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "existing": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "custom",
+          "display_name": "Custom",
+          "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "build_status": "built",
+          "releases": [
+            "1.0",
+            "1.1"
+          ],
+          "latest_release": "1.1",
+          "source": {
+            "kind": "panel",
+            "origin": "panel",
+            "revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          },
+          "built_from": {
+            "1.1": {
+              "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+              "revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            }
+          }
+        }
+      ]
+    },
+    "expected": {
+      "catalog": {
+        "schema_version": 3,
+        "game": "factorio",
+        "presets": [
+          {
+            "id": "custom",
+            "display_name": "Custom",
+            "profile_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+            "build_status": "unbuilt",
+            "releases": [
+              "1.0",
+              "1.1"
+            ],
+            "latest_release": "1.1",
+            "source": {
+              "kind": "panel",
+              "origin": "panel",
+              "revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "snapshot": {
+                "key": "preset-sources/x.tar.gz",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            },
+            "built_from": {
+              "1.0": {
+                "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                "revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+              },
+              "1.1": {
+                "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+                "revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "an id another repository holds is refused",
+    "hasRevisions": false,
+    "run": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "rail",
+          "display_name": "Rail",
+          "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/owner/presets",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        },
+        {
+          "id": "space",
+          "display_name": "Space",
+          "profile_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/owner/presets",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "existing": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "rail",
+          "display_name": "Rail",
+          "profile_digest": "3333333333333333333333333333333333333333333333333333333333333333",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source_commit": "cccccccccccccccccccccccccccccccccccccccc",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/other/presets",
+            "revision": "cccccccccccccccccccccccccccccccccccccccc",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        },
+        {
+          "id": "space",
+          "display_name": "Space",
+          "profile_digest": "4444444444444444444444444444444444444444444444444444444444444444",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source": {
+            "kind": "panel",
+            "origin": "panel",
+            "revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "expected": {
+      "taken": "rail space"
+    }
+  },
+  {
+    "name": "a panel run may not take a repository's id",
+    "hasRevisions": false,
+    "run": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "space",
+          "display_name": "Space",
+          "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source": {
+            "kind": "panel",
+            "origin": "panel",
+            "revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "existing": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "space",
+          "display_name": "Space",
+          "profile_digest": "4444444444444444444444444444444444444444444444444444444444444444",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/owner/presets",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "expected": {
+      "taken": "space"
+    }
+  },
+  {
+    "name": "an empty published catalog",
+    "hasRevisions": false,
+    "run": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": [
+        {
+          "id": "space",
+          "display_name": "Space",
+          "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "source": {
+            "kind": "github-snapshot",
+            "origin": "https://github.com/owner/presets",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "snapshot": {
+              "key": "preset-sources/x.tar.gz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
+          }
+        }
+      ]
+    },
+    "existing": {
+      "schema_version": 3,
+      "game": "factorio",
+      "presets": []
+    },
+    "expected": {
+      "catalog": {
+        "schema_version": 3,
+        "game": "factorio",
+        "presets": [
+          {
+            "id": "space",
+            "display_name": "Space",
+            "profile_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+            "build_status": "unbuilt",
+            "releases": [],
+            "latest_release": null,
+            "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": {
+              "kind": "github-snapshot",
+              "origin": "https://github.com/owner/presets",
+              "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "snapshot": {
+                "key": "preset-sources/x.tar.gz",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a panel run keeps every preset of a schema 2 catalog, each with the catalog's source",
+    "hasRevisions": false,
+    "run": {
+      "schema_version": 3,
+      "game": "minecraft",
+      "presets": [
+        {
+          "id": "console-vanilla",
+          "display_name": "Console vanilla",
+          "profile_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source": {
+            "kind": "panel",
+            "origin": "panel",
+            "revision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "snapshot": {
+              "key": "preset-sources/panel/minecraft/console-vanilla/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.json",
+              "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          }
+        }
+      ]
+    },
+    "existing": {
+      "schema_version": 2,
+      "game": "minecraft",
+      "source": {
+        "kind": "github-snapshot",
+        "origin": "https://github.com/example/presets",
+        "revision": "1111111111111111111111111111111111111111",
+        "repository": "https://github.com/example/presets",
+        "commit": "1111111111111111111111111111111111111111",
+        "snapshot": {
+          "key": "config-sources/example/presets/1111111111111111111111111111111111111111.tar.gz",
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      },
+      "presets": [
+        {
+          "id": "modded",
+          "display_name": "Modded",
+          "profile_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "source_commit": "2222222222222222222222222222222222222222",
+          "build_status": "ready",
+          "releases": [
+            "1.1",
+            "1.2"
+          ],
+          "latest_release": "1.2"
+        },
+        {
+          "id": "light",
+          "display_name": "Light",
+          "profile_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "source_commit": "1111111111111111111111111111111111111111",
+          "build_status": "ready",
+          "releases": [
+            "2.1"
+          ],
+          "latest_release": "2.1",
+          "footprint": {
+            "memory_mib": 4096,
+            "cores": 1
+          }
+        }
+      ]
+    },
+    "expected": {
+      "catalog": {
+        "schema_version": 3,
+        "game": "minecraft",
+        "presets": [
+          {
+            "id": "console-vanilla",
+            "display_name": "Console vanilla",
+            "profile_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "build_status": "unbuilt",
+            "releases": [],
+            "latest_release": null,
+            "source": {
+              "kind": "panel",
+              "origin": "panel",
+              "revision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "snapshot": {
+                "key": "preset-sources/panel/minecraft/console-vanilla/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.json",
+                "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+              }
+            }
+          },
+          {
+            "id": "modded",
+            "display_name": "Modded",
+            "profile_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source_commit": "2222222222222222222222222222222222222222",
+            "build_status": "ready",
+            "releases": [
+              "1.1",
+              "1.2"
+            ],
+            "latest_release": "1.2",
+            "source": {
+              "kind": "github-snapshot",
+              "origin": "https://github.com/example/presets",
+              "revision": "1111111111111111111111111111111111111111",
+              "snapshot": {
+                "key": "config-sources/example/presets/1111111111111111111111111111111111111111.tar.gz",
+                "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+              }
+            }
+          },
+          {
+            "id": "light",
+            "display_name": "Light",
+            "profile_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "source_commit": "1111111111111111111111111111111111111111",
+            "build_status": "ready",
+            "releases": [
+              "2.1"
+            ],
+            "latest_release": "2.1",
+            "footprint": {
+              "memory_mib": 4096,
+              "cores": 1
+            },
+            "source": {
+              "kind": "github-snapshot",
+              "origin": "https://github.com/example/presets",
+              "revision": "1111111111111111111111111111111111111111",
+              "snapshot": {
+                "key": "config-sources/example/presets/1111111111111111111111111111111111111111.tar.gz",
+                "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a panel run keeps the presets of a catalog that names no source",
+    "hasRevisions": false,
+    "run": {
+      "schema_version": 3,
+      "game": "minecraft",
+      "presets": [
+        {
+          "id": "console-vanilla",
+          "display_name": "Console vanilla",
+          "profile_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "build_status": "unbuilt",
+          "releases": [],
+          "latest_release": null,
+          "source": {
+            "kind": "panel",
+            "origin": "panel",
+            "revision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "snapshot": {
+              "key": "preset-sources/panel/minecraft/console-vanilla/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.json",
+              "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          }
+        }
+      ]
+    },
+    "existing": {
+      "schema_version": 2,
+      "game": "minecraft",
+      "presets": [
+        {
+          "id": "modded",
+          "display_name": "Modded",
+          "profile_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "source_commit": "2222222222222222222222222222222222222222",
+          "build_status": "ready",
+          "releases": [
+            "1.1",
+            "1.2"
+          ],
+          "latest_release": "1.2"
+        },
+        {
+          "id": "light",
+          "display_name": "Light",
+          "profile_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "source_commit": "1111111111111111111111111111111111111111",
+          "build_status": "ready",
+          "releases": [
+            "2.1"
+          ],
+          "latest_release": "2.1",
+          "footprint": {
+            "memory_mib": 4096,
+            "cores": 1
+          }
+        }
+      ]
+    },
+    "expected": {
+      "catalog": {
+        "schema_version": 3,
+        "game": "minecraft",
+        "presets": [
+          {
+            "id": "console-vanilla",
+            "display_name": "Console vanilla",
+            "profile_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "build_status": "unbuilt",
+            "releases": [],
+            "latest_release": null,
+            "source": {
+              "kind": "panel",
+              "origin": "panel",
+              "revision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "snapshot": {
+                "key": "preset-sources/panel/minecraft/console-vanilla/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.json",
+                "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+              }
+            }
+          },
+          {
+            "id": "modded",
+            "display_name": "Modded",
+            "profile_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source_commit": "2222222222222222222222222222222222222222",
+            "build_status": "ready",
+            "releases": [
+              "1.1",
+              "1.2"
+            ],
+            "latest_release": "1.2"
+          },
+          {
+            "id": "light",
+            "display_name": "Light",
+            "profile_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "source_commit": "1111111111111111111111111111111111111111",
+            "build_status": "ready",
+            "releases": [
+              "2.1"
+            ],
+            "latest_release": "2.1",
+            "footprint": {
+              "memory_mib": 4096,
+              "cores": 1
+            }
+          }
+        ]
+      }
+    }
+  }
+]

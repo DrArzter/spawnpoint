@@ -18,6 +18,12 @@ export type { ApiErrorCode };
 export type { AccessCandidate, AccessIdentity, AccessInvitation, AccessInvitationCheck, AccessPermission, AccessRole, AccessRoleDirectory, AccountProfile, AppearancePreference, ApprovedIdentity, InvitationRecipient, InvitationSummary, IssuedAccessInvitation, LinkedLoginAccount, LinkedLoginAccounts, LoginOptions, RoleDefinition, SubscriptionState, VisitorSession };
 /** A signed-in session; `demo` is set by a transport whose data is not real, so the panel can say so. */
 export type ActiveSession = ServedSession & Readonly<{ demo?: boolean }>;
+
+/** One version a field of a game's preset may name, newest first in a list (ADR-0116); a loader's list has no dates. */
+export type GameVersion = Readonly<{ id: string; releasedAt: string | null }>;
+export type GameVersionList = Readonly<{ gameId: string; field: string; latest: string | null; versions: readonly GameVersion[] }>;
+/** A preset made in the console: its id, its name and its game's spec. */
+export type PresetDraft = Readonly<{ id: string; displayName: string; spec: Readonly<Record<string, unknown>> }>;
 /** A world's recent log, and the owner's assistant (contract/world-log.ts, contract/assistant.ts). */
 export type { WorldLogRead, WorldLogStatus } from "../../../contract/world-log";
 export type { Inbox, InboxEntry, MarkRead, NotificationLink, NotificationSeverity } from "../../../contract/notifications";
@@ -201,7 +207,8 @@ export type SpawnpointApi = Readonly<{
   signInWithPassword(email: string, password: string): Promise<AuthState>;
   registerWithPassword(email: string, password: string, displayName: string, invitationToken?: string): Promise<{ result: "verification_sent"; email: string }>;
   resendEmailVerification(email: string, invitationToken?: string): Promise<void>;
-  verifyEmail(token: string): Promise<AuthState>;
+  /** The link proves the mailbox; the password proves the person who registered it. */
+  verifyEmail(token: string, password: string): Promise<AuthState>;
   requestPasswordReset(email: string): Promise<void>;
   resetPassword(token: string, password: string): Promise<void>;
   /** Ends the session at its source. Navigation afterwards is the caller's, and is shared. */
@@ -249,6 +256,12 @@ export type SpawnpointApi = Readonly<{
   requestHostDeletion(instanceId: string, snapshot: boolean): Promise<{ operationId: string }>;
   requestCreateWorld(gameId: string, presetId: string, displayName: string, release: string, placement: "configured" | "fleet", connectivity: "zerotier" | "raw" | "route53", auth?: "game" | "external"): Promise<{ id: string; displayName: string }>;
   requestReleaseBuild(gameId: string, presetId: string, profileDigest: string, retryRelease?: string): Promise<{ release: string; attempt: number }>;
+  /** The versions a field of a console preset may name, read with the values of the fields its list depends on (ADR-0116). */
+  loadGameVersions(gameId: string, field: string, values: Readonly<Record<string, string>>): Promise<GameVersionList>;
+  /** Stores a console preset and asks the catalog to publish it; it is listed, unbuilt, within a minute. */
+  requestCreatePreset(gameId: string, draft: PresetDraft): Promise<{ presetId: string; revision: string }>;
+  /** Deletes a console preset (ADR-0119); its worlds stay. */
+  requestPresetDeletion(gameId: string, presetId: string): Promise<void>;
   requestUpdateWorldSettings(gameId: string, worldId: string, placement: "configured" | "fleet", connectivity: "zerotier" | "raw" | "route53", auth?: "game" | "external", market?: "spot" | "on-demand"): Promise<void>;
   requestPackDownload(gameId: string, worldId: string): Promise<{ release: string; url: string }>;
   loadBackups(gameId: string, worldId: string): Promise<BackupInventory>;

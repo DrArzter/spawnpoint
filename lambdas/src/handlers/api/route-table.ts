@@ -9,6 +9,7 @@ import { worldsRoutes } from "./worlds-routes.ts";
 import { operationsRoutes } from "./operations-routes.ts";
 import { metricsRoutes } from "./metrics-routes.ts";
 import { releasesRoutes } from "./releases-routes.ts";
+import { presetsRoutes } from "./presets-routes.ts";
 import { backupsRoutes } from "./backups-routes.ts";
 import { promotionRoutes } from "./promotion-routes.ts";
 import { hostsRoutes } from "./hosts-routes.ts";
@@ -70,6 +71,7 @@ export function apiDeployment(flags: FeatureFlags): ApiDeployment {
     operationsRoutes,
     metricsRoutes,
     releasesRoutes,
+    presetsRoutes,
     backupsRoutes,
     promotionRoutes,
     hostsRoutes,

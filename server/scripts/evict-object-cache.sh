@@ -17,6 +17,8 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=_common.sh
 source "${SCRIPT_DIR}/_common.sh"
+# shellcheck source=_release-manifest.sh
+source "${SCRIPT_DIR}/_release-manifest.sh"
 # shellcheck source=_object-cache.sh
 source "${SCRIPT_DIR}/_object-cache.sh"
 
@@ -52,7 +54,7 @@ declare -A keep_digest=()
 for keep in "${keeps[@]}"; do
   keep_manifest="${SERVER_DIR}/releases/${keep}/manifest.json"
   [[ -f "${keep_manifest}" && ! -L "${keep_manifest}" ]] || die "manifest of kept release ${keep} is not readable; nothing is evicted"
-  digests="$(jq -r '(.server.mods[], (.server.overrides // [])[]) | .sha256 | select(type == "string")' "${keep_manifest}")" ||
+  digests="$(release_manifest_jq -r "${RELEASE_MANIFEST} server_files[].sha256 | select(type == \"string\")" "${keep_manifest}")" ||
     die "manifest of kept release ${keep} is not valid; nothing is evicted"
   while read -r digest; do
     [[ -z "${digest}" ]] || keep_digest["${digest}"]=1

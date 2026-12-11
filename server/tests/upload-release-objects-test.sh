@@ -84,7 +84,7 @@ make_payload() {
   printf 'players only\n' >"${dir}/client-mods/shaders.jar"
   "${scripts}/build-release-manifest.sh" "${release}" 1.20.1 0.19.3 "${dir}/mods" "${dir}/manifest.json" >/dev/null
   jq --arg sha "$(sha256sum "${dir}/client-mods/shaders.jar" | cut -d' ' -f1)" --argjson bytes "$(stat --format %s "${dir}/client-mods/shaders.jar")" \
-    '.client = {kind: "mod-set", mods: [{file: "shaders.jar", sha256: $sha, bytes: $bytes}]}' "${dir}/manifest.json" >"${dir}/m.json"
+    '.client = {files: [{path: "client-mods/shaders.jar", sha256: $sha, bytes: $bytes}]} | .spec.client_kind = "mod-set"' "${dir}/manifest.json" >"${dir}/m.json"
   mv -- "${dir}/m.json" "${dir}/manifest.json"
 }
 

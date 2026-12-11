@@ -33,11 +33,11 @@ RELEASE_CLIENT_PACK="${fixture}/payload/client.zip" \
     4.1 1.20.1 0.19.3 "${fixture}/payload/mods" "${manifest}" >/dev/null
 
 jq -e '
-  .loader == {type: "fabric", version: "0.19.3"} and
-  (.server.mods | length) == 10 and
-  (.server.overrides | length) == 2 and
-  .client.kind == "curseforge-modpack" and
-  .client.file == "client.zip"
+  .spec.loader == {type: "fabric", version: "0.19.3"} and
+  ([.server.files[] | select(.path | startswith("mods/"))] | length) == 10 and
+  ([.server.files[] | select(.path | startswith("overrides/"))] | length) == 2 and
+  .spec.client_kind == "curseforge-modpack" and
+  [.client.files[].path] == ["client.zip"]
 ' "${manifest}" >/dev/null
 
 ln -s -- "${repository_root}/server/tests/fake-aws" "${fixture}/bin/aws"

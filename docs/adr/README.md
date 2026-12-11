@@ -179,6 +179,14 @@ written down when it is about to be implemented, not instead of implementing it.
 | [0112](0112-install-from-aws-cloudshell-with-nothing-but-an-aws-account.md) | Install from AWS CloudShell with nothing but an AWS account | Accepted | M6 |
 | [0113](0113-notifications-are-modules-topics-sources-and-channels.md) | Notifications are modules: topics, sources and channels | Proposed | M6 |
 | [0115](0115-the-console-speaks-direction-b-instrument.md) | The console speaks direction B (Instrument) | Accepted | M6 |
+| [0116](0116-a-preset-is-a-shared-envelope-and-a-game-spec.md) | A preset is a shared envelope and a game's own spec | Accepted | M6 |
+| [0117](0117-the-identity-admin-is-applied-behind-its-own-gate.md) | The identity-admin role is applied behind its own owner gate | Accepted | M6 |
+| [0118](0118-a-preset-picks-its-mods-from-a-source-its-game-names.md) | A preset picks its mods from a source its game names | Proposed | M6 |
+| [0119](0119-a-deleted-preset-leaves-its-worlds-and-frees-the-releases-no-one-holds.md) | A deleted preset leaves its worlds and frees the releases no one holds | Proposed | M6 |
+| [0120](0120-a-game-container-keeps-only-the-powers-its-start-needs.md) | A game container keeps only the powers its start needs | Accepted | M6 |
+| [0121](0121-the-observability-tier-holds-no-socket-a-game-can-reach.md) | The observability tier holds no socket a game can reach | Accepted | M6 |
+| [0122](0122-root-in-a-container-is-nobody-on-the-host.md) | Root in a container is nobody on the host | Accepted | M6 |
+| [0123](0123-prometheus-reads-only-the-container-list.md) | Prometheus reads only the container list | Accepted | M6 |
 
 ## Decisions still to record
 

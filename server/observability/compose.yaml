@@ -6,6 +6,10 @@
 #
 # This file must come first in a game's GAME_COMPOSE_FILES, so a game can
 # override what it needs to.
+#
+# The tier lives on its own network, `metrics`, never on the session's default
+# one (ADR-0121): a game server reaches none of it. A game's exporter joins
+# `metrics` to be scraped (compose.minecraft-observability.yaml).
 services:
   node-exporter:
     image: quay.io/prometheus/node-exporter:v1.11.1@sha256:0f422f62c15f154af8d8572b23d623aebfb10cec73a5c654d18f911f3f9df241
@@ -13,25 +17,85 @@ services:
       - --path.rootfs=/host
       - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+)($$|/)
     pid: host
+    # It reads the host's processes and files as the host sees them, so it
+    # keeps the host's user namespace (ADR-0122), as do cadvisor and the proxy.
+    userns_mode: host
     volumes:
       - /:/host:ro,rslave
+    networks:
+      metrics: {}
     restart: "no"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    pids_limit: 256
+
+  # The one service that holds the Docker socket (ADR-0121). A mount marked
+  # read-only does not limit the Docker API: a client of the socket can start
+  # a privileged container. The proxy answers reads of containers, networks
+  # and the engine's info and version, and refuses every write and exec.
+  # Only cadvisor reaches it, on a network with no way out; Prometheus has its
+  # own list-only proxy on a host (ADR-0123).
+  docker-api:
+    image: tecnativa/docker-socket-proxy@sha256:fd2294f299284d272199257f0455ec0e80557c34d5cf2803ff3fc8b6562a4d99
+    environment:
+      CONTAINERS: "1"
+      NETWORKS: "1"
+      INFO: "1"
+      VERSION: "1"
+      POST: "0"
+    userns_mode: host
+    # With remapping on, the image's own files belong to the shifted root, which
+    # a process in the host namespace cannot write without a capability; haproxy
+    # writes only its pid file, so /run is its own.
+    tmpfs:
+      - /run
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      docker-api: {}
+    # cadvisor asks Docker once, at its start, and does not ask again: it and
+    # Prometheus start only when the proxy answers.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/_ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    restart: "no"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    pids_limit: 256
 
   cadvisor:
     image: ghcr.io/google/cadvisor:v0.60.5@sha256:763aecf1c32c2be8a1a75f9abfc2fc461005c9dbbaa39cb356b354aac1296dbe
     command:
       - --docker_only=true
       - --housekeeping_interval=15s
-    privileged: true
-    devices:
-      - /dev/kmsg:/dev/kmsg
+      - --docker=tcp://docker-api:2375
+    userns_mode: host
+    # Not privileged (ADR-0121). It reads cgroups and Docker's folders, and
+    # asks the proxy for names and labels. Docker's containers live in
+    # containerd, and cadvisor reads them only through containerd's socket,
+    # which is as strong as Docker's: so no game server can reach cadvisor.
     volumes:
       - /:/rootfs:ro
-      - /var/run:/var/run:ro
       - /sys:/sys:ro
       - /var/lib/docker:/var/lib/docker:ro
       - /dev/disk:/dev/disk:ro
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+    networks:
+      metrics: {}
+      docker-api: {}
+    depends_on:
+      docker-api:
+        condition: service_healthy
     restart: "no"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    cap_add: [DAC_READ_SEARCH]
+    pids_limit: 256
 
   prometheus:
     image: prom/prometheus:v3.5.3@sha256:ddc2493835a1509976d5e4e0c94199c4f843ce1f42dd6bcfc8231ba734a93ff7
@@ -47,10 +111,16 @@ services:
     volumes:
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
+    networks:
+      metrics: {}
     depends_on:
       - node-exporter
       - cadvisor
     restart: "no"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    pids_limit: 512
 
   grafana:
     image: grafana/grafana:13.1.0@sha256:121a7a9ece6dc10b969f1f96eed64b4f07dfac0d0b8abc070f7cb83bbde86f63
@@ -70,9 +140,21 @@ services:
       - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./observability/grafana/dashboards/shared:/var/lib/grafana/dashboards/shared:ro
       - grafana-data:/var/lib/grafana
+    networks:
+      metrics: {}
     depends_on:
       - prometheus
     restart: "no"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    pids_limit: 512
+
+networks:
+  metrics: {}
+  # No route out: the proxy talks to cadvisor and nothing else.
+  docker-api:
+    internal: true
 
 volumes:
   prometheus-data:

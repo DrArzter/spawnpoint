@@ -7,8 +7,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { action } from "../src/core/actions.ts";
+import { sourceView } from "../src/core/preset-source.ts";
 import { flashItems, pageKey, startsAtTop, transitionKind } from "../src/skins/console/Shell.tsx";
 import { ActionButton, LinkButton, withoutRepeatedReason } from "../src/skins/console/ui/ActionButton.tsx";
+import { lower, raise, topOf } from "../src/skins/console/ui/Layer.tsx";
+import { ProgressBar } from "../src/skins/console/ui/ProgressBar.tsx";
+import { Boot } from "../src/skins/console/Boot.tsx";
 import { Address } from "../src/skins/console/ui/Address.tsx";
 import { relativeTime } from "../src/skins/console/ui/Ago.tsx";
 import { Card } from "../src/skins/console/ui/Card.tsx";
@@ -16,7 +20,7 @@ import { Copy } from "../src/skins/console/ui/Copy.tsx";
 import { GameGlyph } from "../src/skins/console/ui/GameGlyph.tsx";
 import { DetailList } from "../src/skins/console/ui/DetailList.tsx";
 import { Decision } from "../src/skins/console/ui/Decision.tsx";
-import { Dialog, dimCloses, dimPress, escapeOutcome, FIRST_FOCUS, firstFocus, onDim, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
+import { Dialog, dimPress, escapeOutcome, FIRST_FOCUS, firstFocus, onDim, restoreFocus } from "../src/skins/console/ui/Dialog.tsx";
 import { invitationDirty } from "../src/core/data.ts";
 import { Empty, LoadError } from "../src/skins/console/ui/Empty.tsx";
 import { Checkbox, Field, FieldAction, Select, TextArea, TextInput, Toggle } from "../src/skins/console/ui/Fields.tsx";
@@ -25,6 +29,7 @@ import { elapsed } from "../src/skins/console/ui/Flashbar.tsx";
 import { frameItems } from "../src/skins/console/ui/Frame.tsx";
 import { Grid } from "../src/skins/console/ui/Grid.tsx";
 import { Indicator } from "../src/skins/console/ui/Indicator.tsx";
+import { MarkedText } from "../src/skins/console/ui/MarkedText.tsx";
 import { menuStep, menuTip, openFocus } from "../src/skins/console/ui/Menu.tsx";
 import { MenuButton } from "../src/skins/console/ui/MenuButton.tsx";
 import { nextLeaving, stackOf } from "../src/skins/console/ui/leaving.ts";
@@ -256,27 +261,16 @@ test("SidePanel: every drawer carries a labelled, focusable separator; one witho
   assert.doesNotMatch(html(createElement(Dialog, { title: "Delete?", cancel: action("cancel", "Cancel", noop) })), /c-panel-grip/, "a centred dialog is not a drawer");
 });
 
-test("the dim area: every side panel and a dialog with nothing to confirm close on it; a confirmation does not (owner rule)", () => {
-  assert.equal(dimCloses("panel", true), true, "a form drawer");
-  assert.equal(dimCloses("panel", false), true, "a reading drawer");
-  assert.equal(dimCloses("dialog", false), true, "a dialog with nothing to confirm");
-  assert.equal(dimCloses("dialog", true), false, "a confirmation closes only by its buttons, X and Escape");
-  const drawer = html(createElement(SidePanel, { title: "Inbox", cancel: action("inbox.close", "Close", noop) }, "body"));
-  assert.match(drawer, /<dialog[^>]* data-dim="close"/, "the gate finds every surface the dim closes");
-  const confirm = html(createElement(Dialog, { title: "Delete?", cancel: action("cancel", "Cancel", noop), actions: createElement(ActionButton, { action: action("confirm", "Delete", noop) }) }));
-  assert.doesNotMatch(confirm, /data-dim/);
-  assert.match(html(createElement(Dialog, { title: "Keyboard shortcuts", cancel: action("shortcuts.close", "Close", noop) })), /data-dim="close"/);
-});
-
-test("the dim area: only a press that goes down and comes up on it counts, and typed input asks first (owner rule)", () => {
+test("the dim area closes every dialog and side panel, a confirmation included; only a press that goes down and comes up on it counts, and typed input asks first (owner rule)", () => {
   const box = { left: 800, top: 0, right: 1440, bottom: 900 };
   assert.equal(onDim({ x: 400, y: 300 }, box), true);
   assert.equal(onDim({ x: 900, y: 300 }, box), false);
-  assert.equal(dimPress(true, true, true, false), "close");
-  assert.equal(dimPress(true, false, true, false), "none", "a drag or selection that starts inside and ends on the dim");
-  assert.equal(dimPress(true, true, false, false), "none", "a press that ends inside");
-  assert.equal(dimPress(true, true, true, true), "ask", "unsaved input is not lost without a question");
-  assert.equal(dimPress(false, true, true, false), "none", "a confirmation ignores the dim");
+  assert.equal(dimPress(true, true, false), "close");
+  assert.equal(dimPress(false, true, false), "none", "a drag or selection that starts inside and ends on the dim");
+  assert.equal(dimPress(true, false, false), "none", "a press that ends inside");
+  assert.equal(dimPress(true, true, true), "ask", "unsaved input is not lost without a question");
+  const source = readFileSync(new URL("../src/skins/console/ui/Dialog.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /data-dim|dimCloses/, "no surface opts out of the dim");
 });
 
 test("a dirty surface asks on Escape as on the dim; a clean one closes (owner rule)", () => {
@@ -288,9 +282,8 @@ test("dirty comes from the model's draft, so a change made only with buttons cou
   assert.equal(invitationDirty("broadcast", "", 0), false, "nothing changed");
   assert.equal(invitationDirty("direct", "", 0), true, "a Segmented pick alone fires no input event and still counts");
   assert.equal(invitationDirty("broadcast", "", 2), true, "a recipient picked by a checkbox");
-  assert.equal(dimPress(true, true, true, invitationDirty("direct", "", 0)), "ask");
+  assert.equal(dimPress(true, true, invitationDirty("direct", "", 0)), "ask");
   const panel = (dirty: boolean) => html(createElement(SidePanel, { title: "Invite players", cancel: action("invite.close", "Cancel", noop), dirty, actions: createElement(ActionButton, { action: action("invite.send", "Send", noop) }) }));
-  assert.match(panel(true), /data-dim="close"/, "a dirty panel still answers the dim, by asking");
   assert.doesNotMatch(panel(true), /c-dialog-ask/, "the question shows only after a press or Escape");
 });
 
@@ -695,6 +688,12 @@ test("FilterBar: tokens with remove buttons, a combobox, matches only while filt
   assert.deepEqual(applyFilter(rows, [{ property: "hosting", value: "Fleet" }, { property: null, value: "PINE" }], (row, id) => row[id as "hosting"], (row) => row.name).map((row) => row.name), ["Hollow Pines"]);
 });
 
+test("MarkedText: the text is cut first and its one mark follows it", () => {
+  const marked = html(createElement(MarkedText, { text: "minecraft-vanilla", mark: createElement(Indicator, { status: { kind: "absent", label: "Preset removed" } }) }));
+  assert.match(marked, /^<span class="c-marked"><span class="c-marked-text" data-cut="minecraft-vanilla">minecraft-vanilla<\/span><span aria-label="Preset removed"/);
+  assert.equal(html(createElement(MarkedText, { text: "plain", mark: false })), '<span class="c-marked"><span class="c-marked-text" data-cut="plain">plain</span></span>');
+});
+
 test("Tiles, Pager, preferences, skeleton rows and the stat card", () => {
   const tiles = html(createElement(Tiles, { label: "Worlds by state" }, createElement(Tile, { status: { kind: "ok", label: "Online" }, count: 0, pressed: false, onPress: noop })));
   assert.match(tiles, /aria-pressed="false" class="c-tile" disabled=""/, "a state no world holds cannot be pressed");
@@ -702,6 +701,9 @@ test("Tiles, Pager, preferences, skeleton rows and the stat card", () => {
   const pager = html(createElement(Pager, { page: 5, pages: 9, onPage: noop }));
   assert.match(pager, /aria-current="page" aria-label="Page 5"/);
   assert.match(pager, /…/);
+  // The button reset leaves text at its start: a page number is centred in its mark.
+  const tilesSheet = readFileSync(new URL("../src/skins/console/styles/tiles.css", import.meta.url), "utf8");
+  assert.match(tilesSheet, /\.c-pager-page \{[^}]*place-items: center;/);
   assert.deepEqual(pageOf([1, 2, 3, 4, 5], 9, 2), { rows: [5], page: 3, pages: 3 });
   const prefs = html(createElement(TablePreferences, { pageSize: { value: 25, set: noop } }));
   assert.match(prefs, /aria-haspopup="menu"/);
@@ -838,11 +840,14 @@ test("A table's remembered widths come back only for the same columns at the sam
   assert.equal(restoredTracks(undefined, 5, 980), null);
 });
 
-test("SourceRef: the repository and short commit in mono, a link only when given one, cut to its cell", () => {
-  const plain = html(createElement(SourceRef, { repository: "https://github.com/example/presets", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5" }));
+test("SourceRef: the repository or the console and the short revision in mono, a GitHub commit linked, cut to its cell", () => {
+  const github = sourceView({ kind: "github-snapshot", repository: "https://github.com/example/presets", commit: "7f3c19ab4d0e52b8916cfa07d5e483126bd90af5" });
+  const plain = html(createElement(SourceRef, { source: github, link: false }));
   assert.match(plain, /^<span class="c-mono c-faint c-source" data-tip="https:\/\/github.com\/example\/presets@7f3c19ab4d0e52b8916cfa07d5e483126bd90af5">example\/presets@7f3c19a<\/span>$/);
-  const linked = html(createElement(SourceRef, { commit: "7f3c19ab4d0e52b8", href: "https://github.com/example/presets/commit/7f3c19ab4d0e52b8" }));
-  assert.match(linked, /^<a class="c-mono c-source" href="https:\/\/github.com\/example\/presets\/commit\/7f3c19ab4d0e52b8" rel="noreferrer" target="_blank"[^>]*>@7f3c19a<\/a>$/);
+  const linked = html(createElement(SourceRef, { source: github, bare: true }));
+  assert.match(linked, /^<a class="c-mono c-source" href="https:\/\/github.com\/example\/presets\/commit\/7f3c19ab4d0e52b8916cfa07d5e483126bd90af5" rel="noreferrer" target="_blank"[^>]*>@7f3c19a<\/a>$/);
+  const console = html(createElement(SourceRef, { source: sourceView({ kind: "panel", revision: "c4f1a07e93b25d68e1f04a9c3b7d2e5f8a61c09d4e7b3f25a8c06d91e4b7f3a2" }), bare: true }));
+  assert.match(console, /^<span class="c-mono c-faint c-source" data-tip="console c4f1a07e[0-9a-f]+">console@c4f1a07<\/span>$/);
   const sheet = readFileSync(new URL("../src/skins/console/styles/source.css", import.meta.url), "utf8");
   assert.match(sheet, /\.c-source \{[^}]*max-width: 100%;[^}]*text-overflow: ellipsis;/);
   for (const screen of ["Releases.tsx", "tabs/Releases.tsx", "ui/DetailList.tsx"]) {
@@ -934,4 +939,45 @@ test("Settings: one row a setting, its name then its control, on the shared trac
   const { Setting, Settings } = await import("../src/skins/console/ui/Setting.tsx");
   const markup = html(createElement(Settings, null, createElement(Setting, { label: "Hosting" }, "control")));
   assert.equal(markup, '<div class="c-settings"><div class="c-setting"><span class="c-setting-label">Hosting</span><span class="c-setting-control">control</span></div></div>');
+});
+
+test("ProgressBar: an operation's bar takes the busy colour; the first load's takes the accent", () => {
+  const busy = renderToStaticMarkup(createElement(ProgressBar, { label: "Starting" }));
+  assert.match(busy, /role="progressbar"/);
+  assert.match(busy, /aria-label="Starting"/);
+  assert.doesNotMatch(busy, /c-progress-accent/);
+  const boot = renderToStaticMarkup(createElement(Boot, { model: { title: "Loading" } as never }));
+  assert.match(boot, /class="c-progress c-progress-accent"/);
+  const sheet = readFileSync(new URL("../src/skins/console/styles/skeleton.css", import.meta.url), "utf8");
+  assert.match(sheet, /\.c-progress-accent \.c-progress-run \{\s*background: var\(--c-accent\);/);
+});
+
+test("one dialog for each kind of surface: a surface that replaces another swaps what it holds, so a drawer never closes and opens again (owner rule)", () => {
+  let stack = raise([], "inbox");
+  assert.equal(topOf(stack), "inbox");
+  // One action closes the inbox and opens an alarm: the stack never empties, so the dialog stays open.
+  stack = raise(lower(stack, "inbox"), "alarm");
+  assert.deepEqual(stack, ["alarm"]);
+  stack = raise(stack, "confirm");
+  assert.equal(topOf(stack), "confirm", "a surface opened over another is drawn");
+  stack = lower(stack, "confirm");
+  assert.equal(topOf(stack), "alarm", "the one under it comes back");
+  assert.equal(topOf(lower(stack, "alarm")), null, "the dialog closes with the last surface");
+  const shell = readFileSync(new URL("../src/skins/console/Shell.tsx", import.meta.url), "utf8");
+  assert.match(shell, /<Layers>/, "the console's frame hosts every surface");
+  const dialog = readFileSync(new URL("../src/skins/console/ui/Dialog.tsx", import.meta.url), "utf8");
+  assert.match(dialog, /createPortal\(parts_, host\.element\)/);
+  assert.doesNotMatch(dialog, /setTimeout|performance\.now/, "no timer decides what a surface does");
+});
+
+test("a timer in the console measures time, never stands in for an event: motion ends on its own animation (owner rule)", async () => {
+  const { readdirSync } = await import("node:fs");
+  const root = new URL("../src/skins/console/", import.meta.url);
+  const files = (dir: URL): URL[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(new URL(`${entry.name}/`, dir)) : /\.tsx?$/.test(entry.name) ? [new URL(entry.name, dir)] : []));
+  // Each of these waits out a span a person reads by: a dwell, a clock, the front door's own loop.
+  const allowed = new Set(["ui/Copy.tsx", "ui/Toast.tsx", "ui/Flashbar.tsx", "DoorExample.tsx"]);
+  const timed = files(root).filter((file) => /set(Timeout|Interval)\(/.test(readFileSync(file, "utf8"))).map((file) => file.pathname.slice(root.pathname.length));
+  assert.deepEqual(timed.filter((file) => !allowed.has(file)), []);
+  const hooks = readFileSync(new URL("../src/shell/hooks.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(hooks, /BOOT_(DELAY|MINIMUM)_MS|setTimeout/, "the boot card neither waits to appear nor holds the console back");
 });

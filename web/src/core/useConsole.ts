@@ -13,7 +13,7 @@ import type { ControlPlaneSnapshot, Game, OwnerBootstrap, Page, Preset, ServerSt
 import { CONSOLE_HOME_HASH, routeHash, type AppRoute } from "../routing";
 import { configuredHosts, deriveSharedHostSession, gameOperations, nextReadingExpiry, operationTransition, worldSessionActive, type SharedHostSession } from "../session";
 import { NO_PENDING, pendingOf, withoutPending, withPending, type Confirmation, type Pending, type PendingMap, type SessionAction, type WorldActionKind } from "../shell/actions";
-import { useAppearance, useBootCard, useRoute, useStoredState } from "../shell/hooks";
+import { useAppearance, useRoute, useStoredState } from "../shell/hooks";
 import { initializeTelegram, openInBrowser, type ViewerProfile } from "../telegram";
 import { action } from "./actions";
 import { releaseBuildExpectation } from "./release-builds";
@@ -128,7 +128,6 @@ function fleetOverviewOf(game: Game | undefined): boolean {
 
 export type ConsoleController = Readonly<{
   booted: boolean;
-  bootVisible: boolean;
   shell: ShellModel;
   route: AppRoute;
   navigate: (patch: Partial<AppRoute>, options?: { replace?: boolean }) => void;
@@ -155,6 +154,9 @@ export type ConsoleController = Readonly<{
   worldCallbacks: WorldCallbacks;
   requestSession: (game: Game, world: World, action: SessionAction) => void;
   requestCreateWorld: (game: Game, preset?: Preset | null) => void;
+  /** Opens the preset form of a game (ADR-0116). */
+  requestCreatePreset: (game: Game) => void;
+  requestPresetDeletion: (game: Game, preset: Preset) => void;
   requestBuild: (game: Game, preset: Preset) => void;
   /** Asks to delete a persistent host no world is placed on (ADR-0100). */
   requestHostDeletion: (host: Readonly<{ providerRef: string; name: string }>) => void;
@@ -172,6 +174,8 @@ export type ConsoleController = Readonly<{
   closeInvite: () => void;
   creating: { game: Game; preset: Preset | null } | null;
   closeCreating: () => void;
+  creatingPreset: Game | null;
+  closeCreatingPreset: () => void;
   createWorld: (game: Game, preset: Preset, name: string, release: string, placement: WorldPlacement, connectivity: World["connectivity"], auth?: "game") => Promise<void>;
   editing: { game: Game; world: World } | null;
   closeEditing: () => void;
@@ -191,7 +195,7 @@ export type ConsoleController = Readonly<{
   notify: Notify;
 }>;
 
-export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, notify: Notify): ConsoleController {
+export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleController {
   const api = useApi();
   // The picture is the one part of the session the person changes here.
   const [photoUrl, setPhotoUrl] = useState<string | null | undefined>(undefined);
@@ -213,7 +217,6 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     return () => window.clearTimeout(timer);
   }, [controlPlane.snapshot, readingClock]);
   const [booted, setBooted] = useState(false);
-  const { visible: bootVisible, publish } = useBootCard(continuesBootCard);
   const [pending, setPending] = useState<PendingMap>(NO_PENDING);
   const loads = useRef(createLoadSequence());
   const holdPending = (item: Pending) => setPending((current) => withPending(current, item));
@@ -221,6 +224,7 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [invite, setInvite] = useState<{ game: Game; world: World } | null>(null);
   const [creating, setCreating] = useState<{ game: Game; preset: Preset | null } | null>(null);
+  const [creatingPreset, setCreatingPreset] = useState<Game | null>(null);
   const [editing, setEditing] = useState<{ game: Game; world: World } | null>(null);
   const [savingWorldSettings, setSavingWorldSettings] = useState(false);
   const [editingGameSettings, setEditingGameSettings] = useState<{ game: Game; world: World } | null>(null);
@@ -232,6 +236,7 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     setConfirmation(null);
     setInvite(null);
     setCreating(null);
+    setCreatingPreset(null);
     setEditing(null);
     setEditingGameSettings(null);
   }, [shownPage]);
@@ -270,10 +275,10 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     } catch (error) {
       if (loads.current.keep(ticket)) setControlPlane((current) => ({ status: "error", snapshot: current.snapshot, error: error instanceof Error ? error.message : t("common.controlPlaneStateCouldNot"), kind: failureKind(error) }));
     } finally {
-      publish(() => setBooted(true));
+      setBooted(true);
       if (!silent) setPending((current) => withoutPending(current, mine));
     }
-  }, [publish]);
+  }, []);
 
   useEffect(() => { void refresh(true); }, [refresh]);
 
@@ -398,6 +403,16 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
       notify({ tone: "error", message: error instanceof Error ? error.message : t("app.releaseUpdateRequestFailed") });
     } finally {
       releasePending(mine);
+    }
+  }
+
+  async function runPresetDeletion(target: Game, preset: Preset) {
+    try {
+      await api.requestPresetDeletion(target.id, preset.id);
+      notify({ tone: "success", message: t("releases.presetDeleted", { presetName: preset.displayName }) });
+      await refreshExpecting();
+    } catch (error) {
+      notify({ tone: "error", message: error instanceof Error ? error.message : t("releases.presetCouldNotDeleted") });
     }
   }
 
@@ -571,7 +586,6 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
 
   return {
     booted,
-    bootVisible,
     shell,
     route,
     navigate,
@@ -613,6 +627,7 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     runConfirmation: (item, release, keep) => {
       setConfirmation(null);
       if (item.kind === "delete-host") { void runHostDeletion(item.host, keep ?? true); return; }
+      if (item.kind === "delete-preset") { void runPresetDeletion(item.game, item.preset); return; }
       if (item.kind === "build") void runBuild(item.game, item.preset);
       if (item.kind === "session") void runSession(item.game, item.world, item.action, item.disconnect === undefined ? undefined : "disconnect");
       if (item.kind === "archive") void runLifecycle(item.game, item.world, "archive");
@@ -625,6 +640,10 @@ export function useConsole(signedIn: ActiveSession, continuesBootCard: boolean, 
     closeInvite: () => setInvite(null),
     creating,
     closeCreating: () => setCreating(null),
+    requestCreatePreset: (target) => setCreatingPreset(target),
+    requestPresetDeletion: (target, preset) => setConfirmation({ kind: "delete-preset", game: target, preset }),
+    creatingPreset,
+    closeCreatingPreset: () => setCreatingPreset(null),
     createWorld,
     editing,
     closeEditing: () => setEditing(null),

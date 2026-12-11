@@ -1,8 +1,19 @@
 import { permissionRoute, type Route } from "./routing.ts";
 import { deployedReleases } from "./releases-wiring.ts";
+import { deployedGameVersions } from "./game-versions-wiring.ts";
 import { parameter } from "./http.ts";
 
 export const releasesRoutes: Readonly<Record<string, Route>> = {
+  // ADR-0116: the versions a preset of the game may name, newest first.
+  "GET /games/{gameId}/versions": permissionRoute("release.read", (_identity, event) =>
+    deployedGameVersions.listGameVersions(parameter(event, "gameId"), event.queryStringParameters), {
+    name: "list_game_versions", title: "List game versions", effect: "read",
+    description: "List the versions a field of this game's preset may name, newest first, from the list its schema declares: the game version by default (Mojang's releases for Minecraft), or another list field of the game's presetForm in get_control_plane, such as a loader version.",
+    input: {
+      field: { type: "string", description: "The field's path in the preset spec; left out, version" },
+      values: { type: "object", additionalProperties: { type: "string" }, description: "The values of the fields this list depends on, by path, as the field's dependsOn names them" },
+    },
+  }),
   // ADR-0065: a release's mods, listed with their SHA-256 digests, and one
   // mod's link by its digest; the players' own set too (ADR-0069).
   "GET /games/{gameId}/presets/{presetId}/releases/{version}": permissionRoute("release.read", (_identity, event) =>

@@ -3,6 +3,7 @@ import { checkWhitelist } from "./whitelist.ts";
 import { findGameModule } from "./game-modules.ts";
 import { configPathValid, type WorldConfigFile, type WorldConfigFiles } from "./world-config.ts";
 import { usableByNewWipe, type PresetObservation } from "./preset-catalog.ts";
+import { type PresetSource } from "./preset-sources.ts";
 
 export type GenerationSource =
   | Readonly<{ kind: "preset" }>
@@ -45,8 +46,7 @@ export type WorldRecord = Readonly<{
   onDemand?: true;
   preset: Readonly<{
     id: string;
-    repository: string;
-    commit: string;
+    source: PresetSource;
     profileDigest: string;
   }>;
   currentGeneration: WorldGeneration;
@@ -193,12 +193,7 @@ export function newWorldRecord(
     placement,
     connectivity: selectedAccess.connectivity,
     ...(selectedAccess.auth === undefined ? {} : { auth: selectedAccess.auth }),
-    preset: {
-      id: preset.id,
-      repository: preset.repository,
-      commit: preset.commit,
-      profileDigest: preset.profileDigest,
-    },
+    preset: { id: preset.id, source: preset.source, profileDigest: preset.profileDigest },
     currentGeneration: { id: generationId, release: identity.release, createdAt, source: { kind: "preset" } },
     previousGenerations: [],
   };
@@ -267,7 +262,7 @@ export function regenerateWorldRecord(
   return {
     ...record,
     preset: {
-      id: preset.id, repository: preset.repository, commit: preset.commit, profileDigest: preset.profileDigest,
+      id: preset.id, source: preset.source, profileDigest: preset.profileDigest,
     },
     currentGeneration: { id: generationId(generationUuid), release, createdAt, source: { kind: "preset" } },
     previousGenerations: [...record.previousGenerations, closedCurrent(record, createdAt)],
@@ -357,10 +352,13 @@ export function worldRecordDocument(record: WorldRecord): ObjectValue {
     ...(record.warm ? { warm: true } : {}),
     ...(record.onDemand ? { on_demand: true } : {}),
     storage_layout: "generation",
+    // Stored names (AGENTS.md): a GitHub preset keeps `repository` and `commit`;
+    // a console preset is `origin: "panel"` and its `revision` (ADR-0116).
     preset: {
       id: record.preset.id,
-      repository: record.preset.repository,
-      commit: record.preset.commit,
+      ...(record.preset.source.kind === "github-snapshot"
+        ? { repository: record.preset.source.repository, commit: record.preset.source.commit }
+        : { origin: "panel", revision: record.preset.source.revision }),
       profile_digest: record.preset.profileDigest,
     },
     current_generation: generationDocument(record.currentGeneration),
@@ -416,11 +414,21 @@ function parseRecordPreset(value: unknown): WorldRecord["preset"] | null {
   const preset = object(value);
   if (
     preset === null || typeof preset.id !== "string" || !ID.test(preset.id) ||
-    typeof preset.repository !== "string" || !preset.repository.startsWith("https://github.com/") ||
-    typeof preset.commit !== "string" || !COMMIT.test(preset.commit) ||
     typeof preset.profile_digest !== "string" || !SHA256.test(preset.profile_digest)
   ) return null;
-  return { id: preset.id, repository: preset.repository, commit: preset.commit, profileDigest: preset.profile_digest };
+  const source = recordPresetSource(preset);
+  return source === null ? null : { id: preset.id, source, profileDigest: preset.profile_digest };
+}
+
+function recordPresetSource(preset: Readonly<Record<string, unknown>>): PresetSource | null {
+  if (preset.origin === "panel") {
+    if (preset.repository !== undefined || preset.commit !== undefined) return null;
+    return typeof preset.revision === "string" && SHA256.test(preset.revision) ? { kind: "panel", revision: preset.revision } : null;
+  }
+  if (preset.origin !== undefined || preset.revision !== undefined) return null;
+  if (typeof preset.repository !== "string" || !preset.repository.startsWith("https://github.com/")) return null;
+  if (typeof preset.commit !== "string" || !COMMIT.test(preset.commit)) return null;
+  return { kind: "github-snapshot", repository: preset.repository, commit: preset.commit };
 }
 
 type BackupSource = Extract<WorldGeneration["source"], { kind: "backup" }>;

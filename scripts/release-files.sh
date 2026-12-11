@@ -7,6 +7,9 @@
 
 set -Eeuo pipefail
 
+# shellcheck source=server/scripts/_release-manifest.sh
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/server/scripts/_release-manifest.sh"
+
 usage() {
   cat >&2 <<'EOF'
 usage:
@@ -96,10 +99,10 @@ manifest_keys() {
 # a digest only where the manifest records one.
 manifest_files() {
   local manifest="$1"
-  jq -r '
-    ((.server.mods // [])[] | ["mod", "mods/" + .file, .bytes, .sha256]),
-    ((.server.overrides // [])[] | ["override", "overrides/" + .path, .bytes, .sha256]),
-    (if (.client.sha256 | type) == "string" then ["pack", "client.zip", .client.bytes, .client.sha256] else empty end),
+  release_manifest_jq -r "${RELEASE_MANIFEST}"'
+    (server_files_in("mods")[] | ["mod", .path, .bytes, .sha256]),
+    (server_files_in("overrides")[] | ["override", .path, .bytes, .sha256]),
+    (client_files[] | select(.path == "client.zip") | ["pack", .path, .bytes, .sha256]),
     ((.packs // {}) | to_entries[] | select(.value.sha256 | type == "string") |
       ["pack", .key + ".zip", .value.bytes, .value.sha256])
     | map(tostring) | @tsv
@@ -125,8 +128,8 @@ show_release() {
   {
     printf '# release %s/%s/%s, layout %s, created %s, source %s@%s\n' "${game}" "${preset}" "${release}" "${layout}" \
       "$(jq -r '.created_at // "unknown"' "${manifest}")" \
-      "$(jq -r '.source_profile.repository // "unknown"' "${manifest}")" \
-      "$(jq -r '.source_profile.commit // "unknown"' "${manifest}" | cut -c1-12)"
+      "$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_source.origin // \"unknown\"" "${manifest}")" \
+      "$(release_manifest_jq -r "${RELEASE_MANIFEST} manifest_source.revision // \"unknown\"" "${manifest}" | cut -c1-12)"
   } >&2
   {
     printf 'kind\tpath\tbytes\tsha256\ts3_key\n'
@@ -141,7 +144,7 @@ show_release() {
         key="${prefix}/${path}"
         size="$(awk -F'\t' -v key="${key}" '$1 == key { print $2 }' "${listed}")"
         [[ -n "${size}" ]] || continue
-        if [[ "${path}" == client.zip ]] && jq -e '(.client.sha256 | type) == "string"' "${manifest}" >/dev/null; then
+        if [[ "${path}" == client.zip ]] && release_manifest_jq -e "${RELEASE_MANIFEST} any(client_files[]; .path == \"client.zip\")" "${manifest}" >/dev/null; then
           continue
         fi
         printf 'pack\t%s\t%s\t-\t%s\n' "${path}" "${size}" "${key}"

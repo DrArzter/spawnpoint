@@ -1,6 +1,8 @@
 // A release identity survives failed build attempts. Only publishing its manifest
 // makes it immutable; retrying unpublished work keeps its source and version.
 export type BuildSource = Readonly<{
+  /** A console preset (ADR-0116); absent for a GitHub snapshot. */
+  configSourceKind?: "panel";
   configCommit: string;
   configRepositoryUrl: string;
   configSourceKey: string;

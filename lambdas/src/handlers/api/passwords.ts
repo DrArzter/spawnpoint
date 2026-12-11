@@ -1,4 +1,4 @@
-import { normalizeEmail, validatePassword, normalizeDisplayName, hashPassword, verifyPassword } from "../../access/password-credential.ts";
+import { normalizeEmail, validatePassword, normalizeDisplayName, hashPassword, signInLocked, verifyPassword } from "../../access/password-credential.ts";
 import { accessInvitationTokenHash, accessInvitationUsable } from "../../access/access-invitations.ts";
 import { randomUUID } from "node:crypto";
 import { issueEmailAction } from "../../access/email-actions.ts";
@@ -9,7 +9,7 @@ import { accessTable, tableName } from "./access-store.ts";
 import { accessInvitationKey, accountItemKey } from "../../access/keys.ts";
 import { loginProviderMarker } from "../../access/identity-creation.ts";
 import { passwordCredentialItem, passwordAccountItem, passwordCredentials, credentialKey } from "./credentials.ts";
-import { emailActionItem, deliverEmailAction, revokePasswordLoginSessions } from "./email-actions.ts";
+import { emailActionItem, deliverEmailAction, mailSlotCondition, replaceEmailAction, revokePasswordLoginSessions, sendQuietly } from "./email-actions.ts";
 import { identityAccounts } from "./identity-store.ts";
 
 type ValidPasswordInput = Readonly<{ email: string; displayName: string; password: string }>;
@@ -27,7 +27,9 @@ function validPasswordInput(event: Event): ValidPasswordInput | Response {
 
 // Registration creates an unlinked credential. Mailbox proof starts its first
 // login session; only then is the account observed and eligible for the normal
-// access-request flow.
+// access-request flow. The answer is the same whether the address is new or
+// taken, so it does not say who has an account: a verified owner gets a reset
+// link instead, and an unverified registration no one links is replaced.
 export async function registerPassword(event: Event): Promise<Response> {
   const input = validPasswordInput(event);
   if ("statusCode" in input) return input;
@@ -40,15 +42,30 @@ export async function registerPassword(event: Event): Promise<Response> {
     if (invitation.Item?.delivery_email !== input.email) return errorResponse(403, "invited_email_mismatch");
   }
   const { email, displayName, password } = input;
+  const sent = response(202, { result: "verification_sent", email });
+  const existing = await passwordCredentials.find(email);
+  if (existing?.emailVerified) {
+    await sendQuietly(async () => deliverEmailAction("reset_password", await replaceEmailAction("reset_password", existing), existing));
+    return sent;
+  }
+  // A registration an identity already links is that identity's, not a draft to replace.
+  if (existing !== null) {
+    const linked = await accessTable.get({ TableName: tableName, Key: accountItemKey(passwordProviderId, existing.subject), ConsistentRead: true });
+    if (linked.Item !== undefined) return sent;
+  }
   const subject = randomUUID();
   const action = issueEmailAction("verify_email");
   const credential = { subject, email, displayName };
+  const slot = mailSlotCondition(Math.floor(Date.now() / 1000));
   try {
     await accessTable.transact({ TransactItems: [
       { Put: {
         TableName: tableName,
         Item: passwordCredentialItem(subject, email, displayName, await hashPassword(password), action),
-        ConditionExpression: "attribute_not_exists(pk)",
+        ConditionExpression: existing === null
+          ? "attribute_not_exists(pk)"
+          : `subject = :previous AND email_verified = :unverified AND ${slot.expression}`,
+        ...(existing === null ? {} : { ExpressionAttributeValues: { ":previous": existing.subject, ":unverified": false, ...slot.values } }),
       } },
       { Put: {
         TableName: tableName,
@@ -57,11 +74,12 @@ export async function registerPassword(event: Event): Promise<Response> {
       } },
     ] });
   } catch (error) {
-    if (error instanceof Error && error.name === "TransactionCanceledException") return errorResponse(409, "email_already_registered");
+    // Taken meanwhile, or mailed a moment ago: the same answer, nothing sent.
+    if (error instanceof Error && error.name === "TransactionCanceledException") return sent;
     throw error;
   }
   await deliverEmailAction("verify_email", action, credential, typeof invitationToken === "string" ? invitationToken : undefined);
-  return response(202, { result: "verification_sent", email });
+  return sent;
 }
 
 export async function linkPassword(identity: Identity, event: Event): Promise<Response> {
@@ -116,15 +134,21 @@ export async function changePassword(identity: Identity, event: Event): Promise<
   const passwordProblem = validatePassword(parsed.password);
   if (passwordProblem !== null) return errorResponse(400, `password_${passwordProblem}`);
   const credential = await passwordCredentials.find(email);
-  if (credential === null || !credential.emailVerified || !await verifyPassword(parsed.currentPassword, credential.passwordHash)) {
-    return errorResponse(401, "invalid_current_password");
-  }
+  if (credential === null || !credential.emailVerified) return errorResponse(401, "invalid_current_password");
+  // Only the caller's own credential is judged, and a wrong guess counts as a
+  // failed sign-in: this route is no way around the sign-in lock.
   const linked = await accessTable.get({
     TableName: tableName,
     Key: accountItemKey(passwordProviderId, credential.subject),
     ConsistentRead: true,
   });
   if (linked.Item?.identity_id !== identity.id) return errorResponse(403, "credential_not_linked");
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (signInLocked(credential.guard, nowSeconds)) return errorResponse(401, "invalid_current_password");
+  if (!await verifyPassword(parsed.currentPassword, credential.passwordHash)) {
+    await passwordCredentials.recordFailure(email, credential.guard, nowSeconds);
+    return errorResponse(401, "invalid_current_password");
+  }
   await accessTable.update({
     TableName: tableName,
     Key: credentialKey(email),

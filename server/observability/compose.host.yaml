@@ -1,31 +1,57 @@
 # The observability tier as one project per host (ADR-0054, phase 9), on top
 # of observability/compose.yaml: `spawnpoint-observability`, brought up by the
 # first placed session and left running while the host runs. Prometheus finds
-# every session's exporter through the Docker socket, by the labels a game's
-# host-observability overlay puts on it, and reaches it over the network both
-# sides join. Grafana carries every game's dashboards, because a host may run
-# any of them.
+# every session's exporter by the labels a game's host-observability overlay
+# puts on it, and reaches it over the network both sides join. Grafana carries
+# every game's dashboards, because a host may run any of them.
 #
 # The network is created by ensure-host-observability.sh, not by this project:
 # a session's exporter joins it as external, and neither project's `down` may
 # take it from the other.
 services:
+  # Prometheus's own Docker API proxy (ADR-0123). Discovery needs the container
+  # and network lists and nothing else; this proxy answers only those, so a
+  # Prometheus taken over reads no container's environment, files or logs.
+  # cadvisor keeps the wider docker-api proxy, which Prometheus cannot reach.
+  docker-list:
+    image: tecnativa/docker-socket-proxy@sha256:fd2294f299284d272199257f0455ec0e80557c34d5cf2803ff3fc8b6562a4d99
+    userns_mode: host
+    tmpfs:
+      - /run
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./observability/docker-list.haproxy.cfg.template:/usr/local/etc/haproxy/haproxy.cfg.template:ro
+    networks:
+      docker-list: {}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/_ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    restart: "no"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    pids_limit: 256
+
   prometheus:
-    # The socket is root-owned on the host and the image runs as nobody; a
-    # read-only socket is the whole of what this grants.
-    user: "0"
     volumes:
       - ./observability/prometheus.host.yml:/etc/prometheus/prometheus.yml:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
-      default: {}
+      docker-list: {}
       spawnpoint-observability: {}
+    depends_on:
+      docker-list:
+        condition: service_healthy
 
   grafana:
     volumes:
       - ./observability/grafana/dashboards/minecraft:/var/lib/grafana/dashboards/minecraft:ro
 
 networks:
+  # No route out: the list proxy talks to Prometheus and nothing else.
+  docker-list:
+    internal: true
   spawnpoint-observability:
     name: spawnpoint-observability
     external: true

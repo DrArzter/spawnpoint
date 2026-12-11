@@ -1,12 +1,13 @@
 import type { Footprint } from "../domain/placement.ts";
 import type { BuildView } from "./release-builds.ts";
+import { panelPresetKey, type PresetSource } from "./preset-sources.ts";
 
 export type PresetObservation = Readonly<{
   id: string;
   displayName: string;
   gameId: string;
-  repository: string;
-  commit: string;
+  /** Where it came from; a GitHub preset's commit is the last change to its own folder. */
+  source: PresetSource;
   profileDigest: string;
   releases: readonly string[];
   /** The newest published release, whatever revision it was built from. */
@@ -34,11 +35,64 @@ function object(value: unknown): ObjectValue | null {
 
 type CatalogSource = Readonly<{ repository: string; commit: string }>;
 
+/** Where a preset was materialized from, in the stored names: `repository`, `commit` and the snapshot. */
+export type PresetSourceRecord = Readonly<{ repository: unknown; commit: unknown; snapshot: unknown }>;
+
 function parseSource(value: unknown): CatalogSource | null {
   const source = object(value);
   if (source === null || typeof source.repository !== "string" || !source.repository.startsWith("https://github.com/")) return null;
   if (typeof source.commit !== "string" || !COMMIT.test(source.commit)) return null;
   return { repository: source.repository, commit: source.commit };
+}
+
+// Schema 3 (ADR-0116 section 3) records provenance on each preset as
+// `{kind, origin, revision, snapshot}`. This reads the GitHub kind only: the
+// one a build can be started from here.
+function presetProvenance(value: unknown): PresetSourceRecord | null {
+  const source = object(value);
+  if (source === null || source.kind !== "github-snapshot") return null;
+  const snapshot = object(source.snapshot);
+  if (snapshot === null || typeof snapshot.key !== "string" || typeof snapshot.sha256 !== "string" || !SHA256.test(snapshot.sha256)) return null;
+  return { repository: source.origin, commit: source.revision, snapshot };
+}
+
+// A console preset: its revision is its digest, and its file sits under the
+// one key its game, id and digest name.
+function panelProvenance(value: unknown, gameId: string, presetId: string): PresetSource | null {
+  const source = object(value);
+  if (source === null || source.kind !== "panel" || source.origin !== "panel") return null;
+  if (typeof source.revision !== "string" || !SHA256.test(source.revision)) return null;
+  const snapshot = object(source.snapshot);
+  if (snapshot?.key !== panelPresetKey(gameId, presetId, source.revision) || typeof snapshot.sha256 !== "string" || !SHA256.test(snapshot.sha256)) return null;
+  return { kind: "panel", revision: source.revision };
+}
+
+function githubSource(preset: ObjectValue, catalogSource: CatalogSource | null): PresetSource | null {
+  const own = catalogSource === null ? presetProvenance(preset.source) : null;
+  const source = catalogSource ?? (own === null ? null : parseSource(own));
+  if (source === null) return null;
+  const commit = preset.source_commit === undefined ? source.commit : preset.source_commit;
+  if (typeof commit !== "string" || !COMMIT.test(commit)) return null;
+  return { kind: "github-snapshot", repository: source.repository, commit };
+}
+
+/**
+ * The source a preset of this catalog was materialized from: the catalog's
+ * own in schema 2, the preset's in schema 3. Null when the catalog or the
+ * preset does not name one.
+ */
+export function presetSourceRecord(value: unknown, presetId: string): PresetSourceRecord | null {
+  const root = object(value);
+  if (root?.schema_version === 2) {
+    const source = object(root.source);
+    return source === null ? null : { repository: source.repository, commit: source.commit, snapshot: source.snapshot };
+  }
+  if (root?.schema_version !== 3 || !Array.isArray(root.presets)) return null;
+  const preset = root.presets.map(object).find((candidate) => candidate?.id === presetId);
+  const source = object(preset?.source);
+  // A console preset's origin is `panel` and its revision its digest.
+  if (source?.kind === "panel") return { repository: "panel", commit: source.revision, snapshot: source.snapshot };
+  return preset ? presetProvenance(preset.source) : null;
 }
 
 function parseReleases(value: unknown): string[] | null {
@@ -48,7 +102,8 @@ function parseReleases(value: unknown): string[] | null {
 }
 
 // `built_from` records the profile digest and source commit each release was
-// built from. A release whose digest is not the entry's own is older. A null
+// built from (a console preset records its `revision` instead of a commit).
+// A release whose digest is not the entry's own is older. A null
 // digest is a release recovered without its revision: older by definition.
 // Absent for a legacy entry, whose releases all belong to the current digest.
 function parseOlderReleases(value: unknown, releases: readonly string[], digest: string): string[] | null {
@@ -60,7 +115,9 @@ function parseOlderReleases(value: unknown, releases: readonly string[], digest:
     const record = object(revision);
     if (!releases.includes(release) || record === null) return null;
     if (record.profile_digest !== null && (typeof record.profile_digest !== "string" || !SHA256.test(record.profile_digest))) return null;
-    if (typeof record.source_commit !== "string" || !COMMIT.test(record.source_commit)) return null;
+    const fromCommit = typeof record.source_commit === "string" && COMMIT.test(record.source_commit);
+    const fromRevision = typeof record.revision === "string" && SHA256.test(record.revision);
+    if (fromCommit === fromRevision) return null;
     if (record.profile_digest !== digest) older.push(release);
   }
   return releases.filter((release) => older.includes(release));
@@ -77,13 +134,15 @@ function parseFootprint(value: unknown): Footprint | undefined | null {
   return { memoryMiB, cores };
 }
 
-function parsePreset(candidate: unknown, source: CatalogSource, gameId: string, ids: ReadonlySet<string>): PresetObservation | null {
+function parsePreset(candidate: unknown, catalogSource: CatalogSource | null, gameId: string, ids: ReadonlySet<string>): PresetObservation | null {
   const preset = object(candidate);
   if (preset === null || typeof preset.id !== "string" || !ID.test(preset.id) || ids.has(preset.id)) return null;
+  const source = catalogSource === null && object(preset.source)?.kind === "panel"
+    ? panelProvenance(preset.source, gameId, preset.id)
+    : githubSource(preset, catalogSource);
+  if (source === null) return null;
   if (typeof preset.display_name !== "string" || preset.display_name.length < 1 || preset.display_name.length > 80) return null;
   if (typeof preset.profile_digest !== "string" || !SHA256.test(preset.profile_digest)) return null;
-  const sourceCommit = preset.source_commit === undefined ? source.commit : preset.source_commit;
-  if (typeof sourceCommit !== "string" || !COMMIT.test(sourceCommit)) return null;
   const status = preset.build_status;
   if (status !== "unbuilt" && status !== "building" && status !== "ready" && status !== "failed") return null;
   const latestRelease = preset.latest_release;
@@ -100,8 +159,7 @@ function parsePreset(candidate: unknown, source: CatalogSource, gameId: string, 
     id: preset.id,
     displayName: preset.display_name,
     gameId,
-    repository: source.repository,
-    commit: sourceCommit,
+    source,
     profileDigest: preset.profile_digest,
     releases,
     latestRelease,
@@ -136,9 +194,10 @@ export function usableByNewWipe(preset: Pick<PresetObservation, "releases" | "ol
 // into worlds somebody can start.
 export function parsePresetCatalog(value: unknown, expectedGameId: string): readonly PresetObservation[] | null {
   const root = object(value);
-  if (root?.schema_version !== 2 || root.game !== expectedGameId) return null;
-  const source = parseSource(root.source);
-  if (source === null || !Array.isArray(root.presets)) return null;
+  if ((root?.schema_version !== 2 && root?.schema_version !== 3) || root.game !== expectedGameId) return null;
+  // Schema 2 has one source for the catalog; schema 3 has one per preset and none at the top.
+  const source = root.schema_version === 2 ? parseSource(root.source) : null;
+  if ((root.schema_version === 2 ? source === null : root.source !== undefined) || !Array.isArray(root.presets)) return null;
 
   const result: PresetObservation[] = [];
   const ids = new Set<string>();

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Factorio preset spec",
+  "description": "The spec of a Factorio preset (ADR-0116). Factorio has no mod loader. Without runtime_image the builder pins the image that x-runtime-image names for the version.",
+  "type": "object",
+  "required": [
+    "version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "title": "Factorio version",
+      "description": "The Factorio engine version.",
+      "x-version-list": {
+        "kind": "docker-hub-tags",
+        "url": "https://hub.docker.com/v2/repositories/factoriotools/factorio/tags?page_size=100&ordering=last_updated",
+        "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+      }
+    },
+    "runtime_image": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._/-]+(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$",
+      "x-runtime-image": "docker.io/factoriotools/factorio:{version}"
+    },
+    "mods": {
+      "type": "object",
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A pin list inside the preset."
+        },
+        "resolver": {
+          "const": "factorio-portal"
+        }
+      }
+    }
+  }
+}

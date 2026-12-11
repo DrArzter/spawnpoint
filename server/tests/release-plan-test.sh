@@ -36,6 +36,22 @@ for case in "${cases[@]}"; do
     fail "plan ${name} differs from plan-${name}.json"
 done
 
+# Schema 2 (ADR-0116): the twin of each manifest plans the same.
+for case in "${cases[@]}"; do
+  read -r name new previous <<<"${case}"
+  jq -L "${scripts}" --from-file "${repository_root}/server/tests/fixtures/release-manifest/to-v2.jq" \
+    "${fixtures}/${new}" >"${fixture}/v2-new-${name}.json"
+  if [[ "${previous}" != none ]]; then
+    jq -L "${scripts}" --from-file "${repository_root}/server/tests/fixtures/release-manifest/to-v2.jq" \
+      "${fixtures}/${previous}" >"${fixture}/v2-previous-${name}.json"
+    previous="${fixture}/v2-previous-${name}.json"
+  fi
+  RELEASE_PLAN_OUTPUT="${fixture}/v2-${name}.json" \
+    "${scripts}/plan-release.sh" "${fixture}/v2-new-${name}.json" "${previous}" >/dev/null
+  [[ "$(jq -S . "${fixture}/v2-${name}.json")" == "$(jq -S . "${fixtures}/plan-${name}.json")" ]] ||
+    fail "the schema 2 plan ${name} differs from plan-${name}.json"
+done
+
 # The log of a compared release: counts, then removals before changes before additions.
 log="${fixture}/modpack.log"
 for line in plan=compared plan_previous_release=1.2 plan_matched_by=mod_id plan_release=1.3 \

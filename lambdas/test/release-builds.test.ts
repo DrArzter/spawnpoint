@@ -100,26 +100,38 @@ test("a stale retry confirmation never silently allocates a new release", async 
   assert.equal(f.started.length, 1);
 });
 
+const catalogEntry = { id: "main", display_name: "Main", profile_digest: "c".repeat(64), build_status: "unbuilt", releases: [], latest_release: null };
+
 test("only a validated, repository-bound catalog snapshot can be built", () => {
-  const catalog = { schema_version: 2, game: "minecraft", source: { repository: source.configRepositoryUrl, commit: source.configCommit, snapshot: { key: source.configSourceKey, sha256: source.configSourceSha256 } }, presets: [] };
-  assert.deepEqual(catalogBuildSource(catalog, "minecraft"), source);
+  const catalog = { schema_version: 2, game: "minecraft", source: { repository: source.configRepositoryUrl, commit: source.configCommit, snapshot: { key: source.configSourceKey, sha256: source.configSourceSha256 } }, presets: [catalogEntry] };
+  assert.deepEqual(catalogBuildSource(catalog, "minecraft", "main"), source);
+  assert.equal(catalogBuildSource(catalog, "minecraft", "other"), null);
   for (const snapshot of [null, {}, { key: "arbitrary/key", sha256: "b".repeat(64) }, { key: source.configSourceKey, sha256: "bad" }]) {
-    assert.equal(catalogBuildSource({ ...catalog, source: { ...catalog.source, snapshot } }, "minecraft"), null);
+    assert.equal(catalogBuildSource({ ...catalog, source: { ...catalog.source, snapshot } }, "minecraft", "main"), null);
   }
-  assert.equal(catalogBuildSource({ ...catalog, source: { ...catalog.source, repository: "https://github.com/other/repo" } }, "minecraft"), null);
+  assert.equal(catalogBuildSource({ ...catalog, source: { ...catalog.source, repository: "https://github.com/other/repo" } }, "minecraft", "main"), null);
+});
+
+test("catalog schema 3 builds each preset from its own source (ADR-0116)", () => {
+  const provenance = { kind: "github-snapshot", origin: source.configRepositoryUrl, revision: source.configCommit, snapshot: { key: source.configSourceKey, sha256: source.configSourceSha256 } };
+  const catalog = { schema_version: 3, game: "minecraft", presets: [{ ...catalogEntry, source: provenance }] };
+  assert.deepEqual(catalogBuildSource(catalog, "minecraft", "main"), source);
+  assert.equal(catalogBuildSource({ ...catalog, presets: [{ ...catalogEntry, source: { ...provenance, kind: "panel" } }] }, "minecraft", "main"), null);
+  assert.equal(catalogBuildSource({ ...catalog, presets: [{ ...catalogEntry, source: { ...provenance, revision: "b".repeat(40) } }] }, "minecraft", "main"), null);
+  assert.equal(catalogBuildSource({ ...catalog, source: catalog.presets[0]!.source }, "minecraft", "main"), null);
 });
 
 test("a game without a config repository cannot be built, whatever repository it names", () => {
   for (const game of ["terraria", "constructor"]) {
     const repository = `DrArzter/my-docker-${game}-server-config`;
-    const catalog = { schema_version: 2, game, source: { repository: `https://github.com/${repository}`, commit: source.configCommit, snapshot: { key: `config-sources/${repository}/${source.configCommit}.tar.gz`, sha256: source.configSourceSha256 } }, presets: [] };
-    assert.equal(catalogBuildSource(catalog, game), null);
+    const catalog = { schema_version: 2, game, source: { repository: `https://github.com/${repository}`, commit: source.configCommit, snapshot: { key: `config-sources/${repository}/${source.configCommit}.tar.gz`, sha256: source.configSourceSha256 } }, presets: [catalogEntry] };
+    assert.equal(catalogBuildSource(catalog, game, "main"), null);
   }
 });
 
 test("legacy GitHub failures retain their candidate identity and exact pins when adopted", () => {
-  const preset = { id: "main", gameId: "minecraft", displayName: "Main", repository: source.configRepositoryUrl, commit: source.configCommit, profileDigest: input.profileDigest, releases: [], latestRelease: null, buildStatus: "unbuilt" as const };
-  const catalog = { schema_version: 2, game: "minecraft", source: { repository: source.configRepositoryUrl, commit: source.configCommit, snapshot: { key: source.configSourceKey, sha256: source.configSourceSha256 } }, presets: [] };
+  const preset = { id: "main", gameId: "minecraft", displayName: "Main", source: { kind: "github-snapshot" as const, repository: source.configRepositoryUrl, commit: source.configCommit }, profileDigest: input.profileDigest, releases: [], latestRelease: null, buildStatus: "unbuilt" as const };
+  const catalog = { schema_version: 2, game: "minecraft", source: { repository: source.configRepositoryUrl, commit: source.configCommit, snapshot: { key: source.configSourceKey, sha256: source.configSourceSha256 } }, presets: [catalogEntry] };
   const entry = (name: string, seconds: number): DescribeExecutionCommandOutput => ({
     $metadata: {}, executionArn: `arn:aws:states:eu-central-1:123456789012:execution:spawnpoint-build-release:${name}`, stateMachineArn: "arn:aws:states:eu-central-1:123456789012:stateMachine:spawnpoint-build-release",
     name, status: "FAILED", startDate: new Date(seconds * 1000), input: JSON.stringify({ ...source, profileId: "main", release: "39127124115.1" }),

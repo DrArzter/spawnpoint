@@ -3,6 +3,8 @@
 locals {
   curseforge_api_key_parameter_name = "/spawnpoint/releases/curseforge-api-key"
   release_builder_log_group_name    = "/aws/codebuild/spawnpoint-release-builder"
+  # Defined in terraform-operations; named here so the stacks need no shared state.
+  release_retirement_function_name = "spawnpoint-release-retirement"
 }
 
 data "archive_file" "release_builder_source" {
@@ -12,6 +14,13 @@ data "archive_file" "release_builder_source" {
   source {
     content  = file("${path.module}/release-builder.buildspec.yml")
     filename = "buildspec.yml"
+  }
+
+  # Built by lambdas/scripts/build.sh before Terraform runs; the scripts call it
+  # at the same path as in the repository.
+  source {
+    content  = file("${path.module}/../../lambdas/dist/builder-cli/builder-cli.mjs")
+    filename = "lambdas/dist/builder-cli/builder-cli.mjs"
   }
 
   source {
@@ -40,9 +49,26 @@ data "archive_file" "release_builder_source" {
     filename = "scripts/config-sources/github-snapshot.sh"
   }
 
+  # Console presets (ADR-0116 section 4).
+  source {
+    content  = file("${path.module}/../../scripts/config-sources/panel.sh")
+    filename = "scripts/config-sources/panel.sh"
+  }
+
   source {
     content  = file("${path.module}/../../server/scripts/_common.sh")
     filename = "server/scripts/_common.sh"
+  }
+
+  # The release manifest reader (ADR-0116) and its jq definitions.
+  source {
+    content  = file("${path.module}/../../server/scripts/_release-manifest.sh")
+    filename = "server/scripts/_release-manifest.sh"
+  }
+
+  source {
+    content  = file("${path.module}/../../server/scripts/release-manifest.jq")
+    filename = "server/scripts/release-manifest.jq"
   }
 
   source {
@@ -72,11 +98,13 @@ data "archive_file" "release_builder_source" {
     filename = "server/games/_manifest.sh"
   }
 
-  # _profiles.sh reads a game's release facts from its manifest, and
-  # upload-release.sh its players' install notes (ADR-0088).
+  # _profiles.sh reads a game's release facts from its manifest and checks a
+  # preset's spec against its schema, and upload-release.sh reads its players'
+  # install notes (ADR-0088, ADR-0116).
   dynamic "source" {
     for_each = setunion(
       fileset("${path.module}/../../server/games", "*/game.json"),
+      fileset("${path.module}/../../server/games", "*/preset.schema.json"),
       fileset("${path.module}/../../server/games", "*/pack-notes.txt"),
     )
     content {
@@ -130,6 +158,11 @@ data "archive_file" "release_builder_source" {
   }
 
   source {
+    content  = file("${path.module}/../../server/scripts/pin-runtime-image.sh")
+    filename = "server/scripts/pin-runtime-image.sh"
+  }
+
+  source {
     content  = file("${path.module}/../../server/scripts/plan-release.sh")
     filename = "server/scripts/plan-release.sh"
   }
@@ -177,6 +210,8 @@ data "aws_iam_policy_document" "codebuild_assume_role" {
 }
 
 resource "aws_iam_role" "release_builder" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-release-builder"
   assume_role_policy = data.aws_iam_policy_document.codebuild_assume_role.json
 
@@ -279,6 +314,20 @@ data "aws_iam_policy_document" "release_builder" {
   }
 
   statement {
+    sid       = "ReadConsolePresets"
+    actions   = ["s3:GetObject"]
+    resources = ["${data.aws_s3_bucket.releases.arn}/preset-sources/panel/*"]
+  }
+
+  # A publish that drops a preset offers its releases to retirement, which
+  # decides (ADR-0119).
+  statement {
+    sid       = "OfferReleasesToRetirement"
+    actions   = ["lambda:InvokeFunction"]
+    resources = ["arn:aws:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:function:${local.release_retirement_function_name}"]
+  }
+
+  statement {
     sid = "WriteOnlyOwnLogs"
     actions = [
       "logs:CreateLogStream",
@@ -343,8 +392,13 @@ resource "aws_codebuild_project" "release_builder" {
       value = var.release_refs_table_name
     }
 
-    # The current installation enables one adapter. Future sources add another
-    # adapter without changing the shared catalog or release builders.
+    environment_variable {
+      name  = "RELEASE_RETIREMENT_FUNCTION_NAME"
+      value = local.release_retirement_function_name
+    }
+
+    # The workflows name the adapter: a GitHub snapshot unless the caller
+    # names a console preset (ADR-0116).
     environment_variable {
       name  = "CONFIG_SOURCE_KIND"
       value = "github-snapshot"
@@ -402,6 +456,8 @@ resource "aws_codebuild_project" "release_builder" {
 }
 
 resource "aws_iam_role" "build_release_workflow" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-build-release"
   assume_role_policy = data.aws_iam_policy_document.step_functions_assume_role.json
 

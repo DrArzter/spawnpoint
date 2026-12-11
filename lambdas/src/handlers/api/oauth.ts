@@ -138,11 +138,13 @@ export async function inspectOAuthAuthorization(event: Event): Promise<Response>
   return response(200, { client: { name: client.name, redirectOrigin: new URL(request.redirectUri).origin }, scopes: request.scopes });
 }
 
-async function issueOAuthTokens(subject: { identityId: string; clientId: string; resource: string; scopes: readonly OAuthScope[] }): Promise<Response> {
+async function issueOAuthTokens(
+  subject: { identityId: string; clientId: string; resource: string; scopes: readonly OAuthScope[] },
+  refresh = issueOpaqueCredential(),
+): Promise<Response> {
   // A deleted or inactive identity keeps no connection, whatever credential it held.
   if (await identityById(subject.identityId) === null) return oauthError(400, "invalid_grant");
   const secret = await sessionSigningSecret();
-  const refresh = issueOpaqueCredential();
   const now = Math.floor(Date.now() / 1000);
   await accessTable.put({ TableName: tableName, Item: {
     ...oauthCredentialKey("REFRESH", refresh.hash), status: "ACTIVE", identity_id: subject.identityId,
@@ -193,6 +195,12 @@ async function rotateRefreshToken(params: URLSearchParams): Promise<Response> {
     TableName: tableName, Key: oauthCredentialKey("REFRESH", hash), ConsistentRead: true,
   })).Item;
   const now = Math.floor(Date.now() / 1000);
+  // A rotated token used again was copied: whoever holds its successor may not
+  // be the client, so the whole chain from it ends.
+  if (item?.status === "ROTATED") {
+    await revokeRefreshChain(item.successor_hash);
+    return oauthError(400, "invalid_grant");
+  }
   if (
     item?.status !== "ACTIVE" || typeof item.expires_at !== "number" || item.expires_at <= now ||
     item.client_id !== params.get("client_id") || (requestedResource !== null && item.resource !== requestedResource) ||
@@ -200,16 +208,42 @@ async function rotateRefreshToken(params: URLSearchParams): Promise<Response> {
   ) return oauthError(400, "invalid_grant");
   const scopes = normalizeScopes(item.scope);
   if (scopes === null) return oauthError(400, "invalid_grant");
+  const successor = issueOpaqueCredential();
   try {
     await accessTable.update({
       TableName: tableName, Key: oauthCredentialKey("REFRESH", hash),
-      UpdateExpression: "SET #status = :rotated, rotated_at = :now",
+      UpdateExpression: "SET #status = :rotated, rotated_at = :now, successor_hash = :successor",
       ConditionExpression: "#status = :active AND expires_at > :epoch",
       ExpressionAttributeNames: { "#status": "status" },
-      ExpressionAttributeValues: { ":rotated": "ROTATED", ":active": "ACTIVE", ":now": new Date().toISOString(), ":epoch": now },
+      ExpressionAttributeValues: { ":rotated": "ROTATED", ":active": "ACTIVE", ":now": new Date().toISOString(), ":epoch": now, ":successor": successor.hash },
     });
   } catch { return oauthError(400, "invalid_grant"); }
-  return issueOAuthTokens({ identityId: item.identity_id, clientId: item.client_id, resource: item.resource, scopes });
+  return issueOAuthTokens({ identityId: item.identity_id, clientId: item.client_id, resource: item.resource, scopes }, successor);
+}
+
+// Follows each rotation forward and revokes the token still active at its end.
+async function revokeRefreshChain(start: unknown): Promise<void> {
+  let hash = start;
+  for (let step = 0; typeof hash === "string" && step < 1000; step += 1) {
+    const key = oauthCredentialKey("REFRESH", hash);
+    const item = (await accessTable.get({ TableName: tableName, Key: key, ConsistentRead: true })).Item;
+    if (item?.status === "ACTIVE") {
+      try {
+        await accessTable.update({
+          TableName: tableName, Key: key,
+          UpdateExpression: "SET #status = :revoked, revoked_at = :now",
+          ConditionExpression: "#status = :active",
+          ExpressionAttributeNames: { "#status": "status" },
+          ExpressionAttributeValues: { ":revoked": "REVOKED", ":active": "ACTIVE", ":now": new Date().toISOString() },
+        });
+        return;
+      } catch {
+        // Rotated meanwhile: the next pass reads it again and follows its successor.
+        continue;
+      }
+    }
+    hash = item?.successor_hash;
+  }
 }
 
 export async function oauthToken(event: Event): Promise<Response> {

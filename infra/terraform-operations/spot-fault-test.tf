@@ -20,6 +20,8 @@ data "aws_iam_policy_document" "spot_fault_test_assume" {
 }
 
 resource "aws_iam_role" "spot_fault_test" {
+  permissions_boundary = local.workload_boundary_arn
+
   count              = local.spot_fault_test_count
   name               = "spawnpoint-spot-fault-test"
   assume_role_policy = data.aws_iam_policy_document.spot_fault_test_assume.json

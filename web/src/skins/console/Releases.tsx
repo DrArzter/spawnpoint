@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 
 import type { PointerRow, PresetRow, ReleasesModel } from "../../core/models";
+import { sourceView } from "../../core/preset-source";
 import { routeHash } from "../../routing";
 import { BuildState } from "./BuildState";
 import { ActionButton } from "./ui/ActionButton";
@@ -8,6 +9,9 @@ import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
 import { Empty } from "./ui/Empty";
 import { applyFilter, FilterBar, type FilterProperty, type FilterToken } from "./ui/FilterBar";
+import { Indicator } from "./ui/Indicator";
+import { MarkedText } from "./ui/MarkedText";
+import { Overflow } from "./ui/Overflow";
 import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
 import { SourceRef } from "./ui/SourceRef";
@@ -21,7 +25,7 @@ import { t } from "../../i18n";
  */
 export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
   const game = model.game;
-  const header = <PageHeader title={t("common.releases")} trail={game ? [{ label: game.displayName, href: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null, worldsView: "overview" }), game: true }] : []} />;
+  const header = <PageHeader actions={model.createPreset && <ActionButton action={model.createPreset} variant="primary" />} title={t("common.releases")} trail={game ? [{ label: game.displayName, href: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null, worldsView: "overview" }), game: true }] : []} />;
   if (!game) {
     return (
       <Page>
@@ -35,12 +39,12 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
     { id: "build", header: t("common.build"), render: (row) => <BuildState row={row} /> },
     { id: "latest", header: t("common.latestRelease"), render: (row) => row.preset.latestRelease ? <span className="c-mono">{row.preset.latestRelease}</span> : <span className="c-faint">—</span> },
     { id: "releases", header: t("common.releases"), kind: "wide", className: "c-col-num", render: (row) => row.preset.releases.length },
-    { id: "source", header: t("common.source"), kind: "wide", clip: true, render: (row) => <SourceRef commit={row.preset.commit} repository={row.preset.repository} /> },
-    { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <>{row.build && <ActionButton action={row.build} size="sm" />}{row.createWorld && <ActionButton action={row.createWorld} size="sm" />}</> },
+    { id: "source", header: t("common.source"), kind: "wide", clip: true, render: (row) => <SourceRef source={sourceView(row.preset.source)} link={false} /> },
+    { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <PresetActions row={row} /> },
   ];
   const pointers: Column<PointerRow>[] = [
     { id: "world", header: t("common.world"), kind: "lead", className: "c-releases-world", render: (row) => <a href={row.href} data-cut={row.world.displayName}>{row.world.displayName}</a> },
-    { id: "preset", header: t("common.preset"), clip: true, render: (row) => <span data-cut={row.presetName}>{row.presetName}</span> },
+    { id: "preset", header: t("common.preset"), clip: true, render: (row) => <MarkedText mark={row.orphan && <Indicator status={row.orphan} />} text={row.presetName} /> },
     { id: "release", header: t("common.release"), render: (row) => <PointerRelease row={row} /> },
     { id: "wipe", header: t("common.wipe"), kind: "num", render: (row) => { const wipe = row.world.wipes.find((item) => item.state === "current"); return wipe ? `#${wipe.number}` : <span className="c-faint">—</span>; } },
   ];
@@ -54,12 +58,12 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
           label={t("releases.presets")}
           loading={model.loading}
           placeholder={t("releases.searchByPreset")}
-          properties={[]}
-          read={() => ""}
+          properties={[countedProperty("source", t("common.source"), model.presets, presetFacts.source!), countedProperty("build", t("common.build"), model.presets, presetFacts.build!)]}
+          read={(row, property) => presetFacts[property]?.(row) ?? ""}
           rowKey={(row) => row.preset.id}
           rows={model.presets}
           search={t("releases.searchPresets")}
-          text={(row) => `${row.preset.displayName} ${row.preset.latestRelease ?? ""} ${row.preset.repository ?? ""}`}
+          text={(row) => `${row.preset.displayName} ${row.preset.latestRelease ?? ""} ${sourceView(row.preset.source).name}`}
         />
       <Grow>
         <Searchable
@@ -68,7 +72,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
           label={t("releases.releasePointers")}
           loading={model.loading}
           placeholder={t("releases.searchByWorld")}
-          properties={[presetProperty(model.pointers)]}
+          properties={[countedProperty("preset", t("common.preset"), model.pointers, (row) => row.presetName)]}
           read={(row) => row.presetName}
           rowKey={(row) => row.world.id}
           rows={model.pointers}
@@ -91,12 +95,18 @@ function PointerRelease({ row }: Readonly<{ row: PointerRow }>) {
   );
 }
 
-/** The preset a world points at, offered as a filter with each one's count. */
-function presetProperty(rows: readonly PointerRow[]): FilterProperty {
+/** One property of a list's rows, offered as a filter with each value's count. */
+function countedProperty<Row>(id: string, label: string, rows: readonly Row[], value: (row: Row) => string): FilterProperty {
   const counts = new Map<string, number>();
-  for (const row of rows) counts.set(row.presetName, (counts.get(row.presetName) ?? 0) + 1);
-  return { id: "preset", label: t("common.preset"), values: [...counts].map(([value, count]) => ({ value, count })) };
+  for (const row of rows) counts.set(value(row), (counts.get(value(row)) ?? 0) + 1);
+  return { id, label, values: [...counts].map(([item, count]) => ({ value: item, count })) };
 }
+
+// What the presets' filter reads: where a preset comes from, and its build.
+const presetFacts: Readonly<Record<string, (row: PresetRow) => string>> = {
+  source: (row) => sourceView(row.preset.source).name,
+  build: (row) => row.status.label,
+};
 
 /** A list in its own card, with a search over it once it has rows. */
 function Searchable<Row>({ label, search, placeholder, columns, rows, rowKey, loading, empty, properties, read, text }: Readonly<{
@@ -120,4 +130,10 @@ function Searchable<Row>({ label, search, placeholder, columns, rows, rowKey, lo
       <Table columns={columns} empty={rows.length > 0 ? <Empty icon="search" size="sm" title={t("common.noMatches")} /> : empty} label={label} loading={loading} rowKey={rowKey} rows={shown} />
     </Card>
   );
+}
+
+/** One menu per row, as in Worlds and Access: the action column keeps one control (DESIGN.md, `Overflow`). */
+function PresetActions({ row }: Readonly<{ row: PresetRow }>) {
+  const actions = [row.build, row.createWorld, row.remove].filter((item): item is NonNullable<typeof item> => item !== null && item !== undefined);
+  return actions.length > 0 ? <Overflow actions={actions} label={t("common.moreLabel", { label: row.preset.displayName })} size="sm" /> : null;
 }

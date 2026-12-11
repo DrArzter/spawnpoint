@@ -7,6 +7,7 @@ import {
   permissionsOf,
   roleOf,
 } from "../src/access/domain.ts";
+import { holdsAll } from "../src/access/roles.ts";
 
 test("visitor, player, operator and owner capabilities increase deliberately", () => {
   assert.deepEqual(builtInRoles.viewer.permissions, ["status.read"]);
@@ -23,6 +24,12 @@ test("direct grants add one exception without weakening the role contract", () =
   assert.deepEqual([...permissionsOf(identity)].sort(), ["metrics.read", "status.read"]);
   assert.equal(can(identity, "metrics.read"), true);
   assert.equal(can(identity, "session.start"), false);
+});
+
+test("a direct grant is used, never handed on through a role", () => {
+  const identity = { id: "i-1", displayName: "Ada", roleId: "viewer", directGrants: ["metrics.read"] as const };
+  assert.equal(holdsAll(identity, ["status.read"]), true);
+  assert.equal(holdsAll(identity, ["metrics.read"]), false);
 });
 
 test("an unknown role grants nothing of its own, and its direct grants still apply", () => {

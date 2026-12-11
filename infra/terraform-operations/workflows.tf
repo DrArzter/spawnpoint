@@ -23,6 +23,8 @@ data "aws_iam_policy_document" "promote_workflow_assume_role" {
 }
 
 resource "aws_iam_role" "promote_workflow" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-promote-release"
   assume_role_policy = data.aws_iam_policy_document.promote_workflow_assume_role.json
 

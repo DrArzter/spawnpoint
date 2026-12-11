@@ -32,6 +32,8 @@ data "aws_iam_policy_document" "lifecycle_v2_start_assume" {
 }
 
 resource "aws_iam_role" "lifecycle_v2_start" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-start-server-v2"
   assume_role_policy = data.aws_iam_policy_document.lifecycle_v2_start_assume.json
 
@@ -235,6 +237,8 @@ data "aws_iam_policy_document" "lifecycle_v2_stop_assume" {
 }
 
 resource "aws_iam_role" "lifecycle_v2_stop" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-stop-server-v2"
   assume_role_policy = data.aws_iam_policy_document.lifecycle_v2_stop_assume.json
 
@@ -369,6 +373,8 @@ data "aws_iam_policy_document" "lifecycle_v2_watchdog_assume" {
 }
 
 resource "aws_iam_role" "lifecycle_v2_watchdog" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-idle-watchdog-v2"
   assume_role_policy = data.aws_iam_policy_document.lifecycle_v2_watchdog_assume.json
 

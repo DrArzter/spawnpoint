@@ -146,6 +146,41 @@ require_service() {
   [[ -n "${SERVICE}" ]] || die "no Compose service: set SERVER_COMPOSE_SERVICE or load a game adapter (resolve_game, configure_game_compose)"
 }
 
+# User namespace remapping (ADR-0122). With `userns-remap` on, a container's
+# uid N is host uid OFFSET+N, and a container can own only files in that range.
+# The offset is dockremap's subordinate range; 0 means no remapping.
+userns_offset() {
+  if [[ -z "${USERNS_OFFSET:-}" ]]; then
+    USERNS_OFFSET=0
+    if docker info --format '{{range .SecurityOptions}}{{println .}}{{end}}' 2>/dev/null | grep -q '^name=userns'; then
+      USERNS_OFFSET="$(awk -F: '$1 == "dockremap" { print $2; exit }' "${SUBUID_FILE:-/etc/subuid}")"
+      [[ "${USERNS_OFFSET}" =~ ^[1-9][0-9]*$ ]] || die "userns-remap is on, but dockremap has no range in ${SUBUID_FILE:-/etc/subuid}"
+    fi
+  fi
+  printf '%s\n' "${USERNS_OFFSET}"
+}
+
+# Moves every file under each folder into the container's range, keeping its
+# owner as the container sees it: host uid N becomes OFFSET+N, so the game's
+# own start finds the files it would have found without remapping. Files
+# already in the range stay, so a second call changes nothing. A hard-linked
+# file is left alone: it is a shared object-cache entry, not the world's.
+hand_to_containers() {
+  local offset dir uid gid to_uid to_gid
+  offset="$(userns_offset)"
+  (( offset > 0 )) || return 0
+  for dir in "$@"; do
+    [[ -d "${dir}" ]] || continue
+    while read -r uid gid; do
+      to_uid="${uid}" to_gid="${gid}"
+      (( uid < 65536 )) && to_uid=$((uid + offset))
+      (( gid < 65536 )) && to_gid=$((gid + offset))
+      find "${dir}" -xdev \( -type d -o -links 1 \) -uid "${uid}" -gid "${gid}" \
+        -exec chown -h "${to_uid}:${to_gid}" {} + || die "could not hand ${dir} to the containers' range"
+    done < <(find "${dir}" -xdev \( -type d -o -links 1 \) \( -uid -65536 -o -gid -65536 \) -printf '%U %G\n' | sort -u)
+  done
+}
+
 container_id() {
   require_service
   validate_compose

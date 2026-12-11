@@ -28,6 +28,8 @@ resource "aws_cloudwatch_log_group" "assistant" {
 }
 
 resource "aws_iam_role" "assistant" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = local.assistant_function_name
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 }

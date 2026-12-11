@@ -352,11 +352,36 @@ RELEASE_RUNTIME_IMAGE=registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaa
   9.0 2.0.55 2.0.55 "${fixture}/factorio-pack/mods" "${fixture}/factorio-pack/manifest.json" >/dev/null
 jq -e '
   .game == "factorio" and
-  .runtime.image == "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" and
-  .loader.type == "factorio" and
-  (.server.mods | length == 1) and
-  .server.mods[0].file == "example-mod_1.0.0.zip"
+  .spec == {
+    version: "2.0.55",
+    runtime_image: "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  } and
+  [.server.files[].path] == ["mods/example-mod_1.0.0.zip"]
 ' "${fixture}/factorio-pack/manifest.json" >/dev/null
+
+# Vanilla Minecraft (ADR-0116) has no mod loader: the release names none, its
+# shape check refuses vanilla as a loader, and the host starts it as vanilla.
+mkdir -p -- "${fixture}/vanilla-pack/mods"
+RELEASE_GAME=minecraft RELEASE_LOADER_TYPE=vanilla \
+  "${SCRIPTS}/build-release-manifest.sh" \
+  9.5 1.21.4 1.21.4 "${fixture}/vanilla-pack/mods" "${fixture}/vanilla-pack/manifest.json" >/dev/null
+jq -e '.spec == {version: "1.21.4"} and .server.files == []' "${fixture}/vanilla-pack/manifest.json" >/dev/null
+RELEASE_SOURCE_DIR="${fixture}/vanilla-pack" "${SCRIPTS}/upload-release.sh" "${fixture}/vanilla-pack/manifest.json" >/dev/null
+(
+  source "${GAMES}/minecraft/game.sh"
+  game_prepare_runtime "${fixture}/vanilla-pack/manifest.json"
+  [[ "${SPAWNPOINT_MINECRAFT_TYPE}" == VANILLA && "${SPAWNPOINT_MINECRAFT_VERSION}" == 1.21.4 ]]
+)
+jq '.release = "9.6" | .spec.loader = {type: "vanilla", version: "1.21.4"}' \
+  "${fixture}/vanilla-pack/manifest.json" >"${fixture}/vanilla-pack/placeholder.json"
+expect_failure "a schema 2 vanilla release with a vanilla loader" \
+  env RELEASE_SOURCE_DIR="${fixture}/vanilla-pack" "${SCRIPTS}/upload-release.sh" "${fixture}/vanilla-pack/placeholder.json"
+# A mod loader still needs its version.
+jq '.spec.loader = {type: "forge", version: ""}' "${fixture}/vanilla-pack/manifest.json" >"${fixture}/vanilla-pack/unversioned.json"
+if (source "${GAMES}/minecraft/game.sh"; game_prepare_runtime "${fixture}/vanilla-pack/unversioned.json") 2>/dev/null; then
+  printf 'a Forge release without its loader version was started\n' >&2
+  exit 1
+fi
 
 # The runtime image is selected from the same verified manifest as the mods;
 # a mismatched loader version cannot silently boot a different engine.
@@ -375,9 +400,10 @@ cp -- "${fixture}/factorio-pack/manifest.json" "${fixture}/factorio-installed/.s
   prepare_game_runtime
   [[ "${SPAWNPOINT_GAME_IMAGE}" == "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" ]]
 )
-jq '.loader.version = "2.0.54"' "${fixture}/factorio-pack/manifest.json" >"${fixture}/factorio-pack/mismatched-manifest.json"
-expect_failure "a factorio runtime whose manifest disagrees with its loader" \
-  bash -c "source '${GAMES}/factorio/game.sh'; game_prepare_runtime '${fixture}/factorio-pack/mismatched-manifest.json'"
+# Factorio has no loader (ADR-0116): the engine version alone selects the runtime, and a release without one is refused.
+jq 'del(.spec.version)' "${fixture}/factorio-pack/manifest.json" >"${fixture}/factorio-pack/versionless-manifest.json"
+expect_failure "a factorio runtime whose manifest names no engine version" \
+  bash -c "source '${GAMES}/factorio/game.sh'; game_prepare_runtime '${fixture}/factorio-pack/versionless-manifest.json'"
 
 RELEASE_SOURCE_DIR="${fixture}/factorio-pack" \
   "${SCRIPTS}/upload-release.sh" "${fixture}/factorio-pack/manifest.json" >/dev/null
@@ -387,6 +413,39 @@ reconcile_output="$(
 )"
 grep -qx 'result=reconciled' <<<"${reconcile_output}"
 cmp -- "${fixture}/factorio-pack/mods/example-mod_1.0.0.zip" "${fixture}/factorio-live/mods/example-mod_1.0.0.zip"
+
+# The same release in manifest schema 2 (ADR-0116): an envelope, its files and
+# the Factorio spec, with no loader. It is published, downloaded, reconciled
+# and selects its runtime like schema 1.
+jq -L "${SCRIPTS}" --from-file "${REPOSITORY_ROOT}/server/tests/fixtures/release-manifest/to-v2.jq" "${fixture}/factorio-pack/manifest.json" |
+  jq '.release = "9.2"' >"${fixture}/factorio-pack/manifest-v2.json"
+jq -e '.spec | has("loader") | not' "${fixture}/factorio-pack/manifest-v2.json" >/dev/null
+RELEASE_SOURCE_DIR="${fixture}/factorio-pack" \
+  "${SCRIPTS}/upload-release.sh" "${fixture}/factorio-pack/manifest-v2.json" >/dev/null
+download_output="$("${SCRIPTS}/download-release.sh" factorio adapter-test 9.2 "${fixture}/cache/9.2")"
+grep -qx 'downloaded=1' <<<"${download_output}"
+mkdir -p -- "${fixture}/factorio-live-v2/mods"
+reconcile_output="$(
+  RECONCILE_ALLOW_NON_MODS_TARGET=false \
+    "${SCRIPTS}/reconcile-release.sh" "${fixture}/cache/9.2/manifest.json" "${fixture}/factorio-live-v2/mods"
+)"
+grep -qx 'result=reconciled' <<<"${reconcile_output}"
+cmp -- "${fixture}/factorio-pack/mods/example-mod_1.0.0.zip" "${fixture}/factorio-live-v2/mods/example-mod_1.0.0.zip"
+(
+  source "${GAMES}/factorio/game.sh"
+  game_prepare_runtime "${fixture}/cache/9.2/manifest.json"
+  [[ "${SPAWNPOINT_GAME_IMAGE}" == "registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" ]]
+)
+# The game's rules reach the check: a Factorio release without its runtime image is refused.
+jq '.release = "9.4" | del(.spec.runtime_image)' \
+  "${fixture}/factorio-pack/manifest-v2.json" >"${fixture}/factorio-pack/imageless-v2.json"
+expect_failure "a schema 2 Factorio release without a runtime image" \
+  env RELEASE_SOURCE_DIR="${fixture}/factorio-pack" "${SCRIPTS}/upload-release.sh" "${fixture}/factorio-pack/imageless-v2.json"
+# A schema 2 release with a placeholder loader is refused before it is published.
+jq '.release = "9.3" | .spec.loader = {type: "factorio", version: "2.0.55"}' \
+  "${fixture}/factorio-pack/manifest-v2.json" >"${fixture}/factorio-pack/placeholder-v2.json"
+expect_failure "a schema 2 release with a placeholder loader" \
+  env RELEASE_SOURCE_DIR="${fixture}/factorio-pack" "${SCRIPTS}/upload-release.sh" "${fixture}/factorio-pack/placeholder-v2.json"
 
 mkdir -p -- "${fixture}/empty/mods"
 RELEASE_GAME=factorio \
@@ -992,6 +1051,7 @@ for module in "${GAMES}"/*/game.sh; do
         and (.d | type == "string" and test("^[MmLlHhVvCcSsQqTtAaZz0-9 ,.eE-]+$")))))) and
     (.console.lifecycle_commands | type == "array" and all(.[]; type == "string")) and
     (.console.suggestions | type == "array" and all(.[]; type == "string")) and
+    ((.console.command_chain_words // []) | type == "array" and all(.[]; type == "string")) and
     # Whitelist rules exist exactly when the game keeps a whitelist (ADR-0090).
     ((has("whitelist")) == .capabilities.whitelist) and
     (.config_files == null or ((.config_files.roots | type == "array" and length > 0 and all(.[]; type == "string")) and

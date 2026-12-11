@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "game": "minecraft",
+  "release": "2.1",
+  "minecraft_version": "1.20.1",
+  "loader": {
+    "type": "forge",
+    "version": "47.4.10"
+  },
+  "created_at": "2026-11-02T00:00:00Z",
+  "created_by": "test",
+  "changelog": "players",
+  "source_profile": {
+    "id": "players",
+    "repository": "https://github.com/example/presets",
+    "commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "server": {
+    "mods": [
+      {
+        "file": "shared.jar",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "bytes": 4,
+        "source": "modrinth"
+      }
+    ]
+  },
+  "client": {
+    "kind": "mod-set",
+    "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "bytes": 50,
+    "mods": [
+      {
+        "file": "shared.jar",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "bytes": 4,
+        "source": "modrinth"
+      },
+      {
+        "file": "minimap.jar",
+        "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "bytes": 7,
+        "source": "curseforge"
+      }
+    ]
+  }
+}

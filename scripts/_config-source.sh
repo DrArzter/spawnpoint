@@ -15,6 +15,10 @@ materialize_config_source() {
       # shellcheck source=scripts/config-sources/github-snapshot.sh
       source "${adapter_directory}/github-snapshot.sh"
       ;;
+    panel)
+      # shellcheck source=scripts/config-sources/panel.sh
+      source "${adapter_directory}/panel.sh"
+      ;;
     *)
       printf 'error: unsupported CONFIG_SOURCE_KIND: %s\n' "${source_kind}" >&2
       return 1

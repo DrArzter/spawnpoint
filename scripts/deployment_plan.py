@@ -62,7 +62,7 @@ BUNDLED_BY_WEB = ("contract/",)
 # and the notification router.
 # A change to their code must apply these roots; a root whose zips are
 # unchanged plans no change.
-LAMBDA_CODE = ("lambdas/src/", "lambdas/scripts/build.sh", "lambdas/package.json", "lambdas/package-lock.json")
+LAMBDA_CODE = ("lambdas/src/", "lambdas/tools/builder-cli.ts", "lambdas/scripts/build.sh", "lambdas/package.json", "lambdas/package-lock.json")
 ROOTS_PACKAGING_LAMBDAS = (TF_OPERATIONS, TF_ACCESS_API, TF_RELEASES, TF_NOTIFICATIONS)
 
 RELEASE_SCRIPTS = {
@@ -83,6 +83,7 @@ class Selection:
     web: bool = False
     lambdas: bool = False
     identity: bool = False
+    identity_admin: bool = False
 
     def add_root(self, root: str) -> None:
         self.roots.add(root)
@@ -127,9 +128,9 @@ def select_terraform_path(path: str, selected: Selection) -> bool:
         selected.manual_unverified.append(reason)
         return True
     if path.startswith(f"{TF_IDENTITY_ADMIN}/"):
+        # Applied by the gated identity-admin job; the anchor role in it stays a hand apply.
         selected.plan_roots.add(TF_IDENTITY_ADMIN)
-        selected.manual_roots.add(TF_IDENTITY_ADMIN)
-        selected.manual.append("the identity anchor is applied by hand; no pipeline identity may change the role that changes the identities")
+        selected.identity_admin = True
         return True
     if path.startswith(f"{TF_GITHUB}/"):
         # Applied by the gated identity job, never by the deploy identity.
@@ -210,6 +211,7 @@ def make_plan(paths: list[str]) -> dict[str, object]:
         "lambdas": selected.lambdas,
         "infrastructure": bool(ordered_roots),
         "identity": selected.identity,
+        "identity_admin": selected.identity_admin,
         "terraform_roots": ordered_roots,
         "terraform_plan_roots": ordered_plan_roots,
         "manual_review": sorted(set(selected.manual)),

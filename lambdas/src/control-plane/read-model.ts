@@ -10,6 +10,7 @@ import type { WorldRecord } from "./world-registry.ts";
 import { gameSettingDefinitions } from "./game-settings.ts";
 import type { HostMetricPoint, HostMetrics, HostMetricSeries } from "../../../contract/metrics.ts";
 import type { ControlPlaneSnapshot, HostState, OperationType, ReleasePointer, WorldSession } from "../../../contract/control-plane.ts";
+import { legacySourceFields } from "./preset-sources.ts";
 
 export type { HostMetricPoint, HostMetricSeries };
 
@@ -175,11 +176,12 @@ export async function readControlPlaneSnapshot(
       consoleSuggestions: game.consoleSuggestions ?? [],
       presentation: game.presentation ?? { tint: null, scene: null, mark: null },
       proven: proven === null || proven.has(game.id),
+      presetForm: game.presetForm ?? null,
       presets: (game.presets ?? []).map((preset) => ({
         id: preset.id,
         displayName: preset.displayName,
-        repository: preset.repository,
-        commit: preset.commit,
+        source: preset.source,
+        ...legacySourceFields(preset.source),
         profileDigest: preset.profileDigest,
         releases: preset.releases,
         buildStatus: preset.buildStatus,

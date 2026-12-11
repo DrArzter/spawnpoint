@@ -23,7 +23,7 @@ process.env.SPAWNPOINT_LAUNCH = "enabled";
 const identity = { id: "owner", displayName: "Owner", roleId: "owner", directGrants: [] } as const;
 const record: WorldRecord = {
   gameId: "minecraft", worldId: "test-world", displayName: "Test world", status: "active", placement: "configured", connectivity: "zerotier",
-  preset: { id: "industrial", repository: "https://github.com/example/config", commit: "a".repeat(40), profileDigest: "b".repeat(64) },
+  preset: { id: "industrial", source: { kind: "github-snapshot" as const, repository: "https://github.com/example/config", commit: "a".repeat(40) }, profileDigest: "b".repeat(64) },
   currentGeneration: { id: `gen-${"c".repeat(32)}`, release: "1.2", createdAt: "2026-10-18T00:00:00Z", source: { kind: "preset" } },
   previousGenerations: [],
 };
@@ -236,7 +236,7 @@ test("a new world is not opened on a release that is being retired, retired or n
   scenario(t);
   const sources = awsControlPlaneSources as Required<ControlPlaneSources>;
   t.mock.method(sources, "listPresets", async () => [{
-    id: "industrial", displayName: "Industrial", gameId: "minecraft", repository: record.preset.repository, commit: record.preset.commit,
+    id: "industrial", displayName: "Industrial", gameId: "minecraft", source: record.preset.source,
     profileDigest: record.preset.profileDigest, releases: ["1.2"], latestRelease: "1.2", buildStatus: "ready" as const,
   }]);
   for (const [state, error] of [["retiring", "release_retired"], ["retired", "release_retired"], ["building", "release_not_ready"]] as const) {
@@ -252,7 +252,7 @@ test("only the Owner creates or starts a world of a game that has not run here",
   const inputs = scenario(t);
   const sources = awsControlPlaneSources as Required<ControlPlaneSources>;
   t.mock.method(sources, "listPresets", async () => [{
-    id: "industrial", displayName: "Industrial", gameId: "minecraft", repository: record.preset.repository, commit: record.preset.commit,
+    id: "industrial", displayName: "Industrial", gameId: "minecraft", source: record.preset.source,
     profileDigest: record.preset.profileDigest, releases: ["1.2"], latestRelease: "1.2", buildStatus: "ready" as const,
   }]);
   const operator = { id: "op", displayName: "Operator", roleId: "operator", directGrants: ["world.manage" as const] };
@@ -310,7 +310,7 @@ function storedWorld(t: TestContext, stored: WorldRecord) {
 
 test("a fleet world's start carries its preset's footprint; without one it sends none", async (t) => {
   const fleet = { ...record, placement: "fleet" as const, connectivity: "raw" as const, auth: "game" as const };
-  const preset = { id: record.preset.id, displayName: "Heavy", gameId: record.gameId, repository: record.preset.repository, commit: record.preset.commit, profileDigest: record.preset.profileDigest, releases: ["1.0"], latestRelease: "1.0", buildStatus: "ready" as const };
+  const preset = { id: record.preset.id, displayName: "Heavy", gameId: record.gameId, source: record.preset.source, profileDigest: record.preset.profileDigest, releases: ["1.0"], latestRelease: "1.0", buildStatus: "ready" as const };
   const heavy = scenario(t, { world: fleet, presets: [{ ...preset, footprint: { memoryMiB: 14336, cores: 2 } }] });
   assert.equal((await controlSession(identity, "start", record.gameId, record.worldId)).statusCode, 202);
   assert.deepEqual(heavy[0]?.footprint, { memoryMiB: 14336, cores: 2 });

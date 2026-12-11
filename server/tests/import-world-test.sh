@@ -110,7 +110,7 @@ factorio_output="$(
 )"
 grep -qx 'result=imported' <<<"${factorio_output}"
 grep -qx 'game=factorio' <<<"${factorio_output}"
-jq -e '.game == "factorio" and .loader.type == "factorio"' \
+jq -e '.game == "factorio" and (.spec | has("loader") | not)' \
   "${release_root}/releases/factorio/imported/3.0/manifest.json" >/dev/null
 [[ -f "${release_root}/releases/factorio/imported/3.0/mods/alien-biomes_0.6.8.zip" ]]
 [[ -f "${release_root}/worlds/factorio/release.json" ]]

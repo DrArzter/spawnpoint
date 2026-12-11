@@ -169,12 +169,11 @@ html[data-skin="console"] .c-bystate-legend b {
 html[data-skin="console"] .c-worlds-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  /* Not stretch (R11): the quick look is sticky and must keep its own height beside a long table. */
   align-items: start;
   gap: var(--c-gap);
 }
 
-/* The worlds table reaches the bottom of the page; the quick look keeps its own height. */
+/* The worlds table reaches the bottom of the page, and so does the quick look beside it (no empty band). */
 html[data-skin="console"] .c-worlds-layout > .c-card {
   align-self: stretch;
 }
@@ -284,10 +283,6 @@ html[data-skin="console"] .c-worlds-scrim {
 }
 
 html[data-skin="console"] .c-worlds-peek {
-  position: sticky;
-  top: calc(var(--c-bar) + 20px);
-  max-height: calc(100vh - var(--c-bar) - 40px);
-  overflow: auto;
   border-radius: var(--c-r);
   animation: c-peek-in var(--c-d3) var(--c-ease);
 }
@@ -330,6 +325,21 @@ html[data-skin="console"] .c-worlds-peek-acts {
   html[data-skin="console"] .c-worlds-layout-open {
     grid-template-columns: minmax(0, 1fr) 420px;
   }
+
+  /* Beside the table the quick look takes the row's height; its card stays in view while a long table scrolls (R11),
+     as tall as the row and never taller than the screen, and scrolls inside when its details run longer. */
+  html[data-skin="console"] .c-worlds-peek {
+    align-self: stretch;
+    min-height: 0;
+  }
+
+  html[data-skin="console"] .c-worlds-peek > .c-card {
+    position: sticky;
+    top: calc(var(--c-bar) + 20px);
+    height: 100%;
+    max-height: calc(100vh - var(--c-bar) - 40px);
+    overflow: auto;
+  }
 }
 
 /* Beside the quick look the table keeps its decision columns; hosting moves beside the name and the address goes. */
@@ -368,6 +378,7 @@ html[data-skin="console"] .c-worlds-peek-acts {
     left: 0;
     z-index: 60;
     max-height: 78vh;
+    overflow: auto;
     border-radius: var(--c-r-dlg) var(--c-r-dlg) 0 0;
     box-shadow: var(--c-shadow-pop);
     animation: c-up var(--c-d3) var(--c-ease);
@@ -420,6 +431,12 @@ html[data-skin="console"] .c-worlds-peek-acts {
 @media (max-width: 759px) {
   html[data-skin="console"] .c-bystate-legend a {
     min-height: var(--c-target);
+  }
+
+  /* The bottom bar stands over the last 60px of a phone: the sheet ends above it, so its last line can be scrolled to. */
+  html[data-skin="console"] .c-worlds-peek {
+    bottom: calc(var(--c-bottom) + env(safe-area-inset-bottom));
+    max-height: min(78vh, calc(100vh - var(--c-bar) - var(--c-bottom) - env(safe-area-inset-bottom) - 16px));
   }
 
   html[data-skin="console"] .c-worlds-peek-acts .c-btn {

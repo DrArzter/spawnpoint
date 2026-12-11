@@ -17,7 +17,7 @@ import { AVATAR_ACCEPT } from "./avatar-image";
 import { chooseFile } from "./choose-file";
 import { useConsole, type ConsoleController } from "./useConsole";
 import { attentionRows, attentionShown } from "./attention";
-import { type HostLoad, useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics } from "./data";
+import { type HostLoad, useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useCreatePreset, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics } from "./data";
 import { newestRunning, progressModel, useOperationProgress } from "./operation-progress";
 import { backupOverview } from "./world-overview";
 import { persistentHostNotice } from "./hosts";
@@ -34,16 +34,17 @@ import { currentLocale, LOCALE_NAMES, LOCALES, speak, t } from "../i18n";
 
 export type LookChoices = Readonly<{ current: string; options: readonly Readonly<{ id: string; name: string }>[]; wear: (id: string) => void }>;
 
-export function ConsoleRoot({ session, skin, looks, continuesBootCard }: Readonly<{ session: ActiveSession; skin: Skin; looks: LookChoices; continuesBootCard: boolean }>) {
+export function ConsoleRoot({ session, skin, looks }: Readonly<{ session: ActiveSession; skin: Skin; looks: LookChoices }>) {
   const notify = useSnackbar();
-  const console = useConsole(session, continuesBootCard, notify);
-  if (!console.booted) return console.bootVisible ? <skin.Boot model={{ title: t("app.preparingConsole") }} /> : null;
+  const console = useConsole(session, notify);
+  if (!console.booted) return <skin.Boot model={{ title: t("app.preparingConsole") }} />;
   return (
     <skin.Shell model={shellModel(console)}>
       <CurrentPage console={console} looks={looks} skin={skin} />
       <skin.ScopeDialog model={console.shell.scope} />
       <ConfirmationController console={console} skin={skin} />
       {console.invite && <InvitationController console={console} game={console.invite.game} skin={skin} world={console.invite.world} />}
+      {console.creatingPreset && <CreatePresetController console={console} game={console.creatingPreset} skin={skin} />}
       {console.creating && <CreateWorldController console={console} game={console.creating.game} preset={console.creating.preset} skin={skin} />}
       {console.editing && <WorldSettingsController console={console} game={console.editing.game} skin={skin} world={console.editing.world} />}
       {console.editingGameSettings && <GameSettingsController console={console} game={console.editingGameSettings.game} skin={skin} world={console.editingGameSettings.world} />}
@@ -445,6 +446,10 @@ function releasesModel(console: ConsoleController): ReleasesModel {
   return {
     game,
     loading: listStatus === "loading",
+    // Only a game whose schema describes a form, for a role that may make presets (ADR-0116).
+    createPreset: game !== undefined && game.presetForm !== null && console.capabilities.has("presetCreation") && granted.has("preset.create")
+      ? action("preset.form", t("releases.createPreset"), () => console.requestCreatePreset(game), { icon: "add" })
+      : null,
     presets: (game?.presets ?? []).map((preset) => ({
       preset,
       ...presetBuildStates(preset),
@@ -454,13 +459,25 @@ function releasesModel(console: ConsoleController): ReleasesModel {
         hint: createWorldHint(canManage, startableReleases(preset).length > 0),
       }) : null,
       build: game ? presetBuildAction(console, game, preset) : null,
+      // Every row has it, so the rows keep one action track; a repository's preset is deleted there.
+      remove: game && console.capabilities.has("presetDeletion") && granted.has("preset.delete")
+        ? action("preset.delete", t("releases.deletePreset"), () => console.requestPresetDeletion(game, preset), {
+          icon: "delete_forever", danger: true,
+          disabled: preset.source.kind !== "panel" || buildRunning(preset),
+          hint: preset.source.kind !== "panel" ? t("error.preset_in_repository") : buildRunning(preset) ? t("error.preset_building") : undefined,
+        })
+        : null,
     })),
-    pointers: (game?.worlds ?? []).map((world) => ({
-      world,
-      href: routeHash({ page: "worlds", accessTab: "users", gameId: game?.id ?? null, worldId: world.id }),
-      presetName: game?.presets.find((preset) => preset.id === (world.preset?.id ?? world.profileId))?.displayName ?? world.profileId,
-      summary: releaseSummary(world),
-    })),
+    pointers: (game?.worlds ?? []).map((world) => {
+      const preset = game?.presets.find((item) => item.id === (world.preset?.id ?? world.profileId));
+      return {
+        world,
+        href: routeHash({ page: "worlds", accessTab: "users", gameId: game?.id ?? null, worldId: world.id }),
+        presetName: preset?.displayName ?? world.profileId,
+        summary: releaseSummary(world),
+        orphan: preset === undefined ? { kind: "absent" as const, label: t("releases.presetRemoved"), reason: t("releases.presetRemovedReason") } : null,
+      };
+    }),
   };
 }
 
@@ -541,6 +558,16 @@ function CreateWorldController({ console, skin, game, preset }: Controlled & Rea
     onClose: console.closeCreating,
   });
   return <skin.CreateWorldSheet model={model} />;
+}
+
+// Mounted only while the form is open, so it starts empty and loads the versions each time.
+function CreatePresetController({ console, skin, game }: Controlled & Readonly<{ game: Game }>) {
+  const model = useCreatePreset(game, {
+    onClose: console.closeCreatingPreset,
+    onCreated: () => { console.closeCreatingPreset(); void console.refresh(true); },
+    notify: console.notify,
+  });
+  return <skin.CreatePresetSheet model={model} />;
 }
 
 function WorldSettingsController({ console, skin, game, world }: Controlled & Readonly<{ game: Game; world: World }>) {

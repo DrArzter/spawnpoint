@@ -7,6 +7,10 @@ set -Eeuo pipefail
 
 REPOSITORY_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCRIPTS="${REPOSITORY_ROOT}/server/scripts"
+# Schema 2 releases always name their preset (ADR-0116).
+export RELEASE_PROFILE_ID=test-preset
+export RELEASE_PROFILE_REPOSITORY=https://github.com/example/config
+export RELEASE_PROFILE_COMMIT=0123456789abcdef0123456789abcdef01234567
 fixture="$(mktemp -d /tmp/spawnpoint-release-test.XXXXXXXX)"
 cleanup() {
   rm -rf -- "${fixture}"
@@ -38,14 +42,14 @@ grep -qx 'mods=2' <<<"${build_output}"
 # The manifest records exactly the JARs, with real digests, and validates against
 # the same rules reconcile-release.sh enforces.
 jq -e '
-  .schema_version == 1 and
+  .schema_version == 2 and
   .release == "1.0" and
-  .loader == {type: "forge", version: "47.4.0"} and
-  ([.server.mods[].file] == ["alpha.jar", "beta.jar"]) and
-  all(.server.mods[]; .sha256 | test("^[0-9a-f]{64}$"))
+  .spec.loader == {type: "forge", version: "47.4.0"} and
+  ([.server.files[].path] == ["mods/alpha.jar", "mods/beta.jar"]) and
+  all(.server.files[]; .sha256 | test("^[0-9a-f]{64}$"))
 ' "${manifest}" >/dev/null
 expected_sha="$(sha256sum -- "${fixture}/release/mods/alpha.jar" | awk '{print $1}')"
-[[ "$(jq -r '.server.mods[0].sha256' "${manifest}")" == "${expected_sha}" ]]
+[[ "$(jq -r '.server.files[0].sha256' "${manifest}")" == "${expected_sha}" ]]
 
 # --- build: refusals ---
 expect_failure "manifest is immutable" \
@@ -59,7 +63,7 @@ empty_output="$(
     1.1 1.20.1 47.4.0 "${fixture}/empty-mods" "${empty_manifest}"
 )"
 grep -qx 'mods=0' <<<"${empty_output}"
-jq -e '.server.mods == []' "${empty_manifest}" >/dev/null
+jq -e '.server.files == []' "${empty_manifest}" >/dev/null
 
 # --- reconcile: fresh target ---
 target="${fixture}/server/mods"
@@ -104,7 +108,7 @@ after="$(find "${target}" -type f -exec sha256sum {} + | sort)"
 no_stage_or_backup_litter
 
 # Same size, other bytes: only the hash of the staged copy can catch it.
-original_bytes="$(jq -r '.server.mods[] | select(.file == "beta.jar") | .bytes' "${manifest}")"
+original_bytes="$(jq -r '.server.files[] | select(.path == "mods/beta.jar") | .bytes' "${manifest}")"
 head -c "${original_bytes}" /dev/zero >"${fixture}/release/mods/beta.jar"
 expect_failure "same-size tampered payload" "${SCRIPTS}/reconcile-release.sh" "${manifest}" "${target}"
 after="$(find "${target}" -type f -exec sha256sum {} + | sort)"
@@ -120,11 +124,11 @@ expect_failure "target must not replace its own source" \
   "${SCRIPTS}/reconcile-release.sh" "${manifest}" "${fixture}/release/mods"
 
 tampered_manifest="${fixture}/tampered.json"
-jq '.server.mods[1].file = .server.mods[0].file' "${manifest}" >"${tampered_manifest}"
+jq '.server.files[1].path = .server.files[0].path' "${manifest}" >"${tampered_manifest}"
 expect_failure "duplicate manifest entries" \
   "${SCRIPTS}/reconcile-release.sh" "${tampered_manifest}" "${target}"
 
-jq '.loader.type = "bukkit"' "${manifest}" >"${tampered_manifest}"
+jq '.spec.loader.type = "bukkit"' "${manifest}" >"${tampered_manifest}"
 expect_failure "wrong loader type" \
   "${SCRIPTS}/reconcile-release.sh" "${tampered_manifest}" "${target}"
 

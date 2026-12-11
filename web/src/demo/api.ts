@@ -244,6 +244,22 @@ export const demoApi: SpawnpointApi = {
     return store.promoteWorld(gameId, worldId, release);
   },
 
+  async loadGameVersions(gameId: string, field: string, values: Readonly<Record<string, string>>) {
+    await demoLatency();
+    failWhenAsked("versions", "list versions");
+    return store.gameVersions(gameId, field, values);
+  },
+
+  async requestCreatePreset(gameId: string, draft) {
+    await demoLatency();
+    return store.createPreset(gameId, draft);
+  },
+
+  async requestPresetDeletion(gameId: string, presetId: string) {
+    await demoLatency();
+    store.deletePreset(gameId, presetId);
+  },
+
   async requestCreateWorld(gameId: string, presetId: string, displayName: string, release: string, placement: "configured" | "fleet", connectivity: "zerotier" | "raw" | "route53", auth?: "game" | "external") {
     await demoLatency();
     return store.createWorld(gameId, presetId, displayName, release, placement, connectivity, auth);

@@ -4,6 +4,7 @@ import {
   digestOfObjectKey, isSha256, manifestPackObject, manifestUsesObjects, type FileItemState, type ReleaseItemState,
 } from "./release-objects.ts";
 import { manifestClientAddons, manifestClientMods } from "./release-artifacts.ts";
+import { clientFiles, serverFiles } from "./release-manifest.ts";
 import type { ReleaseState } from "./release-state.ts";
 import type { WorldRecord } from "./world-registry.ts";
 
@@ -71,12 +72,18 @@ function listOf(value: unknown): readonly unknown[] {
 
 /** Every digest an objects-v1 manifest names, with the path that names it. */
 export function namedDigests(manifest: unknown): readonly Named[] {
-  const server = (manifest as { server?: { mods?: unknown; overrides?: unknown } } | null)?.server;
   const named: Named[] = [];
-  for (const mod of listOf(server?.mods)) named.push({ sha256: (mod as { sha256?: unknown } | null)?.sha256, path: `mods/${(mod as { file?: unknown } | null)?.file}` });
-  for (const item of listOf(server?.overrides)) named.push({ sha256: (item as { sha256?: unknown } | null)?.sha256, path: `overrides/${(item as { path?: unknown } | null)?.path}` });
-  for (const mod of manifestClientMods(manifest) ?? []) named.push({ sha256: mod.sha256, path: `client-mods/${mod.file}` });
-  for (const addon of manifestClientAddons(manifest)) named.push({ sha256: addon.sha256, path: `client-mods/${addon.file}` });
+  // A schema 1 entry with no valid digest is still named, so the run reports it.
+  const raw = manifest as { schema_version?: unknown; server?: { mods?: unknown; overrides?: unknown } } | null;
+  if (raw?.schema_version === 2) {
+    // Every file of the release, whatever the game (ADR-0116).
+    for (const file of [...serverFiles(manifest), ...clientFiles(manifest)]) named.push({ sha256: file.sha256, path: file.path });
+  } else {
+    for (const mod of listOf(raw?.server?.mods)) named.push({ sha256: (mod as { sha256?: unknown } | null)?.sha256, path: `mods/${(mod as { file?: unknown } | null)?.file}` });
+    for (const item of listOf(raw?.server?.overrides)) named.push({ sha256: (item as { sha256?: unknown } | null)?.sha256, path: `overrides/${(item as { path?: unknown } | null)?.path}` });
+    for (const mod of manifestClientMods(manifest) ?? []) named.push({ sha256: mod.sha256, path: `client-mods/${mod.file}` });
+    for (const addon of manifestClientAddons(manifest)) named.push({ sha256: addon.sha256, path: `client-mods/${addon.file}` });
+  }
   for (const pack of ["client", "server", "full"] as const) {
     const object = manifestPackObject(manifest, pack);
     if (object !== null) named.push({ sha256: object.sha256, path: `pack#${pack}` });
@@ -253,14 +260,14 @@ export type TableView = Readonly<{
   files: ReadonlyMap<string, FileView>;
   /** digest to the releases that hold a back-reference to it. */
   backReferences: ReadonlyMap<string, ReadonlySet<string>>;
-  releases: ReadonlyMap<string, Readonly<{ state: ReleaseItemState | null }>>;
+  releases: ReadonlyMap<string, Readonly<{ state: ReleaseItemState | null; layout: string | null }>>;
   holders: ReadonlyMap<string, ReadonlySet<string>>;
 }>;
 
 type Views = {
   files: Map<string, FileView>;
   backReferences: Map<string, Set<string>>;
-  releases: Map<string, { state: ReleaseItemState | null }>;
+  releases: Map<string, { state: ReleaseItemState | null; layout: string | null }>;
   holders: Map<string, Set<string>>;
 };
 
@@ -278,7 +285,7 @@ function addFileItem(views: Views, digest: string, sk: string, item: TableItem):
 }
 
 function addReleaseItem(views: Views, id: string, sk: string, item: TableItem): void {
-  if (sk === "meta") views.releases.set(id, { state: (item.state as ReleaseItemState | undefined) ?? null });
+  if (sk === "meta") views.releases.set(id, { state: (item.state as ReleaseItemState | undefined) ?? null, layout: typeof item.layout === "string" ? item.layout : null });
   else if (sk.startsWith("hold#")) views.holders.set(id, (views.holders.get(id) ?? new Set()).add(sk));
 }
 
@@ -296,7 +303,7 @@ export function tableView(items: readonly TableItem[]): TableView {
 export const DIFF_CLASSES = [
   "missing_holder", "missing_reference", "missing_object",
   "extra_reference", "counter_drift", "orphan_object", "stuck_deleting", "unregistered_release", "unknown_object_key",
-  "archive_without_release",
+  "archive_without_release", "orphan_release",
 ] as const;
 export type DiffClass = (typeof DIFF_CLASSES)[number];
 
@@ -342,7 +349,7 @@ type Findings = Record<DiffClass, string[]>;
 
 type Skip = (names: readonly DiffClass[], reason: string) => void;
 
-const TABLE_CLASSES = ["missing_holder", "missing_reference", "extra_reference", "counter_drift", "stuck_deleting"] as const;
+const TABLE_CLASSES = ["missing_holder", "missing_reference", "extra_reference", "counter_drift", "stuck_deleting", "orphan_release"] as const;
 
 /** The digests the listing holds; keys that are not object keys are findings. */
 function digestsListed(listing: Listing, found: Findings): Set<string> {
@@ -417,6 +424,19 @@ function compareTable(marks: Marks, table: TableView | null, found: Findings, sk
   if (marks.manifestsKnown) findExtraReferences(marks, table, found);
   else skip(["extra_reference"], "manifests_incomplete");
   findCounterDrift(table, found);
+  if (marks.failures.length === 0) findOrphanReleases(marks, table, found);
+  else skip(["orphan_release"], "sources_incomplete");
+}
+
+/**
+ * ADR-0119, decision 6: a live objects release that nothing holds (no catalog, world generation, pointer or backup)
+ * was never retired: an offer failed or was refused while a holder was recent. A legacy release is never retired.
+ */
+function findOrphanReleases(marks: Marks, table: TableView, found: Findings): void {
+  const held = new Set(marks.holders.map(({ release }) => release));
+  for (const [release, item] of table.releases) {
+    if (item.state === "live" && item.layout === "objects" && !held.has(release)) found.orphan_release.push(`release#${release}`);
+  }
 }
 
 function findOrphans(

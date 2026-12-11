@@ -36,6 +36,7 @@ const READS_BODY = [
   "POST /access/candidates/{platform}/{platformUserId}/approve",
   "POST /access/identities/{identityId}/role",
   "POST /access/roles",
+  "POST /games/{gameId}/presets",
   "POST /access/roles/{roleId}",
   "POST /access/roles/{roleId}/delete",
   "POST /access/defaults",
@@ -74,6 +75,7 @@ const READS_BODY = [
   "PUT /me/appearance",
   "PUT /me/subscriptions",
   "DELETE /hosts/{instanceId}",
+  "DELETE /games/{gameId}/presets/{presetId}",
 ];
 
 // Writes that do not read a body, or that answer in a protocol's own error format.

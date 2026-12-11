@@ -23,6 +23,8 @@ data "aws_iam_policy_document" "step_functions_assume_role" {
 }
 
 resource "aws_iam_role" "start_workflow" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-start-workflow"
   assume_role_policy = data.aws_iam_policy_document.step_functions_assume_role.json
 
@@ -134,6 +136,8 @@ resource "aws_sfn_state_machine" "start_server" {
 }
 
 resource "aws_iam_role" "stop_workflow" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-stop-workflow"
   assume_role_policy = data.aws_iam_policy_document.step_functions_assume_role.json
 

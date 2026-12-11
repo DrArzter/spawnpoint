@@ -22,7 +22,7 @@ const release = { path: "config/claims.toml", sha256: sha(RELEASE_TEXT), bytes: 
 function world(configFiles?: WorldConfigFiles): WorldRecord {
   return {
     worldId: "world-a", gameId: "minecraft", displayName: "World A", status: "active", placement: "fleet", connectivity: "raw", auth: "game",
-    preset: { id: "preset-a", repository: "r", commit: "c".repeat(40), profileDigest: "d".repeat(64) },
+    preset: { id: "preset-a", source: { kind: "github-snapshot" as const, repository: "r", commit: "c".repeat(40) }, profileDigest: "d".repeat(64) },
     currentGeneration: { id: `gen-${"a".repeat(32)}` } as WorldRecord["currentGeneration"],
     previousGenerations: [],
     ...(configFiles === undefined ? {} : { configFiles }),
@@ -132,4 +132,13 @@ test("a reset removes the edit only when it is the version the panel showed", as
 test("a game with no config rules has no config files", async () => {
   const { feature } = fakes();
   assert.deepEqual(json(await feature.listConfigFiles("factorio", "world-a")).error, "game_has_no_config_files");
+});
+
+test("a world keeps its own version of at most 200 files; an existing one can still change", async () => {
+  const edit = { sha256: sha("a\n"), bytes: 2, baseSha256: null, updatedAt: "2026-11-23T00:00:00.000Z", updatedBy: { identityId: "identity-1", displayName: "Owner" } };
+  const full = Object.fromEntries(Array.from({ length: 200 }, (_, index) => [`config/file-${index}.toml`, edit]));
+  const { feature } = fakes(full);
+  const save = (path: string, expectedSha256: string | null) => feature.saveConfigFile(owner, "minecraft", "world-a", JSON.stringify({ path, text: "b\n", expectedSha256 }));
+  assert.equal(json(await save("config/one-more.toml", null)).error, "config_files_limit");
+  assert.equal((await save("config/file-0.toml", edit.sha256)).statusCode, 200);
 });

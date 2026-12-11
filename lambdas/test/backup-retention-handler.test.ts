@@ -33,7 +33,7 @@ function world(source: WorldRecord["currentGeneration"]["source"] = { kind: "pre
     status: "active",
     placement: "configured",
     connectivity: "zerotier",
-    preset: { id: "preset", repository: "https://example.invalid/presets.git", commit: "0".repeat(40), profileDigest: "1".repeat(64) },
+    preset: { id: "preset", source: { kind: "github-snapshot" as const, repository: "https://example.invalid/presets.git", commit: "0".repeat(40) }, profileDigest: "1".repeat(64) },
     currentGeneration: { id: OPEN, release: "1.0", createdAt: "2026-08-01T00:00:00.000Z", source },
     previousGenerations: [{ id: CLOSED, release: "1.0", createdAt: "2026-07-01T00:00:00.000Z", source: { kind: "preset" }, closedAt: "2026-07-31T00:00:00.000Z" }],
   };

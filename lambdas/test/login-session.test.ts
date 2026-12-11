@@ -2,19 +2,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  accessTokenLifetimeSeconds,
   browserSessionCookie,
   browserSessionCookieName,
   equalRefreshHashes,
   expiredBrowserSessionCookie,
   expiredRefreshCookie,
-  issueAccessToken,
   issueRefreshCredential,
   parseRefreshCredential,
   refreshCookie,
   refreshSessionLifetimeSeconds,
   trustedCookieRequest,
-  verifyAccessToken,
 } from "../src/access/login-session.ts";
 
 const principal = {
@@ -28,17 +25,6 @@ const principal = {
 const loginSessionId = "11111111-2222-4333-8444-555555555555";
 const signingSecret = "test-signing-secret";
 const now = 1_800_000_000;
-
-test("access tokens are login-session scoped and expire after fifteen minutes", () => {
-  const token = issueAccessToken(principal, loginSessionId, signingSecret, now);
-  assert.deepEqual(verifyAccessToken(token, signingSecret, now + accessTokenLifetimeSeconds - 1), {
-    loginSessionId,
-    principal,
-  });
-  assert.equal(verifyAccessToken(token, signingSecret, now + accessTokenLifetimeSeconds), null);
-  assert.equal(verifyAccessToken(`${token}x`, signingSecret, now), null);
-  assert.equal(verifyAccessToken(token, "another-secret", now), null);
-});
 
 test("refresh credentials expose only a session id and a stable secret hash", () => {
   const issued = issueRefreshCredential(loginSessionId);

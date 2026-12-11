@@ -7,13 +7,14 @@ data "aws_caller_identity" "current" {}
 # is denied from touching it. Everything else the pipeline does can therefore
 # be automated without the automation being able to widen its own reach.
 locals {
-  account_id         = data.aws_caller_identity.current.account_id
-  identity_subject   = "${var.github_repository_subject}:environment:production-identity"
-  oidc_provider_arn  = "arn:aws:iam::${local.account_id}:oidc-provider/token.actions.githubusercontent.com"
-  github_roles_arn   = "arn:aws:iam::${local.account_id}:role/spawnpoint-github-*"
-  self_arn           = "arn:aws:iam::${local.account_id}:role/spawnpoint-github-identity-admin"
-  state_bucket_arn   = "arn:aws:s3:::spawnpoint-tfstate-${local.account_id}"
-  identity_state_arn = "${local.state_bucket_arn}/spawnpoint/github-oidc.tfstate"
+  account_id          = data.aws_caller_identity.current.account_id
+  identity_subject    = "${var.github_repository_subject}:environment:production-identity"
+  oidc_provider_arn   = "arn:aws:iam::${local.account_id}:oidc-provider/token.actions.githubusercontent.com"
+  github_roles_arn    = "arn:aws:iam::${local.account_id}:role/spawnpoint-github-*"
+  self_arn            = "arn:aws:iam::${local.account_id}:role/spawnpoint-github-identity-admin"
+  state_bucket_arn    = "arn:aws:s3:::spawnpoint-tfstate-${local.account_id}"
+  identity_state_arn  = "${local.state_bucket_arn}/spawnpoint/github-oidc.tfstate"
+  deploy_policies_arn = "arn:aws:iam::${local.account_id}:policy/spawnpoint-github-deploy-*"
 }
 
 # The OIDC provider itself is owned by ../terraform-github; this root names its
@@ -115,6 +116,54 @@ data "aws_iam_policy_document" "identity_admin" {
     resources = [local.oidc_provider_arn]
   }
 
+  # The workload boundary (infra/terraform-github) is the identity job's, never
+  # the deploy role's: a role that could rewrite it could lift it.
+  statement {
+    sid    = "ManageOnlyTheWorkloadBoundary"
+    effect = "Allow"
+    actions = [
+      "iam:CreatePolicy",
+      "iam:CreatePolicyVersion",
+      "iam:GetPolicy",
+      "iam:GetPolicyVersion",
+      "iam:ListPolicyVersions",
+      "iam:TagPolicy",
+      "iam:UntagPolicy",
+    ]
+    resources = [
+      "arn:aws:iam::${local.account_id}:policy/spawnpoint-workload-boundary",
+      local.deploy_policies_arn,
+    ]
+  }
+
+  # IAM keeps five versions of a policy; Terraform removes the oldest before it
+  # writes a sixth. The version in use cannot be deleted, so this removes
+  # history, never a right. The only delete this job may make.
+  statement {
+    sid     = "PruneOldVersionsOfTheManagedPolicies"
+    effect  = "Allow"
+    actions = ["iam:DeletePolicyVersion"]
+    resources = [
+      "arn:aws:iam::${local.account_id}:policy/spawnpoint-workload-boundary",
+      local.deploy_policies_arn,
+    ]
+  }
+
+  # The deploy role's largest grants are managed policies (one inline limit
+  # per role); only they may be attached to it, and only by this job.
+  statement {
+    sid       = "AttachOnlyTheDeployPolicies"
+    effect    = "Allow"
+    actions   = ["iam:AttachRolePolicy", "iam:DetachRolePolicy"]
+    resources = ["arn:aws:iam::${local.account_id}:role/spawnpoint-github-deploy"]
+
+    condition {
+      test     = "ArnLike"
+      variable = "iam:PolicyARN"
+      values   = [local.deploy_policies_arn]
+    }
+  }
+
   statement {
     sid       = "KnowWhoItIs"
     effect    = "Allow"
@@ -130,6 +179,13 @@ data "aws_iam_policy_document" "identity_admin" {
     effect    = "Deny"
     actions   = ["iam:*"]
     resources = [local.self_arn]
+  }
+
+  statement {
+    sid       = "NeverTouchTheAnchor"
+    effect    = "Deny"
+    actions   = ["iam:*"]
+    resources = ["arn:aws:iam::${local.account_id}:role/anchor/*"]
   }
 }
 

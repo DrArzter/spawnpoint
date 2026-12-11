@@ -1,3 +1,4 @@
+import { sourceView } from "../src/core/preset-source.ts";
 import { connectionOptions } from "../src/core/forms.ts";
 import "./support/browser.ts";
 
@@ -8,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { actionsOf } from "../src/core/actions.ts";
 import { roleChoice } from "../src/core/roles.ts";
-import type { AccessModel, AssistantChatModel, WorldLogModel, ConfigEditorModel, ConfigFilesModel, ConfirmationModel, ConsoleModel, CreateWorldModel, GameSettingsModel, InvitationModel, MetricsModel, ModsModel, ProfileModel, ReleasesModel, WhitelistModel, WorldModel, WorldSettingsModel } from "../src/core/models.ts";
+import type { AccessModel, AssistantChatModel, WorldLogModel, ConfigEditorModel, ConfigFilesModel, ConfirmationModel, ConsoleModel, CreatePresetModel, CreateWorldModel, GameSettingsModel, InvitationModel, MetricsModel, ModsModel, ProfileModel, ReleasesModel, WhitelistModel, WorldModel, WorldSettingsModel } from "../src/core/models.ts";
 import { SKINS } from "../src/skins/index.ts";
 import { aGame, aMember, aPermission, aPreset, aRole, aRolesModel, aShell, aWorld, aWorlds, noop, spy } from "./support/fixtures.ts";
 
@@ -101,7 +102,7 @@ const worldPage: WorldModel = {
     download: () => spy("backup.download", "Download archive"),
   },
   releases: {
-    rows: [{ name: "1.2", status: "Active", downloadable: true, sourceHref: "https://github.com/example/preset/commit/7f3c19ab4d0e52b8", sourceRepository: "https://github.com/example/preset", sourceCommit: "7f3c19ab4d0e52b8", downloads: [spy("world.pack", "Client"), spy("release.pack.server", "Server"), spy("release.pack.full", "Full")] }],
+    rows: [{ name: "1.2", status: "Active", downloadable: true, source: sourceView({ kind: "github-snapshot", repository: "https://github.com/example/preset", commit: "7f3c19ab4d0e52b8" }), downloads: [spy("world.pack", "Client"), spy("release.pack.server", "Server"), spy("release.pack.full", "Full")] }],
     state: "ready",
     mods: modsModel(),
     changes: { release: "1.2", changes: { status: "ready", value: { from: "1.1", unchanged: 40, rows: [
@@ -136,7 +137,7 @@ const rcon: ConsoleModel = {
   unavailable: null,
 };
 const rconUnreadable: ConsoleModel = { ...rcon, log: { status: "error", error: "boom", kind: "failed", retry: spy("console.retry", "Try again") } };
-const releases: ReleasesModel = { game, loading: false, presets: [{ preset: game.presets[0]!, status: { kind: "ok", label: "Ready" }, createWorld: spy("world.create", "Create world"), build: spy("release.build", "Build new release") }], pointers: [{ world, href: "#/w", presetName: "Industrial", summary: "Release 1.2" }] };
+const releases: ReleasesModel = { game, loading: false, createPreset: spy("preset.form", "Create preset"), presets: [{ preset: game.presets[0]!, status: { kind: "ok", label: "Ready" }, createWorld: spy("world.create", "Create world"), build: spy("release.build", "Build new release"), remove: spy("preset.delete", "Delete preset") }], pointers: [{ world, href: "#/w", presetName: "Industrial", summary: "Release 1.2", orphan: { kind: "absent", label: "Preset removed", reason: "The world keeps its releases." } }] };
 
 const accessRoles = [aRole({ id: "role-a", name: "Role A", protected: true }), aRole({ id: "role-b", name: "Role B", permissions: ["perm.two"], builtIn: false })];
 
@@ -188,6 +189,7 @@ const profile: ProfileModel = {
 const confirmation: ConfirmationModel = { title: "Permanently delete Survival?", description: "Gone.", destructive: true, confirm: spy("confirm", "Delete forever", { danger: true }), cancel: spy("cancel", "Cancel"), releaseChoice: { label: "Release for the new wipe", value: "1.2", options: [{ version: "1.2", latest: true }], set: noop }, typedConfirmation: { label: "World ID", expected: world.id, value: "", set: noop } };
 const connection = { placement: "fleet" as const, setPlacement: noop, fleetAvailable: true, connectivity: "raw" as const, setConnectivity: noop, dnsAvailable: true, connections: connectionOptions("fleet", true) };
 const createWorld: CreateWorldModel = { game, presets: game.presets, presetId: "industrial", setPresetId: noop, preset: game.presets[0]!, name: "", setName: noop, release: "1.2", setRelease: noop, connection, valid: false, submit: spy("world.create", "Create world"), cancel: spy("sheet.close", "Close panel") };
+const createPreset: CreatePresetModel = { game, name: "Vanilla", setName: noop, id: "vanilla", setId: noop, idInvalid: false, fields: [{ path: "version", label: "Minecraft version", options: { status: "ready", value: [{ value: "1.21.4", label: "1.21.4 · latest" }] }, value: "1.21.4", set: noop }], dirty: true, submit: spy("preset.create", "Create preset"), cancel: spy("sheet.close", "Cancel") };
 const worldSettings: WorldSettingsModel = { game, world, stopped: false, connection, market: { value: "on-demand", set: noop }, valid: true, save: spy("world.settings.save", "Save settings"), cancel: spy("sheet.close", "Cancel") };
 const whitelist: WhitelistModel = {
   world,
@@ -383,7 +385,7 @@ for (const skin of SKINS) {
   });
 
   test(`${skin.name}: the downloads list the newest release first`, () => {
-    const row = (name: string) => ({ name, status: "Active", downloadable: true, sourceHref: null, sourceRepository: null, sourceCommit: null, downloads: [spy("world.pack", "Download")] });
+    const row = (name: string) => ({ name, status: "Active", downloadable: true, source: null, downloads: [spy("world.pack", "Download")] });
     const markup = tabWith({ rows: [row("7.2"), row("7.10"), row("7.9")] });
     const at = (name: string) => markup.indexOf(`>${name}<`);
     assert.ok(at("7.10") > 0 && at("7.10") < at("7.9") && at("7.9") < at("7.2"), "7.10, then 7.9, then 7.2");
@@ -494,6 +496,8 @@ for (const skin of SKINS) {
 
   test(`${skin.name}: releases draw their verbs`, () => {
     checkSurface("Releases", renderToStaticMarkup(createElement(skin.Releases, { model: releases })), releases);
+    // ADR-0119: a world whose preset left the catalog says so once, as a mark with its reason.
+    assert.match(renderToStaticMarkup(createElement(skin.Releases, { model: releases })), /Preset removed/);
   });
 
   test(`${skin.name}: access draws approve, dismiss, delete, roles, invitations and subscriptions on their tabs`, () => {
@@ -534,6 +538,9 @@ for (const skin of SKINS) {
     const refused = renderToStaticMarkup(createElement(skin.ConfirmationDialog, { model: { ...confirmation, error: "The last Owner cannot be deleted." } }));
     assert.match(refused, /role="alert"[^>]*>The last Owner cannot be deleted\./, "a refusal is read inside the open dialog");
     checkSurface("CreateWorld", renderToStaticMarkup(createElement(skin.CreateWorldSheet, { model: createWorld })), createWorld);
+    checkSurface("CreatePreset", renderToStaticMarkup(createElement(skin.CreatePresetSheet, { model: createPreset })), createPreset);
+    const unlisted = { ...createPreset, fields: [{ ...createPreset.fields[0]!, options: { status: "error" as const, error: "The list of versions is not available.", kind: "unavailable" as const, retry: spy("preset.versions.retry", "Try again") } }] };
+    checkSurface("CreatePreset unavailable", renderToStaticMarkup(createElement(skin.CreatePresetSheet, { model: unlisted })), unlisted);
     const settings = renderToStaticMarkup(createElement(skin.WorldSettingsSheet, { model: worldSettings }));
     checkSurface("WorldSettings", settings, worldSettings);
     // ADR-0102: the pricing choice is one named control with both markets, the saved one chosen.

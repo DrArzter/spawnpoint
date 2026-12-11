@@ -43,11 +43,17 @@ export class S3WorldReader {
   }
 
   async list(): Promise<readonly WorldRecord[]> {
-    const listing = await this.s3.send(new ListObjectsV2Command({ Bucket: this.bucket, Prefix: "worlds/", MaxKeys: 500 }));
-    const ids = (listing.Contents ?? []).flatMap((object) => {
-      const match = object.Key?.match(/^worlds\/([a-z0-9][a-z0-9-]{0,31})\/world\.json$/);
-      return match?.[1] ? [match[1]] : [];
-    });
+    // Every page: a world past the first page of keys is still a world.
+    const ids: string[] = [];
+    let ContinuationToken: string | undefined;
+    do {
+      const listing = await this.s3.send(new ListObjectsV2Command({ Bucket: this.bucket, Prefix: "worlds/", ContinuationToken }));
+      for (const object of listing.Contents ?? []) {
+        const match = object.Key?.match(/^worlds\/([a-z0-9][a-z0-9-]{0,31})\/world\.json$/);
+        if (match?.[1]) ids.push(match[1]);
+      }
+      ContinuationToken = listing.IsTruncated ? listing.NextContinuationToken : undefined;
+    } while (ContinuationToken);
     const records = await Promise.all(ids.map(async (worldId) => {
       try {
         return (await this.read(worldId))?.record ?? null;

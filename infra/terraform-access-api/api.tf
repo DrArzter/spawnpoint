@@ -6,6 +6,8 @@ locals {
 }
 
 resource "aws_iam_role" "access_api" {
+  permissions_boundary = local.workload_boundary_arn
+
   name               = "spawnpoint-access-api"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume_role.json
 }
@@ -283,6 +285,24 @@ data "aws_iam_policy_document" "access_api" {
     actions   = ["states:ListExecutions"]
     resources = [local.build_release_arn]
   }
+  # Console presets (ADR-0116): the file is written once under its digest,
+  # then the catalog workflow publishes it.
+  statement {
+    sid       = "WriteConsolePresets"
+    actions   = ["s3:PutObject"]
+    resources = ["${data.aws_s3_bucket.releases.arn}/preset-sources/panel/*"]
+  }
+  # Deleting a console preset (ADR-0119) writes the game's catalog, only under If-Match.
+  statement {
+    sid       = "WritePresetCatalogs"
+    actions   = ["s3:PutObject"]
+    resources = ["${data.aws_s3_bucket.releases.arn}/presets/*/catalog.json"]
+  }
+  statement {
+    sid       = "PublishConsolePresets"
+    actions   = ["states:StartExecution"]
+    resources = [local.publish_preset_catalog_arn]
+  }
   statement {
     sid       = "KeepReleaseBuildAttempts"
     actions   = ["s3:GetObject", "s3:PutObject"]
@@ -370,49 +390,50 @@ resource "aws_lambda_function" "access_api" {
 
   environment {
     variables = {
-      ACCESS_TABLE_NAME                = data.aws_dynamodb_table.access.name
-      BOOTSTRAP_OWNER_TELEGRAM_ID      = trimspace(var.bootstrap_owner_telegram_id)
-      BOT_TOKEN_PARAMETER              = var.bot_token_parameter
-      SESSION_SIGNING_SECRET_PARAMETER = var.session_signing_secret_parameter
-      TELEGRAM_OIDC_CLIENT_ID          = var.telegram_oidc_client_id
-      GOOGLE_OIDC_CLIENT_ID            = var.google_oidc_client_id
-      PASSWORD_LOGIN_ENABLED           = var.password_login_enabled ? "true" : "false"
-      PASSWORD_REGISTRATION_ENABLED    = var.password_registration_enabled ? "true" : "false"
-      EMAIL_DELIVERY_PROVIDER          = var.email_delivery_provider
-      RESEND_API_KEY_PARAMETER         = var.resend_api_key_parameter
-      EMAIL_FROM                       = var.email_from
-      EMAIL_REPLY_TO                   = var.email_reply_to
-      PANEL_URL                        = trimsuffix(var.panel_url, "/")
-      API_URL                          = local.public_api_url
-      LEGACY_PANEL_URL                 = var.legacy_panel_url == null ? "" : trimsuffix(var.legacy_panel_url, "/")
-      LIFECYCLE_TABLE_NAME             = data.aws_dynamodb_table.lifecycle.name
-      NOTIFICATIONS_TABLE              = local.notifications_table_name
-      CONTROL_PLANE_VIEW_TABLE         = var.control_plane_view_table_name
-      CONTROL_PLANE_WEBSOCKET_URL      = "wss://${aws_apigatewayv2_api.control_plane.id}.execute-api.${var.aws_region}.amazonaws.com/${aws_apigatewayv2_stage.control_plane.name}"
-      OPERATION_STATE_MACHINES         = jsonencode(local.operation_state_machines)
-      RELEASE_BUCKET                   = data.aws_s3_bucket.releases.id
-      RELEASE_REFS_TABLE               = var.release_refs_table_name
-      BUILD_RELEASE_STATE_MACHINE_ARN  = local.build_release_arn
-      RELEASE_RETIREMENT_FUNCTION_NAME = local.release_retirement_function_name
-      BACKUP_BUCKET                    = data.aws_s3_bucket.backups.id
-      AVATAR_BUCKET                    = local.avatar_bucket_name
-      CONNECTION_HOST                  = var.connection_host
-      CONSOLE_DOCUMENT_NAME            = aws_ssm_document.console.name
-      WHITELIST_DOCUMENT_NAME          = aws_ssm_document.whitelist.name
-      WORLD_LOG_DOCUMENT_NAME          = aws_ssm_document.world_log.name
-      ASSISTANT_FUNCTION_NAME          = aws_lambda_function.assistant.function_name
-      ASSISTANT_ENABLED                = local.assistant_environment.ASSISTANT_ENABLED
-      ASSISTANT_MONTHLY_CAP_USD        = local.assistant_environment.ASSISTANT_MONTHLY_CAP_USD
-      ASSISTANT_HAIKU_MODEL_ID         = local.assistant_environment.ASSISTANT_HAIKU_MODEL_ID
-      ASSISTANT_SONNET_MODEL_ID        = local.assistant_environment.ASSISTANT_SONNET_MODEL_ID
-      ASSISTANT_PRICES                 = local.assistant_environment.ASSISTANT_PRICES
-      SPAWNPOINT_PLACEMENT             = var.placement
-      SPAWNPOINT_LAUNCH                = var.launch
-      SPAWNPOINT_SPOT                  = var.spot == "enabled" && var.session_volume == "enabled" ? "enabled" : "disabled"
-      SPAWNPOINT_APP_COMMIT            = var.app_commit
-      GAME_DNS_SUFFIX                  = var.game_dns_suffix
-      REFRESH_COOKIE_SAME_SITE         = local.custom_api_domain_enabled || var.api_behind_panel ? "Strict" : "None"
-      FEATURE_FLAGS_PARAMETER          = aws_ssm_parameter.feature_flags.name
+      ACCESS_TABLE_NAME                        = data.aws_dynamodb_table.access.name
+      BOOTSTRAP_OWNER_TELEGRAM_ID              = trimspace(var.bootstrap_owner_telegram_id)
+      BOT_TOKEN_PARAMETER                      = var.bot_token_parameter
+      SESSION_SIGNING_SECRET_PARAMETER         = var.session_signing_secret_parameter
+      TELEGRAM_OIDC_CLIENT_ID                  = var.telegram_oidc_client_id
+      GOOGLE_OIDC_CLIENT_ID                    = var.google_oidc_client_id
+      PASSWORD_LOGIN_ENABLED                   = var.password_login_enabled ? "true" : "false"
+      PASSWORD_REGISTRATION_ENABLED            = var.password_registration_enabled ? "true" : "false"
+      EMAIL_DELIVERY_PROVIDER                  = var.email_delivery_provider
+      RESEND_API_KEY_PARAMETER                 = var.resend_api_key_parameter
+      EMAIL_FROM                               = var.email_from
+      EMAIL_REPLY_TO                           = var.email_reply_to
+      PANEL_URL                                = trimsuffix(var.panel_url, "/")
+      API_URL                                  = local.public_api_url
+      LEGACY_PANEL_URL                         = var.legacy_panel_url == null ? "" : trimsuffix(var.legacy_panel_url, "/")
+      LIFECYCLE_TABLE_NAME                     = data.aws_dynamodb_table.lifecycle.name
+      NOTIFICATIONS_TABLE                      = local.notifications_table_name
+      CONTROL_PLANE_VIEW_TABLE                 = var.control_plane_view_table_name
+      CONTROL_PLANE_WEBSOCKET_URL              = "wss://${aws_apigatewayv2_api.control_plane.id}.execute-api.${var.aws_region}.amazonaws.com/${aws_apigatewayv2_stage.control_plane.name}"
+      OPERATION_STATE_MACHINES                 = jsonencode(local.operation_state_machines)
+      RELEASE_BUCKET                           = data.aws_s3_bucket.releases.id
+      RELEASE_REFS_TABLE                       = var.release_refs_table_name
+      BUILD_RELEASE_STATE_MACHINE_ARN          = local.build_release_arn
+      PUBLISH_PRESET_CATALOG_STATE_MACHINE_ARN = local.publish_preset_catalog_arn
+      RELEASE_RETIREMENT_FUNCTION_NAME         = local.release_retirement_function_name
+      BACKUP_BUCKET                            = data.aws_s3_bucket.backups.id
+      AVATAR_BUCKET                            = local.avatar_bucket_name
+      CONNECTION_HOST                          = var.connection_host
+      CONSOLE_DOCUMENT_NAME                    = aws_ssm_document.console.name
+      WHITELIST_DOCUMENT_NAME                  = aws_ssm_document.whitelist.name
+      WORLD_LOG_DOCUMENT_NAME                  = aws_ssm_document.world_log.name
+      ASSISTANT_FUNCTION_NAME                  = aws_lambda_function.assistant.function_name
+      ASSISTANT_ENABLED                        = local.assistant_environment.ASSISTANT_ENABLED
+      ASSISTANT_MONTHLY_CAP_USD                = local.assistant_environment.ASSISTANT_MONTHLY_CAP_USD
+      ASSISTANT_HAIKU_MODEL_ID                 = local.assistant_environment.ASSISTANT_HAIKU_MODEL_ID
+      ASSISTANT_SONNET_MODEL_ID                = local.assistant_environment.ASSISTANT_SONNET_MODEL_ID
+      ASSISTANT_PRICES                         = local.assistant_environment.ASSISTANT_PRICES
+      SPAWNPOINT_PLACEMENT                     = var.placement
+      SPAWNPOINT_LAUNCH                        = var.launch
+      SPAWNPOINT_SPOT                          = var.spot == "enabled" && var.session_volume == "enabled" ? "enabled" : "disabled"
+      SPAWNPOINT_APP_COMMIT                    = var.app_commit
+      GAME_DNS_SUFFIX                          = var.game_dns_suffix
+      REFRESH_COOKIE_SAME_SITE                 = local.custom_api_domain_enabled || var.api_behind_panel ? "Strict" : "None"
+      FEATURE_FLAGS_PARAMETER                  = aws_ssm_parameter.feature_flags.name
     }
   }
 
@@ -508,6 +529,9 @@ locals {
     "GET /games/{gameId}/worlds/{worldId}/console/{commandId}",
     "GET /hosts/{instanceId}/metrics",
     "DELETE /hosts/{instanceId}",
+    "GET /games/{gameId}/versions",
+    "POST /games/{gameId}/presets",
+    "DELETE /games/{gameId}/presets/{presetId}",
     "GET /games/{gameId}/presets/{presetId}/releases/{version}",
     "GET /games/{gameId}/presets/{presetId}/releases/{version}/mods/{sha256}",
     "GET /games/{gameId}/presets/{presetId}/releases/{version}/packs/{pack}",
@@ -590,6 +614,9 @@ resource "aws_apigatewayv2_stage" "default" {
 
   dynamic "route_settings" {
     for_each = toset([
+      # A provider sign-in can make the Lambda fetch the provider's keys.
+      "POST /auth/telegram",
+      "POST /auth/google",
       "POST /auth/password",
       "POST /auth/password/register",
       "POST /auth/email/verification",

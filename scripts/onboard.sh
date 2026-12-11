@@ -122,7 +122,20 @@ preflight() {
     fail "${repository} is not public; launched hosts clone it without a credential"
   [[ "$(jq -r .viewerPermission <<<"${repository_json}")" == ADMIN ]] ||
     fail "you are not an admin of ${repository}; fork it and run this in the fork"
-  github_user_id="$(gh api user --jq .id)"
+  # The repository's owner approves the gates, not whoever runs this. An
+  # organisation cannot be a reviewer, so its repository names one person.
+  local owner_json
+  owner_json="$(gh api "repos/${repository}" --jq '.owner | {id, login, type}')" ||
+    fail "cannot read the owner of ${repository}"
+  if [[ "$(jq -r .type <<<"${owner_json}")" == User ]]; then
+    reviewer_id="$(jq -r .id <<<"${owner_json}")"
+    reviewer_login="$(jq -r .login <<<"${owner_json}")"
+  else
+    [[ -n "${SPAWNPOINT_REVIEWER:-}" ]] ||
+      fail "${repository} belongs to an organisation; set SPAWNPOINT_REVIEWER to the GitHub login who approves production"
+    reviewer_id="$(gh api "users/${SPAWNPOINT_REVIEWER}" --jq .id)" || fail "no GitHub user ${SPAWNPOINT_REVIEWER}"
+    reviewer_login="${SPAWNPOINT_REVIEWER}"
+  fi
   note "GitHub repository ${repository}"
 
   state_bucket="spawnpoint-tfstate-${account_id}"
@@ -310,9 +323,9 @@ set_secret() {
 environment() {
   local name="$1" reviewed="$2" body='{}'
   [[ "${reviewed}" == true ]] &&
-    body="$(jq -nc --argjson id "${github_user_id}" '{reviewers: [{type: "User", id: $id}], prevent_self_review: false}')"
+    body="$(jq -nc --argjson id "${reviewer_id}" '{reviewers: [{type: "User", id: $id}], prevent_self_review: false}')"
   if [[ "${dry_run}" == true ]]; then
-    note "would create environment ${name}$([[ "${reviewed}" == true ]] && printf ' (you approve it)')"
+    note "would create environment ${name}$([[ "${reviewed}" == true ]] && printf ' (%s approves it)' "${reviewer_login}")"
     return
   fi
   gh api --method PUT "repos/${repository}/environments/${name}" --input - <<<"${body}" >/dev/null
@@ -326,10 +339,12 @@ github() {
   environment production false
   environment production-plan true
   environment production-identity true
+  environment production-identity-admin true
 
   set_variable AWS_DEPLOY_ROLE_ARN "$(output_of terraform-github github_deploy_role_arn)" production
   set_variable AWS_PLAN_ROLE_ARN "$(output_of terraform-github github_plan_role_arn)" production-plan
   set_variable AWS_IDENTITY_ROLE_ARN "$(output_of terraform-identity-admin github_identity_admin_role_arn)" production-identity
+  set_variable AWS_IDENTITY_ANCHOR_ROLE_ARN "$(output_of terraform-identity-admin identity_anchor_role_arn)" production-identity-admin
   set_secret TF_VAR_ALERT_EMAIL "${SPAWNPOINT_ALERT_EMAIL}" production
   set_secret TF_VAR_ALERT_EMAIL "${SPAWNPOINT_ALERT_EMAIL}" production-plan
 
@@ -345,7 +360,7 @@ github() {
   set_variable SPAWNPOINT_PLACEMENT fleet
   set_variable SPAWNPOINT_LAUNCH enabled
   set_variable CONFIG_REPOSITORY_SUBJECTS "${config_subjects}"
-  note "Actions on; environments production, production-plan and production-identity; roles, alert address and variables set"
+  note "Actions on; environments production, production-plan, production-identity and production-identity-admin (${reviewer_login} approves); roles, alert address and variables set"
 }
 
 # --- 6. What is left for a person -----------------------------------------------

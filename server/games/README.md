@@ -9,6 +9,11 @@ listed once more, in `lambdas/src/control-plane/game-modules.ts`; a test fails u
 [`_dispatch.sh`](_dispatch.sh); a world names its game in [the catalog](../worlds/catalog.json), and absence means
 minecraft, byte-identically.
 
+A server that also talks to its clients on other ports lists them in `connect.extra_ports`
+(`[{"port": 16262, "protocol": "udp"}]` for Project Zomboid). Terraform opens each one beside the game's own port, and
+`server/tests/compose-bindings-test.sh` holds them to the same binding rule: on the session's address, never on every
+address.
+
 `load_game` runs `game_check_contract`: a module that lacks a required hook is refused with a message that names it.
 
 `interruption` says how a session saves when its Spot host is taken back

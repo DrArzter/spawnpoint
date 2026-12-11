@@ -315,11 +315,11 @@ run "access_api_verifies_telegram_sessions_and_is_scoped" {
       contains(local.access_routes, "GET /spend"),
       one([for statement in data.aws_iam_policy_document.access_api.statement : statement.actions if statement.sid == "ReadSpend"]) == toset(["ce:GetCostAndUsage", "ce:GetCostForecast"]),
       one([for statement in data.aws_iam_policy_document.access_api.statement : statement.actions if statement.sid == "ReadSpendBudget"]) == toset(["budgets:ViewBudget"]),
-      one([for statement in data.aws_iam_policy_document.access_api.statement : statement.resources if statement.sid == "ReadSpendBudget"]) == toset(["arn:aws:budgets::123456789012:budget/20$/Month"]),
+      one([for statement in data.aws_iam_policy_document.access_api.statement : statement.resources if statement.sid == "ReadSpendBudget"]) == toset(["arn:aws:budgets::123456789012:budget/*"]),
       aws_lambda_function.access_api.environment[0].variables.SPEND_BUDGET_NAME == "20$/Month",
       aws_lambda_function.access_api.environment[0].variables.SPEND_ACCOUNT_ID == "123456789012",
     ])
-    error_message = "The spend card reads Cost Explorer (which takes no resource) and the one budget it shows, and the API knows that budget's name and the account."
+    error_message = "The spend card reads Cost Explorer (which takes no resource) and the budgets' limits, and the API knows that budget's name and the account."
   }
 
   assert {

@@ -44,7 +44,10 @@ export function awsCostExplorerSpend({ costExplorer, budgets }: Clients, config:
     return { days: [...days].map(([date, day]) => ({ date, estimated: day.estimated, services: [...day.services].map(([service, amount]) => ({ service, amount })) })), currency };
   }
 
-  // What is still to be spent this month. AWS refuses a period shorter than a day, so the last day has none.
+  // What is spent from today to the month's end, today's whole day included: the sum of the days before today
+  // plus this is the month's forecast, with today counted once. AWS accepts no start after today, and the
+  // day after the newest settled day is never later than today, so the start is today. AWS refuses a period
+  // shorter than a day, so the last day has none.
   async function readForecast(now: Date): Promise<number | null> {
     const { dayOfMonth, daysInThisMonth } = monthKeys(now);
     if (dayOfMonth >= daysInThisMonth) return null;
@@ -79,7 +82,7 @@ export function awsCostExplorerSpend({ costExplorer, budgets }: Clients, config:
   return {
     async read(now): Promise<SpendReading> {
       const [{ days, currency }, forecastRemaining, budget] = await Promise.all([readDays(now), readForecast(now), readBudget()]);
-      return { currency, days, forecastRemaining, budget };
+      return { currency, days, forecastRemaining, forecastFrom: isoDay(now), budget };
     },
   };
 }

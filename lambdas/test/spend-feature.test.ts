@@ -5,6 +5,9 @@ import test from "node:test";
 
 import type { Identity } from "../src/access/domain.ts";
 import type { SpendReading, SpendSource } from "../src/control-plane/spend.ts";
+import type { Spend } from "../../contract/spend.ts";
+import type { AccessTable } from "../src/access/table.ts";
+import { dynamoSpendStore, type SpendStore } from "../src/control-plane/spend-store.ts";
 import { createDispatcher } from "../src/handlers/api/dispatcher.ts";
 import { composeRoutes, permissionRoute } from "../src/handlers/api/routing.ts";
 import { SPEND_RETRY_MS, SPEND_TTL_MS, spendFeature } from "../src/handlers/api/spend.ts";
@@ -16,10 +19,11 @@ const reading: SpendReading = {
   currency: "USD",
   days: [{ date: "2026-12-01", estimated: false, services: [{ service: "EC2", amount: 2 }] }],
   forecastRemaining: 8,
+  forecastFrom: "2026-12-11",
   budget: 20,
 };
 
-function fixture(start = "2026-12-11T09:00:00Z") {
+function fixture(start = "2026-12-11T09:00:00Z", store?: SpendStore) {
   let clock = Date.parse(start);
   let reads = 0;
   let failing = false;
@@ -34,7 +38,7 @@ function fixture(start = "2026-12-11T09:00:00Z") {
     },
   };
   const logged: string[] = [];
-  const feature = spendFeature({ source, now: () => new Date(clock), log: { error: (message) => { logged.push(message); } } });
+  const feature = spendFeature({ source, ...(store ? { store } : {}), now: () => new Date(clock), log: { error: (message) => { logged.push(message); } } });
   return {
     feature, logged,
     reads: () => reads,
@@ -128,4 +132,67 @@ test("with the permission, the dispatcher reaches the feature", async () => {
   });
   assert.equal((await handler({ routeKey: "GET /spend" })).statusCode, 200);
   assert.equal(f.reads(), 1);
+});
+
+// The shared copy: one read of Cost Explorer for every container.
+
+function memoryStore() {
+  let kept: Spend | null = null;
+  const store: SpendStore = { load: async () => kept, save: async (spend) => { kept = spend; } };
+  return { store, kept: () => kept, put: (spend: Spend | null) => { kept = spend; } };
+}
+
+test("a second container serves the stored figures and reads nothing", async () => {
+  const shared = memoryStore();
+  const first = fixture("2026-12-11T09:00:00Z", shared.store);
+  await first.feature.spend();
+  assert.equal(first.reads(), 1);
+  assert.equal(shared.kept()?.fetchedAt, "2026-12-11T09:00:00.000Z", "the read is stored");
+  const second = fixture("2026-12-11T14:00:00Z", shared.store);
+  assert.equal((await second.feature.spend()).statusCode, 200);
+  assert.equal(second.reads(), 0, "a cold start pays Cost Explorer nothing");
+});
+
+test("a stored read older than six hours is read again and stored", async () => {
+  const shared = memoryStore();
+  await fixture("2026-12-11T09:00:00Z", shared.store).feature.spend();
+  const later = fixture("2026-12-11T15:00:00Z", shared.store);
+  await later.feature.spend();
+  assert.equal(later.reads(), 1);
+  assert.equal(shared.kept()?.fetchedAt, "2026-12-11T15:00:00.000Z");
+});
+
+test("when the read fails, the stored figures are served, however old", async () => {
+  const shared = memoryStore();
+  await fixture("2026-12-11T09:00:00Z", shared.store).feature.spend();
+  const later = fixture("2026-12-12T09:00:00Z", shared.store);
+  later.fail(true);
+  const answer = await later.feature.spend();
+  assert.equal(answer.statusCode, 200);
+  assert.equal(JSON.parse(answer.body).fetchedAt, "2026-12-11T09:00:00.000Z");
+  await later.feature.spend();
+  assert.equal(later.reads(), 1, "the retry delay holds");
+});
+
+test("a store that fails costs nothing but the sharing", async () => {
+  const broken: SpendStore = { load: async () => { throw new Error("denied"); }, save: async () => { throw new Error("denied"); } };
+  const f = fixture("2026-12-11T09:00:00Z", broken);
+  assert.equal((await f.feature.spend()).statusCode, 200);
+  assert.equal(f.logged.length, 2);
+});
+
+test("the store keeps one item under the spend key, with snake_case attributes", async () => {
+  const puts: Array<Record<string, unknown>> = [];
+  let item: Record<string, unknown> | undefined;
+  const table = {
+    get: async () => ({ Item: item }),
+    put: async (input: { Item: Record<string, unknown> }) => { puts.push(input.Item); item = input.Item; },
+  } as unknown as AccessTable;
+  const store = dynamoSpendStore(table, "access");
+  assert.equal(await store.load(), null);
+  const spend = { currency: "USD", fetchedAt: "2026-12-11T09:00:00.000Z" } as Spend;
+  await store.save(spend);
+  assert.deepEqual(Object.keys(puts[0]!).sort(), ["fetched_at", "figures", "pk", "sk"]);
+  assert.equal(puts[0]!.pk, "SPEND");
+  assert.deepEqual(await store.load(), spend);
 });

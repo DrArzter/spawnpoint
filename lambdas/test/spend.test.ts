@@ -19,6 +19,7 @@ const reading = (over: Partial<SpendReading> = {}): SpendReading => ({
     day("2026-12-01", { EC2: 1.1, S3: 0.1 }), day("2026-12-02", { EC2: 1.1 }), day("2026-12-03"), day("2026-12-10", { EC2: 0.7 }), day("2026-12-11", { EC2: 0.2 }, true),
   ],
   forecastRemaining: 9.5,
+  forecastFrom: "2026-12-11",
   budget: 20,
   ...over,
 });
@@ -57,7 +58,7 @@ test("the figures: month to date, forecast at month end, last month, budget and 
   const figures = shapeSpend(reading(), now);
   assert.equal(figures.currency, "USD");
   assert.equal(figures.monthToDate, 3.2);
-  assert.equal(figures.forecast, 12.7, "what is spent plus what AWS forecasts is left");
+  assert.equal(figures.forecast, 12.5, "the days before today plus the forecast from today: today is counted once");
   assert.equal(figures.lastMonth, 4.35);
   assert.equal(figures.budget, 20);
   assert.equal(figures.thisMonthDaily.length, 11, "this month up to today");
@@ -69,7 +70,7 @@ test("the figures: month to date, forecast at month end, last month, budget and 
 });
 
 test("no forecast and no budget stay null, and a month with no cost is zero", () => {
-  const figures = shapeSpend({ currency: "GBP", days: [], forecastRemaining: null, budget: null }, now);
+  const figures = shapeSpend({ currency: "GBP", days: [], forecastRemaining: null, forecastFrom: "2026-12-11", budget: null }, now);
   assert.equal(figures.forecast, null);
   assert.equal(figures.budget, null);
   assert.equal(figures.monthToDate, 0);
@@ -85,4 +86,10 @@ test("the first of January reads December as last month", () => {
   assert.equal(figures.monthToDate, 1);
   assert.equal(figures.lastMonthDaily.length, 31);
   assert.equal(figures.thisMonthDaily.length, 1);
+});
+
+test("the forecast counts today once, by the forecast", () => {
+  const figures = shapeSpend(reading({ days: [day("2026-12-09", { EC2: 4 }), day("2026-12-10", { EC2: 6 }), day("2026-12-11", { EC2: 3 }, true)], forecastRemaining: 8 }), now);
+  assert.equal(figures.monthToDate, 13);
+  assert.equal(figures.forecast, 18, "10 settled + 8 from today, not 13 + 8");
 });

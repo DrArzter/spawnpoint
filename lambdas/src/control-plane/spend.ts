@@ -14,8 +14,10 @@ export type SpendDay = Readonly<{ date: string; estimated: boolean; services: re
 export type SpendReading = Readonly<{
   currency: string;
   days: readonly SpendDay[];
-  /** AWS's forecast of what is still to be spent this month; null when it gives none. */
+  /** AWS's forecast of what is spent from `forecastFrom` to the month's end; null when it gives none. */
   forecastRemaining: number | null;
+  /** The day (YYYY-MM-DD, UTC) the forecast starts at. Days before it are summed from `days`. */
+  forecastFrom: string;
   /** The budget's limit; null when there is no budget. */
   budget: number | null;
 }>;
@@ -76,6 +78,13 @@ export function topServices(days: readonly SpendDay[], month: string, limit = TO
   return { services: top.map(([name, amount]) => ({ name, amount: dollars(amount) })), other: dollars(other) };
 }
 
+/** The sum, in cents, of `month`'s days dated before `before`. */
+function spentBefore(days: readonly SpendDay[], month: string, before: string): number {
+  return days
+    .filter((day) => day.date.startsWith(`${month}-`) && day.date < before)
+    .reduce((sum, day) => sum + day.services.reduce((inner, line) => inner + cents(line.amount), 0), 0);
+}
+
 /** The newest day of `month` that AWS has settled, or null. */
 function settledThrough(days: readonly SpendDay[], month: string): string | null {
   const settled = days.filter((day) => day.date.startsWith(`${month}-`) && !day.estimated).map((day) => day.date).sort();
@@ -92,7 +101,8 @@ export function shapeSpend(reading: SpendReading, now: Date): SpendFigures {
   return {
     currency: reading.currency,
     monthToDate,
-    forecast: reading.forecastRemaining === null ? null : dollars(cents(monthToDate) + cents(reading.forecastRemaining)),
+    // The forecast covers its own first day, so that day's spend so far is left out of the sum: it is counted once.
+    forecast: reading.forecastRemaining === null ? null : dollars(spentBefore(reading.days, thisMonth, reading.forecastFrom) + cents(reading.forecastRemaining)),
     lastMonth: lastMonthDaily.at(-1)?.amount ?? 0,
     budget: reading.budget,
     thisMonthDaily,

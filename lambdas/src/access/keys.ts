@@ -114,3 +114,6 @@ export const assistantConversationPrefix = "ASSISTANT_CONVERSATION#";
 export const assistantConversationKey = (identityId: string, conversationId: string): TableKey =>
   ({ pk: `${assistantConversationPrefix}${identityId}`, sk: conversationId });
 export const assistantConversationPartition = (identityId: string): string => `${assistantConversationPrefix}${identityId}`;
+
+/** The last good read of the account's AWS spend (ADR-0124): one item, shared by every container of the API. */
+export const spendCacheKey: TableKey = { pk: "SPEND", sk: "THIS_MONTH" };

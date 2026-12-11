@@ -154,11 +154,12 @@ data "aws_iam_policy_document" "access_api" {
     resources = ["*"]
   }
 
-  # The monthly budget's limit, for that budget alone.
+  # The monthly budget's limit. The budget's name holds "$" and "/", so its ARN is matched by a wildcard;
+  # the action reads a budget's limit and changes nothing.
   statement {
     sid       = "ReadSpendBudget"
     actions   = ["budgets:ViewBudget"]
-    resources = ["arn:aws:budgets::${data.aws_caller_identity.current.account_id}:budget/${var.spend_budget_name}"]
+    resources = ["arn:aws:budgets::${data.aws_caller_identity.current.account_id}:budget/*"]
   }
 
   # A host's vCPUs and memory, so a metrics percentage can be shown as cores and

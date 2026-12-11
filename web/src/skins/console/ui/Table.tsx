@@ -10,7 +10,8 @@ import { t } from "../../../i18n";
 
 /**
  * A column's role decides its layout:
- * - `lead`: the row's identity; on a phone it spans the record and its link covers the row;
+ * - `lead`: the row's identity, cut on one line with the whole of it in the tooltip; on a phone it spans the record
+ *   and its link covers the row;
  * - `num`: right-aligned;
  * - `act`: the one end-edge action column (one button style), sticky when the table scrolls;
  * - `wide`: drops when the table is under 960px wide;
@@ -96,7 +97,7 @@ export function Table<Row>({ label, columns: all, rows, rowKey, selected, empty,
             {rows.map((row) => (
               <tr className={cx(selected?.(row) && "c-row-selected", fresh.has(rowKey(row)) && ARRIVED) || undefined} key={rowKey(row)}>
                 {columns.map((column, index) => (
-                  <td className={cx(column.kind && `c-col-${column.kind}`, column.clip && "c-col-clip", column.className)} data-col={column.kind === "act" ? "actions" : undefined} data-rail={index === 0 ? "" : undefined} data-label={column.kind === "act" || column.kind === "lead" || column.kind === "check" ? undefined : column.header} key={column.id}>
+                  <td className={cx(column.kind && `c-col-${column.kind}`, column.clip && "c-col-clip", column.className)} data-col={column.kind === "act" ? "actions" : undefined} data-cut={column.kind === "lead" ? "" : undefined} data-rail={index === 0 ? "" : undefined} data-label={column.kind === "act" || column.kind === "lead" || column.kind === "check" ? undefined : column.header} key={column.id}>
                     {column.render(row)}
                   </td>
                 ))}

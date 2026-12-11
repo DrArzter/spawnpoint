@@ -297,10 +297,14 @@ html[data-skin="console"] .c-table-fixed td {
     white-space: nowrap;
   }
 
+  /* A record's name takes the card's width and is cut on one line, with the whole name in its tooltip, so the
+     record is as tall as its placeholder whatever the name. */
   html[data-skin="console"] .c-table:not(.c-table-matrix) .c-col-lead {
     grid-column: 1 / -1;
+    width: auto;
     max-width: none;
     font-size: 16px;
+    white-space: nowrap;
   }
 
   html[data-skin="console"] .c-table:not(.c-table-matrix) .c-col-wide {

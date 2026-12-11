@@ -21,6 +21,7 @@ export async function controlPlane(identity: Identity): Promise<Response> {
     connectionHost: can(identity, "connection.read") ? process.env.CONNECTION_HOST ?? null : null,
     dnsSuffix: can(identity, "connection.read") ? process.env.GAME_DNS_SUFFIX ?? null : null,
     spotEnabled: process.env.SPAWNPOINT_SPOT === "enabled",
+    includeWhitelistCount: can(identity, "whitelist.manage"),
   });
   const body: ControlPlaneSnapshot = { ...snapshot, deployment: deployment() };
   return response(200, body);

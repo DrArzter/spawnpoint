@@ -4,7 +4,7 @@ import test from "node:test";
 import { initialLifecycleRecord } from "../src/domain/lifecycle.ts";
 import { readControlPlaneSnapshot, type ControlPlaneSources } from "../src/control-plane/read-model.ts";
 import { displayAddress, gameCatalog, type CatalogGame } from "../src/control-plane/catalog.ts";
-import { configuredCatalog, withRecords } from "./support/configured-worlds.ts";
+import { configuredCatalog, recordsFor, withRecords } from "./support/configured-worlds.ts";
 
 const sources: ControlPlaneSources = {
   listHosts: async () => [
@@ -332,4 +332,17 @@ test("a fleet world's market is its own choice while Spot is on, and null where 
     .games[0]!.worlds.map((world) => [world.id, world.market]));
   assert.deepEqual(Object.fromEntries(await markets(true)), { rostik: "spot", magic: "on-demand", home: null });
   assert.deepEqual(Object.fromEntries(await markets(false)), { rostik: null, magic: null, home: null }, "with Spot off no world has a choice");
+});
+
+test("a whitelist manager reads how many names each world keeps; nobody else does, and a world without one says nothing", async () => {
+  const kept = recordsFor(configuredCatalog).map((record) => record.worldId === "world"
+    ? { ...record, whitelist: { names: ["alex", "steve", "notch"], updatedAt: "2026-08-01T00:00:00.000Z", updatedBy: { identityId: "owner", displayName: "Owner" } } }
+    : record);
+  const withList = { ...sources, listWorldRecords: async () => kept };
+  const manager = await readControlPlaneSnapshot(withList, { includeInfrastructure: false, includeDesiredRelease: false, includeWhitelistCount: true }, configuredCatalog);
+  const worlds = new Map(manager.games.flatMap((game) => game.worlds.map((world) => [world.id, world])));
+  assert.equal(worlds.get("world")?.whitelistCount, 3);
+  assert.equal("whitelistCount" in worlds.get("vanilla")!, false, "a world that keeps no whitelist has no count");
+  const viewer = await readControlPlaneSnapshot(withList, { includeInfrastructure: false, includeDesiredRelease: false }, configuredCatalog);
+  for (const game of viewer.games) for (const world of game.worlds) assert.equal("whitelistCount" in world, false);
 });

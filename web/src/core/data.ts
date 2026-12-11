@@ -174,7 +174,7 @@ export function useWhitelist(gameId: string, world: World, open: boolean, notify
       })),
     },
   };
-  return { world, list, draft, setDraft, draftError, add };
+  return { world, list, ...(world.whitelistCount === undefined ? {} : { expected: world.whitelistCount }), draft, setDraft, draftError, add };
 }
 
 // --- config files (ADR-0093) --------------------------------------------------

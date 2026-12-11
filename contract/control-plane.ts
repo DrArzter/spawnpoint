@@ -136,6 +136,11 @@ export type World = Readonly<{
   session: WorldSession | null;
   /** The game settings this world sets (ADR-0064); null when it has no record to keep them in. */
   gameSettings: WorldGameSettings;
+  /**
+   * How many names the world's whitelist holds (ADR-0066), so its tab's placeholder draws that many rows. Present
+   * only for a viewer who may manage the whitelist, and only while the world keeps one.
+   */
+  whitelistCount?: number;
 }>;
 
 /** A game's own mark, drawn by its module (a game-icons.net symbol, CC BY 3.0): one filled path on its view box. */

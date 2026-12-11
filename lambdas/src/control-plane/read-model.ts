@@ -132,6 +132,8 @@ export async function readControlPlaneSnapshot(
     dnsSuffix?: string | null;
     // Spot and the session volume both on for this deployment (ADR-0102).
     spotEnabled?: boolean;
+    // The caller may manage whitelists, so each world says how many names it keeps.
+    includeWhitelistCount?: boolean;
   }>,
   catalog: readonly CatalogGame[] = gameCatalog,
   now: () => Date = () => new Date(),
@@ -239,6 +241,7 @@ export async function readControlPlaneSnapshot(
           release: options.includeDesiredRelease ? release : { ...release, desiredRelease: null },
           session: sessionView(session.serverId, session.record),
           gameSettings: { values: record?.gameSettings?.values ?? {}, updatedAt: record?.gameSettings?.updatedAt ?? null },
+          ...(options.includeWhitelistCount === true && record?.whitelist !== undefined ? { whitelistCount: record.whitelist.names.length } : {}),
         };
       }),
     })),

@@ -17,7 +17,7 @@ const SPANS = { cause: "w2", "caught-cause": "w2" } as const;
 export function OperationProgress({ model }: Readonly<{ model: OperationProgressModel }>) {
   const now = useSecondClock(model.running);
   return (
-    <Card actions={<Status status={model.status} />} body="kv" title={model.title}>
+    <Card actions={<Status status={model.status} />} body="kv" live={model.running ? "work" : undefined} title={model.title}>
       <DetailList columns="two" details={progressDetails(model, now)} label={`${model.title}: ${model.status.label}`} spans={SPANS} />
       {(model.log.length > 0 || (model.running && model.logged)) && <HostLog label={t("common.titleHostLog", { title: model.title })} live={model.running} rows={model.log} />}
     </Card>

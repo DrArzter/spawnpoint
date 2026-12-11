@@ -81,5 +81,5 @@ function BackupCard({ model, overview }: Readonly<{ model: WorldModel; overview:
 function SessionSlot({ model, live, details }: Readonly<{ model: WorldModel; live: boolean | undefined; details: readonly Detail[] }>) {
   if (model.progress) return <OperationProgress model={model.progress} />;
   if (live === false) return <Card title={t("world.session")}><Empty icon="power_settings_new" size="sm" title={t("world.noSession")} /></Card>;
-  return details.length > 0 ? <Card body="kv" title={t("world.session")}><DetailList columns="band" details={details} /></Card> : null;
+  return details.length > 0 ? <Card body="kv" live={live ? "beat" : undefined} title={t("world.session")}><DetailList columns="band" details={details} /></Card> : null;
 }

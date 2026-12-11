@@ -26,6 +26,11 @@ dnf update -y
 # with the full `curl` package. Do not request the latter here.
 dnf install -y docker git jq rsync tar zstd xfsprogs
 
+# Root in a container is an unprivileged uid on the host (ADR-0122). Written
+# before Docker first starts, so every image and volume is made remapped.
+install -d -m 0755 /etc/docker
+printf '{\n  "userns-remap": "default"\n}\n' >/etc/docker/daemon.json
+
 log "enabling Docker"
 systemctl enable --now docker
 usermod -aG docker ec2-user

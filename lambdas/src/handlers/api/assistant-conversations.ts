@@ -103,7 +103,7 @@ export function conversationsFeature(dependencies: ConversationDependencies): Co
       const parsed = parseJsonObject({ body });
       if (!config.enabled) return errorResponse(409, "assistant_disabled");
       const asked = parseMessage(parsed);
-      if (asked === null || asked.model === null) return errorResponse(400, "invalid_assistant_request");
+      if (asked === null || asked.model === null) return /* NOSONAR an optional chain would hide that both mean the same refusal */ errorResponse(400, "invalid_assistant_request");
       const at = now();
       const refused = await limitRefusal(identity, at);
       if (refused) return refused;

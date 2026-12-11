@@ -172,13 +172,12 @@ async function answerToolUses(
 ): Promise<Readonly<{ results: HeldResult[]; proposals: StoredProposal[] }>> {
   const results: HeldResult[] = [];
   const proposals: StoredProposal[] = [];
-  // Sequential: results and proposals keep the model's order.
   for (const use of uses) {
     const tool = byName.get(use.name);
     if (tool === undefined) {
       results.push({ toolUseId: use.toolUseId, ok: false, text: `There is no tool named ${use.name}.` });
     } else if (tool.effect === "read") {
-      const answer = await context.read(context.identityId, tool.name, argumentsOf(use.input));
+      const answer = await context.read(context.identityId, tool.name, argumentsOf(use.input)); // NOSONAR results and proposals keep the model's order
       results.push({ toolUseId: use.toolUseId, ok: answer.ok, text: clipResult(answer.text) });
     } else {
       proposals.push({

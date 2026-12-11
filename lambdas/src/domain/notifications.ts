@@ -100,7 +100,7 @@ type Renderer = (event: ExecutionEvent, context: RenderContext) => string | null
 
 // A session moving off a reclaimed Spot host (ADR-0102) starts again under its own id.
 function renderMove(event: ExecutionEvent, world: string | null): string {
-  const name = world ?? "The server";
+  const name = world ?? "The server"; // NOSONAR null, not undefined, means the world is unknown
   if (event.status === "RUNNING") return `[MOVING] ${name}: its machine was reclaimed. It moves to a new one at the same address.`;
   if (event.status === "SUCCEEDED") {
     const address = str(event.output, "connectionAddress") ?? str(event.output, "address");

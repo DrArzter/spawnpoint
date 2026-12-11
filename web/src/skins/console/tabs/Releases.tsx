@@ -161,8 +161,8 @@ export function tokensOf(mods: ModsModel): readonly FilterToken[] {
 }
 
 export function narrow(mods: ModsModel, tokens: readonly FilterToken[]) {
-  const text = tokens.filter((token) => token.property === null).at(-1);
-  const source = tokens.filter((token) => token.property === SOURCE_PROPERTY).at(-1);
+  const text = tokens.findLast((token) => token.property === null);
+  const source = tokens.findLast((token) => token.property === SOURCE_PROPERTY);
   mods.setSearch(text?.value ?? "");
   mods.setSource(mods.sources.find((entry) => entry.label === source?.value)?.source ?? null);
 }

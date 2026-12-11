@@ -11,6 +11,11 @@ import tools from "./tools.generated.json" with { type: "json" };
 type Args = Record<string, unknown>;
 type Tool = (typeof tools)[number] & { route: string; pathNames?: Record<string, string> };
 
+// A path segment takes a scalar; anything else leaves it empty rather than "[object Object]".
+function pathValue(value: unknown): string {
+  return typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? String(value) : "";
+}
+
 /**
  * The API call a tool makes, from its route (ADR-0095): the path's parameters
  * from the arguments, and the rest as a POST or PUT body or a GET query.
@@ -21,7 +26,7 @@ export function apiCall(tool: Pick<Tool, "route" | "pathNames">, args: Args): Re
   const path = template.replaceAll(/\{([A-Za-z0-9]+)\}/g, (_match, parameter: string) => {
     const name = tool.pathNames?.[parameter] ?? parameter;
     used.add(name).add(parameter);
-    return encodeURIComponent(String(args[name] ?? args[parameter] ?? ""));
+    return encodeURIComponent(pathValue(args[name] ?? args[parameter]));
   });
   const rest = Object.fromEntries(Object.entries(args).filter(([name, value]) => !used.has(name) && value !== undefined));
   if (method === "POST" || method === "PUT") return { path, init: { method, body: JSON.stringify(rest) } };

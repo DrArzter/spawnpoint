@@ -30,12 +30,11 @@ export async function writeProjection(ports: ProjectionWriterPorts, event: Contr
   const change = executionChange(event);
   let result: ProjectionWrite | null = null;
   for (let attempt = 0; attempt < attempts && result?.written !== true; attempt += 1) {
-    // Sequential: a retry must read again after the refused write.
     const observedAtEpochMilliseconds = ports.now();
-    const [hosts, listed] = await Promise.all([ports.listHosts(), ports.listRunningOperations()]);
-    const operations = await withExecutionChange(listed, change, ports.readRunningOperation);
+    const [hosts, listed] = await Promise.all([ports.listHosts(), ports.listRunningOperations()]); // NOSONAR a retry must read again after the refused write
+    const operations = await withExecutionChange(listed, change, ports.readRunningOperation); // NOSONAR a retry must read again after the refused write
     const projection = { sourceEventId: event.id, observedAtEpochMilliseconds, hosts, operations };
-    result = { ...projection, written: await ports.putProjection(projection) };
+    result = { ...projection, written: await ports.putProjection(projection) }; // NOSONAR a retry must read again after the refused write
   }
   return result!;
 }

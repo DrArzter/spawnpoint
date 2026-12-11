@@ -16,8 +16,7 @@ export function s3BackupArchives(s3: S3Client, buckets: Buckets): BackupArchives
       const archives = [];
       let ContinuationToken: string | undefined;
       do {
-        // Sequential: each page's token comes from the page before.
-        const response = await s3.send(new ListObjectsV2Command({
+        const response = await s3.send(new ListObjectsV2Command({ // NOSONAR each page's token comes from the page before
           Bucket: buckets.backups(), Prefix: `worlds/${worldId}/archives/`, ContinuationToken,
         }));
         for (const object of response.Contents ?? []) {

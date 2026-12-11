@@ -188,7 +188,7 @@ export function TipLayer({ look = DEFAULT_TIP_LOOK }: Readonly<{ look?: TipLook 
     const press = (event: PointerEvent) => {
       if (event.pointerType !== "touch") return hide();
       const found = at(event.target);
-      const tapAnchor = Boolean(found?.element.hasAttribute("data-tip-tap"));
+      const tapAnchor = found?.element.dataset.tipTap !== undefined;
       if (touchOutcome(tapAnchor, found?.element === anchor.current) === "show") show(found);
       else hide();
     };

@@ -28,7 +28,7 @@ export function accessTable(t: TestContext, document: { send: (command: never) =
       return left === values[match[2]!];
     }));
   };
-  t.mock.method(document, "send", async (command: { constructor: { name: string }; input: Input }) => {
+  t.mock.method(document, "send", async (command /* NOSONAR the mock stands in for an async send */: { constructor: { name: string }; input: Input }) => {
     const input = command.input;
     const values = input.ExpressionAttributeValues ?? {};
     switch (command.constructor.name) {

@@ -1,5 +1,4 @@
 import type { AccessPermission, AccessRole } from "../../contract/access";
-import type { World } from "../../contract/control-plane";
 
 /** One setting a world of this game may set, as its game module defines it (contract/settings.ts). */
 export type { SettingDefinition, SettingValue } from "../../contract/settings";

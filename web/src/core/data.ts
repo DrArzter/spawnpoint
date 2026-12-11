@@ -364,10 +364,9 @@ function usePolled<T>(key: string, intervalMs: number, limit: number, settled: (
         while (!settled(value)) {
           if (tries >= limit) throw new Error(t("common.noAnswerCameTime"));
           tries += 1;
-          // Sequential: each poll starts from the last answer.
-          await wait(intervalMs);
+          await wait(intervalMs); // NOSONAR each poll starts from the last answer
           if (run.current !== mine) return;
-          value = await next(value);
+          value = await next(value); // NOSONAR each poll starts from the last answer
         }
         if (run.current === mine) setState({ status: "ready", value });
       } catch (cause) {

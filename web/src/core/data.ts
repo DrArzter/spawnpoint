@@ -1471,6 +1471,6 @@ export function useHostMeters(keys: readonly Readonly<{ gameId: string; worldId:
 /** This month's AWS spend for the root Home (ADR-0124), kept between page switches like the hosts' load; null while not asked for. */
 export function useSpend(enabled: boolean): Loading<Spend> | null {
   const api = useApi();
-  const [state, retry] = useLoad(enabled ? () => api.loadSpend() : null, [enabled], "root-home-spend");
+  const [state, retry] = useLoad(enabled ? () => api.loadSpend() : null, "root-home-spend", [enabled]);
   return enabled ? asLoading(state, retry, "home.spend.retry") : null;
 }

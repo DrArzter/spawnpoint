@@ -103,7 +103,8 @@ builder_output="$(
     CF_API_KEY=test-only \
     "${builder}" 2>"${fixture}/builder.err"
 )"
-grep -qx 'result=release_ready' <<<"${builder_output}"
+readonly RELEASE_READY='result=release_ready'
+grep -qx "${RELEASE_READY}" <<<"${builder_output}"
 grep -qx 'source_kind=github-snapshot' <<<"${builder_output}"
 # Each step's duration reaches the build log, on stderr, without touching the result lines.
 for step in config_snapshot resolve_mods build_release plan upload catalog; do
@@ -148,7 +149,7 @@ build_main() {
     "${builder}"
 }
 plan_output="$(build_main RELEASE=4.1 FAKE_JAR_VARIANT=-4.1)"
-grep -qx 'result=release_ready' <<<"${plan_output}"
+grep -qx "${RELEASE_READY}" <<<"${plan_output}"
 grep -qx 'plan=compared' <<<"${plan_output}"
 grep -qx 'plan_previous_release=4.0' <<<"${plan_output}"
 grep -qx 'plan_mods_changed=1' <<<"${plan_output}"
@@ -164,14 +165,14 @@ grep -qx 'plan=first_release' <<<"${plan_output}"
 jq -e '.previous_release == null' "${releases_root}/4.2/plan.json" >/dev/null
 
 plan_output="$(build_main RELEASE=4.3 PREVIOUS_RELEASE=3.9)"
-grep -qx 'result=release_ready' <<<"${plan_output}"
+grep -qx "${RELEASE_READY}" <<<"${plan_output}"
 grep -qx 'plan_reason=previous_manifest_unreadable' <<<"${plan_output}"
 grep -qx 'plan=not_provided' <<<"${plan_output}"
 [[ -f "${releases_root}/4.3/manifest.json" && ! -e "${releases_root}/4.3/plan.json" ]]
 
 plan_output="$(build_main RELEASE=4.4 PREVIOUS_RELEASE=4.4)"
 grep -qx 'plan_reason=same_release' <<<"${plan_output}"
-grep -qx 'result=release_ready' <<<"${plan_output}"
+grep -qx "${RELEASE_READY}" <<<"${plan_output}"
 
 # --- the bundle is self-contained: everything the packaged scripts reach for
 #     is packaged too. A missing file here fails only in CodeBuild, where it is
@@ -268,7 +269,7 @@ factorio_output="$(
     FACTORIO_TOKEN=portal-token \
     "${builder}"
 )"
-grep -qx 'result=release_ready' <<<"${factorio_output}"
+grep -qx "${RELEASE_READY}" <<<"${factorio_output}"
 grep -qx 'game=factorio' <<<"${factorio_output}"
 factorio_manifest="${FAKE_S3_ROOT}/spawnpoint-test-releases/releases/factorio/factorio-vanilla/5.0/manifest.json"
 jq -e '

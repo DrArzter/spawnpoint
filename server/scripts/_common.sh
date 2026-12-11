@@ -44,7 +44,8 @@ step_timing() {
 }
 
 require_command() {
-  command -v "$1" >/dev/null 2>&1 || die "required command not found: $1"
+  local name="$1"
+  command -v "${name}" >/dev/null 2>&1 || die "required command not found: ${name}"
 }
 
 # Compose interpolates the values it reads from an env file, so a value holding

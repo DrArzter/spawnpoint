@@ -53,9 +53,9 @@ destroy_address_type() {
 }
 
 destroy_type_is_deletable() {
-  local candidate
+  local type="$1" candidate
   for candidate in "${DESTROY_DELETABLE_TYPES[@]}"; do
-    [[ "${candidate}" == "$1" ]] && return 0
+    [[ "${candidate}" == "${type}" ]] && return 0
   done
   return 1
 }

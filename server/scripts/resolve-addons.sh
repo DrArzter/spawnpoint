@@ -117,9 +117,20 @@ fetch() {
   curl -fsSL --proto '=https' --retry 3 --connect-timeout 20 --max-time 600 -o "${destination}" "${url}"
 }
 
+# A pin's expected digest and size, as its entry records them.
+pin_sha512() {
+  local entry="$1"
+  jq -r '.sha512' <<<"${entry}"
+}
+pin_bytes() {
+  local entry="$1"
+  jq -r '.bytes' <<<"${entry}"
+}
+
 cf_get() {
+  local url="$1"
   [[ -n "${CF_API_KEY:-}" ]] || die "CF_API_KEY is required for a CurseForge addon"
-  curl -fsSL --retry 3 --connect-timeout 20 --max-time 120 -H "x-api-key: ${CF_API_KEY}" "$1"
+  curl -fsSL --retry 3 --connect-timeout 20 --max-time 120 -H "x-api-key: ${CF_API_KEY}" "${url}"
 }
 
 # The loader names CurseForge lists among a file's game versions.
@@ -177,8 +188,8 @@ resolve_curseforge() {
   else
     fetch "$(jq -r '.url' <<<"${mirror}")" "${download}" || die "mirror download failed for ${label}"
     actual_sha="$(sha512sum -- "${download}")"
-    [[ "${actual_sha%% *}" == "$(jq -r '.sha512' <<<"${mirror}")" &&
-      "$(stat --format '%s' -- "${download}")" == "$(jq -r '.bytes' <<<"${mirror}")" ]] ||
+    [[ "${actual_sha%% *}" == "$(pin_sha512 "${mirror}")" &&
+      "$(stat --format '%s' -- "${download}")" == "$(pin_bytes "${mirror}")" ]] ||
       die "${label}: mirror does not match its pinned SHA-512 and size"
   fi
   # CurseForge's own integrity field, checked with the exact size; not a signature.
@@ -204,16 +215,16 @@ resolve_modrinth() {
   # The URL is built here, never read from the pin: the CDN is the only source.
   url="${MODRINTH_CDN}/${project_id}/versions/${version_id}/${filename//+/%2B}"
   download="${workspace}/download-${index}"
-  cache_key="$(upstream_cache_modrinth_key "${version_id}" "$(jq -r '.sha512' <<<"${pin}")")"
+  cache_key="$(upstream_cache_modrinth_key "${version_id}" "$(pin_sha512 "${pin}")")"
   if ! upstream_cache_sha512_fetch "${cache_key}" "${download}" \
-    "$(jq -r '.sha512' <<<"${pin}")" "$(jq -r '.bytes' <<<"${pin}")"; then
+    "$(pin_sha512 "${pin}")" "$(pin_bytes "${pin}")"; then
     fetch "${url}" "${download}" || die "Modrinth download failed for ${label}"
     actual_sha="$(sha512sum -- "${download}")"
-    [[ "${actual_sha%% *}" == "$(jq -r '.sha512' <<<"${pin}")" &&
-      "$(stat --format '%s' -- "${download}")" == "$(jq -r '.bytes' <<<"${pin}")" ]] ||
+    [[ "${actual_sha%% *}" == "$(pin_sha512 "${pin}")" &&
+      "$(stat --format '%s' -- "${download}")" == "$(pin_bytes "${pin}")" ]] ||
       die "${label}: download does not match the pinned SHA-512 and size"
     upstream_cache_sha512_store "${cache_key}" "${download}" \
-      "$(jq -r '.sha512' <<<"${pin}")" "$(jq -r '.bytes' <<<"${pin}")"
+      "$(pin_sha512 "${pin}")" "$(pin_bytes "${pin}")"
   fi
   [[ ! -e "${destination_dir}/${filename}" ]] || die "${label}: two addons resolve to ${filename}"
   mv -- "${download}" "${destination_dir}/${filename}"
@@ -233,9 +244,9 @@ resolve_github_release() {
   download="${workspace}/download-${index}"
   fetch "${url}" "${download}" || die "GitHub release download failed for ${label}"
   # Size first, then SHA-512, before the file is kept or read for anything else.
-  [[ "$(stat --format '%s' -- "${download}")" == "$(jq -r '.bytes' <<<"${pin}")" ]] ||
+  [[ "$(stat --format '%s' -- "${download}")" == "$(pin_bytes "${pin}")" ]] ||
     die "${label}: download does not match the pinned size"
-  [[ "$(sha512sum -- "${download}" | cut -d ' ' -f 1)" == "$(jq -r '.sha512' <<<"${pin}")" ]] ||
+  [[ "$(sha512sum -- "${download}" | cut -d ' ' -f 1)" == "$(pin_sha512 "${pin}")" ]] ||
     die "${label}: download does not match the pinned SHA-512"
   [[ ! -e "${destination_dir}/${filename}" ]] || die "${label}: two addons resolve to ${filename}"
   mv -- "${download}" "${destination_dir}/${filename}"

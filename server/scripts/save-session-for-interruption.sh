@@ -29,8 +29,9 @@ since="${2:-}"
 method="none"
 started="${SECONDS}"
 report() {
-  printf 'result=%s\nmethod=%s\nreason=%s\nseconds=%s\n' "$1" "${method}" "${2:-}" "$((SECONDS - started))"
-  [[ "$1" != "failed" ]]
+  local result="$1" reason="${2:-}"
+  printf 'result=%s\nmethod=%s\nreason=%s\nseconds=%s\n' "${result}" "${method}" "${reason}" "$((SECONDS - started))"
+  [[ "${result}" != "failed" ]]
 }
 
 # shellcheck source=../games/_dispatch.sh
@@ -73,6 +74,7 @@ case "${method}" in
     compose stop >/dev/null || { report failed stop_failed || exit 1; }
     [[ "$(container_state)" == "exited" ]] || { report failed stop_failed || exit 1; }
     ;;
+  *) ;; # refused above: no other method gets this far
 esac
 
 # The check: a save file written since the notice, and no write for two

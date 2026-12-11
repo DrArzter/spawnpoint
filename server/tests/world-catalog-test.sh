@@ -161,7 +161,8 @@ expect_failure "mismatched marker" "${scripts}/prepare-world.sh" world
 #     game, and a pin bump for one world must not invalidate another's marker ---
 override_commit="1111111111111111111111111111111111111111"
 write_catalog() {
-  jq -n --argjson worlds "$1" '{
+  local worlds="$1"
+  jq -n --argjson worlds "${worlds}" '{
     schema_version: 1,
     profile_source: {
       repository: "https://example.invalid/default-profiles",
@@ -171,7 +172,8 @@ write_catalog() {
   }' >"${fixture}/catalog.json"
 }
 run_profile() {
-  SPAWNPOINT_WORLD_CATALOG="${fixture}/catalog.json" "${scripts}/world-profile.sh" "$1"
+  local world="$1"
+  SPAWNPOINT_WORLD_CATALOG="${fixture}/catalog.json" "${scripts}/world-profile.sh" "${world}"
 }
 
 write_catalog "$(jq -n --arg commit "${override_commit}" '[

@@ -66,8 +66,9 @@ if aws s3api head-object --profile "${profile}" --region "${region}" \
 fi
 
 head_identity() {
+  local key="$1"
   aws s3api head-object --profile "${profile}" --region "${region}" \
-    --bucket "${RELEASE_BUCKET}" --key "$1" \
+    --bucket "${RELEASE_BUCKET}" --key "${key}" \
     --query '[Metadata.sha256,ContentLength]' --output text
 }
 

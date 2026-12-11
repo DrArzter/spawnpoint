@@ -66,8 +66,9 @@ cleanup() { rm -rf -- "${workspace}"; }
 trap cleanup EXIT
 
 get_object() {
+  local key="$1" target="$2"
   aws --profile "${profile}" --region "${region}" --no-cli-pager s3api get-object \
-    --bucket "${RELEASE_BUCKET}" --key "$1" "$2" >/dev/null 2>&1
+    --bucket "${RELEASE_BUCKET}" --key "${key}" "${target}" >/dev/null 2>&1
 }
 
 legacy_key="worlds/${world_id}/release.json"

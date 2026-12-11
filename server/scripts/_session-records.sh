@@ -22,10 +22,12 @@ write_session_record() {
 }
 
 remove_session_record() {
-  rm -f -- "$(session_record_path "$1")"
+  local world="$1"
+  rm -f -- "$(session_record_path "${world}")"
 }
 
 # Print the value of one key of a record file.
 session_record_value() {
-  awk -F= -v key="$2" '$1 == key { print substr($0, index($0, "=") + 1); exit }' "$1"
+  local record="$1" key="$2"
+  awk -F= -v key="${key}" '$1 == key { print substr($0, index($0, "=") + 1); exit }' "${record}"
 }

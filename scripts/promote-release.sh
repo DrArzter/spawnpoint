@@ -11,7 +11,8 @@ usage() {
 }
 
 connect_port_for_game() {
-  jq -r '.connect.port' "${repository_root}/server/games/$1/game.json"
+  local game="$1"
+  jq -r '.connect.port' "${repository_root}/server/games/${game}/game.json"
 }
 
 follow=true

@@ -16,10 +16,10 @@ readonly ONCE="${SPAWNPOINT_WATCH_ONCE:-false}"
 
 # A 404 is the normal answer: nothing is scheduled. Any failure reads as none.
 metadata() {
-  local token
+  local path="$1" token
   token="$(curl --silent --fail --max-time 2 --request PUT \
     --header 'X-aws-ec2-metadata-token-ttl-seconds: 60' "${IMDS}/latest/api/token")" || return 1
-  curl --silent --fail --max-time 2 --header "X-aws-ec2-metadata-token: ${token}" "${IMDS}/latest/meta-data/$1"
+  curl --silent --fail --max-time 2 --header "X-aws-ec2-metadata-token: ${token}" "${IMDS}/latest/meta-data/${path}"
 }
 
 handled_notice=false

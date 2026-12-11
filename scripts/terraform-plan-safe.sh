@@ -27,7 +27,8 @@ if ! terraform -chdir="${root_path}" show -json "${plan_file}" >"${plan_json_fil
 fi
 
 count_actions() {
-  jq --arg action "$1" '[.resource_changes[]? | select(.change.actions | index($action) != null)] | length' "${plan_json_file}"
+  local action="$1"
+  jq --arg action "${action}" '[.resource_changes[]? | select(.change.actions | index($action) != null)] | length' "${plan_json_file}"
 }
 create_count="$(count_actions create)"
 update_count="$(count_actions update)"

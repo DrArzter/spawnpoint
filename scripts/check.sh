@@ -183,7 +183,8 @@ check_server_suite() {
 }
 
 validate_shard() {
-  if [[ $# -eq 2 && "$1" =~ ^[0-9]+$ && "$2" =~ ^[1-9][0-9]*$ ]] && (( $1 < $2 )); then
+  local index="${1:-}" count="${2:-}"
+  if [[ $# -eq 2 && "${index}" =~ ^[0-9]+$ && "${count}" =~ ^[1-9][0-9]*$ ]] && (( index < count )); then
     return 0
   else
     printf 'usage: scripts/check.sh {lambda-test-shard|server-suite-shard} INDEX COUNT (0 <= INDEX < COUNT)\n' >&2

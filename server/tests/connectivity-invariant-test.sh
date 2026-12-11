@@ -55,7 +55,8 @@ expect_failure "a game with no module" \
 
 # --- the static surface: an unsafe catalog cannot even be loaded ---
 write_catalog() {
-  jq -n --argjson world "$1" '{
+  local world="$1"
+  jq -n --argjson world "${world}" '{
     schema_version: 1,
     profile_source: {
       repository: "https://example.invalid/profiles",
@@ -65,7 +66,8 @@ write_catalog() {
   }' >"${fixture}/catalog.json"
 }
 run_profile() {
-  SPAWNPOINT_WORLD_CATALOG="${fixture}/catalog.json" "${SCRIPTS}/world-profile.sh" "$1"
+  local world="$1"
+  SPAWNPOINT_WORLD_CATALOG="${fixture}/catalog.json" "${SCRIPTS}/world-profile.sh" "${world}"
 }
 
 # silent: offline-mode minecraft on a public strategy refuses, and the error

@@ -75,19 +75,21 @@ fail() {
 }
 
 confirm() {
+  local question="$1" answer
   [[ "${assume_yes}" == true ]] && return 0
-  local answer
-  read -r -p "   $1 [y/N] " answer || return 1
+  read -r -p "   ${question} [y/N] " answer || return 1
   [[ "${answer}" == y || "${answer}" == Y ]]
 }
 
 version_at_least() {
+  local version="$1" least="$2"
   python3 -I -c 'import sys; v = lambda s: tuple(int(p) for p in s.lstrip("v").split("-")[0].split("."));
-sys.exit(0 if v(sys.argv[1]) >= v(sys.argv[2]) else 1)' "$1" "$2"
+sys.exit(0 if v(sys.argv[1]) >= v(sys.argv[2]) else 1)' "${version}" "${least}"
 }
 
 sha256_of() {
-  if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
+  local file="$1"
+  if command -v sha256sum >/dev/null; then sha256sum "${file}" | cut -d' ' -f1; else shasum -a 256 "${file}" | cut -d' ' -f1; fi
 }
 
 # --- 1. Tools -------------------------------------------------------------------
@@ -296,17 +298,19 @@ apply_plan() {
 }
 
 apply_root() {
-  local root="${repository_root}/infra/$1"
+  local name="$1"
+  local root="${repository_root}/infra/${name}"
   if [[ "${dry_run}" == true && ! -f "${root}/backend.hcl" ]]; then
-    note "$1: planned once the state bucket exists"
+    note "${name}: planned once the state bucket exists"
     return
   fi
   terraform -chdir="${root}" init -input=false -reconfigure -backend-config=backend.hcl >/dev/null
-  apply_plan "${root}" "$1"
+  apply_plan "${root}" "${name}"
 }
 
 output_of() {
-  terraform -chdir="${repository_root}/infra/$1" output -raw "$2" 2>/dev/null || true
+  local name="$1" output="$2"
+  terraform -chdir="${repository_root}/infra/${name}" output -raw "${output}" 2>/dev/null || true
 }
 
 delegation() {

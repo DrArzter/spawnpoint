@@ -59,7 +59,8 @@ allow="${fixture}/infra/test-root/destroy-allowed.txt"
 route='aws_apigatewayv2_route.access["POST /games/{gameId}/worlds/{worldId}/regenerate"]'
 
 change() {
-  jq -cn --arg address "$1" --arg type "$2" --argjson actions "$3" '{address: $address, type: $type, change: {actions: $actions}}'
+  local address="$1" type="$2" actions="$3"
+  jq -cn --arg address "${address}" --arg type "${type}" --argjson actions "${actions}" '{address: $address, type: $type, change: {actions: $actions}}'
 }
 plan_with() {
   local IFS=,

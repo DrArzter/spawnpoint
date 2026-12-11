@@ -80,11 +80,13 @@ data_of() {
 }
 
 value_of() {
-  awk -F= -v key="$1" '$1 == key { print substr($0, index($0, "=") + 1) }' <<<"$2"
+  local key="$1" output="$2"
+  awk -F= -v key="${key}" '$1 == key { print substr($0, index($0, "=") + 1) }' <<<"${output}"
 }
 
 save() {
-  WORLD_ID="$1" "${scripts}/save-session-for-interruption.sh" "$2" "$(($(date +%s) - 1))"
+  local world="$1" method="$2"
+  WORLD_ID="${world}" "${scripts}/save-session-for-interruption.sh" "${method}" "$(($(date +%s) - 1))"
 }
 
 # --- a game that saves while it runs ---

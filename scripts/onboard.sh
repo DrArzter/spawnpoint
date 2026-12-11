@@ -69,9 +69,9 @@ change() {
 }
 
 confirm() {
+  local question="$1" answer
   [[ "${assume_yes}" == true ]] && return 0
-  local answer
-  read -r -p "   $1 [y/N] " answer || return 1
+  read -r -p "   ${question} [y/N] " answer || return 1
   [[ "${answer}" == y || "${answer}" == Y ]]
 }
 
@@ -84,8 +84,9 @@ ask() {
 }
 
 version_at_least() {
+  local version="$1" least="$2"
   python3 -I -c 'import sys; v = lambda s: tuple(int(p) for p in s.split("-")[0].split("."));
-sys.exit(0 if v(sys.argv[1]) >= v(sys.argv[2]) else 1)' "$1" "$2"
+sys.exit(0 if v(sys.argv[1]) >= v(sys.argv[2]) else 1)' "${version}" "${least}"
 }
 
 # --- 1. What is here --------------------------------------------------------
@@ -294,18 +295,18 @@ local_roots() {
 }
 
 output_of() {
-  local value
-  value="$(terraform -chdir="${repository_root}/infra/$1" output -raw "$2" 2>/dev/null || true)"
-  [[ -n "${value}" || "${dry_run}" == true ]] || fail "infra/$1 has no output $2"
+  local name="$1" output="$2" value
+  value="$(terraform -chdir="${repository_root}/infra/${name}" output -raw "${output}" 2>/dev/null || true)"
+  [[ -n "${value}" || "${dry_run}" == true ]] || fail "infra/${name} has no output ${output}"
   printf '%s' "${value}"
 }
 
 # --- 5. GitHub ------------------------------------------------------------------
 
 set_variable() {
-  local name="$1" value="$2"
-  if [[ -n "${3:-}" ]]; then
-    change gh variable set "${name}" --repo "${repository}" --env "$3" --body "${value}" >/dev/null
+  local name="$1" value="$2" environment="${3:-}"
+  if [[ -n "${environment}" ]]; then
+    change gh variable set "${name}" --repo "${repository}" --env "${environment}" --body "${value}" >/dev/null
   else
     change gh variable set "${name}" --repo "${repository}" --body "${value}" >/dev/null
   fi

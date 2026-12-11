@@ -272,7 +272,15 @@ export function snapshot(): ControlPlaneSnapshot {
     }
   }
   // A copy, as the API sends: the panel must not see a change before it reads again.
-  return structuredClone(state.snapshot);
+  const copy = structuredClone(state.snapshot);
+  // As the API counts it for a whitelist manager, which the demo's Owner is: only a world that keeps a whitelist.
+  for (const owner of copy.games) {
+    for (const item of owner.worlds) {
+      const kept = state.whitelists[worldKey(owner.id, item.id)];
+      if (kept) (item as Mutable<World>).whitelistCount = kept.names.length;
+    }
+  }
+  return copy;
 }
 
 /** Refuses a start the world cannot take: it already runs, or the shared host is busy. */

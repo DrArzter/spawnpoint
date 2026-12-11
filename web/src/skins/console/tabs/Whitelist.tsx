@@ -18,7 +18,10 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
   const list = model.list;
   const ready = list.status === "ready" ? list.value : null;
   const fresh = useArrivals(ready?.rows.map((row) => row.name) ?? []);
-  const placeholders = useSkeletonRows(t("common.whitelist"), ready?.rows.length ?? 0, list.status === "loading");
+  const loading = list.status === "loading";
+  // The snapshot's count, when it gives one, draws exactly the rows the list holds; none means the empty state.
+  const placeholders = useSkeletonRows(t("common.whitelist"), ready?.rows.length ?? 0, loading, { exact: model.expected });
+  const emptyKnown = loading && model.expected === 0;
   const changed = ready?.updatedAt ? [t("whitelist.changedValue", { value: shortDateTime(ready.updatedAt) ?? "" }), ready.updatedBy ? t("common.byUpdatedBy", { updatedBy: ready.updatedBy }) : null].filter(Boolean).join(" ") : undefined;
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -41,9 +44,9 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
   );
   return (
     <Grow>
-    <Card actions={form} body="flush" count={countOf(list, (value) => value.rows.length)} title={t("common.whitelist")} titleTip={changed}>
+    <Card actions={form} body="flush" count={loading && model.expected !== undefined ? model.expected : countOf(list, (value) => value.rows.length)} title={t("common.whitelist")} titleTip={changed}>
       {list.status === "error" && <LoadError error={list.error} kind={list.kind} retry={list.retry} title={t("whitelist.whitelistCouldNotLoaded")} verb={t("whitelist.readWhitelist")} />}
-      {list.status === "loading" && (
+      {loading && !emptyKnown && (
         <SkeletonGroup>
           <Grid kind="name">
             {Array.from({ length: placeholders }, (_, cell) => (
@@ -52,7 +55,7 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
           </Grid>
         </SkeletonGroup>
       )}
-      {ready?.rows.length === 0 && <Empty icon="verified_user" title={ready.managed ? t("whitelist.nobodyCanJoin") : t("whitelist.noNames")} />}
+      {(emptyKnown || ready?.rows.length === 0) && <Empty icon="verified_user" title={ready?.managed === false ? t("whitelist.noNames") : t("whitelist.nobodyCanJoin")} />}
       {ready && ready.rows.length > 0 && (
         <Grid kind="name" label={t("common.players")}>
           {ready.rows.map((row) => (

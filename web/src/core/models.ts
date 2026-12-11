@@ -302,6 +302,8 @@ export type WhitelistModel = Readonly<{
   world: World;
   /** The names the world's record keeps; managed is false while it keeps none. */
   list: Loading<Readonly<{ managed: boolean; rows: readonly WhitelistRow[]; updatedAt: string | null; updatedBy: string | null }>>;
+  /** How many names the snapshot says the list holds, so its placeholder draws that many; absent when it does not say. */
+  expected?: number;
   draft: string;
   setDraft: (value: string) => void;
   /** Why the draft cannot be added; null while it is empty or can be. */

@@ -262,17 +262,21 @@ function skeletonJobs(skin, name, route) {
   return SKELETON_WIDTHS.filter(widthOk).map((width) => ({ type: "skeleton", skin, name: `${name} loading`, route, width, theme: "light" }));
 }
 
+function skinJobs(skin, locale, routes) {
+  const own = [];
+  for (const [name, route] of routes) own.push(...pageJobs(skin, name, route), ...strideJobs(skin, name, route));
+  if (locale === "en") for (const [name, route] of routes) own.push(...skeletonJobs(skin, name, route));
+  own.push(...stateJobs(skin));
+  return own.map((job) => ({ ...job, locale, name: named(job.name, locale) }));
+}
+
 function plan() {
   const jobs = [];
   const routes = ROUTES.filter(([name]) => !onlyRoutes || onlyRoutes.has(name));
   for (const locale of LOCALES) {
     for (const skin of SKINS) {
       if (!PALETTES.includes("iris")) continue;
-      const own = [];
-      for (const [name, route] of routes) own.push(...pageJobs(skin, name, route), ...strideJobs(skin, name, route));
-      if (locale === "en") for (const [name, route] of routes) own.push(...skeletonJobs(skin, name, route));
-      own.push(...stateJobs(skin));
-      jobs.push(...own.map((job) => ({ ...job, locale, name: named(job.name, locale) })));
+      jobs.push(...skinJobs(skin, locale, routes));
     }
   }
   // The palettes belong to the console face.
@@ -629,28 +633,35 @@ async function probeAt(tab, width) {
   return probe(tab, width);
 }
 
+async function runPageJob(tab, job, records) {
+  await open(tab, job, job.width);
+  records.push(record(job, job.width, await probe(tab, job.width)));
+  if (job.menus) {
+    for (const menu of await walkMenus(tab, job.width)) records.push(record({ ...job, name: `${job.name} menu` }, job.width, menu.found, { menu: menu.label }));
+  }
+}
+
+async function runStrideJob(tab, job, records) {
+  await open(tab, job, job.widths[0]);
+  for (const width of job.widths) {
+    const found = await probeAt(tab, width); // NOSONAR one tab, resized in place, width by width
+    records.push(record(job, width, found, { stride: true }));
+  }
+}
+
+async function runStateJob(tab, job, records) {
+  const result = await runState(tab, job);
+  if (result.error) records.push(record(job, job.width, { error: [{ key: "state", sel: job.state.name, by: result.error }] }));
+  else if (result.absent) records.push(record(job, job.width, {}, { absent: true }));
+  else records.push(record(job, job.width, result.found));
+}
+
 async function runJob(tab, job, records) {
   try {
-    if (job.type === "page") {
-      await open(tab, job, job.width);
-      records.push(record(job, job.width, await probe(tab, job.width)));
-      if (job.menus) {
-        for (const menu of await walkMenus(tab, job.width)) records.push(record({ ...job, name: `${job.name} menu` }, job.width, menu.found, { menu: menu.label }));
-      }
-    } else if (job.type === "skeleton") {
-      records.push(record(job, job.width, await runSkeleton(tab, job)));
-    } else if (job.type === "stride") {
-      await open(tab, job, job.widths[0]);
-      for (const width of job.widths) {
-        const found = await probeAt(tab, width); // NOSONAR one tab, resized in place, width by width
-        records.push(record(job, width, found, { stride: true }));
-      }
-    } else {
-      const result = await runState(tab, job);
-      if (result.error) records.push(record(job, job.width, { error: [{ key: "state", sel: job.state.name, by: result.error }] }));
-      else if (result.absent) records.push(record(job, job.width, {}, { absent: true }));
-      else records.push(record(job, job.width, result.found));
-    }
+    if (job.type === "page") await runPageJob(tab, job, records);
+    else if (job.type === "skeleton") records.push(record(job, job.width, await runSkeleton(tab, job)));
+    else if (job.type === "stride") await runStrideJob(tab, job, records);
+    else await runStateJob(tab, job, records);
   } catch (error) {
     records.push(record(job, job.width ?? job.widths?.[0], { error: [{ key: "probe", sel: job.route, by: String(error.message ?? error).slice(0, 160) }] }));
   }

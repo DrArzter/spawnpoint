@@ -35,6 +35,7 @@ function probe(options) {
   checkPageFill(ctx);
   checkPageLayout(ctx);
   checkCutRows(ctx);
+  checkPreviewRows(ctx);
   checkListGap(ctx);
   checkWorldLine(ctx);
   checkFillInk(ctx);
@@ -889,40 +890,48 @@ function checkAreaFill(ctx, main) {
 function checkPageLayout(ctx) {
   for (const area of document.querySelectorAll("main.c-main, .c-split-pane")) {
     if (!visible(ctx, area) || area.querySelector(".c-split-pane")) continue;
-    const pages = Array.from(area.querySelectorAll(':scope > [data-layout="page"], :scope > * > [data-layout="page"]')).filter((page) => visible(ctx, page));
-    if (pages.length !== 1) { finding(ctx, "pageLayout", area, { by: `${pages.length} pages in the area` }); continue; }
-    const grows = Array.from(pages[0].querySelectorAll('[data-layout="grow"]')).filter((grow) => visible(ctx, grow) && !grow.closest("[popover], dialog"));
-    if (grows.length !== 1) { finding(ctx, "pageLayout", pages[0], { by: `${grows.length} grow blocks` }); continue; }
-    const grow = grows[0];
-    // A still Grow keeps its cards at their content: no body more than one row (--c-gl-row) taller than what it holds.
-    if (grow.dataset.still !== undefined) {
-      const row = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--c-gl-row")) || 52;
-      // Cards side by side share one height (R11): a row fails only when every card in it stands that far under its content.
-      const cards = Array.from(grow.querySelectorAll(".c-card")).filter((card) => visible(ctx, card));
-      for (const line of gridRowsOf(cards)) {
-        const least = Math.min(...line.map(slackOf));
-        if (least > row) finding(ctx, "pageLayout", line[0], { by: `${Math.round(least)}px empty in a still card` });
-      }
-      continue;
-    }
-    if (ctx.width < 760) continue;
-    // The page scrolls only because of an empty Grow when the scroll is no longer than the Grow's height past its
-    // content (each empty mark at its own height under its card head).
-    const over = document.documentElement.scrollHeight - window.innerHeight;
-    const bodies = Array.from(grow.querySelectorAll(".c-card-body"));
-    if (over <= 1 || bodies.length === 0 || !bodies.every((body) => Array.from(body.children).every((kid) => kid.matches(".c-empty")))) continue;
-    const natural = Math.max(...bodies.map((body) => {
-      const card = body.closest(".c-card");
-      const head = card?.querySelector(":scope > .c-card-head")?.getBoundingClientRect().height ?? 0;
-      return head + Array.from(body.children).reduce((sum, empty) => {
-        const kids = Array.from(empty.children).map((kid) => kid.getBoundingClientRect());
-        const s = style(ctx, empty);
-        return sum + (kids.length ? Math.max(...kids.map((r) => r.bottom)) - Math.min(...kids.map((r) => r.top)) : 0) + Number.parseFloat(s.paddingTop) + Number.parseFloat(s.paddingBottom);
-      }, 0);
-    }));
-    const slack = grow.getBoundingClientRect().height - natural;
-    if (over <= slack + 1) finding(ctx, "pageLayout", grow, { by: `the page scrolls ${Math.round(over)}px for an empty Grow` });
+    checkAreaLayout(ctx, area);
   }
+}
+
+function checkAreaLayout(ctx, area) {
+  const pages = Array.from(area.querySelectorAll(':scope > [data-layout="page"], :scope > * > [data-layout="page"]')).filter((page) => visible(ctx, page));
+  if (pages.length !== 1) { finding(ctx, "pageLayout", area, { by: `${pages.length} pages in the area` }); return; }
+  const grows = Array.from(pages[0].querySelectorAll('[data-layout="grow"]')).filter((grow) => visible(ctx, grow) && !grow.closest("[popover], dialog"));
+  if (grows.length !== 1) { finding(ctx, "pageLayout", pages[0], { by: `${grows.length} grow blocks` }); return; }
+  const grow = grows[0];
+  if (grow.dataset.still !== undefined) { checkStillGrow(ctx, grow); return; }
+  if (ctx.width >= 760) checkEmptyGrow(ctx, grow);
+}
+
+// A still Grow keeps its cards at their content: no body more than one row (--c-gl-row) taller than what it holds.
+function checkStillGrow(ctx, grow) {
+  const row = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--c-gl-row")) || 52;
+  // Cards side by side share one height (R11): a row fails only when every card in it stands that far under its content.
+  const cards = Array.from(grow.querySelectorAll(".c-card")).filter((card) => visible(ctx, card));
+  for (const line of gridRowsOf(cards)) {
+    const least = Math.min(...line.map(slackOf));
+    if (least > row) finding(ctx, "pageLayout", line[0], { by: `${Math.round(least)}px empty in a still card` });
+  }
+}
+
+// The page scrolls only because of an empty Grow when the scroll is no longer than the Grow's height past its
+// content (each empty mark at its own height under its card head).
+function checkEmptyGrow(ctx, grow) {
+  const over = document.documentElement.scrollHeight - window.innerHeight;
+  const bodies = Array.from(grow.querySelectorAll(".c-card-body"));
+  if (over <= 1 || bodies.length === 0 || !bodies.every((body) => Array.from(body.children).every((kid) => kid.matches(".c-empty")))) return;
+  const natural = Math.max(...bodies.map((body) => {
+    const card = body.closest(".c-card");
+    const head = card?.querySelector(":scope > .c-card-head")?.getBoundingClientRect().height ?? 0;
+    return head + Array.from(body.children).reduce((sum, empty) => {
+      const kids = Array.from(empty.children).map((kid) => kid.getBoundingClientRect());
+      const s = style(ctx, empty);
+      return sum + (kids.length ? Math.max(...kids.map((r) => r.bottom)) - Math.min(...kids.map((r) => r.top)) : 0) + Number.parseFloat(s.paddingTop) + Number.parseFloat(s.paddingBottom);
+    }, 0);
+  }));
+  const slack = grow.getBoundingClientRect().height - natural;
+  if (over <= slack + 1) finding(ctx, "pageLayout", grow, { by: `the page scrolls ${Math.round(over)}px for an empty Grow` });
 }
 
 // Owner rule (no empty space): from 1200px a Grow holds only blocks that can grow. A complete list (a TrackList with
@@ -934,16 +943,18 @@ function checkListGap(ctx) {
     if (!visible(ctx, grow) || !inScope(ctx, grow)) continue;
     const cards = Array.from(grow.querySelectorAll(".c-card")).filter((card) => visible(ctx, card));
     if (cards.length < 2) continue;
-    for (const card of cards) {
-      const list = card.querySelector(".c-tracklist-box:not(:has(.c-tracklist-more)), .c-table");
-      if (!list) continue;
-      const rows = list.querySelectorAll(".c-tracklist-row, tbody tr");
-      if (rows.length === 0) continue;
-      const end = rows[rows.length - 1].getBoundingClientRect().bottom;
-      const body = (card.querySelector(".c-card-body") ?? card).getBoundingClientRect().bottom;
-      if (body - end > 8) finding(ctx, "listGap", list, { by: `${Math.round(body - end)}px under its last row in a Grow beside another card` });
-    }
+    for (const card of cards) checkCardListGap(ctx, card);
   }
+}
+
+function checkCardListGap(ctx, card) {
+  const list = card.querySelector(".c-tracklist-box:not(:has(.c-tracklist-more)), .c-table");
+  if (!list) return;
+  const rows = list.querySelectorAll(".c-tracklist-row, tbody tr");
+  if (rows.length === 0) return;
+  const end = rows[rows.length - 1].getBoundingClientRect().bottom;
+  const body = (card.querySelector(".c-card-body") ?? card).getBoundingClientRect().bottom;
+  if (body - end > 8) finding(ctx, "listGap", list, { by: `${Math.round(body - end)}px under its last row in a Grow beside another card` });
 }
 
 // Owner rule: from 1024px a row named by a WorldName (a world in a list across games) is one line high: the mark and
@@ -986,16 +997,25 @@ function checkCutRows(ctx) {
     if (!visible(ctx, row) || !inScope(ctx, row)) continue;
     const r = row.getBoundingClientRect();
     if (r.height === 0) continue;
-    for (let up = row.parentElement; up && up !== document.body; up = up.parentElement) {
-      const overflow = style(ctx, up).overflowY;
-      if (overflow === "visible") continue;
-      if (overflow === "hidden" || overflow === "clip") {
-        const c = up.getBoundingClientRect();
-        if (r.top < c.bottom - 0.5 && r.bottom > c.bottom + 0.5) finding(ctx, "cutRow", row, { by: `${Math.round(r.bottom - c.bottom)}px cut by its cell` });
-      }
-      break;
-    }
+    const cut = cutByCell(ctx, row, r);
+    if (cut > 0) finding(ctx, "cutRow", row, { by: `${cut}px cut by its cell` });
   }
+}
+
+// How far the nearest clipping ancestor (not a scroll container) cuts the row off at its bottom; 0 when it does not.
+function cutByCell(ctx, row, r) {
+  for (let up = row.parentElement; up && up !== document.body; up = up.parentElement) {
+    const overflow = style(ctx, up).overflowY;
+    if (overflow === "visible") continue;
+    if (overflow !== "hidden" && overflow !== "clip") return 0;
+    const c = up.getBoundingClientRect();
+    return r.top < c.bottom - 0.5 && r.bottom > c.bottom + 0.5 ? Math.round(r.bottom - c.bottom) : 0;
+  }
+  return 0;
+}
+
+// A preview names what it leaves out: shown rows and the more-row's count add up to its total.
+function checkPreviewRows(ctx) {
   for (const box of document.querySelectorAll(".c-tracklist-box[data-preview][data-total]")) {
     if (!visible(ctx, box) || !inScope(ctx, box)) continue;
     const shown = box.querySelectorAll(".c-tracklist-row:not(.c-tracklist-more)").length;
@@ -1005,19 +1025,21 @@ function checkCutRows(ctx) {
     if (shown + more !== total) finding(ctx, "previewMore", box, { by: `${shown} shown and ${more} named of ${total}` });
     else if (shown + (more > 0 ? 1 : 0) > cap) finding(ctx, "previewMore", box, { by: `${shown} rows over its cap of ${cap}` });
     else if (total > 0 && shown === 0) finding(ctx, "previewMore", box, { by: `no entry shown of ${total}` });
-    // The more-row never sets a track: the first row's cells stand where they stand without it.
     const moreRow = box.querySelector(".c-tracklist-more");
     const first = box.querySelector(".c-tracklist-row:not(.c-tracklist-more)");
-    if (moreRow && first) {
-      const edges = () => Array.from(first.children, (cell) => Math.round(cell.getBoundingClientRect().left));
-      const withMore = edges();
-      const was = moreRow.style.display;
-      moreRow.style.display = "none";
-      const without = edges();
-      moreRow.style.display = was;
-      if (withMore.some((left, index) => Math.abs(left - without[index]) > 1)) finding(ctx, "moreTracks", moreRow, { by: `tracks at ${withMore.join(",")} with it, ${without.join(",")} without` });
-    }
+    if (moreRow && first) checkMoreTracks(ctx, moreRow, first);
   }
+}
+
+// The more-row never sets a track: the first row's cells stand where they stand without it.
+function checkMoreTracks(ctx, moreRow, first) {
+  const edges = () => Array.from(first.children, (cell) => Math.round(cell.getBoundingClientRect().left));
+  const withMore = edges();
+  const was = moreRow.style.display;
+  moreRow.style.display = "none";
+  const without = edges();
+  moreRow.style.display = was;
+  if (withMore.some((left, index) => Math.abs(left - without[index]) > 1)) finding(ctx, "moreTracks", moreRow, { by: `tracks at ${withMore.join(",")} with it, ${without.join(",")} without` });
 }
 
 // Rule 14: a card that cannot grow is as tall as its content. From 760px a
@@ -1055,16 +1077,19 @@ function checkHeadLines(ctx) {
   for (const grid of marked(ctx, "grid")) {
     const cards = visibleChildren(ctx, grid).filter((cell) => cell.matches(".c-card"));
     for (const row of gridRowsOf(cards)) {
-      if (row.length < 2) continue;
-      const heads = row.map((card) => card.querySelector(":scope > .c-card-head"));
-      if (heads.every(Boolean)) {
-        const heights = heads.map((head) => head.getBoundingClientRect().height);
-        if (Math.max(...heights) - Math.min(...heights) > 0.5) finding(ctx, "headLine", heads[0], { by: `heads differ by ${(Math.max(...heights) - Math.min(...heights)).toFixed(1)}px` });
-      }
-      const lines = row.map((card) => card.querySelector(".c-tracklist-head, thead tr")).filter(Boolean).map((line) => line.getBoundingClientRect().top);
-      if (lines.length >= 2 && Math.max(...lines) - Math.min(...lines) > 0.5) finding(ctx, "headLine", row[0], { by: `header rows differ by ${(Math.max(...lines) - Math.min(...lines)).toFixed(1)}px` });
+      if (row.length >= 2) checkRowHeadLines(ctx, row);
     }
   }
+}
+
+function checkRowHeadLines(ctx, row) {
+  const heads = row.map((card) => card.querySelector(":scope > .c-card-head"));
+  if (heads.every(Boolean)) {
+    const heights = heads.map((head) => head.getBoundingClientRect().height);
+    if (Math.max(...heights) - Math.min(...heights) > 0.5) finding(ctx, "headLine", heads[0], { by: `heads differ by ${(Math.max(...heights) - Math.min(...heights)).toFixed(1)}px` });
+  }
+  const lines = row.map((card) => card.querySelector(".c-tracklist-head, thead tr")).filter(Boolean).map((line) => line.getBoundingClientRect().top);
+  if (lines.length >= 2 && Math.max(...lines) - Math.min(...lines) > 0.5) finding(ctx, "headLine", row[0], { by: `header rows differ by ${(Math.max(...lines) - Math.min(...lines)).toFixed(1)}px` });
 }
 
 // Where a section's first edge shows: a wrapper that paints nothing at its
@@ -1203,26 +1228,7 @@ function checkMarkContent(ctx) {
 }
 
 function checkFieldActions(ctx) {
-  const seen = new Set();
-  for (const input of document.querySelectorAll(FIELD_INPUTS)) {
-    if (!visible(ctx, input) || input.closest('[aria-hidden="true"], [role=listbox], .c-filter-menu')) continue;
-    const box = input.closest("[data-field-box], .c-select") ?? input;
-    const a = box.getBoundingClientRect();
-    if (a.width === 0 || a.height === 0) continue;
-    let level = box.parentElement;
-    for (let depth = 0; level && depth < 3; depth += 1, level = level.parentElement) {
-      if (level.matches("td, th, tr, [role=row], [role=cell], [role=gridcell], .c-tracklist-row, body, main, dialog, [popover]")) break;
-      for (const button of level.querySelectorAll(BESIDE)) {
-        if (seen.has(button) || box.contains(button) || button.contains(box) || !visible(ctx, button) || button.closest("[role=listbox], [role=menu]")) continue;
-        const b = button.getBoundingClientRect();
-        const across = Math.max(b.left - a.right, a.left - b.right);
-        if (across > 24 || b.top >= a.bottom || a.top >= b.bottom) continue;
-        seen.add(button);
-        const off = Math.max(Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom));
-        if (off > 0.5) finding(ctx, "fieldAction", button, { by: `${off.toFixed(1)}px off the field beside it` });
-      }
-    }
-  }
+  checkButtonsBesideFields(ctx);
   // From 760px a FieldAction's button stands beside its input, never under it.
   if (ctx.width < 760) return;
   for (const row of marked(ctx, "field-action")) {
@@ -1235,6 +1241,32 @@ function checkFieldActions(ctx) {
       if (b.top >= a.bottom || a.top >= b.bottom) finding(ctx, "fieldAction", button, { by: "under its input, not beside it" });
     }
   }
+}
+
+function checkButtonsBesideFields(ctx) {
+  const seen = new Set();
+  for (const input of document.querySelectorAll(FIELD_INPUTS)) {
+    if (!visible(ctx, input) || input.closest('[aria-hidden="true"], [role=listbox], .c-filter-menu')) continue;
+    const box = input.closest("[data-field-box], .c-select") ?? input;
+    const a = box.getBoundingClientRect();
+    if (a.width === 0 || a.height === 0) continue;
+    let level = box.parentElement;
+    for (let depth = 0; level && depth < 3; depth += 1, level = level.parentElement) {
+      if (level.matches("td, th, tr, [role=row], [role=cell], [role=gridcell], .c-tracklist-row, body, main, dialog, [popover]")) break;
+      for (const button of level.querySelectorAll(BESIDE)) checkBesideButton(ctx, button, box, a, seen);
+    }
+  }
+}
+
+// A button on the field's own line, within 24px of it, stands as high as the field.
+function checkBesideButton(ctx, button, box, a, seen) {
+  if (seen.has(button) || box.contains(button) || button.contains(box) || !visible(ctx, button) || button.closest("[role=listbox], [role=menu]")) return;
+  const b = button.getBoundingClientRect();
+  const across = Math.max(b.left - a.right, a.left - b.right);
+  if (across > 24 || b.top >= a.bottom || a.top >= b.bottom) return;
+  seen.add(button);
+  const off = Math.max(Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom));
+  if (off > 0.5) finding(ctx, "fieldAction", button, { by: `${off.toFixed(1)}px off the field beside it` });
 }
 
 function checkGrids(ctx) {

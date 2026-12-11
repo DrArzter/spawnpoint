@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import { ApiError, failureKind, type AccessCandidate, type AccessInvitation, type ApiFailureKind, type BackupEntry, type BackupInventory, type GameVersionList, type ConfigFile, type ConfigFileContent, type ConfigFileList, type ConsoleEntry, type HostMetrics, type InvitationRecipient, type InvitationSummary, type LinkedLoginAccounts, type MetricRange, type ReleaseDiff, type ReleaseMod, type ReleaseModPage, type SavedWhitelist, type SubscriptionState, type WorldLogRead, type WorldWhitelist, type SpawnpointApi } from "../api/contract";
 import { useApi, useSignInConfig } from "../api/context";
@@ -200,6 +200,90 @@ function editorContent(content: LoadState<ConfigFileContent>, reload: () => void
   return { status: "error", error: content.error, kind: content.kind, retry: action("config.retry", t("common.tryAgain"), reload) };
 }
 
+type ConfigEdit = Readonly<{
+  api: ReturnType<typeof useApi>;
+  gameId: string;
+  worldId: string;
+  path: string;
+  when: string;
+  notify: Notify;
+  setWorking: (working: boolean) => void;
+  setDraft: (draft: string | null) => void;
+  setStale: (stale: boolean) => void;
+  refresh: () => Promise<void>;
+  fail: (error: unknown, message: string) => void;
+}>;
+
+async function refreshConfigList(api: ReturnType<typeof useApi>, gameId: string, worldId: string, updateList: (update: () => ConfigFileList) => void): Promise<void> {
+  try {
+    const fresh = await api.loadConfigFiles(gameId, worldId);
+    updateList(() => fresh);
+  } catch {
+    // The list is shown again from the server when it is opened; a failed refresh keeps the old one.
+  }
+}
+
+// A save or reset refused because the file changed meanwhile marks the editor stale.
+function reportConfigFailure(error: unknown, message: string, setStale: (stale: boolean) => void, notify: Notify): void {
+  if (error instanceof ApiError && error.code === "config_file_changed") setStale(true);
+  notify({ tone: "error", message: error instanceof Error ? error.message : message });
+}
+
+function saveConfigFile(edit: ConfigEdit, draft: string, sha256: string, onSaved: (saved: Readonly<{ sha256: string }>) => void): void {
+  edit.setWorking(true);
+  void edit.api.saveConfigFile(edit.gameId, edit.worldId, edit.path, draft, sha256)
+    .then(async (saved) => {
+      onSaved(saved);
+      edit.setDraft(null);
+      edit.notify({ tone: "success", message: t("config.pathSavedWhen", { path: edit.path, when: edit.when }) });
+      await edit.refresh();
+    })
+    .catch((error: unknown) => edit.fail(error, t("common.fileCouldNotSaved")))
+    .finally(() => edit.setWorking(false));
+}
+
+function resetConfigFile(edit: ConfigEdit, worldSha256: string | null, reloadContent: () => void): void {
+  edit.setWorking(true);
+  void edit.api.resetConfigFile(edit.gameId, edit.worldId, edit.path, worldSha256)
+    .then(async () => {
+      edit.setDraft(null);
+      edit.setStale(false);
+      edit.notify({ tone: "success", message: t("config.pathReleasesFileAgain", { path: edit.path, when: edit.when }) });
+      reloadContent();
+      await edit.refresh();
+    })
+    .catch((error: unknown) => edit.fail(error, t("common.fileCouldNotReset")))
+    .finally(() => edit.setWorking(false));
+}
+
+function configEditorModel(c: Readonly<{
+  path: string;
+  content: ConfigEditorModel["content"];
+  text: string;
+  setText: (text: string) => void;
+  dirty: boolean;
+  stale: boolean;
+  working: boolean;
+  saveable: boolean;
+  resettable: boolean;
+  onSave: () => void;
+  onReset: () => void;
+  onReload: () => void;
+  onClose: () => void;
+}>): ConfigEditorModel {
+  return {
+    path: c.path,
+    content: c.content,
+    text: c.text,
+    setText: c.setText,
+    dirty: c.dirty,
+    save: action("config.save", t("config.save"), c.onSave, { icon: "check", disabled: !c.saveable || c.stale || c.working, busy: c.working, hint: c.dirty ? undefined : t("config.nothingSave") }),
+    reset: c.resettable ? action("config.reset", t("config.resetRelease"), c.onReset, { icon: "restore", disabled: c.working, hint: t("config.dropWorldsVersionUse") }) : null,
+    reload: c.stale ? action("config.reload", t("config.reload"), c.onReload, { icon: "refresh" }) : null,
+    close: action("config.close", t("common.cancel"), c.onClose),
+  };
+}
+
 /**
  * A world's config files, read only while its tab is open. One file opens at a
  * time. A save names the digest the editor loaded, so a change made meanwhile
@@ -217,64 +301,32 @@ export function useConfigFiles(gameId: string, world: World, open: boolean, noti
   // A file's text is its own: the state of the file shown before it is never the new one's.
   const content: LoadState<ConfigFileContent> = loaded.status === "ready" && loaded.value.path !== path ? { status: "loading" } : loaded;
 
-  const refresh = async () => {
-    try {
-      const fresh = await api.loadConfigFiles(gameId, world.id);
-      updateList(() => fresh);
-    } catch {
-      // The list is shown again from the server when it is opened; a failed refresh keeps the old one.
-    }
-  };
-  const fail = (error: unknown, message: string) => {
-    if (error instanceof ApiError && error.code === "config_file_changed") setStale(true);
-    notify({ tone: "error", message: error instanceof Error ? error.message : message });
-  };
+  const refresh = () => refreshConfigList(api, gameId, world.id, updateList);
+  const fail = (error: unknown, message: string) => reportConfigFailure(error, message, setStale, notify);
   const when = t("common.worldDisplayNameReadsNextStart", { worldDisplayName: world.displayName });
   const close = () => { setPath(null); setDraft(null); setStale(false); };
+  const edit = (file: string): ConfigEdit => ({ api, gameId, worldId: world.id, path: file, when, notify, setWorking, setDraft, setStale, refresh, fail });
   const row = state.status === "ready" && path !== null ? state.value.files.find((file) => file.path === path) : undefined;
 
   const rows = state.status === "ready"
     ? configRows(state.value.files, (file) => { setPath(file); setDraft(null); setStale(false); })
     : [];
 
-  const text = draft ?? (content.status === "ready" ? content.value.text : "");
-  const dirty = content.status === "ready" && draft !== null && draft !== content.value.text;
-  const shown = editorContent(content, reloadContent);
-  const editor: ConfigEditorModel | null = path === null ? null : {
-    path,
-    content: shown,
-    text,
-    setText: setDraft,
-    dirty,
-    save: action("config.save", t("config.save"), () => {
-      if (content.status !== "ready" || !dirty || draft === null) return;
-      setWorking(true);
-      void api.saveConfigFile(gameId, world.id, path, draft, content.value.sha256)
-        .then(async (saved) => {
-          updateContent((current) => ({ ...current, text: draft, sha256: saved.sha256 }));
-          setDraft(null);
-          notify({ tone: "success", message: t("config.pathSavedWhen", { path, when }) });
-          await refresh();
-        })
-        .catch((error: unknown) => fail(error, t("common.fileCouldNotSaved")))
-        .finally(() => setWorking(false));
-    }, { icon: "check", disabled: content.status !== "ready" || !dirty || stale || working, busy: working, hint: dirty ? undefined : t("config.nothingSave") }),
-    reset: row?.source === "world" ? action("config.reset", t("config.resetRelease"), () => {
-      setWorking(true);
-      void api.resetConfigFile(gameId, world.id, path, row.worldSha256)
-        .then(async () => {
-          setDraft(null);
-          setStale(false);
-          notify({ tone: "success", message: t("config.pathReleasesFileAgain", { path, when }) });
-          reloadContent();
-          await refresh();
-        })
-        .catch((error: unknown) => fail(error, t("common.fileCouldNotReset")))
-        .finally(() => setWorking(false));
-    }, { icon: "restore", disabled: working, hint: t("config.dropWorldsVersionUse") }) : null,
-    reload: stale ? action("config.reload", t("config.reload"), () => { setDraft(null); setStale(false); reloadContent(); void refresh(); }, { icon: "refresh" }) : null,
-    close: action("config.close", t("common.cancel"), close),
-  };
+  const loadedText = content.status === "ready" ? content.value.text : null;
+  const text = draft ?? loadedText ?? "";
+  const dirty = loadedText !== null && draft !== null && draft !== loadedText;
+  const editor = path === null ? null : configEditorModel({
+    path, content: editorContent(content, reloadContent), text, setText: setDraft, dirty, stale, working,
+    saveable: content.status === "ready" && dirty && draft !== null,
+    resettable: row?.source === "world",
+    onSave: () => {
+      if (content.status !== "ready" || draft === null) return;
+      saveConfigFile(edit(path), draft, content.value.sha256, (saved) => updateContent((current) => ({ ...current, text: draft, sha256: saved.sha256 })));
+    },
+    onReset: () => resetConfigFile(edit(path), row?.worldSha256 ?? null, reloadContent),
+    onReload: () => { setDraft(null); setStale(false); reloadContent(); void refresh(); },
+    onClose: close,
+  });
   const list: ConfigFilesModel["list"] = state.status !== "ready" ? asLoading(state, retry, "config.list.retry") : { status: "ready", value: { release: state.value.release, rows } };
   return { world, list, editor };
 }
@@ -777,6 +829,55 @@ type RoleForm = Readonly<{ mode: "create" } | { mode: "edit"; roleId: string; ve
 
 const sameSet = (a: ReadonlySet<string>, b: readonly string[]) => a.size === b.length && b.every((item) => a.has(item));
 
+type RoleDraft = { id: string; idTouched: boolean; name: string; description: string; permissions: Set<string> };
+
+function roleEditorModel(c: Readonly<{
+  form: RoleForm;
+  editing: Role | undefined;
+  draft: RoleDraft;
+  draftId: string;
+  idError: string | null;
+  valid: boolean;
+  changed: boolean;
+  busy: boolean;
+  refusal: string | null;
+  permissions: ReturnType<typeof offeredPermissions>;
+  setDraft: Dispatch<SetStateAction<RoleDraft>>;
+  onSubmit: () => void;
+  onCancel: () => void;
+}>): RoleEditorModel | null {
+  const { form, editing, draft, busy, setDraft } = c;
+  if (form.mode === "edit" && !editing) return null;
+  return {
+    mode: form.mode,
+    title: form.mode === "create" ? t("access.newRole") : t("common.editPath", { path: editing!.name }),
+    id: c.draftId,
+    setId: (value) => setDraft((current) => ({ ...current, id: value, idTouched: value !== "" })),
+    idError: c.idError,
+    name: draft.name,
+    setName: (value) => setDraft((current) => ({ ...current, name: value })),
+    description: draft.description,
+    setDescription: (value) => setDraft((current) => ({ ...current, description: value })),
+    permissions: c.permissions.map(({ permission, locked }) => {
+      const checked = draft.permissions.has(permission.id);
+      return {
+        permission,
+        checked,
+        toggle: action(`access.role.permission.${permission.id}`, permission.label, () => setDraft((current) => {
+          const next = new Set(current.permissions);
+          if (checked) next.delete(permission.id);
+          else next.add(permission.id);
+          return { ...current, permissions: next };
+        }), { disabled: locked || busy, hint: locked ? t("access.doNotHoldPermission") : undefined }),
+      };
+    }),
+    error: c.refusal,
+    dirty: form.mode === "edit" ? c.changed : draft.name.trim() !== "" || draft.description.trim() !== "" || draft.permissions.size > 0,
+    submit: action("access.role.save", form.mode === "create" ? t("access.createRole") : t("access.saveRole"), c.onSubmit, { disabled: busy || !c.valid || c.idError !== null || !c.changed, busy }),
+    cancel: action("access.role.cancel", t("common.cancel"), c.onCancel, { disabled: busy }),
+  };
+}
+
 export function useRoles(opts: Readonly<{ directory: AccessDirectory; granted: ReadonlySet<string>; notify: Notify }>): RolesModel {
   const api = useApi();
   const { granted, notify } = opts;
@@ -784,7 +885,7 @@ export function useRoles(opts: Readonly<{ directory: AccessDirectory; granted: R
   const state = opts.directory.rolesState;
   const [reading, setReading] = useState<string | null>(null);
   const [form, setForm] = useState<RoleForm | null>(null);
-  const [draft, setDraft] = useState({ id: "", idTouched: false, name: "", description: "", permissions: new Set<string>() });
+  const [draft, setDraft] = useState<RoleDraft>({ id: "", idTouched: false, name: "", description: "", permissions: new Set<string>() });
   const [deleting, setDeleting] = useState<Readonly<{ roleId: string; version: number }> | null>(null);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -870,34 +971,11 @@ export function useRoles(opts: Readonly<{ directory: AccessDirectory; granted: R
   const changed = form?.mode !== "edit" || !editing || draft.name.trim() !== editing.name || draft.description.trim() !== editing.description || !sameSet(draft.permissions, editing.permissions);
   const removing = deleting === null ? undefined : roles.find((role) => role.id === deleting.roleId);
 
-  const editor: RoleEditorModel | null = form === null || (form.mode === "edit" && !editing) ? null : {
-    mode: form.mode,
-    title: form.mode === "create" ? t("access.newRole") : t("common.editPath", { path: editing!.name }),
-    id: draftId,
-    setId: (value) => setDraft((current) => ({ ...current, id: value, idTouched: value !== "" })),
-    idError,
-    name: draft.name,
-    setName: (value) => setDraft((current) => ({ ...current, name: value })),
-    description: draft.description,
-    setDescription: (value) => setDraft((current) => ({ ...current, description: value })),
-    permissions: offeredPermissions(directory.permissions, granted).map(({ permission, locked }) => {
-      const checked = draft.permissions.has(permission.id);
-      return {
-        permission,
-        checked,
-        toggle: action(`access.role.permission.${permission.id}`, permission.label, () => setDraft((current) => {
-          const next = new Set(current.permissions);
-          if (checked) next.delete(permission.id);
-          else next.add(permission.id);
-          return { ...current, permissions: next };
-        }), { disabled: locked || busy, hint: locked ? t("access.doNotHoldPermission") : undefined }),
-      };
-    }),
-    error: refusal,
-    dirty: form.mode === "edit" ? changed : draft.name.trim() !== "" || draft.description.trim() !== "" || draft.permissions.size > 0,
-    submit: action("access.role.save", form.mode === "create" ? t("access.createRole") : t("access.saveRole"), () => void submit(form), { disabled: busy || !valid || idError !== null || !changed, busy }),
-    cancel: action("access.role.cancel", t("common.cancel"), () => setForm(null), { disabled: busy }),
-  };
+  const editor = form === null ? null : roleEditorModel({
+    form, editing, draft, draftId, idError, valid, changed, busy, refusal,
+    permissions: offeredPermissions(directory.permissions, granted),
+    setDraft, onSubmit: () => void submit(form), onCancel: () => setForm(null),
+  });
 
   const deletion: ConfirmationModel | null = deleting === null || !removing ? null : {
     title: t("access.deleteExpected", { expected: removing.name }),
@@ -1020,6 +1098,52 @@ function sendHint(audience: "broadcast" | "direct", selected: number): string {
   return selected === 0 ? t("access.chooseLeastOnePlayer") : t("access.playersSelected", { players: players(selected) });
 }
 
+type PickedValues = Readonly<Record<string, string>>;
+
+// Each value in form order: a list waits for the fields it depends on.
+function presetFields(
+  form: NonNullable<Game["presetForm"]>,
+  picked: PickedValues,
+  setPicked: Dispatch<SetStateAction<PickedValues>>,
+  lists: ReturnType<typeof useVersionLists>,
+): { fields: PresetFieldModel[]; values: Record<string, string> } {
+  const values: Record<string, string> = {};
+  const omitted = new Set<string>();
+  const fields: PresetFieldModel[] = [];
+  for (const field of form) {
+    if ([...omitted].some((object) => field.path.startsWith(`${object}.`))) continue;
+    const set = (value: string) => setPicked((current) => ({ ...current, [field.path]: value }));
+    fields.push(field.kind === "choice"
+      ? choiceFieldModel(field, picked, set, values, omitted)
+      : listFieldModel(field, picked, set, values, lists));
+  }
+  return { fields, values };
+}
+
+type PresetFormField = NonNullable<Game["presetForm"]>[number];
+
+// A choice records its value, and a choice left out hides the fields of the object it stands for.
+function choiceFieldModel(field: PresetFormField, picked: PickedValues, set: (value: string) => void, values: Record<string, string>, omitted: Set<string>): PresetFieldModel {
+  const value = picked[field.path] ?? (field.none !== null ? "" : field.options[0]?.value ?? "");
+  values[field.path] = value;
+  if (value === "" && field.none !== null) omitted.add(field.none.omits);
+  const options = [...(field.none !== null ? [{ value: "", label: field.none.label }] : []), ...field.options];
+  return { path: field.path, label: field.label, options: { status: "ready", value: options }, value, set };
+}
+
+function listFieldModel(field: PresetFormField, picked: PickedValues, set: (value: string) => void, values: Record<string, string>, lists: ReturnType<typeof useVersionLists>): PresetFieldModel {
+  const needed = field.dependsOn.map((path) => [path, values[path] ?? ""] as const);
+  const list = needed.every(([, value]) => value !== "") ? lists.read(field.path, Object.fromEntries(needed)) : { status: "loading" } as const;
+  if (list.status !== "ready") return { path: field.path, label: field.label, options: list, value: "", set };
+  const listed = list.value.versions;
+  const value = listed.some((version) => version.id === picked[field.path]) ? picked[field.path]! : list.value.latest ?? listed[0]?.id ?? "";
+  values[field.path] = value;
+  return {
+    path: field.path, label: field.label, value, set,
+    options: { status: "ready", value: listed.map((version, index) => ({ value: version.id, label: index === 0 ? t("world.versionLatest", { version: version.id }) : version.id })) },
+  };
+}
+
 // Mounted only while the form is open: its drafts and lists start fresh each
 // time. The id follows the name until someone types one. The fields are the
 // game's schema form (ADR-0116); the hook names no game and no field.
@@ -1033,35 +1157,7 @@ export function useCreatePreset(game: Game, opts: Readonly<{ onClose: () => void
 
   const lists = useVersionLists(game.id);
 
-  // Each value in form order: a list waits for the fields it depends on.
-  const values: Record<string, string> = {};
-  const omitted = new Set<string>();
-  const fields: PresetFieldModel[] = [];
-  for (const field of form) {
-    if ([...omitted].some((object) => field.path.startsWith(`${object}.`))) continue;
-    const set = (value: string) => setPicked((current) => ({ ...current, [field.path]: value }));
-    if (field.kind === "choice") {
-      const value = picked[field.path] ?? (field.none !== null ? "" : field.options[0]?.value ?? "");
-      values[field.path] = value;
-      if (value === "" && field.none !== null) omitted.add(field.none.omits);
-      const options = [...(field.none !== null ? [{ value: "", label: field.none.label }] : []), ...field.options];
-      fields.push({ path: field.path, label: field.label, options: { status: "ready", value: options }, value, set });
-      continue;
-    }
-    const needed = field.dependsOn.map((path) => [path, values[path] ?? ""] as const);
-    const list = needed.every(([, value]) => value !== "") ? lists.read(field.path, Object.fromEntries(needed)) : { status: "loading" } as const;
-    if (list.status !== "ready") {
-      fields.push({ path: field.path, label: field.label, options: list, value: "", set });
-      continue;
-    }
-    const listed = list.value.versions;
-    const value = listed.some((version) => version.id === picked[field.path]) ? picked[field.path]! : list.value.latest ?? listed[0]?.id ?? "";
-    values[field.path] = value;
-    fields.push({
-      path: field.path, label: field.label, value, set,
-      options: { status: "ready", value: listed.map((version, index) => ({ value: version.id, label: index === 0 ? t("world.versionLatest", { version: version.id }) : version.id })) },
-    });
-  }
+  const { fields, values } = presetFields(form, picked, setPicked, lists);
   // After the reads: load the lists this render read that are not loaded yet.
   useEffect(lists.load, [game.id, lists.signature(), lists.revision]);
 

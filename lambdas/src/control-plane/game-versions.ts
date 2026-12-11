@@ -148,7 +148,7 @@ export async function listVersions(list: VersionList, values: Readonly<Record<st
   if ("source" in list) source = list.source;
   else {
     const picked = values[list.by];
-    source = picked === undefined ? undefined : Object.hasOwn(list.sources, picked) ? list.sources[picked] : undefined;
+    source = picked !== undefined && Object.hasOwn(list.sources, picked) ? list.sources[picked] : undefined;
   }
   if (source === undefined) throw new VersionQueryError(`no list for ${"by" in list ? list.by : "field"}`);
   const document = await documents.read(fill(source.url, values, true));

@@ -86,6 +86,35 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
   const players = known.reduce((sum, row) => sum + (row.players ?? 0), 0);
   const releases = routeHash({ page: "releases", accessTab: "users", gameId: game?.id ?? null, worldId: null });
   const bands = homeBands({ builds: builds.length > 0 });
+  const operationsCard = (
+    <Card body="flush" count={operations.length} title={t("common.operations")}>
+      <TrackList
+        arrivals
+        empty={<Empty icon="done_all" size="sm" title={t("app.noOperationsRunning")} />}
+        label={t("common.operations")}
+        rowKey={(row) => row.operation.id}
+        rows={operations}
+        tracks={[
+          { id: "operation", header: t("common.operation"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.href} line={<span className="c-mono">{row.operation.id}</span>} title={`${row.label} · ${row.worldName}`} /> },
+          { id: "running", header: t("common.running2"), width: "auto", kind: "num", render: (row) => <RunningTime expectation={row.operation} since={row.operation.startedAt} /> },
+        ]}
+      />
+    </Card>
+  );
+  const buildsCard = (
+    <Card body="flush" title={t("app.releaseBuilds")} titleHref={releases}>
+      <TrackList
+        label={t("app.releaseBuilds")}
+        rowKey={(row) => row.preset.id}
+        rows={builds}
+        tracks={[
+          { id: "preset", header: t("common.preset"), width: "minmax(0, 1.2fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle compactLine={row.preset.latestRelease ?? undefined} href={releases} title={row.preset.displayName} /> },
+          { id: "latest", header: t("common.latestRelease"), width: "minmax(0, 1fr)", kind: "optional", render: (row) => row.preset.latestRelease ? <span className="c-mono">{row.preset.latestRelease}</span> : <span className="c-faint">—</span> },
+          { id: "build", header: t("common.build"), width: "auto", kind: "end", render: (row) => <BuildState row={row} /> },
+        ]}
+      />
+    </Card>
+  );
   return (
     <Page>
       {header}
@@ -145,34 +174,7 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
       {bands.map((band, index) => {
         const grid = (
         <Grid key={band.join()} kind="band">
-          {band.map((card) => card === "operations" ? <Fragment key={card}>
-        <Card body="flush" count={operations.length} title={t("common.operations")}>
-          <TrackList
-            arrivals
-            empty={<Empty icon="done_all" size="sm" title={t("app.noOperationsRunning")} />}
-            label={t("common.operations")}
-            rowKey={(row) => row.operation.id}
-            rows={operations}
-            tracks={[
-              { id: "operation", header: t("common.operation"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle href={row.href} line={<span className="c-mono">{row.operation.id}</span>} title={`${row.label} · ${row.worldName}`} /> },
-              { id: "running", header: t("common.running2"), width: "auto", kind: "num", render: (row) => <RunningTime expectation={row.operation} since={row.operation.startedAt} /> },
-            ]}
-          />
-        </Card>
-          </Fragment> : card === "builds" ? <Fragment key={card}>
-            <Card body="flush" title={t("app.releaseBuilds")} titleHref={releases}>
-              <TrackList
-                label={t("app.releaseBuilds")}
-                rowKey={(row) => row.preset.id}
-                rows={builds}
-                tracks={[
-                  { id: "preset", header: t("common.preset"), width: "minmax(0, 1.2fr)", compactWidth: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle compactLine={row.preset.latestRelease ?? undefined} href={releases} title={row.preset.displayName} /> },
-                  { id: "latest", header: t("common.latestRelease"), width: "minmax(0, 1fr)", kind: "optional", render: (row) => row.preset.latestRelease ? <span className="c-mono">{row.preset.latestRelease}</span> : <span className="c-faint">—</span> },
-                  { id: "build", header: t("common.build"), width: "auto", kind: "end", render: (row) => <BuildState row={row} /> },
-                ]}
-              />
-            </Card>
-          </Fragment> : null)}
+          {band.map((card) => <Fragment key={card}>{card === "operations" ? operationsCard : buildsCard}</Fragment>)}
         </Grid>
         );
         return index === bands.length - 1 ? <Grow key={band.join()}>{grid}</Grow> : grid;

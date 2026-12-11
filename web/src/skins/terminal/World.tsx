@@ -229,20 +229,23 @@ function ChangesPanel({ changes, worldName }: Readonly<{ changes: ReleaseChanges
   const value = state.status === "ready" ? state.value : null;
   const name = value === null ? t("world.changesReleaseRelease", { release: changes.release })
     : t("world.changesValueRelease", { value: value.from ?? t("world.firstRelease"), release: changes.release });
+  const bodyOf = () => {
+    if (state.status === "error") return <div className="t-inset"><LoadError state={state} title={t("world.changesCouldNotLoaded")} verb={t("common.readChanges")} /></div>;
+    if (state.status === "ready" && state.value === null) return <Empty title={t("common.releaseReleaseHasNo", { release: changes.release })} />;
+    return (
+      <Table
+        columns={columns}
+        empty={<Empty title={t("common.noChanges")} />}
+        label={t("world.changesWorldNameReleaseRelease", { worldName, release: changes.release })}
+        loading={state.status === "loading"}
+        rowKey={(row) => row.id}
+        rows={value?.rows ?? []}
+      />
+    );
+  };
   return (
     <Panel flush name={name}>
-      {state.status === "error"
-        ? <div className="t-inset"><LoadError state={state} title={t("world.changesCouldNotLoaded")} verb={t("common.readChanges")} /></div>
-        : state.status === "ready" && state.value === null
-          ? <Empty title={t("common.releaseReleaseHasNo", { release: changes.release })} />
-          : <Table
-            columns={columns}
-            empty={<Empty title={t("common.noChanges")} />}
-            label={t("world.changesWorldNameReleaseRelease", { worldName, release: changes.release })}
-            loading={state.status === "loading"}
-            rowKey={(row) => row.id}
-            rows={value?.rows ?? []}
-          />}
+      {bodyOf()}
     </Panel>
   );
 }

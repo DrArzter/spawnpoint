@@ -67,7 +67,9 @@ function Packs({ row }: Readonly<{ row: ReleaseRow }>) {
 export function ReleasesTab({ model }: Readonly<{ model: WorldModel }>) {
   const rows = newestFirst(model.releases.rows).filter((row) => row.downloads.length > 0);
   const { changes, mods } = model.releases;
-  const last = mods ? "mods" : changes ? "changes" : "release";
+  let last: "mods" | "changes" | "release" = "release";
+  if (mods) last = "mods";
+  else if (changes) last = "changes";
   return (
     <>
       {rows.length === 0
@@ -111,28 +113,33 @@ function Changes({ changes }: Readonly<{ changes: ReleaseChangesModel }>) {
   const state = changes.changes;
   const value = state.status === "ready" ? state.value : null;
   // While the changes load, a placeholder chip keeps the pair's place, so the head does not wrap when it arrives.
-  const head = value ? <Chip tip={t("releases.unchangedFilesUnchanged", { unchanged: value.unchanged })}>{value.from === null ? t("releases.firstReleaseRelease", { release: changes.release }) : `${value.from} → ${changes.release}`}</Chip> : state.status === "loading" ? <Chip><Skeleton text width="6em" /></Chip> : null;
+  const headOf = () => {
+    if (value) return <Chip tip={t("releases.unchangedFilesUnchanged", { unchanged: value.unchanged })}>{value.from === null ? t("releases.firstReleaseRelease", { release: changes.release }) : `${value.from} → ${changes.release}`}</Chip>;
+    return state.status === "loading" ? <Chip><Skeleton text width="6em" /></Chip> : null;
+  };
+  const head = headOf();
+  const bodyOf = () => {
+    if (state.status === "error") return <LoadError error={state.error} kind={state.kind} retry={state.retry} size="sm" title={t("releases.changesCouldNotLoaded")} verb={t("common.readChanges")} />;
+    if (state.status === "ready" && state.value === null) return <Empty icon="history" size="sm" title={t("common.releaseReleaseHasNo", { release: changes.release })} />;
+    return (
+      <Table
+        columns={[
+          { id: "item", header: t("common.item"), kind: "lead", clip: true, render: (row) => <strong className="c-mono" data-cut={row.name}>{row.name}</strong> },
+          { id: "change", header: t("common.change"), render: (row) => <Status status={changeStatus[row.change]} /> },
+          { id: "part", header: t("common.part"), render: (row) => row.part },
+          { id: "detail", header: t("common.detail"), kind: "wide", blank: (row) => row.detail === null, render: (row) => row.detail ?? <span className="c-faint">—</span> },
+        ]}
+        empty={<Empty icon="history" size="sm" title={t("common.noChanges")} />}
+        label={t("releases.changes")}
+        loading={state.status === "loading"}
+        rowKey={(row) => row.id}
+        rows={value?.rows ?? []}
+      />
+    );
+  };
   return (
     <Card actions={head ?? undefined} body="flush" count={countOf(state, (found) => found?.rows.length)} title={t("releases.changes")}>
-      {state.status === "error"
-        ? <LoadError error={state.error} kind={state.kind} retry={state.retry} size="sm" title={t("releases.changesCouldNotLoaded")} verb={t("common.readChanges")} />
-        : state.status === "ready" && state.value === null
-          ? <Empty icon="history" size="sm" title={t("common.releaseReleaseHasNo", { release: changes.release })} />
-          : (
-            <Table
-              columns={[
-                { id: "item", header: t("common.item"), kind: "lead", clip: true, render: (row) => <strong className="c-mono" data-cut={row.name}>{row.name}</strong> },
-                { id: "change", header: t("common.change"), render: (row) => <Status status={changeStatus[row.change]} /> },
-                { id: "part", header: t("common.part"), render: (row) => row.part },
-                { id: "detail", header: t("common.detail"), kind: "wide", blank: (row) => row.detail === null, render: (row) => row.detail ?? <span className="c-faint">—</span> },
-              ]}
-              empty={<Empty icon="history" size="sm" title={t("common.noChanges")} />}
-              label={t("releases.changes")}
-              loading={state.status === "loading"}
-              rowKey={(row) => row.id}
-              rows={value?.rows ?? []}
-            />
-          )}
+      {bodyOf()}
     </Card>
   );
 }

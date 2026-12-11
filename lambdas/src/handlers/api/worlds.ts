@@ -414,8 +414,8 @@ export function worldsFeature({ sources, worlds, machines, gateway, backupReleas
     if (rules === null) return errorResponse(409, "game_has_no_whitelist");
     const check = checkWhitelist(parsed.names, rules);
     if (!check.ok) {
-      const detail = check.error === "invalid_player_name" ? { name: check.name, hint: rules.nameHint } : check.name === undefined ? {} : { name: check.name };
-      return errorResponse(400, check.error, detail);
+      if (check.error === "invalid_player_name") return errorResponse(400, check.error, { name: check.name, hint: rules.nameHint });
+      return errorResponse(400, check.error, check.name === undefined ? {} : { name: check.name });
     }
     const whitelist = {
       names: check.names,

@@ -861,10 +861,11 @@ export function useRoles(opts: Readonly<{ directory: AccessDirectory; granted: R
   // A new role's id is suggested from its name, never one another role has, until the person types one.
   const takenRoleIds = new Set(roles.map((role) => role.id));
   const draftId = form?.mode === "create" && !draft.idTouched ? roleIdFor(draft.name, takenRoleIds) : draft.id;
-  const idError = form?.mode !== "create" || draftId === "" ? null
-    : !ROLE_ID_PATTERN.test(draftId) ? t("access.useLowerCaseLetterFirst")
-    : takenRoleIds.has(draftId) ? t("error.role_exists")
-    : null;
+  const roleIdError = (): string | null => {
+    if (!ROLE_ID_PATTERN.test(draftId)) return t("access.useLowerCaseLetterFirst");
+    return takenRoleIds.has(draftId) ? t("error.role_exists") : null;
+  };
+  const idError = form?.mode !== "create" || draftId === "" ? null : roleIdError();
   const valid = draft.name.trim() !== "" && (form?.mode !== "create" || (ROLE_ID_PATTERN.test(draftId) && !takenRoleIds.has(draftId)));
   const changed = form?.mode !== "edit" || !editing || draft.name.trim() !== editing.name || draft.description.trim() !== editing.description || !sameSet(draft.permissions, editing.permissions);
   const removing = deleting === null ? undefined : roles.find((role) => role.id === deleting.roleId);
@@ -1073,11 +1074,13 @@ export function useCreatePreset(game: Game, opts: Readonly<{ onClose: () => void
   const trimmed = name.trim();
   const unfilled = fields.find((field) => field.options.status !== "ready" || !field.options.value.some((option) => option.value === field.value));
   // The first reason the preset cannot be made, as the refused button's tooltip.
-  const refusal = trimmed === "" ? t("releases.presetNeedsName")
-    : !PRESET_ID_PATTERN.test(id) ? t("releases.presetIdShape")
-    : taken ? t("error.preset_exists")
-    : unfilled !== undefined ? t("releases.presetNeedsField", { field: unfilled.label })
-    : null;
+  const firstRefusal = (): string | null => {
+    if (trimmed === "") return t("releases.presetNeedsName");
+    if (!PRESET_ID_PATTERN.test(id)) return t("releases.presetIdShape");
+    if (taken) return t("error.preset_exists");
+    return unfilled === undefined ? null : t("releases.presetNeedsField", { field: unfilled.label });
+  };
+  const refusal = firstRefusal();
 
   async function create() {
     if (refusal !== null || busy) return;

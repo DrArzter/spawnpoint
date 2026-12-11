@@ -1509,11 +1509,9 @@ function demoInbox(): InboxEntry[] {
     // An older, read fortnight: enough entries that a tall Notifications cell on the root Home fills.
     ...Array.from({ length: 14 }, (_, index) => {
       const minutes = 60 * (96 + index * 20);
-      return index % 3 === 0
-        ? entry(`o${index}`, "worlds.started", "success", "notification.worldsStarted", { game: "minecraft", world, address: "play.example.test:25565" }, minutes, true)
-        : index % 3 === 1
-          ? entry(`o${index}`, "releases.promoted", "success", "notification.releasesPromoted", { release: `1.${index}` }, minutes, true, false)
-          : entry(`o${index}`, "alarms.state_changed", "warning", "notification.alarmsStateChanged", { alarm: "spawnpoint-running-hours", state: "OK" }, minutes, true, false);
+      if (index % 3 === 0) return entry(`o${index}`, "worlds.started", "success", "notification.worldsStarted", { game: "minecraft", world, address: "play.example.test:25565" }, minutes, true);
+      if (index % 3 === 1) return entry(`o${index}`, "releases.promoted", "success", "notification.releasesPromoted", { release: `1.${index}` }, minutes, true, false);
+      return entry(`o${index}`, "alarms.state_changed", "warning", "notification.alarmsStateChanged", { alarm: "spawnpoint-running-hours", state: "OK" }, minutes, true, false);
     }),
   ];
 }

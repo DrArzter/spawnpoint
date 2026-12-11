@@ -66,6 +66,18 @@ function clamp(value: number, low: number, high: number): number {
   return Math.min(Math.max(value, low), Math.max(low, high));
 }
 
+function alignedStart(align: Align, anchorStart: number, anchorSize: number, size: number): number {
+  if (align === "start") return anchorStart;
+  return align === "end" ? anchorStart + anchorSize - size : anchorStart + anchorSize / 2 - size / 2;
+}
+
+// The popover's offset along the side axis: past the anchor on the chosen side.
+function mainOffset(side: Side, anchor: Box, popover: Readonly<{ width: number; height: number }>): number {
+  if (side === "top") return anchor.top - POPOVER_GAP - popover.height;
+  if (side === "bottom") return anchor.top + anchor.height + POPOVER_GAP;
+  return side === "left" ? anchor.left - POPOVER_GAP - popover.width : anchor.left + anchor.width + POPOVER_GAP;
+}
+
 function placeOn(request: PlacementRequest, side: Side, align: Align): Placement {
   const { anchor, popover, bounds } = request;
   const along = vertical(side);
@@ -74,12 +86,8 @@ function placeOn(request: PlacementRequest, side: Side, align: Align): Placement
   const size = along ? popover.width : popover.height;
   const boundsStart = (along ? bounds.left : bounds.top) + POPOVER_MARGIN;
   const boundsEnd = (along ? bounds.left + bounds.width : bounds.top + bounds.height) - POPOVER_MARGIN - size;
-  const wanted = align === "start" ? anchorStart : align === "end" ? anchorStart + anchorSize - size : anchorStart + anchorSize / 2 - size / 2;
-  const cross = clamp(wanted, boundsStart, boundsEnd);
-  const main = side === "top" ? anchor.top - POPOVER_GAP - popover.height
-    : side === "bottom" ? anchor.top + anchor.height + POPOVER_GAP
-      : side === "left" ? anchor.left - POPOVER_GAP - popover.width
-        : anchor.left + anchor.width + POPOVER_GAP;
+  const cross = clamp(alignedStart(align, anchorStart, anchorSize, size), boundsStart, boundsEnd);
+  const main = mainOffset(side, anchor, popover);
   const tail = clamp(anchorStart + anchorSize / 2 - cross, TAIL_INSET, size - TAIL_INSET);
   return along ? { left: cross, top: main, side, tail } : { left: main, top: cross, side, tail };
 }

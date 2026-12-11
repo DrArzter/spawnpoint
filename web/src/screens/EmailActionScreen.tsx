@@ -15,10 +15,14 @@ function screenTitle(kind: EmailActionRoute["kind"], status: "working" | "form" 
   return t("email.chooseNewPassword");
 }
 
+function incompleteLinkMessage(kind: EmailActionRoute["kind"]): string {
+  return t(kind === "verify-email" ? "email.verificationLinkIncompleteRequest" : "email.resetLinkIncompleteRequest");
+}
+
 export function EmailActionScreen({ action, onAuth }: Readonly<{ action: EmailActionRoute; onAuth: (state: AuthState) => void }>) {
   const api = useApi();
   const [status, setStatus] = useState<"working" | "form" | "done" | "error">(action.token ? "form" : "error");
-  const [message, setMessage] = useState(action.token ? "" : t(action.kind === "verify-email" ? "email.verificationLinkIncompleteRequest" : "email.resetLinkIncompleteRequest"));
+  const [message, setMessage] = useState(action.token ? "" : incompleteLinkMessage(action.kind));
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
 

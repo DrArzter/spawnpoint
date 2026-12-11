@@ -109,7 +109,7 @@ export function useWorldSettingsForm(game: Game, world: World, deployment: Deplo
     save: action("world.settings.save", t("world.saveSettings"), () => opts.onSave(connection.placement, connection.connectivity, connection.auth, marketShown ? market : undefined), {
       disabled: !connection.valid || !stopped || !dirty || opts.busy,
       busy: opts.busy,
-      hint: !stopped ? t("world.stopWorldsSessionBefore") : dirty ? undefined : t("world.nothingHasChanged"),
+      hint: settingsSaveHint(stopped, dirty),
     }),
     cancel: action("sheet.close", t("common.cancel"), opts.onClose, { disabled: opts.busy }),
   };
@@ -205,6 +205,11 @@ export function useGameSettingsForm(game: Game, world: World, opts: Readonly<{ b
   };
 }
 
+function settingsSaveHint(stopped: boolean, dirty: boolean): string | undefined {
+  if (!stopped) return t("world.stopWorldsSessionBefore");
+  return dirty ? undefined : t("world.nothingHasChanged");
+}
+
 // What a start does, in one line: a first start also creates the world.
 function startDescription(world: World): string {
   return world.materialization === "not_created" ? t("world.createsWipe1Starts") : t("world.startsBilledHostMay");
@@ -212,6 +217,39 @@ function startDescription(world: World): string {
 
 function playerCount(count: number): string {
   return t("common.playerCount", { count });
+}
+
+function sessionCopy(confirmation: Extract<Confirmation, { kind: "session" }>, world: World): ReturnType<typeof confirmationCopy> {
+  if (confirmation.action === "start") {
+    return {
+      title: t("world.startBilledAWSSession"),
+      description: startDescription(world),
+      label: t("world.startSession"),
+      destructive: false,
+    };
+  }
+  if (confirmation.disconnect !== undefined) {
+    return {
+      title: t("world.disconnectPlayerCountStop", { playerCount: playerCount(confirmation.disconnect) }),
+      description: t("world.disconnectsThemSavesBacks"),
+      label: t("world.disconnectStop"),
+      destructive: true,
+    };
+  }
+  return { title: t("world.saveBackUpStop"), description: t("world.savesBacksUpThen"), label: t("world.stopSession"), destructive: true };
+}
+
+// The text a person types to confirm, or null when the action needs none. A wipe that never started holds no save, so its release change needs no typed ID.
+function typedTargetOf(confirmation: Confirmation): string | null {
+  if (confirmation.kind === "delete-host") return confirmation.host.name;
+  if (confirmation.kind === "delete-preset") return confirmation.preset.id;
+  const needsWorldId = confirmation.kind === "purge" || (confirmation.kind === "promote" && !neverStarted(confirmation.world));
+  return needsWorldId ? confirmation.world.id : null;
+}
+
+function typedLabelOf(confirmation: Confirmation): string {
+  if (confirmation.kind === "delete-host") return t("host.name");
+  return confirmation.kind === "delete-preset" ? t("releases.presetId") : t("world.worldID");
 }
 
 export function confirmationCopy(confirmation: Confirmation): { title: string; description: string; label: string; destructive: boolean } {
@@ -227,21 +265,7 @@ export function confirmationCopy(confirmation: Confirmation): { title: string; d
   const { world } = confirmation;
   switch (confirmation.kind) {
     case "session":
-      return confirmation.action === "start"
-        ? {
-          title: t("world.startBilledAWSSession"),
-          description: startDescription(world),
-          label: t("world.startSession"),
-          destructive: false,
-        }
-        : confirmation.disconnect !== undefined
-          ? {
-            title: t("world.disconnectPlayerCountStop", { playerCount: playerCount(confirmation.disconnect) }),
-            description: t("world.disconnectsThemSavesBacks"),
-            label: t("world.disconnectStop"),
-            destructive: true,
-          }
-          : { title: t("world.saveBackUpStop"), description: t("world.savesBacksUpThen"), label: t("world.stopSession"), destructive: true };
+      return sessionCopy(confirmation, world);
     case "archive":
       return { title: t("world.archiveWorldDisplayName", { worldDisplayName: world.displayName }), description: t("world.stopsBacksUpThen"), label: t("world.archiveWorld"), destructive: false };
     case "wipe":
@@ -287,10 +311,7 @@ export function useConfirmationForm(confirmation: Confirmation | null, opts: Rea
   if (confirmation === null) return null;
   const copy = confirmationCopy(confirmation);
   const options = releaseOptions(confirmation);
-  // A wipe that never started holds no save, so its release change needs no typed ID.
-  const typedTarget = confirmation.kind === "delete-host" ? confirmation.host.name
-    : confirmation.kind === "delete-preset" ? confirmation.preset.id
-    : confirmation.kind === "purge" || (confirmation.kind === "promote" && !neverStarted(confirmation.world)) ? confirmation.world.id : null;
+  const typedTarget = typedTargetOf(confirmation);
   const needsRelease = confirmation.kind === "wipe" || confirmation.kind === "promote";
   const blocked = (typedTarget !== null && typed !== typedTarget) || (needsRelease && !(options?.some((option) => option.version === release) ?? false));
   const chosen = needsRelease ? release : undefined;
@@ -303,7 +324,7 @@ export function useConfirmationForm(confirmation: Confirmation | null, opts: Rea
     releaseChoice: options === null ? null : {
       label: confirmation.kind === "promote" ? t("world.releaseUpdate") : t("world.releaseNewWipe"), value: release, options, set: setRelease,
     },
-    typedConfirmation: typedTarget === null ? null : { label: confirmation.kind === "delete-host" ? t("host.name") : confirmation.kind === "delete-preset" ? t("releases.presetId") : t("world.worldID"), expected: typedTarget, value: typed, set: setTyped },
+    typedConfirmation: typedTarget === null ? null : { label: typedLabelOf(confirmation), expected: typedTarget, value: typed, set: setTyped },
     option: confirmation.kind === "delete-host" ? { checked: keep, toggle: action("confirm.snapshot", t("host.keepSnapshot"), () => setKeep(!keep)) } : null,
   };
 }

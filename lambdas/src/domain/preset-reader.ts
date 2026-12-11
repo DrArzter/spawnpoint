@@ -101,6 +101,11 @@ export function presetSpec(preset: Json, release: GameRelease): unknown {
   };
 }
 
+function loaderVersionFits(release: GameRelease, bare: boolean, loaderVersion: unknown): boolean {
+  if (bare) return loaderVersion === null || text(loaderVersion);
+  return release.loader_versioned === true ? text(loaderVersion) : loaderVersion === null;
+}
+
 /** Schema 1's own rules: the loader a game had to fill and the mod fields it allowed. Schema 2 has the game's schema. */
 export function presetV1Shape(preset: Json, release: GameRelease): boolean {
   const { loader, runtime, mods } = preset;
@@ -117,8 +122,7 @@ export function presetV1Shape(preset: Json, release: GameRelease): boolean {
   const addons = field(mods, "addons");
   return text(preset[release.version_field ?? ""])
     && (release.loader_types ?? []).includes(loaderType as string)
-    && (bare ? loaderVersion === null || text(loaderVersion)
-      : release.loader_versioned === true ? text(loaderVersion) : loaderVersion === null)
+    && loaderVersionFits(release, bare, loaderVersion)
     && (release.runtime_image_required === true || "runtime" in preset
       ? typeof image === "string" && RUNTIME_IMAGE.test(image) : true)
     && (source === null || text(source))

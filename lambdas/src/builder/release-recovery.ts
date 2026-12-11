@@ -30,7 +30,10 @@ export interface FoundRelease {
 }
 
 // jq orders strings by code point.
-const byCodePoint = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const byCodePoint = (a: string, b: string) => {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+};
 
 function recover(preset: Json, found: readonly FoundRelease[]): Json {
   const manifests = found.filter((manifest) => manifest.id === preset.id);

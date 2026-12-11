@@ -42,7 +42,10 @@ function typeIs(value: unknown, type: unknown): boolean {
 }
 
 // jq orders keys by code point, not by locale.
-const byCodePoint = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const byCodePoint = (a: string, b: string) => {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+};
 
 // A string's length in code points, as jq counts it.
 const codePoints = (value: string) => [...value].length;

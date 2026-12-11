@@ -96,7 +96,9 @@ export function placeOf(hash: string): Readonly<{ depth: number; section: number
   const [path = "", game = "", world = ""] = hash.replace(/^#\/?/, "").split("?")[0]!.split("/");
   const section = SECTION_ORDER.indexOf(path === "" || path === "home" ? "home" : (pageByPath[path] ?? "worlds"));
   // The root Home is depth 0, a game's home depth 1, a world depth 2 (A1).
-  const depth = path === "worlds" && world !== "" ? 2 : path === "home" && game !== "" ? 1 : 0;
+  let depth = 0;
+  if (path === "worlds" && world !== "") depth = 2;
+  else if (path === "home" && game !== "") depth = 1;
   return { depth, section };
 }
 

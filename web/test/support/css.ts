@@ -331,7 +331,9 @@ export function hoverSizeChanges(rules: readonly Rule[]): string[] {
 // "200ms", ".4s", "-1.2s": a number and a time unit, nothing else in the token.
 function isTime(token: string): boolean {
   const unsigned = token.startsWith("-") ? token.slice(1) : token;
-  const number = unsigned.endsWith("ms") ? unsigned.slice(0, -2) : unsigned.endsWith("s") ? unsigned.slice(0, -1) : "";
+  let number = "";
+  if (unsigned.endsWith("ms")) number = unsigned.slice(0, -2);
+  else if (unsigned.endsWith("s")) number = unsigned.slice(0, -1);
   return number !== "" && /^[\d.]+$/.test(number) && Number.isFinite(Number(number));
 }
 

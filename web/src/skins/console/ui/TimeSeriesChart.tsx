@@ -142,6 +142,15 @@ function readingText(at: ChartPoint | null, time: (at: string) => string, format
   return `${time(at.at)}: ${[readingValue(at, format, pending), aside].filter(Boolean).join(", ")}`;
 }
 
+function chartName(label: string, range: string, summary: ReturnType<typeof chartSummary>, format: (value: number) => string): string {
+  const facts = summary === null ? [t("ui.noReadings")] : [t("ui.latestValue", { value: format(summary.latest) }), t("ui.peakValue", { value: format(summary.peak.value) })];
+  return [label, range, ...facts].filter(Boolean).join(", ");
+}
+
+function compareReadout(compare: ChartCompare | undefined, value: number | null, format: (value: number) => string): string | null {
+  return compare === undefined || value === null ? null : t("ui.compareValue", { label: compare.label, value: format(value) });
+}
+
 /**
  * A measured series over time, drawn in SVG. Missing readings are hatched
  * gaps, never joined; the newest slots of a running session are a neutral
@@ -181,12 +190,11 @@ export function TimeSeriesChart({ label, range, points, format, tick = format, t
   const max = chartMax(points, ceiling);
   const shape = chartGeometry(points, max, pendingFrom);
   const pendingAt = pendingIndex(points, pendingFrom);
-  const summary = chartSummary(points);
-  const name = [label, range, summary ? t("ui.latestValue", { value: format(summary.latest) }) : t("ui.noReadings"), summary ? t("ui.peakValue", { value: format(summary.peak.value) }) : null].filter(Boolean).join(", ");
+  const name = chartName(label, range, chartSummary(points), format);
   const at = cursor === null ? null : points[cursor] ?? null;
   const atAside = at?.value != null && cursor !== null ? aside?.(cursor) ?? null : null;
   const compareValue = (index: number | null) => (index === null ? null : compare?.values[index] ?? null);
-  const atCompare = compare && compareValue(cursor) !== null ? t("ui.compareValue", { label: compare.label, value: format(compareValue(cursor)!) }) : null;
+  const atCompare = compareReadout(compare, compareValue(cursor), format);
   const reading = readingText(at, time, format, pendingAt !== null && cursor !== null && cursor >= pendingAt, [atAside, atCompare].filter(Boolean).join(", ") || null);
   const compareLines = compare ? chartGeometry(compare.values.map((value, index) => ({ at: points[index]?.at ?? "", value })), max).lines : [];
   const indexOf = new Map(points.map((point, index) => [point.at, index]));

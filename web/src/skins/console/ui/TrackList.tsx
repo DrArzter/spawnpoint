@@ -173,6 +173,12 @@ function usePreview(preview: PreviewMore | undefined, total: number, folds: bool
   return { box, shown, more, style, slots: fitted?.slots ?? null };
 }
 
+/** The rows a preview shows: the first that fit, or, when the rest fold, all but the last slot and the rest as one row. */
+function previewRows<Row>(every: readonly Row[], shown: number, slots: number | null, fold: ((rest: readonly Row[]) => Row) | undefined): readonly Row[] {
+  if (fold === undefined || slots === null || every.length <= slots) return every.slice(0, shown);
+  return [...every.slice(0, slots - 1), fold(every.slice(slots - 1))];
+}
+
 export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty, header = true, loading = false, expected, least, arrivals = false, preview, fold, className }: Readonly<{
   label: string;
   tracks: readonly Track<Row>[];
@@ -209,8 +215,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
 }>) {
   const folds = fold !== undefined && preview !== undefined && "whole" in preview;
   const fitting = usePreview(preview, every.length, folds);
-  const foldAt = folds && fitting.slots !== null && every.length > fitting.slots ? fitting.slots - 1 : null;
-  const rows = foldAt === null || fold === undefined ? every.slice(0, fitting.shown) : [...every.slice(0, foldAt), fold(every.slice(foldAt))];
+  const rows = previewRows(every, fitting.shown, fitting.slots, folds ? fold : undefined);
   const tracked = useArrivals(arrivals === true ? rows.map(rowKey) : []);
   const fresh = typeof arrivals === "object" ? arrivals : tracked;
   const tracks = useFilledColumns(label, all, rows, loading);

@@ -137,13 +137,29 @@ locals {
   # is reachable. The host refuses a non-gating adapter without declared auth.
   # Read from each game's manifest (ADR-0088). The key stays "<game>/game.sh"
   # because it is the ingress rule's description, which AWS holds.
-  fleet_game_ports = {
+  #
+  # A game whose server also talks to its clients on other ports lists them in
+  # connect.extra_ports (Zomboid's second UDP port); each gets a rule of its own,
+  # described by the module and the port.
+  game_manifests = {
     for manifest in fileset("${path.module}/../../server/games", "*/game.json") :
-    "${dirname(manifest)}/game.sh" => {
-      port     = jsondecode(file("${path.module}/../../server/games/${manifest}")).connect.port
-      protocol = jsondecode(file("${path.module}/../../server/games/${manifest}")).connect.protocol
-    }
+    dirname(manifest) => jsondecode(file("${path.module}/../../server/games/${manifest}"))
   }
+  fleet_game_ports = merge(
+    {
+      for game, manifest in local.game_manifests :
+      "${game}/game.sh" => { port = manifest.connect.port, protocol = manifest.connect.protocol }
+    },
+    {
+      for extra in flatten([
+        for game, manifest in local.game_manifests : [
+          for port in try(manifest.connect.extra_ports, []) :
+          { key = "${game}/game.sh ${port.port}/${port.protocol}", port = port.port, protocol = port.protocol }
+        ]
+      ]) :
+      extra.key => { port = extra.port, protocol = extra.protocol }
+    }
+  )
 }
 
 resource "aws_security_group" "fleet_host" {

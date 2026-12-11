@@ -13,7 +13,13 @@
   },
   "connect": {
     "port": 16261,
-    "protocol": "udp"
+    "protocol": "udp",
+    "extra_ports": [
+      {
+        "port": 16262,
+        "protocol": "udp"
+      }
+    ]
   },
   "probe_port": 27015,
   "slottable": false,

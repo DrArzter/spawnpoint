@@ -135,6 +135,16 @@ run "persistent_host_network_and_storage_contracts_hold" {
     error_message = "The persistent host opens exactly the game modules' own ports and the slot range (ADR-0085)."
   }
 
+  # A port a module lists in connect.extra_ports is opened in both groups, on
+  # its own protocol only (Zomboid's second UDP port).
+  assert {
+    condition = alltrue([for group in [aws_security_group.game_host, aws_security_group.fleet_host] :
+      anytrue([for rule in group.ingress : rule.from_port == 16262 && rule.to_port == 16262 && rule.protocol == "udp"])
+      && !anytrue([for rule in group.ingress : rule.from_port == 16262 && rule.protocol == "tcp"])
+    ])
+    error_message = "A port in a game module's connect.extra_ports is opened in both host groups, on its own protocol."
+  }
+
   # The mechanism itself: a world that does declare one must produce exactly one
   # rule, on its own game's port, read from that game's module.
   assert {

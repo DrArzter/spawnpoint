@@ -34,6 +34,22 @@ const isObject = (value: unknown): value is Json => typeof value === "object" &&
 // jq's `a // b`: b when a is null, false or missing.
 const missing = (value: unknown) => value === null || value === undefined || value === false;
 
+function commitOf(source: SnapshotSource, sourceRevisions: unknown, id: string): { readonly commit: unknown } | { readonly error: string } {
+  if (sourceRevisions === undefined) return { commit: source.revision };
+  const commit = isObject(sourceRevisions) ? sourceRevisions[id] : undefined;
+  if (missing(commit)) return { error: `missing profile source revision: ${id}` };
+  return { commit: typeof commit === "string" ? commit : JSON.stringify(commit) };
+}
+
+function catalogEntry(id: string, digest: string, preset: Json, source: SnapshotSource, commit: unknown): Json {
+  // ADR-0054: a preset may need more than its game's footprint (a heavy modpack).
+  return {
+    id, display_name: preset.display_name, profile_digest: digest, build_status: "unbuilt", releases: [], latest_release: null,
+    ...(source.kind === "panel" ? {} : { source_commit: commit }),
+    ...(missing(preset.footprint) ? {} : { footprint: preset.footprint }),
+  };
+}
+
 /**
  * `sourceRevisions` is profiles/.source-revisions.json when the snapshot has
  * it: each preset's own last commit. Without it a preset takes the snapshot's.
@@ -52,18 +68,9 @@ export function assembleCatalog(directories: readonly PresetDirectory[], source:
     const profileGame = presetGame(preset, legacyGame) as string;
     if (game === undefined) game = profileGame;
     else if (profileGame !== game) return { kind: "refused", error: "one configuration repository cannot mix games" };
-    let commit: unknown = source.revision;
-    if (sourceRevisions !== undefined) {
-      commit = isObject(sourceRevisions) ? sourceRevisions[id] : undefined;
-      if (missing(commit)) return { kind: "refused", error: `missing profile source revision: ${id}` };
-      if (typeof commit !== "string") commit = JSON.stringify(commit);
-    }
-    // ADR-0054: a preset may need more than its game's footprint (a heavy modpack).
-    entries.push({
-      id, display_name: preset.display_name, profile_digest: digest, build_status: "unbuilt", releases: [], latest_release: null,
-      ...(source.kind === "panel" ? {} : { source_commit: commit }),
-      ...(missing(preset.footprint) ? {} : { footprint: preset.footprint }),
-    });
+    const resolved = commitOf(source, sourceRevisions, id);
+    if ("error" in resolved) return { kind: "refused", error: resolved.error };
+    entries.push(catalogEntry(id, digest, preset, source, resolved.commit));
   }
   const catalogSource = {
     kind: source.kind, origin: source.origin, revision: source.revision,

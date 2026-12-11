@@ -115,6 +115,29 @@ function conditionFailed(): Error {
   return Object.assign(new Error("The conditional request failed"), { name: "ConditionalCheckFailedException" });
 }
 
+function transactWrite(table: Map<string, Item>, input: Input, options: TableOptions): void {
+  // Checked and applied with no await between, so transactions serialise.
+  options.beforeTransact?.(table);
+  // DynamoDB refuses a transaction of more than 100 items.
+  if ((input.TransactItems as unknown[]).length > 100) throw Object.assign(new Error("Member must have length less than or equal to 100"), { name: "ValidationException" });
+  const writes = (input.TransactItems as Record<string, Input>[]).map((entry) => {
+    const [kind, write] = Object.entries(entry)[0]!;
+    const target = kind === "Put" ? write.Item as Item : write.Key!;
+    return { kind, write, key: id(target.pk, target.sk) };
+  });
+  const reasons = writes.map(({ write, key }) => ({ Code: holds(table.get(key), write.ConditionExpression, write) ? "None" : "ConditionalCheckFailed" }));
+  if (reasons.some((reason) => reason.Code !== "None")) throw cancelled(reasons);
+  for (const { kind, write, key } of writes) {
+    if (kind === "Delete") table.delete(key);
+    if (kind === "Put") table.set(key, structuredClone(write.Item as Item));
+    if (kind === "Update") {
+      const item = table.get(key) ?? { pk: write.Key!.pk, sk: write.Key!.sk };
+      applyUpdate(item, write);
+      table.set(key, item);
+    }
+  }
+}
+
 export function accessTable(t: TestContext, document: { send: unknown }, items: readonly Item[], options: TableOptions = {}) {
   const table = new Map<string, Item>(items.map((item) => [id(item.pk, item.sk), structuredClone(item)]));
   const sent: Command[] = [];
@@ -164,29 +187,9 @@ export function accessTable(t: TestContext, document: { send: unknown }, items: 
         table.set(key, item);
         return {};
       }
-      case "TransactWriteCommand": {
-        // Checked and applied with no await between, so transactions serialise.
-        options.beforeTransact?.(table);
-        // DynamoDB refuses a transaction of more than 100 items.
-        if ((input.TransactItems as unknown[]).length > 100) throw Object.assign(new Error("Member must have length less than or equal to 100"), { name: "ValidationException" });
-        const writes = (input.TransactItems as Record<string, Input>[]).map((entry) => {
-          const [kind, write] = Object.entries(entry)[0]!;
-          const target = kind === "Put" ? write.Item as Item : write.Key!;
-          return { kind, write, key: id(target.pk, target.sk) };
-        });
-        const reasons = writes.map(({ write, key }) => ({ Code: holds(table.get(key), write.ConditionExpression, write) ? "None" : "ConditionalCheckFailed" }));
-        if (reasons.some((reason) => reason.Code !== "None")) throw cancelled(reasons);
-        for (const { kind, write, key } of writes) {
-          if (kind === "Delete") table.delete(key);
-          if (kind === "Put") table.set(key, structuredClone(write.Item as Item));
-          if (kind === "Update") {
-            const item = table.get(key) ?? { pk: write.Key!.pk, sk: write.Key!.sk };
-            applyUpdate(item, write);
-            table.set(key, item);
-          }
-        }
+      case "TransactWriteCommand":
+        transactWrite(table, input, options);
         return {};
-      }
       default:
         throw new Error(`unexpected ${command.constructor.name}`);
     }

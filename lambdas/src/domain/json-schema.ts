@@ -50,6 +50,51 @@ const byCodePoint = (a: string, b: string) => {
 // A string's length in code points, as jq counts it.
 const codePoints = (value: string) => [...value].length;
 
+function stringErrors(value: string, schema: JsonObject, path: string): string[] {
+  const errors: string[] = [];
+  if (typeof schema.pattern === "string" && !new RegExp(schema.pattern, "u").test(value)) errors.push(`${path}: does not match ${schema.pattern}`);
+  if (typeof schema.minLength === "number" && codePoints(value) < schema.minLength) errors.push(`${path}: shorter than ${schema.minLength}`);
+  if (typeof schema.maxLength === "number" && codePoints(value) > schema.maxLength) errors.push(`${path}: longer than ${schema.maxLength}`);
+  return errors;
+}
+
+function numberErrors(value: number, schema: JsonObject, path: string): string[] {
+  const errors: string[] = [];
+  if (typeof schema.minimum === "number" && value < schema.minimum) errors.push(`${path}: below ${schema.minimum}`);
+  if (typeof schema.exclusiveMinimum === "number" && value <= schema.exclusiveMinimum) errors.push(`${path}: not above ${schema.exclusiveMinimum}`);
+  if (typeof schema.maximum === "number" && value > schema.maximum) errors.push(`${path}: above ${schema.maximum}`);
+  return errors;
+}
+
+function objectErrors(value: JsonObject, schema: JsonObject, path: string): string[] {
+  const errors: string[] = [];
+  const properties = isObject(schema.properties) ? schema.properties : {};
+  for (const key of Array.isArray(schema.required) ? schema.required : []) {
+    if (typeof key === "string" && !(key in value)) errors.push(`${path}.${key}: required`);
+  }
+  for (const [key, part] of Object.entries(properties)) {
+    if (key in value) errors.push(...schemaErrors(value[key], part as Schema, `${path}.${key}`));
+  }
+  if ("additionalProperties" in schema) {
+    for (const key of Object.keys(value).filter((key) => !(key in properties)).sort(byCodePoint)) {
+      errors.push(...schemaErrors(value[key], schema.additionalProperties as Schema, `${path}.${key}`));
+    }
+  }
+  for (const [key, needed] of Object.entries(isObject(schema.dependentRequired) ? schema.dependentRequired : {})) {
+    if (!(key in value) || !Array.isArray(needed)) continue;
+    for (const name of needed) if (typeof name === "string" && !(name in value)) errors.push(`${path}.${name}: required with ${key}`);
+  }
+  return errors;
+}
+
+function arrayErrors(value: unknown[], schema: JsonObject, path: string): string[] {
+  const errors: string[] = [];
+  if ("items" in schema) value.forEach((item, index) => errors.push(...schemaErrors(item, schema.items as Schema, `${path}[${index}]`)));
+  if (typeof schema.minItems === "number" && value.length < schema.minItems) errors.push(`${path}: fewer than ${schema.minItems} items`);
+  if (schema.uniqueItems === true && value.some((item, index) => value.findIndex((other) => same(other, item)) !== index)) errors.push(`${path}: items repeat`);
+  return errors;
+}
+
 /** Every way `value` breaks `schema`, as `path: problem` lines; empty when it fits. */
 export function schemaErrors(value: unknown, schema: Schema, path: string): string[] {
   if (schema === true) return [];
@@ -66,39 +111,10 @@ export function schemaErrors(value: unknown, schema: Schema, path: string): stri
   if (Array.isArray(schema.enum) && !schema.enum.some((option) => same(option, value))) {
     errors.push(`${path}: must be one of ${schema.enum.map((option) => JSON.stringify(option)).join(", ")}`);
   }
-  if (typeof value === "string") {
-    if (typeof schema.pattern === "string" && !new RegExp(schema.pattern, "u").test(value)) errors.push(`${path}: does not match ${schema.pattern}`);
-    if (typeof schema.minLength === "number" && codePoints(value) < schema.minLength) errors.push(`${path}: shorter than ${schema.minLength}`);
-    if (typeof schema.maxLength === "number" && codePoints(value) > schema.maxLength) errors.push(`${path}: longer than ${schema.maxLength}`);
-  }
-  if (typeof value === "number") {
-    if (typeof schema.minimum === "number" && value < schema.minimum) errors.push(`${path}: below ${schema.minimum}`);
-    if (typeof schema.exclusiveMinimum === "number" && value <= schema.exclusiveMinimum) errors.push(`${path}: not above ${schema.exclusiveMinimum}`);
-    if (typeof schema.maximum === "number" && value > schema.maximum) errors.push(`${path}: above ${schema.maximum}`);
-  }
-  if (isObject(value)) {
-    const properties = isObject(schema.properties) ? schema.properties : {};
-    for (const key of Array.isArray(schema.required) ? schema.required : []) {
-      if (typeof key === "string" && !(key in value)) errors.push(`${path}.${key}: required`);
-    }
-    for (const [key, part] of Object.entries(properties)) {
-      if (key in value) errors.push(...schemaErrors(value[key], part as Schema, `${path}.${key}`));
-    }
-    if ("additionalProperties" in schema) {
-      for (const key of Object.keys(value).filter((key) => !(key in properties)).sort(byCodePoint)) {
-        errors.push(...schemaErrors(value[key], schema.additionalProperties as Schema, `${path}.${key}`));
-      }
-    }
-    for (const [key, needed] of Object.entries(isObject(schema.dependentRequired) ? schema.dependentRequired : {})) {
-      if (!(key in value) || !Array.isArray(needed)) continue;
-      for (const name of needed) if (typeof name === "string" && !(name in value)) errors.push(`${path}.${name}: required with ${key}`);
-    }
-  }
-  if (Array.isArray(value)) {
-    if ("items" in schema) value.forEach((item, index) => errors.push(...schemaErrors(item, schema.items as Schema, `${path}[${index}]`)));
-    if (typeof schema.minItems === "number" && value.length < schema.minItems) errors.push(`${path}: fewer than ${schema.minItems} items`);
-    if (schema.uniqueItems === true && value.some((item, index) => value.findIndex((other) => same(other, item)) !== index)) errors.push(`${path}: items repeat`);
-  }
+  if (typeof value === "string") errors.push(...stringErrors(value, schema, path));
+  if (typeof value === "number") errors.push(...numberErrors(value, schema, path));
+  if (isObject(value)) errors.push(...objectErrors(value, schema, path));
+  if (Array.isArray(value)) errors.push(...arrayErrors(value, schema, path));
   for (const part of Array.isArray(schema.allOf) ? schema.allOf : []) errors.push(...schemaErrors(value, part as Schema, path));
   if (Array.isArray(schema.anyOf) && schema.anyOf.every((part) => schemaErrors(value, part as Schema, path).length > 0)) {
     errors.push(`${path}: matches none of its choices`);

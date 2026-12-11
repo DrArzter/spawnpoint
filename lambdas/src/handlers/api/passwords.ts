@@ -25,6 +25,20 @@ function validPasswordInput(event: Event): ValidPasswordInput | Response {
   return { email, displayName, password: parsed.password as string };
 }
 
+async function invitationRefusal(invitationToken: unknown, email: string): Promise<Response | null> {
+  if (invitationToken === undefined) return null;
+  const tokenHash = accessInvitationTokenHash(invitationToken);
+  if (tokenHash === null) return errorResponse(400, "invalid_or_expired_invitation");
+  const invitation = await accessTable.get({ TableName: tableName, Key: accessInvitationKey(tokenHash), ConsistentRead: true });
+  if (!accessInvitationUsable(invitation.Item)) return errorResponse(400, "invalid_or_expired_invitation");
+  return invitation.Item?.delivery_email === email ? null : errorResponse(403, "invited_email_mismatch");
+}
+
+async function isLinked(subject: string): Promise<boolean> {
+  const linked = await accessTable.get({ TableName: tableName, Key: accountItemKey(passwordProviderId, subject), ConsistentRead: true });
+  return linked.Item !== undefined;
+}
+
 // Registration creates an unlinked credential. Mailbox proof starts its first
 // login session; only then is the account observed and eligible for the normal
 // access-request flow. The answer is the same whether the address is new or
@@ -34,13 +48,8 @@ export async function registerPassword(event: Event): Promise<Response> {
   const input = validPasswordInput(event);
   if ("statusCode" in input) return input;
   const invitationToken = parseJsonObject(event).invitationToken;
-  if (invitationToken !== undefined) {
-    const tokenHash = accessInvitationTokenHash(invitationToken);
-    if (tokenHash === null) return errorResponse(400, "invalid_or_expired_invitation");
-    const invitation = await accessTable.get({ TableName: tableName, Key: accessInvitationKey(tokenHash), ConsistentRead: true });
-    if (!accessInvitationUsable(invitation.Item)) return errorResponse(400, "invalid_or_expired_invitation");
-    if (invitation.Item?.delivery_email !== input.email) return errorResponse(403, "invited_email_mismatch");
-  }
+  const refused = await invitationRefusal(invitationToken, input.email);
+  if (refused !== null) return refused;
   const { email, displayName, password } = input;
   const sent = response(202, { result: "verification_sent", email });
   const existing = await passwordCredentials.find(email);
@@ -49,10 +58,7 @@ export async function registerPassword(event: Event): Promise<Response> {
     return sent;
   }
   // A registration an identity already links is that identity's, not a draft to replace.
-  if (existing !== null) {
-    const linked = await accessTable.get({ TableName: tableName, Key: accountItemKey(passwordProviderId, existing.subject), ConsistentRead: true });
-    if (linked.Item !== undefined) return sent;
-  }
+  if (existing !== null && await isLinked(existing.subject)) return sent;
   const subject = randomUUID();
   const action = issueEmailAction("verify_email");
   const credential = { subject, email, displayName };

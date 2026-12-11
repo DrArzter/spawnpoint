@@ -186,6 +186,13 @@ export type WorldsDependencies = Readonly<{
 }>;
 
 export function worldsFeature({ sources, worlds, machines, gateway, backupReleases, hostEnv }: WorldsDependencies) {
+  async function startRefusal(identity: Identity, gameId: string): Promise<Response | null> {
+    const unproven = await refuseUnprovenGame(identity, gameId, sources);
+    if (unproven) return unproven;
+    const missing = await missingGameSecrets(hostEnv, gameId);
+    return missing.length > 0 ? errorResponse(409, "missing_game_secrets", { keys: missing }) : null;
+  }
+
   async function controlSession(identity: Identity, action: SessionAction, gameId: string, worldId: string, body?: string): Promise<Response> {
     const players = action === "stop" ? stopPlayersPolicy(identity, body) : "refuse";
     if (typeof players !== "string") return players;
@@ -209,10 +216,8 @@ export function worldsFeature({ sources, worlds, machines, gateway, backupReleas
     const recoverySessionId = action === "stop" && !fleet ? stoppedHostRecoverySession(worldId, configuredHosts, located.record) : null;
     if (plan.kind === "noop" && recoverySessionId === null) return response(200, { result: plan.reason });
     if (action === "start") {
-      const unproven = await refuseUnprovenGame(identity, gameId, sources);
-      if (unproven) return unproven;
-      const missing = await missingGameSecrets(hostEnv, gameId);
-      if (missing.length > 0) return errorResponse(409, "missing_game_secrets", { keys: missing });
+      const refusal = await startRefusal(identity, gameId);
+      if (refusal !== null) return refusal;
     }
     // A fleet world kept warm asks placement to keep its launched host after the stop (ADR-0048).
     const own = worldRecords.find((record) => record.worldId === worldId);
@@ -222,8 +227,21 @@ export function worldsFeature({ sources, worlds, machines, gateway, backupReleas
     return executeSessionOperation({ identity, action, gameId, worldId, worldName: world?.displayName ?? worldId, fleet, warm, onDemand, footprint, plan, configuredHosts, located, recoverySessionId, players });
   }
 
+  function startMachine(request: SessionExecution, hostId: string, operationId: string, requestedBy: string) {
+    const { gameId, worldId, worldName, fleet, warm, onDemand, footprint } = request;
+    return machines.start({
+      operationId, instanceId: hostId, requestedBy, gameId, worldId,
+      serverId: sessionLifecycleKey(gameId, worldId, fleet ? "fleet" : "configured"),
+      worldName,
+      placement: fleet ? "fleet" : "single",
+      ...(fleet ? { policy: warm ? "warm" as const : "cold" as const } : {}),
+      ...(onDemand ? { market: "on-demand" as const } : {}),
+      ...(footprint === undefined ? {} : { footprint }),
+    });
+  }
+
   async function executeSessionOperation(request: SessionExecution): Promise<Response> {
-    const { identity, action, gameId, worldId, worldName, fleet, warm, onDemand, footprint, located, recoverySessionId, players } = request;
+    const { identity, action, worldId, located, recoverySessionId, players } = request;
     const operationId = `panel-${action}-${new Date().toISOString().replace(/[-:.]/g, "").slice(0, 15)}-${randomUUID().slice(0, 8)}`;
     const requestedBy = `identity:${identity.id}`;
     const hostId = plannedSessionHost(request);
@@ -232,17 +250,8 @@ export function worldsFeature({ sources, worlds, machines, gateway, backupReleas
       // No address in the request: the host's session summary answers with it
       // and the machine carries it back (ADR-0033). A new session always begins
       // on the record its placement names.
-      await machines.start({
-        operationId, instanceId: hostId, requestedBy, gameId, worldId,
-        serverId: sessionLifecycleKey(gameId, worldId, fleet ? "fleet" : "configured"),
-        worldName,
-        placement: fleet ? "fleet" : "single",
-        ...(fleet ? { policy: warm ? "warm" as const : "cold" as const } : {}),
-        ...(onDemand ? { market: "on-demand" as const } : {}),
-        ...(footprint === undefined ? {} : { footprint }),
-      });
-    }
-    else {
+      await startMachine(request, hostId, operationId, requestedBy);
+    } else {
       const activeSessionId = recoverySessionId ?? located.record?.activeSessionId;
       if (activeSessionId === null || activeSessionId === undefined) {
         return errorResponse(409, "active_session_unavailable");

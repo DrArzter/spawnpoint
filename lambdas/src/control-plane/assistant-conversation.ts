@@ -164,6 +164,31 @@ function argumentsOf(input: unknown): Readonly<Record<string, unknown>> {
   return typeof input === "object" && input !== null && !Array.isArray(input) ? input as Record<string, unknown> : {};
 }
 
+/** Reads are answered at once; a tool that changes something becomes a pending proposal. */
+async function answerToolUses(
+  uses: ReturnType<typeof toolUses>,
+  byName: ReadonlyMap<string, AgentTool>,
+  context: Readonly<{ identityId: string; read: ReadPort; newId: () => string }>,
+): Promise<Readonly<{ results: HeldResult[]; proposals: StoredProposal[] }>> {
+  const results: HeldResult[] = [];
+  const proposals: StoredProposal[] = [];
+  for (const use of uses) {
+    const tool = byName.get(use.name);
+    if (tool === undefined) {
+      results.push({ toolUseId: use.toolUseId, ok: false, text: `There is no tool named ${use.name}.` });
+    } else if (tool.effect === "read") {
+      const answer = await context.read(context.identityId, tool.name, argumentsOf(use.input));
+      results.push({ toolUseId: use.toolUseId, ok: answer.ok, text: clipResult(answer.text) });
+    } else {
+      proposals.push({
+        id: context.newId(), toolUseId: use.toolUseId, tool: tool.name, title: tool.title, destructive: tool.destructive,
+        arguments: argumentsOf(use.input), status: "pending", result: null, decidedAt: null,
+      });
+    }
+  }
+  return { results, proposals };
+}
+
 /**
  * One turn of the tool loop: the model is called until it answers without a
  * tool, proposes a change, reaches MAX_TOOL_ROUNDS, or the month's cap.
@@ -188,27 +213,27 @@ export async function runTurn(conversation: Conversation, dependencies: TurnDepe
       return stop("idle", reply.stopReason === "max_tokens" ? "The answer reached its length limit." : null);
     }
 
-    const results: HeldResult[] = [];
-    let proposed = false;
-    for (const use of uses) {
-      const tool = byName.get(use.name);
-      if (tool === undefined) {
-        results.push({ toolUseId: use.toolUseId, ok: false, text: `There is no tool named ${use.name}.` });
-      } else if (tool.effect === "read") {
-        const answer = await read(conversation.identityId, tool.name, argumentsOf(use.input));
-        results.push({ toolUseId: use.toolUseId, ok: answer.ok, text: clipResult(answer.text) });
-      } else {
-        proposed = true;
-        proposals = [...proposals, {
-          id: newId(), toolUseId: use.toolUseId, tool: tool.name, title: tool.title, destructive: tool.destructive,
-          arguments: argumentsOf(use.input), status: "pending", result: null, decidedAt: null,
-        }];
-      }
-    }
-    if (proposed) return stop("waiting", null, results);
+    const answered = await answerToolUses(uses, byName, { identityId: conversation.identityId, read, newId });
+    const results = answered.results;
+    proposals = [...proposals, ...answered.proposals];
+    if (answered.proposals.length > 0) return stop("waiting", null, results);
     messages = [...messages, { role: "user", content: results.map((result) => ({ toolResult: result })) }];
   }
   return stop("idle", `The assistant stopped after ${MAX_TOOL_ROUNDS} steps. Ask it to go on if it should.`);
+}
+
+function toolUseEntry(
+  use: Readonly<{ toolUseId: string; name: string }>,
+  proposals: readonly StoredProposal[],
+  titles: ReadonlyMap<string, string>,
+  outcomes: ReadonlyMap<string, boolean>,
+): ConversationEntry {
+  const proposal = proposals.find((candidate) => candidate.toolUseId === use.toolUseId);
+  if (proposal !== undefined) {
+    const { toolUseId: _toolUseId, ...shown } = proposal;
+    return { kind: "proposal", proposal: shown };
+  }
+  return { kind: "read", tool: use.name, title: titles.get(use.name) ?? use.name, ok: outcomes.get(use.toolUseId) ?? true };
 }
 
 /** What the panel shows of a conversation: the owner's and the model's words, its reads and its proposals. */
@@ -223,15 +248,7 @@ export function conversationView(conversation: Conversation, tools: readonly Pic
   for (const message of conversation.messages) {
     for (const block of message.content) {
       if ("text" in block && block.text.trim() !== "") entries.push(message.role === "user" ? { kind: "owner", text: block.text } : { kind: "assistant", text: block.text.trim() });
-      if ("toolUse" in block) {
-        const proposal = conversation.proposals.find((candidate) => candidate.toolUseId === block.toolUse.toolUseId);
-        if (proposal !== undefined) {
-          const { toolUseId: _toolUseId, ...shown } = proposal;
-          entries.push({ kind: "proposal", proposal: shown });
-        } else {
-          entries.push({ kind: "read", tool: block.toolUse.name, title: titles.get(block.toolUse.name) ?? block.toolUse.name, ok: outcomes.get(block.toolUse.toolUseId) ?? true });
-        }
-      }
+      if ("toolUse" in block) entries.push(toolUseEntry(block.toolUse, conversation.proposals, titles, outcomes));
     }
   }
   return { ...summaryOf(conversation), entries, note: conversation.note };

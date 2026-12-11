@@ -441,6 +441,34 @@ function backupSourceBelongs(worldId: string, source: BackupSource, history: rea
     history.some((item) => item.id === source.generationId);
 }
 
+type WorldRoot = ObjectValue & Readonly<{
+  world_id: string;
+  game: string;
+  display_name: string;
+  status: "active" | "archived";
+  connectivity: "zerotier" | "raw" | "route53";
+  auth?: "game" | "external";
+  placement: "configured" | "fleet";
+}>;
+
+// The fields every stored world carries, whatever its generations and settings.
+function isWorldRoot(root: ObjectValue | null | undefined): root is WorldRoot {
+  return root !== null && root !== undefined &&
+    root.schema_version === 1 && root.storage_layout === "generation" &&
+    typeof root.world_id === "string" && ID.test(root.world_id) &&
+    typeof root.game === "string" && ID.test(root.game) &&
+    typeof root.display_name === "string" && root.display_name.length >= 1 && root.display_name.length <= 80 &&
+    (root.status === "active" || root.status === "archived") &&
+    (root.connectivity === "zerotier" || root.connectivity === "raw" || root.connectivity === "route53") &&
+    (root.auth === undefined || root.auth === "game" || root.auth === "external") &&
+    (root.connectivity === "zerotier" || root.auth !== undefined) &&
+    (root.placement === "configured" || root.placement === "fleet") &&
+    (root.warm === undefined || typeof root.warm === "boolean") &&
+    (root.on_demand === undefined || typeof root.on_demand === "boolean") &&
+    // ZeroTier never runs on a fleet host (ADR-0033); the configured host serves any connection (ADR-0085).
+    !(root.placement === "fleet" && root.connectivity === "zerotier");
+}
+
 export function parseWorldRecord(value: unknown): WorldRecord | null {
   const stored = object(value);
   const root = stored === null ? null : translateWorldDocument(stored).document;
@@ -452,19 +480,7 @@ export function parseWorldRecord(value: unknown): WorldRecord | null {
   const whitelist = root?.whitelist === undefined ? undefined : parseWhitelist(root.whitelist, root.game);
   const configFiles = root?.config_files === undefined ? undefined : parseConfigFiles(root.config_files, root.game);
   if (
-    root?.schema_version !== 1 || root.storage_layout !== "generation" ||
-    typeof root.world_id !== "string" || !ID.test(root.world_id) ||
-    typeof root.game !== "string" || !ID.test(root.game) ||
-    typeof root.display_name !== "string" || root.display_name.length < 1 || root.display_name.length > 80 ||
-    (root.status !== "active" && root.status !== "archived") ||
-    (root.connectivity !== "zerotier" && root.connectivity !== "raw" && root.connectivity !== "route53") ||
-    (root.auth !== undefined && root.auth !== "game" && root.auth !== "external") ||
-    (root.connectivity !== "zerotier" && root.auth === undefined) ||
-    (root.placement !== "configured" && root.placement !== "fleet") ||
-    (root.warm !== undefined && typeof root.warm !== "boolean") ||
-    (root.on_demand !== undefined && typeof root.on_demand !== "boolean") ||
-    // ZeroTier never runs on a fleet host (ADR-0033); the configured host serves any connection (ADR-0085).
-    (root.placement === "fleet" && root.connectivity === "zerotier") ||
+    !isWorldRoot(root) ||
     preset === null ||
     generation === null || previous === null || previous.includes(null) ||
     gameSettings === null || whitelist === null || configFiles === null

@@ -311,6 +311,49 @@ for module in "${server_directory}"/games/*/game.sh; do
   done
 done
 
+# Least privilege (ADR-0120): every service a game's own files define drops
+# every capability but the few that switch to its user, cannot gain one from a
+# setuid file, and has a process bound. The shared observability tier is not a
+# game's and is not checked here.
+render_game_only() {
+  local game="$1"
+  (
+    # shellcheck source=../games/_dispatch.sh
+    source "${server_directory}/games/_dispatch.sh"
+    load_game "${game}"
+    local files=() args=(--project-directory "${server_directory}") file
+    IFS=':' read -r -a files <<<"${GAME_COMPOSE_FILES}"
+    for file in "${files[@]}"; do
+      [[ "${file}" == /* ]] || file="${server_directory}/${file}"
+      args+=(-f "${file}")
+    done
+    CF_API_KEY=unused RCON_PASSWORD=unused ZOMBOID_RCON_PASSWORD=unused ZOMBOID_ADMIN_PASSWORD=unused \
+    PALWORLD_ADMIN_PASSWORD=unused \
+    SPAWNPOINT_GAME_IMAGE=registry.example.invalid/factorio:9.9.9@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+      docker compose "${args[@]}" config --format json
+  )
+}
+allowed_capabilities='["CHOWN","DAC_OVERRIDE","FOWNER","SETUID","SETGID","KILL"]'
+for module in "${server_directory}"/games/*/game.sh; do
+  game="$(basename "$(dirname "${module}")")"
+  own="$(render_game_only "${game}" 2>/dev/null || true)"
+  [[ -n "${own}" ]] || { printf 'FAIL: %s did not render for the privilege check\n' "${game}" >&2; exit 1; }
+  unhardened="$(jq -r --argjson allowed "${allowed_capabilities}" '
+    .services | to_entries[]
+    | select(
+        ((.value.security_opt // []) | index("no-new-privileges:true") | not)
+        or ((.value.cap_drop // []) != ["ALL"])
+        or (((.value.cap_add // []) - $allowed) != [])
+        or ((.value.pids_limit // 0) <= 0)
+        or (.value.privileged == true)
+      )
+    | .key' <<<"${own}")"
+  [[ -z "${unhardened}" ]] || {
+    printf 'FAIL: %s service(s) not hardened (ADR-0120): %s\n' "${game}" "${unhardened//$'\n'/ }" >&2
+    exit 1
+  }
+done
+
 # A host whose .env lacks a variable the game requires: the one error line names
 # it, so the panel's host log tells the owner what to add.
 missing_env="$(mktemp)"

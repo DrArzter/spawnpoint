@@ -88,6 +88,14 @@ services:
     # design cannot compensate for. 111 mods take a while to shut down.
     # See ADR-0010.
     stop_grace_period: 180s
+    # PROJECT: least privilege (ADR-0120). The image starts as root only to own
+    # its folders and switch to its own user; it keeps no other power over the
+    # host, never gains one from a setuid file, and cannot fork without bound.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, KILL]
+    pids_limit: 4096
 
   # The game's own exporter, and the scrape job that finds it: both belong to
   # this game rather than to the shared observability tier
@@ -99,3 +107,8 @@ services:
       EXPORT_SERVERS: mc:25565
       TIMEOUT: 10s
     restart: "no"
+    # PROJECT: it only reads the server's status over the network (ADR-0120).
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    pids_limit: 256

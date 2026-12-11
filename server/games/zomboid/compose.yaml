@@ -33,6 +33,14 @@ services:
     restart: "no" # same reasoning as every other game service: a restart policy
     # would fight the idle stop and hide a crash loop.
     stop_grace_period: 180s
+    # PROJECT: least privilege (ADR-0120). The image starts as root only to own
+    # its folders and switch to its own user; it keeps no other power over the
+    # host, never gains one from a setuid file, and cannot fork without bound.
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, KILL]
+    pids_limit: 4096
 
 volumes:
   zomboid-server-files:

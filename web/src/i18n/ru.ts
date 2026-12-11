@@ -585,6 +585,7 @@ export const ru: Catalogue = {
   "error.last_owner": "Это последний Владелец.",
   "error.lifecycle_command": "Используйте «Остановить» на странице мира. Так сохраняется проверенный бэкап.",
   "error.metrics_unavailable": "Сейчас нельзя прочитать метрики.",
+  "error.spend_unavailable": "Сейчас нельзя прочитать расходы.",
   "error.no_pack_published": "У этого релиза пока нет пакета.",
   "error.no_plan": "У этого релиза нет списка изменений.",
   "error.no_release_pointer": "У этого мира пока нет релиза.",

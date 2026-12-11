@@ -187,6 +187,7 @@ written down when it is about to be implemented, not instead of implementing it.
 | [0121](0121-the-observability-tier-holds-no-socket-a-game-can-reach.md) | The observability tier holds no socket a game can reach | Accepted | M6 |
 | [0122](0122-root-in-a-container-is-nobody-on-the-host.md) | Root in a container is nobody on the host | Accepted | M6 |
 | [0123](0123-prometheus-reads-only-the-container-list.md) | Prometheus reads only the container list | Accepted | M6 |
+| [0124](0124-the-root-home-shows-this-months-spend-to-holders-of-cost-read.md) | The root Home shows this month's spend to holders of `cost.read` | Accepted | M6 |
 
 ## Decisions still to record
 

@@ -13,6 +13,7 @@ import { presetsRoutes } from "./presets-routes.ts";
 import { backupsRoutes } from "./backups-routes.ts";
 import { promotionRoutes } from "./promotion-routes.ts";
 import { hostsRoutes } from "./hosts-routes.ts";
+import { spendRoutes } from "./spend-routes.ts";
 import { consoleRoutes } from "./console-routes.ts";
 import { worldConfigRoutes } from "./world-config-routes.ts";
 import { worldLogRoutes } from "./world-log-routes.ts";
@@ -75,6 +76,7 @@ export function apiDeployment(flags: FeatureFlags): ApiDeployment {
     backupsRoutes,
     promotionRoutes,
     hostsRoutes,
+    spendRoutes,
     consoleRoutes,
     worldConfigRoutes,
     worldLogRoutes,

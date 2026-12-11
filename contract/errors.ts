@@ -158,6 +158,7 @@ export const API_ERROR_CODES = [
   "session_active",
   "session_not_ready",
   "session_transitioning",
+  "spend_unavailable",
   "unknown_backup",
   "unknown_command",
   "unknown_config_file",

@@ -584,6 +584,7 @@ export const en = {
   "error.last_owner": "This is the last Owner.",
   "error.lifecycle_command": "Use Stop on the world page. It keeps the verified backup.",
   "error.metrics_unavailable": "Metrics cannot be read now.",
+  "error.spend_unavailable": "Spend cannot be read now.",
   "error.no_pack_published": "This release has no pack yet.",
   "error.no_plan": "This release has no list of changes.",
   "error.no_release_pointer": "This world has no release yet.",

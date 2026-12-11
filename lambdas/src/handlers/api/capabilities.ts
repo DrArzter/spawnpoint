@@ -25,6 +25,7 @@ const capabilityRoutes: Readonly<Record<string, string>> = {
   releasePromotion: "POST /games/{gameId}/worlds/{worldId}/promote",
   operationProgress: "GET /games/{gameId}/worlds/{worldId}/operations/{operationId}",
   hostDeletion: "DELETE /hosts/{instanceId}",
+  spend: "GET /spend",
 };
 
 /** The capabilities whose routes exist, less those the deployment switched off (the assistant, ADR-0096). */

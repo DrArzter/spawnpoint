@@ -120,6 +120,7 @@ export const API_ERROR_TEXT: Readonly<Record<ApiErrorCode, string>> = {
   fleet_unavailable: t("error.fleet_unavailable"),
   missing_game_secrets: t("error.missing_game_secrets"),
   metrics_unavailable: t("error.metrics_unavailable"),
+  spend_unavailable: t("error.spend_unavailable"),
   invalid_range: t("error.invalid_range"),
   invalid_start_after: t("error.invalid_start_after"),
   invalid_instance_id: t("error.invalid_instance_id"),

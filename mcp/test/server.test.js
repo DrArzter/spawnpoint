@@ -26,6 +26,7 @@ test("the MCP contract advertises the bounded tool set and routes calls through 
     "get_profile",
     "get_release",
     "get_release_mod_link",
+    "get_spend",
     "get_world_log_result",
     "get_world_pack",
     "list_world_backups",

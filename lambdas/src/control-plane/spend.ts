@@ -87,7 +87,7 @@ function spentBefore(days: readonly SpendDay[], month: string, before: string): 
 
 /** The newest day of `month` that AWS has settled, or null. */
 function settledThrough(days: readonly SpendDay[], month: string): string | null {
-  const settled = days.filter((day) => day.date.startsWith(`${month}-`) && !day.estimated).map((day) => day.date).sort();
+  const settled = days.filter((day) => day.date.startsWith(`${month}-`) && !day.estimated).map((day) => day.date).sort((left, right) => left.localeCompare(right));
   return settled.at(-1) ?? null;
 }
 

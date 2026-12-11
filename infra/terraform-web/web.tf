@@ -9,7 +9,7 @@ locals {
   # Every top-level path of the access API; lambdas/test/panel-api-paths.test.ts keeps it complete.
   api_path_patterns = [
     "/.well-known/*", "/access/*", "/assistant/*", "/auth/*", "/control-plane", "/control-plane/*", "/games/*",
-    "/hosts/*", "/invitations/*", "/mcp", "/me", "/me/*", "/oauth/*", "/session",
+    "/hosts/*", "/invitations/*", "/mcp", "/me", "/me/*", "/oauth/*", "/session", "/spend",
   ]
 }
 

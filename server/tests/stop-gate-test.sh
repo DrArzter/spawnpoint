@@ -116,11 +116,13 @@ play() {
 }
 
 recorded_key() {
-  jq -r '.key // "null"' "$1/.spawnpoint-archive.json"
+  local directory="$1"
+  jq -r '.key // "null"' "${directory}/.spawnpoint-archive.json"
 }
 
 result_of() {
-  awk -F= '$1 == "result" { line = substr($0, index($0, "=") + 1) } END { print line }' <<<"$1"
+  local output="$1"
+  awk -F= '$1 == "result" { line = substr($0, index($0, "=") + 1) } END { print line }' <<<"${output}"
 }
 
 object_count() {
@@ -175,7 +177,8 @@ output="$(stop_on a)"
 
 # --- the archive names the release it ran: the wipe's origin without a pointer ---
 metadata_of() {
-  head -n 1 "${FAKE_S3_ROOT}/backups/$1.fake-metadata"
+  local key="$1"
+  head -n 1 "${FAKE_S3_ROOT}/backups/${key}.fake-metadata"
 }
 second="$(object_key_of "${output}")"
 [[ "$(metadata_of "${second}")" == *",release=1.2,release-source=generation" ]]

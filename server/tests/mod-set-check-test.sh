@@ -19,9 +19,11 @@ jar() {
   local out="$1" work
   work="$(mktemp -d "${fixture}/jar.XXXXXX")"
   shift
+  local entry content
   while (( $# > 0 )); do
-    mkdir -p -- "$(dirname -- "${work}/$1")"
-    printf '%s\n' "$2" >"${work}/$1"
+    entry="$1" content="$2"
+    mkdir -p -- "$(dirname -- "${work}/${entry}")"
+    printf '%s\n' "${content}" >"${work}/${entry}"
     shift 2
   done
   (cd "${work}" && zip -qr "${out}" .)

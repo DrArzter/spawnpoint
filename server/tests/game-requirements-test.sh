@@ -20,10 +20,11 @@ fail() {
 
 # The files a session of the game runs, from its own module, relative to server/.
 game_compose_files() {
+  local game="$1"
   (
     # shellcheck source=../games/_dispatch.sh
     source "${server_directory}/games/_dispatch.sh"
-    load_game "$1" >/dev/null
+    load_game "${game}" >/dev/null
     local -a files=()
     IFS=':' read -r -a files <<<"${GAME_COMPOSE_FILES}"
     files+=("${GAME_FOOTPRINT_COMPOSE_FILE}")

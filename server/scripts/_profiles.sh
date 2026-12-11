@@ -26,7 +26,8 @@ PRESET_LIBRARY="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 BUILDER_CLI="${BUILDER_CLI:-$(cd -- "${PRESET_LIBRARY}/../.." && pwd)/lambdas/dist/builder-cli/builder-cli.mjs}"
 
 profile_game() {
-  node "${BUILDER_CLI}" preset-game "profile=$1" "legacy_game=${LEGACY_GAME_ID}" | sed -n 's/^game=//p'
+  local profile="$1"
+  node "${BUILDER_CLI}" preset-game "profile=${profile}" "legacy_game=${LEGACY_GAME_ID}" | sed -n 's/^game=//p'
 }
 
 profile_game_facts() {
@@ -62,9 +63,9 @@ validate_profile_metadata() {
 
 # The game's spec as compact JSON, from either schema.
 profile_spec() {
-  local spec_file
+  local profile="$1" spec_file
   spec_file="$(mktemp)"
-  node "${BUILDER_CLI}" preset-spec "profile=$1" "game_manifest=${PROFILE_GAME_MANIFEST}" "out=${spec_file}" >/dev/null || {
+  node "${BUILDER_CLI}" preset-spec "profile=${profile}" "game_manifest=${PROFILE_GAME_MANIFEST}" "out=${spec_file}" >/dev/null || {
     rm -f -- "${spec_file}"
     exit 1
   }

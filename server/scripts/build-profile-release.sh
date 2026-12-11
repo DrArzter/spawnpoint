@@ -192,6 +192,7 @@ mod_source=""
 mods_resolver="$(jq -r '.mods.resolver // empty' <<<"${spec}")"
 case "${mods_resolver:-${PROFILE_RESOLVER}}" in
   curseforge-files | curseforge-modpack) mod_source="curseforge" ;;
+  *) ;; # another resolver names no source
 esac
 [[ -n "${mods_source}" ]] || mod_source=""
 

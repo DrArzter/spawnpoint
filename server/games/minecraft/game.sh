@@ -42,7 +42,8 @@ game_legacy_mods_directory() {
 # A modpack release carries managed server overrides (ADR-0077); they land in
 # the world's data directory before the server starts.
 game_apply_release_overrides() {
-  "${MINECRAFT_GAME_DIR}/../../scripts/reconcile-server-overrides.sh" "$1" \
+  local release_directory="$1"
+  "${MINECRAFT_GAME_DIR}/../../scripts/reconcile-server-overrides.sh" "${release_directory}" \
     "${SPAWNPOINT_WORLD_DATA_DIRECTORY:-${SERVER_DIR}/data}"
 }
 

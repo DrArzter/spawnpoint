@@ -436,7 +436,8 @@ if [[ -d "${addons_dir}/config" ]]; then
 fi
 jq -r '(.config.replaces // [])[]' "${lock}" >"${replaces}"
 in_list() {
-  grep -Fxq -- "$1" "$2"
+  local entry="$1" list="$2"
+  grep -Fxq -- "${entry}" "${list}"
 }
 while IFS= read -r path; do
   if [[ "${path}" == client/* ]]; then

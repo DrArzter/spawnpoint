@@ -118,7 +118,8 @@ run_resolver() {
     "${resolver}" "${fixture}/source.json" "${fixture}/${output}"
 }
 value() {
-  awk -F= -v key="$1" '$1 == key { print $2 }' <<<"$2"
+  local key="$1" output="$2"
+  awk -F= -v key="${key}" '$1 == key { print $2 }' <<<"${output}"
 }
 downloads() {
   grep -c '^https://downloads.invalid/' "${fixture}/curl.log" || true

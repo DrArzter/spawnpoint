@@ -17,7 +17,7 @@ trap cleanup EXIT
 # --- the UUID an offline server gives a name, as Java derives it ---
 uuid() {
   local name="$1"
-  bash -c 'source "$1/server/games/minecraft/game.sh"; minecraft_offline_uuid "$2"' _ "${repository_root}" "${name}"
+  bash -c 'root="$1" player="$2"; source "${root}/server/games/minecraft/game.sh"; minecraft_offline_uuid "${player}"' _ "${repository_root}" "${name}"
   return $?
 }
 [[ "$(uuid Notch)" == "b50ad385-829d-3141-a216-7e7d7539ba7f" ]]
@@ -27,7 +27,7 @@ uuid() {
 # --- the file is exactly the list, in place of whatever was there ---
 render() {
   local directory="$1" names="$2"
-  bash -c 'source "$1/server/games/minecraft/game.sh"; game_render_whitelist "$2" "$3"' _ "${repository_root}" "${directory}" "${names}"
+  bash -c 'root="$1" target="$2" players="$3"; source "${root}/server/games/minecraft/game.sh"; game_render_whitelist "${target}" "${players}"' _ "${repository_root}" "${directory}" "${names}"
   return $?
 }
 mkdir -p -- "${fixture}/data"

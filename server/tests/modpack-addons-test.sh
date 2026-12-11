@@ -7,6 +7,9 @@
 
 set -Eeuo pipefail
 
+readonly FIRST_FIELD='{print $1}'
+readonly INVALID_ADDONS='invalid addons file'
+
 repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 scripts="${repository_root}/server/scripts"
 fixture="$(mktemp -d /tmp/spawnpoint-modpack-addons-test.XXXXXXXX)"
@@ -41,16 +44,19 @@ jar() {
   work="$(mktemp -d "${fixture}/jar.XXXXXX")"
   mkdir -p -- "$(dirname -- "${work}/${path}")"
   printf '%s\n' "${metadata}" >"${work}/${path}"
+  local entry origin
   while (( $# > 0 )); do
-    mkdir -p -- "$(dirname -- "${work}/$1")"
-    cp -- "$2" "${work}/$1"
+    entry="$1" origin="$2"
+    mkdir -p -- "$(dirname -- "${work}/${entry}")"
+    cp -- "${origin}" "${work}/${entry}"
     shift 2
   done
   (cd "${work}" && zip -qr "${out}" .)
   rm -rf -- "${work}"
 }
 fabric() {
-  jar "$1" fabric.mod.json "$2" "${@:3}"
+  local out="$1" metadata="$2"
+  jar "${out}" fabric.mod.json "${metadata}" "${@:3}"
 }
 
 # --- the pack's own mods, on both sides ---
@@ -87,7 +93,7 @@ cf_file() {
   local project="$1" id="$2" file="$3" extra="${4:-}"
   [[ -n "${extra}" ]] || extra='{}'
   local sha
-  sha="$(sha1sum "${fixture}/downloads/${file}" | awk '{print $1}')" # NOSONAR test fixture: the fake CurseForge API answers SHA-1, as the real one does
+  sha="$(sha1sum "${fixture}/downloads/${file}" | awk "${FIRST_FIELD}")" # NOSONAR test fixture: the fake CurseForge API answers SHA-1, as the real one does
   jq -n --argjson project "${project}" --argjson id "${id}" --arg file "${file}" \
     --argjson bytes "$(stat --format '%s' "${fixture}/downloads/${file}")" \
     --arg sha "${sha}" --argjson extra "${extra}" '
@@ -96,7 +102,8 @@ cf_file() {
       gameVersions: ["1.20.1", "Fabric", "Server", "Client"]} + $extra)}' >"${fixture}/api/file-${id}.json"
 }
 cf_project() {
-  printf '{"data":{"id":%s,"gameId":432,"classId":6%s}}\n' "$1" "${2:-}" >"${fixture}/api/project-$1.json"
+  local id="$1" extra="${2:-}"
+  printf '{"data":{"id":%s,"gameId":432,"classId":6%s}}\n' "${id}" "${extra}" >"${fixture}/api/project-${id}.json"
 }
 cf_file 466901 9184727 client.zip '{"serverPackFileId":9184730}'
 cf_file 466901 9184730 server.zip '{"parentProjectFileId":9184727}'
@@ -146,7 +153,8 @@ export RELEASE_BUCKET="spawnpoint-test-releases"
 
 # --- the worked example: the unofficial Fabric port, as published on Modrinth ---
 porting_lib() {
-  fabric "${J}/porting_lib_$1.jar" "{\"schemaVersion\":1,\"id\":\"porting_lib_$1\",\"version\":\"2.3.2+1.20.1\",\"depends\":{\"fabric\":\">=0.91.0+1.20.1\",\"minecraft\":\"=1.20.1\"}}"
+  local module="$1"
+  fabric "${J}/porting_lib_${module}.jar" "{\"schemaVersion\":1,\"id\":\"porting_lib_${module}\",\"version\":\"2.3.2+1.20.1\",\"depends\":{\"fabric\":\">=0.91.0+1.20.1\",\"minecraft\":\"=1.20.1\"}}"
 }
 nested=()
 for module in extensions fluids loot model_loader networking tool_actions transfer; do
@@ -179,7 +187,7 @@ fabric "${fixture}/modrinth/Jk6o7s4h/${backpacks_file}" '{"schemaVersion":1,"id"
 modrinth() {
   local project="$1" version="$2" file="$3" side="${4:-both}" name="${5:-$3}" path="${fixture}/modrinth/$2/$3"
   jq -cn --arg name "${name}" --arg side "${side}" --arg project "${project}" --arg version "${version}" --arg file "${file}" \
-    --arg sha512 "$(sha512sum "${path}" | awk '{print $1}')" --argjson bytes "$(stat --format '%s' "${path}")" \
+    --arg sha512 "$(sha512sum "${path}" | awk "${FIRST_FIELD}")" --argjson bytes "$(stat --format '%s' "${path}")" \
     '{name: $name, side: $side, modrinth: {project_id: $project, version_id: $version, file: $file, sha512: $sha512, bytes: $bytes}}'
 }
 modrinth_jar() {
@@ -208,7 +216,8 @@ profile() {
   [[ -z "${addons}" ]] || jq . <<<"${addons}" >"${directory}/extras/addons.json"
 }
 addons() {
-  jq -cn --argjson mods "$1" --argjson config "${2:-null}" \
+  local mods="$1" config="${2:-null}"
+  jq -cn --argjson mods "${mods}" --argjson config "${config}" \
     '{schema_version:1,mods:$mods} + if $config == null then {} else {config:$config} end'
 }
 
@@ -245,7 +254,8 @@ grep -Fxq "https://cdn.modrinth.com/data/ouNrBQtq/versions/Jk6o7s4h/${backpacks_
 grep -Fxq "https://cdn.modrinth.com/data/9jxwkYQL/versions/BP3CQI2v/${core_file}" "${fixture}/curl.log"
 
 files() {
-  find "$1" -maxdepth 1 -type f -name '*.jar' -printf '%f\n' | LC_ALL=C sort | paste -sd ' ' -
+  local directory="$1"
+  find "${directory}" -maxdepth 1 -type f -name '*.jar' -printf '%f\n' | LC_ALL=C sort | paste -sd ' ' -
 }
 # The server set: the pack's JARs plus both addons; the pack config with the addon tree over it.
 [[ "$(files "${payload}/mods")" == "ForgeConfigAPIPort-v8.0.3-1.20.1-Fabric.jar fabric-api-0.92.12+1.20.1.jar ${backpacks_file} ${core_file} travelersbackpack-fabric-1.20.1-9.1.55.jar trinkets-3.7.2.jar" ]]
@@ -296,7 +306,7 @@ jq -e --arg backpacks "${backpacks_file}" '
   ([.addons[] | .path] == ["mods/" + $backpacks, "mods/sophisticatedcore-1.20.1-1.2.7.15.166.jar"]) and
   (.addons[0].source == {modrinth: {project_id: "ouNrBQtq", version_id: "Jk6o7s4h"}})
 ' "${client_tree}/spawnpoint-client-lock.json" >/dev/null
-[[ "$(jq -r '.client.files[] | select(.path == "client.zip") | .sha256' "${manifest}")" == "$(sha256sum "${payload}/client.zip" | awk '{print $1}')" ]]
+[[ "$(jq -r '.client.files[] | select(.path == "client.zip") | .sha256' "${manifest}")" == "$(sha256sum "${payload}/client.zip" | awk "${FIRST_FIELD}")" ]]
 
 # Publication: the pack as built, no server or full pack for a modpack, no client-mods.
 output="$(RELEASE_SOURCE_DIR="${payload}" "${scripts}/upload-release.sh" "${manifest}")"
@@ -423,7 +433,7 @@ refusal tampered "does not match the pinned SHA-512 and size" "Modrinth bytes th
 refusal config-unnamed "overwrites pack file config/travelersbackpack.toml; name it in config.replaces" "an unnamed config overwrite"
 refusal config-stale "names config/gone.toml, which the pack does not have" "a replaces entry the pack does not have"
 refusal config-root "outside the allowed roots: mods/extra.jar" "a config tree file outside the allowed roots"
-refusal unpinned "invalid addons file" "an entry without an exact file pin"
+refusal unpinned "${INVALID_ADDONS}" "an entry without an exact file pin"
 refusal side-lists "invalid profile metadata" "ADR-0069 side lists beside addons"
 refusal files-preset "invalid profile metadata" "addons on a preset of CurseForge files"
 
@@ -451,9 +461,9 @@ refuses "a world_data path overlaps a file the release ships: config/spark and c
   "a world_data path over a shipped config file" \
   "${scripts}/build-profile-release.sh" "${config}/profiles/world-data-overlap" 1.0 \
     "${fixture}/world-data-overlap/mods" "${fixture}/world-data-overlap/manifest.json"
-refusal world-data-root "invalid addons file" "a whole managed root as world_data"
-refusal world-data-client "invalid addons file" "world_data on a client addon"
-refusal world-data-nested "invalid addons file" "one world_data path inside another"
+refusal world-data-root "${INVALID_ADDONS}" "a whole managed root as world_data"
+refusal world-data-client "${INVALID_ADDONS}" "world_data on a client addon"
+refusal world-data-nested "${INVALID_ADDONS}" "one world_data path inside another"
 # The host refuses the same overlap in a manifest that did not come from the build.
 jq '.server.world_data = ["config/prominence.json"]' "${manifest}" >"${fixture}/world-data-forged.json"
 refuses "invalid release manifest" "a forged manifest with world_data over a shipped file" \
@@ -472,15 +482,16 @@ gh_file='sophisticatedbackpacks-1.20.1-3.23.4.5.110+sp.1.jar'
 mkdir -p -- "${fixture}/github"
 # gh_jar <tag> <file> <metadata>: a release asset the fake GitHub serves.
 gh_jar() {
-  mkdir -p -- "${fixture}/github/$1"
-  fabric "${fixture}/github/$1/$2" "$3"
+  local tag="$1" file="$2" metadata="$3"
+  mkdir -p -- "${fixture}/github/${tag}"
+  fabric "${fixture}/github/${tag}/${file}" "${metadata}"
 }
 # ghrelease <tag> <file> [side] [name] [repository]: the pin of a served asset.
 ghrelease() {
   local tag="$1" file="$2" side="${3:-both}" name="${4:-$2}" repository="${5:-${gh_repository}}" path="${fixture}/github/$1/$2"
   jq -cn --arg name "${name}" --arg side "${side}" --arg repository "${repository}" --arg tag "${tag}" --arg file "${file}" \
     --arg commit "${gh_commit}" --arg workflow "${gh_workflow}" \
-    --arg sha512 "$(sha512sum "${path}" | awk '{print $1}')" --argjson bytes "$(stat --format '%s' "${path}")" \
+    --arg sha512 "$(sha512sum "${path}" | awk "${FIRST_FIELD}")" --argjson bytes "$(stat --format '%s' "${path}")" \
     '{name: $name, side: $side, github_release: {repository: $repository, tag: $tag, asset: $file, commit: $commit,
       sha512: $sha512, bytes: $bytes, workflow: $workflow}}'
 }
@@ -563,11 +574,11 @@ refusal gh-sha "does not match the pinned SHA-512" "a GitHub asset with the righ
 output="$("${scripts}/resolve-profile-mods.sh" "${config}/profiles/gh-repository" "${fixture}/gh-repository/mods" 2>/dev/null)"
 grep -qx 'addons=2' <<<"${output}"
 grep -Fq "https://github.com/someone/SophisticatedBackpacks/releases/download/" "${fixture}/curl.log"
-refusal gh-url "invalid addons file" "a pin that carries its own URL"
-refusal gh-two-sources "invalid addons file" "an entry with two sources"
-refusal gh-no-commit "invalid addons file" "a GitHub pin without its commit"
-refusal gh-bad-tag "invalid addons file" "a tag that is not a plain tag name"
-refusal gh-twice "invalid addons file" "one asset pinned twice"
+refusal gh-url "${INVALID_ADDONS}" "a pin that carries its own URL"
+refusal gh-two-sources "${INVALID_ADDONS}" "an entry with two sources"
+refusal gh-no-commit "${INVALID_ADDONS}" "a GitHub pin without its commit"
+refusal gh-bad-tag "${INVALID_ADDONS}" "a tag that is not a plain tag name"
+refusal gh-twice "${INVALID_ADDONS}" "one asset pinned twice"
 refusal gh-c1 "C1 addon" "a Forge JAR from a GitHub release"
 grep -Fq "has no readable fabric mod metadata" "${fixture}/stderr"
 refusal gh-c2 "C2 addon" "a GitHub asset with a file name the pack has"
@@ -585,7 +596,7 @@ refuses "does not match the pinned size" "the GitHub release sample against this
     "${scripts}/resolve-addons.sh" "${repository_root}/docs/examples/prominence-addons/addons-github-release.json" "${fixture}" "${fixture}/gh-sample"
 
 # The distribution rule allows the same bytes from a reviewed mirror.
-mirror_entry="$(jq -cn --arg sha512 "$(sha512sum "${fixture}/downloads/locked-1.0.jar" | awk '{print $1}')" \
+mirror_entry="$(jq -cn --arg sha512 "$(sha512sum "${fixture}/downloads/locked-1.0.jar" | awk "${FIRST_FIELD}")" \
   --argjson bytes "$(stat --format '%s' "${fixture}/downloads/locked-1.0.jar")" \
   '{name:"Locked",side:"both",curseforge:{project_id:556,file_id:5002,
     mirror:{url:"https://downloads.invalid/locked-1.0.jar",sha512:$sha512,bytes:$bytes}}}')"

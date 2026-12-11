@@ -16,8 +16,9 @@ WORLD_CATALOG="$(realpath -e -- "${SPAWNPOINT_WORLD_CATALOG:-${default_world_cat
 WORLDS_DIRECTORY="$(realpath -m -- "${SPAWNPOINT_WORLDS_DIRECTORY:-${WORLD_SERVER_DIR}/runtime/worlds}")"
 
 require_world_command() {
-  command -v "$1" >/dev/null 2>&1 || {
-    printf 'error: required command not found: %s\n' "$1" >&2
+  local name="$1"
+  command -v "${name}" >/dev/null 2>&1 || {
+    printf 'error: required command not found: %s\n' "${name}" >&2
     exit 1
   }
 }

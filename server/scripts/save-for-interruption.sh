@@ -35,8 +35,9 @@ action_time="${2:-}"
 }
 
 read_env_value() {
+  local key="$1"
   [[ -f "${runtime_env}" ]] || return 1
-  awk -F= -v key="$1" '$1 == key { print substr($0, index($0, "=") + 1); found = 1; exit } END { if (!found) exit 1 }' \
+  awk -F= -v key="${key}" '$1 == key { print substr($0, index($0, "=") + 1); found = 1; exit } END { if (!found) exit 1 }' \
     "${runtime_env}"
 }
 

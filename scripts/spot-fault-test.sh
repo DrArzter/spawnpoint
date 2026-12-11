@@ -32,8 +32,9 @@ report() {
     "$1" "${world_id}" "${session}" "${host}" "${market}" "${volume}" "${address}" "${experiment}"
 }
 refuse() {
-  printf 'refused: %s\n' "$2" >&2
-  report "$1"
+  local outcome="$1" reason="$2"
+  printf 'refused: %s\n' "${reason}" >&2
+  report "${outcome}"
   exit 1
 }
 aws_json() {

@@ -135,7 +135,8 @@ return_kept_folders() {
   [[ "${failed}" == false ]]
 }
 holds_folder() {
-  [[ -d "$1" && -n "$(find "$1" -mindepth 1 -maxdepth 1 -type d -print -quit)" ]]
+  local directory="$1"
+  [[ -d "${directory}" && -n "$(find "${directory}" -mindepth 1 -maxdepth 1 -type d -print -quit)" ]]
 }
 cleanup() {
   status=$?

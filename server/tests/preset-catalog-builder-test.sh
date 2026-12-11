@@ -28,7 +28,13 @@ url="https://github.com/DrArzter/my-docker-factorio-server-config.git"
 source_key="config-sources/DrArzter/my-docker-factorio-server-config/${commit}.tar.gz"
 source_archive="${fixture}/config-source.tar.gz"
 git -C "${config}" archive --format=tar.gz --output="${source_archive}" "${commit}" profiles
-source_sha256="$(sha256sum -- "${source_archive}" | awk '{print $1}')"
+sha256_of() {
+  local file="$1"
+  sha256sum -- "${file}" | awk '{print $1}'
+}
+readonly RELEASES='.releases | join(",")'
+
+source_sha256="$(sha256_of "${source_archive}")"
 mkdir -p -- "${FAKE_S3_ROOT}/spawnpoint-test-releases/$(dirname -- "${source_key}")"
 cp -- "${source_archive}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${source_key}"
 
@@ -88,7 +94,7 @@ git -C "${config}" -c user.name=Test -c user.email=test@example.invalid commit -
 commit="$(git -C "${config}" rev-parse HEAD)"
 source_key="config-sources/DrArzter/my-docker-factorio-server-config/${commit}.tar.gz"
 git -C "${config}" archive --format=tar.gz --output="${source_archive}" "${commit}" profiles
-source_sha256="$(sha256sum -- "${source_archive}" | awk '{print $1}')"
+source_sha256="$(sha256_of "${source_archive}")"
 cp -- "${source_archive}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${source_key}"
 run_builder >/dev/null
 jq -e --arg original "${original_commit}" --arg current "${commit}" '
@@ -100,7 +106,7 @@ jq -e --arg original "${original_commit}" --arg current "${commit}" '
 revisions="$(jq -cn --arg first "${original_commit}" --arg second "${commit}" '{"factorio-vanilla": $first, "space-age": $second}')"
 git -C "${config}" archive --format=tar.gz --output="${source_archive}" \
   --add-virtual-file="profiles/.source-revisions.json:${revisions}" "${commit}" profiles
-source_sha256="$(sha256sum -- "${source_archive}" | awk '{print $1}')"
+source_sha256="$(sha256_of "${source_archive}")"
 cp -- "${source_archive}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${source_key}"
 run_builder >/dev/null
 jq -e --arg first "${original_commit}" --arg second "${commit}" '
@@ -110,7 +116,7 @@ jq -e --arg first "${original_commit}" --arg second "${commit}" '
 
 git -C "${config}" archive --format=tar.gz --output="${source_archive}" \
   --add-virtual-file='profiles/.source-revisions.json:{"space-age":"main"}' "${commit}" profiles
-source_sha256="$(sha256sum -- "${source_archive}" | awk '{print $1}')"
+source_sha256="$(sha256_of "${source_archive}")"
 cp -- "${source_archive}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${source_key}"
 if run_builder >/dev/null 2>&1; then
   printf 'expected failure: invalid profile revision\n' >&2
@@ -119,7 +125,7 @@ fi
 
 git -C "${config}" archive --format=tar.gz --output="${source_archive}" \
   --add-virtual-file="profiles/.source-revisions.json:{\"space-age\":\"${commit}\"}" "${commit}" profiles
-source_sha256="$(sha256sum -- "${source_archive}" | awk '{print $1}')"
+source_sha256="$(sha256_of "${source_archive}")"
 cp -- "${source_archive}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${source_key}"
 if run_builder >/dev/null 2>&1; then
   printf 'expected failure: missing profile revision\n' >&2
@@ -134,7 +140,7 @@ publish_snapshot() {
   commit="$(git -C "${config}" rev-parse HEAD)"
   source_key="config-sources/DrArzter/my-docker-factorio-server-config/${commit}.tar.gz"
   git -C "${config}" archive --format=tar.gz --output="${source_archive}" "${commit}" profiles
-  source_sha256="$(sha256sum -- "${source_archive}" | awk '{print $1}')"
+  source_sha256="$(sha256_of "${source_archive}")"
   cp -- "${source_archive}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${source_key}"
 }
 preset_field() {
@@ -177,7 +183,7 @@ mkdir -p -- "${releases_root}/2.0/mods"
 printf 'partial\n' >"${releases_root}/2.0/mods/example.zip"
 put_manifest 1.5
 run_builder >/dev/null
-[[ "$(preset_field factorio-vanilla '.releases | join(",")')" == "1.0,1.5" ]]
+[[ "$(preset_field factorio-vanilla "${RELEASES}")" == "1.0,1.5" ]]
 [[ "$(preset_field factorio-vanilla .latest_release)" == "1.0" ]]
 [[ "$(preset_field factorio-vanilla '.built_from["1.5"].profile_digest')" == null ]]
 [[ "$(preset_field factorio-vanilla '.built_from["1.0"].profile_digest')" == "${old_digest}" ]]
@@ -201,7 +207,7 @@ jq '(.presets[] | select(.id == "factorio-vanilla")) |= (.releases = ["1.7"] | .
   "${catalog}" >"${catalog}.newer"
 mv -- "${catalog}.newer" "${catalog}"
 run_builder >/dev/null
-[[ "$(preset_field factorio-vanilla '.releases | join(",")')" == "1.5,1.7" ]]
+[[ "$(preset_field factorio-vanilla "${RELEASES}")" == "1.5,1.7" ]]
 [[ "$(preset_field factorio-vanilla .latest_release)" == "1.7" ]]
 
 # A list written newest first by an earlier recovery is put back in order.
@@ -209,11 +215,11 @@ jq '(.presets[] | select(.id == "factorio-vanilla")) |= (.releases = ["1.7", "1.
   "${catalog}" >"${catalog}.reversed"
 mv -- "${catalog}.reversed" "${catalog}"
 run_builder >/dev/null
-[[ "$(preset_field factorio-vanilla '.releases | join(",")')" == "1.5,1.7" ]]
+[[ "$(preset_field factorio-vanilla "${RELEASES}")" == "1.5,1.7" ]]
 
 # Without a listing the catalog still publishes and keeps what it has.
 FAKE_S3_LIST_FAIL=true run_builder >/dev/null 2>&1
-[[ "$(preset_field factorio-vanilla '.releases | join(",")')" == "1.5,1.7" ]]
+[[ "$(preset_field factorio-vanilla "${RELEASES}")" == "1.5,1.7" ]]
 
 # A published schema 2 catalog has one source at the top. The builder rewrites
 # it as schema 3 and keeps every preset's history.
@@ -222,7 +228,7 @@ jq '.schema_version = 2 | .presets[0].source as $source
   | .presets |= map(del(.source))' "${catalog}" >"${catalog}.v2"
 mv -- "${catalog}.v2" "${catalog}"
 run_builder >/dev/null
-[[ "$(preset_field factorio-vanilla '.releases | join(",")')" == "1.5,1.7" ]]
+[[ "$(preset_field factorio-vanilla "${RELEASES}")" == "1.5,1.7" ]]
 jq -e '.schema_version == 3 and (has("source") | not) and all(.presets[]; .source.revision == $current)' \
   --arg current "${commit}" "${catalog}" >/dev/null
 
@@ -256,7 +262,7 @@ jq '.presets |= map(select(.id != "space-age"))' "${catalog}" >"${catalog}.clean
 mv -- "${catalog}.clean" "${catalog}"
 panel_file="${fixture}/panel-preset.json"
 printf '%s\n' '{"schema_version":2,"game":"factorio","id":"console-vanilla","display_name":"Console vanilla","spec":{"version":"2.0.77","runtime_image":"registry.example.invalid/factorio:2@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}' >"${panel_file}"
-panel_digest="$(sha256sum -- "${panel_file}" | awk '{print $1}')"
+panel_digest="$(sha256_of "${panel_file}")"
 panel_key="preset-sources/panel/factorio/console-vanilla/${panel_digest}.json"
 mkdir -p -- "${FAKE_S3_ROOT}/spawnpoint-test-releases/$(dirname -- "${panel_key}")"
 cp -- "${panel_file}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${panel_key}"
@@ -278,7 +284,7 @@ jq -e --arg digest "${panel_digest}" --arg key "${panel_key}" --argjson github "
 # A second console preset keeps the first; a GitHub publish keeps both.
 second_file="${fixture}/panel-second.json"
 jq -c '.id = "console-two" | .display_name = "Console two"' "${panel_file}" >"${second_file}"
-second_digest="$(sha256sum -- "${second_file}" | awk '{print $1}')"
+second_digest="$(sha256_of "${second_file}")"
 second_key="preset-sources/panel/factorio/console-two/${second_digest}.json"
 mkdir -p -- "${FAKE_S3_ROOT}/spawnpoint-test-releases/$(dirname -- "${second_key}")"
 cp -- "${second_file}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${second_key}"
@@ -306,7 +312,7 @@ done
 # A console preset never takes over a GitHub id.
 taken_file="${fixture}/panel-taken.json"
 jq -c '.id = "factorio-vanilla"' "${panel_file}" >"${taken_file}"
-taken_digest="$(sha256sum -- "${taken_file}" | awk '{print $1}')"
+taken_digest="$(sha256_of "${taken_file}")"
 taken_key="preset-sources/panel/factorio/factorio-vanilla/${taken_digest}.json"
 mkdir -p -- "${FAKE_S3_ROOT}/spawnpoint-test-releases/$(dirname -- "${taken_key}")"
 cp -- "${taken_file}" "${FAKE_S3_ROOT}/spawnpoint-test-releases/${taken_key}"

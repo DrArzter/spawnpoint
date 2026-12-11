@@ -22,7 +22,7 @@ game_manifest_file() {
 
 # One fact as JSON; null when the manifest does not state it.
 game_fact() {
-  local manifest
-  manifest="$(game_manifest_file "$1")" || return 1
-  jq -c "$2" "${manifest}"
+  local game="$1" filter="$2" manifest
+  manifest="$(game_manifest_file "${game}")" || return 1
+  jq -c "${filter}" "${manifest}"
 }

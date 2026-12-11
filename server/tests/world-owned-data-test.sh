@@ -44,8 +44,9 @@ checksum_beside() {
 # Every file and link under a directory with its digest or target: equal
 # snapshots mean nothing was changed, moved or deleted.
 snapshot() {
+  local directory="$1"
   (
-    cd -- "$1"
+    cd -- "${directory}"
     find . \( -type f -o -type l \) -print0 | LC_ALL=C sort -z | while IFS= read -r -d '' path; do
       if [[ -L "${path}" ]]; then
         printf '%s -> %s\n' "${path}" "$(readlink -- "${path}")"
@@ -58,12 +59,15 @@ snapshot() {
 
 # The same, for what lies inside the subfolders only.
 folders_of() {
-  snapshot "$1" | grep '^\./[^/ ]*/'
+  local directory="$1"
+  snapshot "${directory}" | grep '^\./[^/ ]*/'
 }
 
 write() {
-  mkdir -p -- "$(dirname -- "$1")"
-  printf '%s\n' "${2:-$1}" >"$1"
+  local file="$1"
+  local content="${2:-${file}}"
+  mkdir -p -- "$(dirname -- "${file}")"
+  printf '%s\n' "${content}" >"${file}"
 }
 
 # A mv that fails when its source matches one of FAKE_MV_FAIL's patterns.
@@ -198,7 +202,8 @@ diff -r -- "${fixture}/old" "${fixture}/old-staged/data"
 # shellcheck source=../games/minecraft/game.sh
 source "${REPOSITORY_ROOT}/server/games/minecraft/game.sh"
 paths_of() {
-  game_save_paths "$1" world | tr '\0' '\n'
+  local directory="$1"
+  game_save_paths "${directory}" world | tr '\0' '\n'
 }
 adapter="${fixture}/adapter"
 write "${adapter}/world/level.dat"

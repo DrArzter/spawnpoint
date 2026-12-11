@@ -19,7 +19,7 @@ test("the local adapter's generated tool list is up to date with the catalogue",
 test("MCP offers the bounded set a feature offered it, not every tool (ADR-0095)", () => {
   assert.deepEqual([...byName.keys()].sort(), [
     "get_backup_download_link", "get_console_result", "get_control_plane", "get_host_metrics", "get_profile", "get_release",
-    "get_release_mod_link", "get_world_log_result", "get_world_pack", "list_world_backups", "read_world_log",
+    "get_release_mod_link", "get_spend", "get_world_log_result", "get_world_pack", "list_world_backups", "read_world_log",
     "send_console_command", "start_world", "stop_world",
   ]);
   assert.ok(deployedTools().tools.length > byName.size, "the assistant's catalogue is wider");
@@ -37,6 +37,13 @@ test("download tools keep the permissions their web routes have (ADR-0065)", () 
   }
   assert.deepEqual(byName.get("get_backup_download_link")?.inputSchema.required, ["gameId", "worldId", "key"]);
   assert.deepEqual(byName.get("get_release_mod_link")?.inputSchema.required, ["gameId", "presetId", "version", "sha256"]);
+});
+
+test("spend reaches an agent only for a holder of cost.read, as a read", () => {
+  const spend = byName.get("get_spend");
+  assert.equal(spend?.permission, "cost.read");
+  assert.equal(spend?.scope, "spawnpoint.read");
+  assert.equal(spend?.readOnly, true);
 });
 
 test("the console reaches an agent as the person, under the panel's permission (ADR-0063)", () => {

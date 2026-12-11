@@ -146,6 +146,22 @@ data "aws_iam_policy_document" "access_api" {
     resources = ["*"]
   }
 
+  # This month's spend (ADR-0124). Cost Explorer takes no resource, so the grant is
+  # the actions and nothing else; each request is billed, so the API caches its read.
+  statement {
+    sid       = "ReadSpend"
+    actions   = ["ce:GetCostAndUsage", "ce:GetCostForecast"]
+    resources = ["*"]
+  }
+
+  # The monthly budget's limit. The budget's name holds "$" and "/", so its ARN is matched by a wildcard;
+  # the action reads a budget's limit and changes nothing.
+  statement {
+    sid       = "ReadSpendBudget"
+    actions   = ["budgets:ViewBudget"]
+    resources = ["arn:aws:budgets::${data.aws_caller_identity.current.account_id}:budget/*"]
+  }
+
   # A host's vCPUs and memory, so a metrics percentage can be shown as cores and
   # bytes. The action takes no resource and reads only EC2's public type table.
   statement {
@@ -434,6 +450,8 @@ resource "aws_lambda_function" "access_api" {
       GAME_DNS_SUFFIX                          = var.game_dns_suffix
       REFRESH_COOKIE_SAME_SITE                 = local.custom_api_domain_enabled || var.api_behind_panel ? "Strict" : "None"
       FEATURE_FLAGS_PARAMETER                  = aws_ssm_parameter.feature_flags.name
+      SPEND_ACCOUNT_ID                         = data.aws_caller_identity.current.account_id
+      SPEND_BUDGET_NAME                        = var.spend_budget_name
     }
   }
 
@@ -528,6 +546,7 @@ locals {
     "POST /games/{gameId}/worlds/{worldId}/console",
     "GET /games/{gameId}/worlds/{worldId}/console/{commandId}",
     "GET /hosts/{instanceId}/metrics",
+    "GET /spend",
     "DELETE /hosts/{instanceId}",
     "GET /games/{gameId}/versions",
     "POST /games/{gameId}/presets",

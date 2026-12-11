@@ -3,6 +3,7 @@ import { accessApi } from "./live/access";
 import { authApi } from "./live/auth";
 import { backupsApi } from "./live/backups";
 import { metricsApi } from "./live/metrics";
+import { spendApi } from "./live/spend";
 import { operationsApi } from "./live/operations";
 import { consoleApi } from "./live/console";
 import { playerInvitationsApi } from "./live/player-invitations";
@@ -21,6 +22,7 @@ export const liveApi: SpawnpointApi = {
   ...worldsApi,
   ...backupsApi,
   ...metricsApi,
+  ...spendApi,
   ...operationsApi,
   ...consoleApi,
   ...playerInvitationsApi,

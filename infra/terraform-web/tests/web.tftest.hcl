@@ -146,7 +146,7 @@ run "no_domain_serves_the_panel_and_the_api_from_one_cloudfront_address" {
 
   assert {
     condition = (
-      length(aws_cloudfront_distribution.site.ordered_cache_behavior) == 14 &&
+      length(aws_cloudfront_distribution.site.ordered_cache_behavior) == 15 &&
       alltrue([for behavior in aws_cloudfront_distribution.site.ordered_cache_behavior : behavior.target_origin_id == "spawnpoint-access-api" && behavior.viewer_protocol_policy == "https-only"])
     )
     error_message = "Every API path goes to the API origin over HTTPS only."

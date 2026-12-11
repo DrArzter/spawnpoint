@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { AccessCandidate, AccessInvitation, ApiFailureKind, AssistantModel, BackupEntry, HostMetrics, LinkedLoginAccount, MetricRange, ModSortKey, ModSource, ModSourceFilter, SubscriptionState } from "../api/contract";
+import type { AccessCandidate, AccessInvitation, ApiFailureKind, AssistantModel, BackupEntry, HostMetrics, LinkedLoginAccount, MetricRange, ModSortKey, ModSource, ModSourceFilter, Spend, SubscriptionState } from "../api/contract";
 import type { ModSortDirection } from "./release-mods";
 import type { StatusDescriptor } from "./status";
 import type { AccessTab, ControlPlaneSnapshot, Game, Member, Operation, OwnerBootstrap, Page, PermissionInfo, Preset, Role, ServerState, Wipe, World, WorldTab } from "../model";
@@ -911,6 +911,8 @@ export type RootHomeModel = Readonly<{
   attention: Loading<readonly AttentionRow[]> | null;
   /** Each running world's host with its load; null without metrics.read. `shape` is the instance type, with access.manage. */
   hosts: Loading<readonly HostRow[]> | null;
+  /** This month's AWS spend for the whole account; null without cost.read, or where the API does not serve it. */
+  thisMonth: Loading<Spend> | null;
   /** How many hosts run, known from the running worlds before their load arrives, so placeholders keep the loaded shape. */
   hostCount: number;
   /** The newest notifications from the shared inbox store, so nothing reloads on a page switch. */

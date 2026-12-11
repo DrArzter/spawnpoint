@@ -3,6 +3,7 @@ import { demoSession } from "./data";
 import { UNREACHABLE } from "../api/error-text";
 import { clearDemoFlag, demoFailure, demoLatency, demoSignedOut, type DemoFailureCall } from "./flag";
 import * as store from "./store";
+import { demoSpend } from "./spend";
 
 /** Calls `changed` when `read` returns something other than at the last call; the first call only remembers. */
 export function changeWatcher(read: () => string, changed: () => void): () => void {
@@ -379,6 +380,12 @@ export const demoApi: SpawnpointApi = {
   async loadWorldMetrics(gameId: string, worldId: string, range: MetricRange) {
     await demoLatency();
     return store.worldMetrics(gameId, worldId, range);
+  },
+
+  async loadSpend() {
+    await demoLatency();
+    failWhenAsked("spend", "see spend");
+    return demoSpend();
   },
 
   async loadOperationProgress(gameId: string, worldId: string, operationId: string) {

@@ -7,6 +7,7 @@ They are plain TypeScript: no `node:` module, no AWS SDK, no DOM and no React, s
 - `operations.ts`: how far a world operation has come, its steps and the host's own lines.
 - `control-plane.ts`: the control-plane snapshot: games, worlds, presets, hosts and running operations.
 - `backups.ts`: a world's backup inventory.
+- `spend.ts`: this month's AWS spend: totals, forecast, budget, running totals by day and the largest services.
 - `metrics.ts`: the metric ranges and a host's or a world's metrics.
 - `access.ts`: sessions, people, roles, invitations and a person's own settings.
 - `errors.ts`: every code the panel's API refuses with.

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
-import { ApiError, failureKind, type AccessCandidate, type AccessInvitation, type ApiFailureKind, type BackupEntry, type BackupInventory, type GameVersionList, type ConfigFile, type ConfigFileContent, type ConfigFileList, type ConsoleEntry, type HostMetrics, type InvitationRecipient, type InvitationSummary, type LinkedLoginAccounts, type MetricRange, type ReleaseDiff, type ReleaseMod, type ReleaseModPage, type SavedWhitelist, type SubscriptionState, type WorldLogRead, type WorldWhitelist, type SpawnpointApi } from "../api/contract";
+import { ApiError, failureKind, type AccessCandidate, type AccessInvitation, type ApiFailureKind, type BackupEntry, type BackupInventory, type GameVersionList, type ConfigFile, type ConfigFileContent, type ConfigFileList, type ConsoleEntry, type HostMetrics, type Spend, type InvitationRecipient, type InvitationSummary, type LinkedLoginAccounts, type MetricRange, type ReleaseDiff, type ReleaseMod, type ReleaseModPage, type SavedWhitelist, type SubscriptionState, type WorldLogRead, type WorldWhitelist, type SpawnpointApi } from "../api/contract";
 import { useApi, useSignInConfig } from "../api/context";
 import type { StatusKind } from "./status";
 import { formatBytes, formatDateTime } from "../lib/format";
@@ -1466,4 +1466,11 @@ export function useHostMeters(keys: readonly Readonly<{ gameId: string; worldId:
     return [key.worldId, { cpu: reading(metrics, "cpu"), memory: reading(metrics, "memory"), metrics }] as const;
   })).then((entries) => new Map(entries)), `root-home-hosts:${id}`);
   return asLoading(state, retry, "home.hosts.retry");
+}
+
+/** This month's AWS spend for the root Home (ADR-0124), kept between page switches like the hosts' load; null while not asked for. */
+export function useSpend(enabled: boolean): Loading<Spend> | null {
+  const api = useApi();
+  const [state, retry] = useLoad(enabled ? () => api.loadSpend() : null, "root-home-spend", [enabled]);
+  return enabled ? asLoading(state, retry, "home.spend.retry") : null;
 }

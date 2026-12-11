@@ -14,10 +14,16 @@ import { aGame } from "./support/fixtures.ts";
 // Step 6: the root Home's cards, each by its own permission, and the Meter contract.
 
 test("root Home: each card shows by its own permission, never by another card's", () => {
-  assert.deepEqual(rootHomeShows(new Set()), { running: false, games: false, attention: false, hosts: false, notifications: true });
-  assert.deepEqual(rootHomeShows(new Set(["access.manage"])), { running: false, games: false, attention: true, hosts: false, notifications: true }, "the access row without status.read");
-  assert.deepEqual(rootHomeShows(new Set(["release.read"])), { running: false, games: false, attention: true, hosts: false, notifications: true }, "Needs attention with release.read (plan step 6)");
-  assert.deepEqual(rootHomeShows(new Set(["status.read", "metrics.read"])), { running: true, games: true, attention: false, hosts: true, notifications: true });
+  assert.deepEqual(rootHomeShows(new Set()), { running: false, games: false, attention: false, hosts: false, thisMonth: false, notifications: true });
+  assert.deepEqual(rootHomeShows(new Set(["access.manage"])), { running: false, games: false, attention: true, hosts: false, thisMonth: false, notifications: true }, "the access row without status.read");
+  assert.deepEqual(rootHomeShows(new Set(["release.read"])), { running: false, games: false, attention: true, hosts: false, thisMonth: false, notifications: true }, "Needs attention with release.read (plan step 6)");
+  assert.deepEqual(rootHomeShows(new Set(["status.read", "metrics.read"])), { running: true, games: true, attention: false, hosts: true, thisMonth: false, notifications: true });
+});
+
+test("root Home: This month shows with cost.read alone, and no other permission, Owner's included, stands in for it", () => {
+  assert.equal(rootHomeShows(new Set(["cost.read"])).thisMonth, true);
+  assert.deepEqual(rootHomeShows(new Set(["cost.read"])), { running: false, games: false, attention: false, hosts: false, thisMonth: true, notifications: true });
+  for (const other of ["status.read", "metrics.read", "access.manage", "release.read", "host.manage"]) assert.equal(rootHomeShows(new Set([other])).thisMonth, false, other);
 });
 
 test("root Home: a person with access.manage alone still sees Needs attention", () => {

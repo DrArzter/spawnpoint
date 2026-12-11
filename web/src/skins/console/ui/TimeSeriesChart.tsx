@@ -11,6 +11,12 @@ import { t } from "../../../i18n";
 /** `interpolated`: joined between two real readings by the server (memory only, see DESIGN.md). */
 export type ChartPoint = Readonly<{ at: string; value: number | null; interpolated?: boolean }>;
 
+/** A second line on the same axis, one value for each point (a running total for last month); a null leaves it unfinished there. */
+export type ChartCompare = Readonly<{ label: string; values: readonly (number | null)[] }>;
+
+/** A level the series is measured against, drawn as a dashed line across the plot (a budget). It counts in `ceiling` only if the caller put it there. */
+export type ChartLimit = Readonly<{ label: string; value: number }>;
+
 /** The plot's own units: the SVG stretches to its box, so lines keep their width with non-scaling strokes. */
 export const PLOT = { width: 600, height: 200, inset: 4 } as const;
 
@@ -144,7 +150,7 @@ function readingText(at: ChartPoint | null, time: (at: string) => string, format
  * value; on keyboard focus the arrows move a cursor point by point, Home and
  * End jump, and the reading is announced. "Show data" lists every reading in the plot's place.
  */
-export function TimeSeriesChart({ label, range, points, format, tick = format, time, timeTick = time, ceiling = "decimal", aside, reveal = false, pendingFrom = null }: Readonly<{
+export function TimeSeriesChart({ label, range, points, format, tick = format, time, timeTick = time, ceiling = "decimal", aside, reveal = false, pendingFrom = null, compare, limit }: Readonly<{
   label: string;
   /** The window in words, for the accessible name: "24 hours". */
   range: string;
@@ -164,6 +170,10 @@ export function TimeSeriesChart({ label, range, points, format, tick = format, t
   reveal?: boolean;
   /** The first slot not reported yet while the session runs. */
   pendingFrom?: string | null;
+  /** A second line beside the series: its value at the cursor is part of the readout and a column of the data table. */
+  compare?: ChartCompare;
+  /** A level drawn across the plot. */
+  limit?: ChartLimit;
 }>) {
   const [cursor, setCursor] = useState<number | null>(null);
   const [table, setTable] = useState(false);
@@ -175,7 +185,11 @@ export function TimeSeriesChart({ label, range, points, format, tick = format, t
   const name = [label, range, summary ? t("ui.latestValue", { value: format(summary.latest) }) : t("ui.noReadings"), summary ? t("ui.peakValue", { value: format(summary.peak.value) }) : null].filter(Boolean).join(", ");
   const at = cursor === null ? null : points[cursor] ?? null;
   const atAside = at?.value != null && cursor !== null ? aside?.(cursor) ?? null : null;
-  const reading = readingText(at, time, format, pendingAt !== null && cursor !== null && cursor >= pendingAt, atAside);
+  const compareValue = (index: number | null) => (index === null ? null : compare?.values[index] ?? null);
+  const atCompare = compare && compareValue(cursor) !== null ? t("ui.compareValue", { label: compare.label, value: format(compareValue(cursor)!) }) : null;
+  const reading = readingText(at, time, format, pendingAt !== null && cursor !== null && cursor >= pendingAt, [atAside, atCompare].filter(Boolean).join(", ") || null);
+  const compareLines = compare ? chartGeometry(compare.values.map((value, index) => ({ at: points[index]?.at ?? "", value })), max).lines : [];
+  const indexOf = new Map(points.map((point, index) => [point.at, index]));
 
   const onPointer = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -201,6 +215,7 @@ export function TimeSeriesChart({ label, range, points, format, tick = format, t
             columns={[
               { id: "time", header: t("common.time"), kind: "lead", render: (point) => time(point.at) },
               { id: "value", header: label, kind: "num", render: (point) => point.value === null ? <span className="c-faint">{readingValue(point, format, pendingAt !== null && point.at >= (pendingFrom ?? ""))}</span> : readingValue(point, format, false) },
+              ...(compare ? [{ id: "compare", header: compare.label, kind: "num" as const, render: (point: ChartPoint) => { const value = compareValue(indexOf.get(point.at) ?? null); return value === null ? <span className="c-faint">—</span> : format(value); } }] : []),
             ]}
             label={t("ui.labelReadings", { label })}
             rowKey={(point) => point.at}
@@ -236,8 +251,10 @@ export function TimeSeriesChart({ label, range, points, format, tick = format, t
                 {shape.pending && <rect className="c-chart-pending" height={PLOT.height - PLOT.inset * 2} width={shape.pending.width} x={shape.pending.x} y={PLOT.inset} />}
                 {shape.gaps.map((gap) => <rect fill={`url(#${id}-hatch)`} height={PLOT.height - PLOT.inset * 2} key={gap.x} width={gap.width} x={gap.x} y={PLOT.inset} />)}
                 {shape.areas.map((area) => <path className="c-chart-fill" d={area} key={area} />)}
+                {compareLines.map((line) => <path className="c-chart-compare" d={line} key={line} />)}
                 {shape.lines.map((line) => <path className="c-chart-line" d={line} key={line} />)}
               </g>
+              {limit && <line className="c-chart-limit" x1="0" x2={PLOT.width} y1={pointY(limit.value, max)} y2={pointY(limit.value, max)} />}
             </svg>
             {/* Lone readings are HTML marks: the stretched SVG would draw a circle as an ellipse. */}
             {shape.dots.map((dot) => <span aria-hidden="true" className="c-chart-point" key={dot.x} style={{ left: `${(dot.x / PLOT.width) * 100}%`, top: `${(dot.y / PLOT.height) * 100}%` }} />)}
@@ -249,6 +266,7 @@ export function TimeSeriesChart({ label, range, points, format, tick = format, t
                   <span>{time(at.at)}</span>
                   <strong>{readingValue(at, format, pendingAt !== null && cursor !== null && cursor >= pendingAt)}</strong>
                   {atAside && <span>{atAside}</span>}
+                  {atCompare && <span>{atCompare}</span>}
                 </span>
               </>
             )}
@@ -260,6 +278,13 @@ export function TimeSeriesChart({ label, range, points, format, tick = format, t
         </div>
       )}
       <div className="c-chart-foot">
+        {(compare || limit) && (
+          <span className="c-chart-keys">
+            <span className="c-chart-key c-chart-key-series">{label}</span>
+            {compare && <span className="c-chart-key c-chart-key-compare">{compare.label}</span>}
+            {limit && <span className="c-chart-key c-chart-key-limit">{limit.label}</span>}
+          </span>
+        )}
         <ActionButton action={action("chart.data", table ? t("ui.hideData") : t("ui.showData"), () => setTable((open) => !open), { icon: table ? "expand_less" : "expand_more" })} size="sm" variant="ghost" />
       </div>
     </div>

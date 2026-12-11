@@ -362,3 +362,14 @@ variable "spot" {
     error_message = "spot must be disabled or enabled."
   }
 }
+
+variable "spend_budget_name" {
+  description = "ADR-0124: the AWS budget whose limit the panel's spend card shows. The name infra/terraform-guardrails gives its monthly budget; a name no budget has shows no limit."
+  type        = string
+  default     = "20$/Month"
+
+  validation {
+    condition     = length(var.spend_budget_name) > 0 && length(var.spend_budget_name) <= 100
+    error_message = "spend_budget_name must be 1 to 100 characters."
+  }
+}

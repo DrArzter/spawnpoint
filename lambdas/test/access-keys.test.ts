@@ -48,6 +48,7 @@ test("every key builder returns today's literal", () => {
   assert.equal(keys.consolePrefix, "CONSOLE#");
   assert.equal(keys.downloadPartition("w1"), "DOWNLOAD#w1");
   assert.equal(keys.downloadPrefix, "DOWNLOAD#");
+  assert.deepEqual(keys.spendCacheKey, { pk: "SPEND", sk: "THIS_MONTH" });
 });
 
 test("the parsers read back what the builders write", () => {

@@ -14,6 +14,6 @@ export type GridKind = "detail" | "stat" | "name" | "band" | "metrics" | "profil
 export const InGrid = createContext(false);
 
 /** A grid is as tall as its rows; in a page's `Grow` its rows share the free height (R14, `Page`). */
-export function Grid({ kind, className, children, label }: Readonly<{ kind: GridKind; className?: string; label?: string; children: ReactNode }>) {
-  return <div aria-label={label} className={cx("c-grid", `c-grid-${kind}`, className)} data-layout="grid" role={label ? "group" : undefined} /* NOSONAR a named region of cards; <fieldset> is for form controls */><InGrid.Provider value>{children}</InGrid.Provider></div>;
+export function Grid({ kind, className, children, label, fit = false }: Readonly<{ kind: GridKind; className?: string; label?: string; /** From 1200px a list preview in a cell takes the height its sibling cell sets and shows the whole rows that fit (`TrackList fold`). */ fit?: boolean; children: ReactNode }>) {
+  return <div aria-label={label} className={cx("c-grid", `c-grid-${kind}`, className)} data-fit={fit ? "" : undefined} data-layout="grid" role={label ? "group" : undefined} /* NOSONAR a named region of cards; <fieldset> is for form controls */><InGrid.Provider value>{children}</InGrid.Provider></div>;
 }

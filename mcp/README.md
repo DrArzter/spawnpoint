@@ -7,6 +7,7 @@ Spawnpoint exposes the same tool contract through the production remote MCP endp
 - `get_profile`
 - `get_control_plane`
 - `get_host_metrics`
+- `get_spend` — this month's AWS spend for the account; needs `cost.read`
 - `list_world_backups`
 - `get_world_pack`
 - `get_release` — a release's server mods, and the players' mods when they differ (ADR-0069), with their SHA-256 digests

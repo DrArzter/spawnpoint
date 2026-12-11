@@ -211,6 +211,20 @@
     }
   },
   {
+    "name": "get_spend",
+    "title": "Get this month's spend",
+    "description": "Read this month's AWS spend for the account: the total so far, the month-end forecast, last month, the budget, the running total by day and the services that cost most. Figures can be up to a day late and are estimates.",
+    "readOnly": true,
+    "destructive": false,
+    "route": "GET /spend",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "get_world_log_result",
     "title": "Get world log result",
     "description": "Read the lines of one log read by the id read_world_log returned. Its status stays pending until the host answers.",

@@ -9,9 +9,9 @@ Each `*-routes.ts` owns one functional area's HTTP paths and declares authority
 with `publicRoute`, `sessionRoute`, `identityRoute`, or `permissionRoute`.
 Its neighboring feature module implements the requests. Authentication,
 session, profile, access administration, access invitations, control plane,
-worlds, operations, metrics, releases, backups, release promotion, console,
+worlds, operations, metrics, spend, releases, backups, release promotion, console,
 world config files, world log, assistant conversations, player invitations, OAuth, and
-MCP have separate route groups: nineteen, in the order `route-table.ts`
+MCP have separate route groups: twenty, in the order `route-table.ts`
 composes them.
 
 `route-table.ts` composes those groups and rejects duplicate route keys.
@@ -60,7 +60,7 @@ releases, world operations and promotion follow the same shape. The ports are
 `ControlPlaneSources` (`read-model.ts`, adapter `aws.ts`), `WorldRecords`
 (`world-records.ts`, adapter `aws-world-records.ts`), `SessionMachines`
 (`session-machines.ts`, adapter `aws-session-machines.ts`), `ReleaseLinks`,
-`BackupArchives` and the console's two. `test/module-boundaries.test.ts` lists
+`BackupArchives`, `SpendSource` (`spend.ts`, adapter `aws-cost-explorer-spend.ts`) and the console's two. `test/module-boundaries.test.ts` lists
 the files that still call the SDK directly; the access feature is most of them.
 
 ## Changing a feature

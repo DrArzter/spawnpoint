@@ -53,13 +53,14 @@ export function DetailValueView({ value }: Readonly<{ value: DetailValue }>) {
   }
 }
 
-export type DetailColumns = "four" | "two" | "fit" | "band";
+export type DetailColumns = "four" | "two" | "fit" | "band" | "figures";
 export type DetailSpan = "w2" | "full";
 
 /**
  * Key-value facts in equal columns: four (two under 1200px), always two, as
  * many 220px columns as fit, or a band: the facts of a full-width card
- * across its row from 760px (as many 200px columns as fit), two on a phone. A label sits above its value; a hint is a
+ * across its row from 760px (as many 200px columns as fit), two on a phone; or `figures`: four figures in one row, the
+ * last (a share with its meter and its whole) wider, two by two on a phone. A label sits above its value; a hint is a
  * faint line under the value, cut with an ellipsis and whole in its tooltip;
  * an explanation is the tooltip of an info mark.
  */

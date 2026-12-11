@@ -27,7 +27,7 @@ browser; the self-test proves both. A gate stopped by a signal stops its Chrome 
 | Themes | light everywhere; dark at 360 and 1440 |
 | Failures | the backups tab and the worlds list with `?failure=forbidden.<call>` and `?failure=unavailable.<call>` (`src/demo/flag.ts`): the box a role without the permission sees, and the box an API that did not answer shows with Retry |
 | Data | the demo, and `?demo&fixture=stress` (80-character names, more rows) at 360, 840 and 1440 |
-| Loading | every console route but the front door and the failures, at 1440 (360 follows), light, in English: loaded once whole, then again with the demo slowed (`latency=2500`) to measure it while its parts load and again with their content |
+| Loading | every console route but the front door and the failures, at 360 and 1440, light, in English: loaded once whole, then again with the demo slowed (`latency=2500`) to measure it while its parts load and again with their content |
 
 The runner waits for fonts and finished animations before it probes. It runs up to 4 tabs in parallel: four, or the number of cores when the machine has fewer.
 

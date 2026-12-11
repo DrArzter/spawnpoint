@@ -36,5 +36,5 @@ three, adds another capability, or is privileged. A new game passes only with th
   this ADR's list, and the test changes with it.
 - Root inside the container is still root on the host's user ids. User namespace remapping would close that. It
   changes the owner of every world's files, so it is a separate decision.
-- The shared observability tier is not a game's and is outside this decision. Its `cadvisor` is privileged and a host
-  service mounts the Docker socket; both stay a known gap.
+- The shared observability tier is not a game's and is outside this decision.
+  [ADR-0121](0121-the-observability-tier-holds-no-socket-a-game-can-reach.md) takes it.

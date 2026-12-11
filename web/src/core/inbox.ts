@@ -31,8 +31,13 @@ export function freshOf(entries: readonly Readonly<{ id: string; read: boolean }
  * One inbox row from one entry, for the inbox and for the front door's example alike. An entry about a world carries
  * its game, whose mark stands before the words (owner rule): from its link, else from a world topic's `game`.
  */
+function entryGameId(entry: InboxEntry): string | null {
+  if (entry.link?.worldId) return entry.link.gameId;
+  return entry.topic.startsWith("worlds.") ? entry.args.game ?? null : null;
+}
+
 export function inboxRow(entry: InboxEntry, gameOf: (gameId: string) => Game | null, open: Action | null): InboxRow {
-  const gameId = entry.link?.worldId ? entry.link.gameId : entry.topic.startsWith("worlds.") ? entry.args.game ?? null : null;
+  const gameId = entryGameId(entry);
   return {
     id: entry.id,
     text: notificationText(entry, (id) => gameOf(id)?.displayName ?? null),

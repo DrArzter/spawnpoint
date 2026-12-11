@@ -6,7 +6,10 @@ export function compareReleases(left: string, right: string): number {
   for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
     const x = a[index] ?? 0;
     const y = b[index] ?? 0;
-    if (Number.isNaN(x) || Number.isNaN(y)) return Number.isNaN(x) === Number.isNaN(y) ? left.localeCompare(right) : Number.isNaN(x) ? -1 : 1;
+    if (Number.isNaN(x) || Number.isNaN(y)) {
+      if (Number.isNaN(x) === Number.isNaN(y)) return left.localeCompare(right);
+      return Number.isNaN(x) ? -1 : 1;
+    }
     if (x !== y) return x - y;
   }
   return 0;

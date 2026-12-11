@@ -102,7 +102,8 @@ export const OWN_LINE_WEIGHT = 10;
  * even on empty page, so a tip stays inside the card when it can.
  */
 export function pointCost(onContent: boolean, onOwnLine: boolean, outsideCard: boolean): number {
-  const content = onContent ? (onOwnLine ? OWN_LINE_WEIGHT : 1) : 0;
+  let content = 0;
+  if (onContent) content = onOwnLine ? OWN_LINE_WEIGHT : 1;
   return content + (outsideCard ? 1 : 0);
 }
 

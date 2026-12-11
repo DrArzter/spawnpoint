@@ -113,9 +113,13 @@ const peakOf = (points: readonly MetricPoint[]) => Math.max(0, ...points.map((po
 
 export function metricScale(series: HostMetricSeries): MetricScale {
   const absolute = isAbsolute(series);
+  const scaledValue = (point: HostMetricSeries["points"][number]): number | null => {
+    if (point.value === null) return null;
+    return absolute ? (point.value / 100) * point.capacity! : point.value;
+  };
   const points: MetricPoint[] = series.points.map((point) => ({
     at: point.at,
-    value: point.value === null ? null : absolute ? (point.value / 100) * point.capacity! : point.value,
+    value: scaledValue(point),
     ...(point.interpolated ? { interpolated: true } : {}),
   }));
   const share = (index: number) => {

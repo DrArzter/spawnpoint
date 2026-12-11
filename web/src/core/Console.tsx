@@ -170,10 +170,15 @@ function RootHomePage({ console, skin }: Controlled) {
   const running = games.flatMap((game) => rowsOf(game).filter((row) => row.status.kind === "ok").map((row) => ({ ...row, game })));
   const meters = useHostMeters(shows.hosts ? running.map((row) => ({ gameId: row.game.id, worldId: row.world.id })) : null);
   const shared = configuredHosts(snapshot)[0];
+  const hostsOf = (): RootHomeModel["hosts"] => {
+    if (!shows.hosts) return null;
+    if (meters.status !== "ready") return meters;
+    return { status: "ready", value: hostRows(running, meters.value, shared, granted.has("access.manage")) };
+  };
   const model: RootHomeModel = {
     status: listStatus,
     running: canRead ? running : null,
-    hosts: !shows.hosts ? null : meters.status !== "ready" ? meters : { status: "ready", value: hostRows(running, meters.value, shared, granted.has("access.manage")) },
+    hosts: hostsOf(),
     hostCount: hostRows(running, new Map(), shared, false).length,
     games: shows.games ? games.map((game) => ({
       game,
@@ -463,7 +468,7 @@ function releasesModel(console: ConsoleController): ReleasesModel {
         ? action("preset.delete", t("releases.deletePreset"), () => console.requestPresetDeletion(game, preset), {
           icon: "delete_forever", danger: true,
           disabled: preset.source.kind !== "panel" || buildRunning(preset),
-          hint: preset.source.kind !== "panel" ? t("error.preset_in_repository") : buildRunning(preset) ? t("error.preset_building") : undefined,
+          hint: deleteHint(preset),
         })
         : null,
     })),
@@ -488,6 +493,11 @@ function buildRunning(preset: Preset): boolean {
 function buildHint(preset: Preset): string {
   if (preset.buildAvailable !== true) return t("releases.presetSourceSnapshotUnavailable");
   return buildRunning(preset) ? t("error.build_in_progress") : releaseBuildCopy(preset).hint;
+}
+
+function deleteHint(preset: Preset): string | undefined {
+  if (preset.source.kind !== "panel") return t("error.preset_in_repository");
+  return buildRunning(preset) ? t("error.preset_building") : undefined;
 }
 
 function createWorldHint(canManage: boolean, ready: boolean): string {

@@ -42,6 +42,16 @@ function findPreset(document: unknown, gameId: string, presetId: string): Preset
   return presets.find((preset) => preset.id === presetId) ?? null;
 }
 
+function refusalFor(preset: PresetObservation): PresetDeletion | null {
+  // A GitHub preset is deleted in its repository: the next publish would bring it back.
+  if (preset.source.kind !== "panel") return { status: "refused", error: "preset_in_repository" };
+  return preset.buildStatus === "building" ? { status: "refused", error: "preset_building" } : null;
+}
+
+async function missingPreset(ports: PresetDeletionPorts, gameId: string, presetId: string): Promise<PresetDeletion> {
+  return await ports.claimRetired(gameId, presetId) ? { status: "already_deleted" } : { status: "refused", error: "unknown_preset" };
+}
+
 export async function deletePreset(
   ports: PresetDeletionPorts,
   request: Readonly<{ gameId: string; presetId: string; confirmation: unknown; requestedBy: string }>,
@@ -52,12 +62,9 @@ export async function deletePreset(
   for (let attempt = 0; attempt < CATALOG_ATTEMPTS; attempt += 1) {
     const catalog = await ports.catalogs.read(gameId);
     const preset = catalog === null ? null : findPreset(catalog.document, gameId, presetId);
-    if (catalog === null || preset === null) {
-      return await ports.claimRetired(gameId, presetId) ? { status: "already_deleted" } : { status: "refused", error: "unknown_preset" };
-    }
-    // A GitHub preset is deleted in its repository: the next publish would bring it back.
-    if (preset.source.kind !== "panel") return { status: "refused", error: "preset_in_repository" };
-    if (preset.buildStatus === "building") return { status: "refused", error: "preset_building" };
+    if (catalog === null || preset === null) return await missingPreset(ports, gameId, presetId);
+    const refusal = refusalFor(preset);
+    if (refusal !== null) return refusal;
     // The claim first: a deletion stopped after it leaves a listed preset whose id no new preset can take.
     await ports.retireClaim(gameId, presetId);
     const next = catalogWithoutPreset(catalog.document, presetId);

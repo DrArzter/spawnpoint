@@ -50,14 +50,18 @@ export function settleSignature(snapshot: ControlPlaneSnapshot | null, expecting
   if (snapshot === null) return parts.join("|");
   for (const operation of snapshot.operations) parts.push(`operation:${operation.id}`);
   for (const host of configuredHosts(snapshot)) if (host.state === "pending" || host.state === "stopping") parts.push(`host:${host.id}:${host.state}`);
-  for (const game of snapshot.games) {
-    if (moving(game.lifecycle)) parts.push(`game:${game.id}:${game.lifecycle!.observedState}`);
-    for (const world of game.worlds) {
-      if (moving(world.session)) parts.push(`world:${world.id}:${world.session!.observedState}`);
-    }
-    for (const preset of game.presets) if (preset.buildStatus === "building") parts.push(`build:${game.id}:${preset.id}`);
-  }
+  for (const game of snapshot.games) parts.push(...gameSignature(game));
   return parts.join("|");
+}
+
+function gameSignature(game: ControlPlaneSnapshot["games"][number]): string[] {
+  const parts: string[] = [];
+  if (moving(game.lifecycle)) parts.push(`game:${game.id}:${game.lifecycle!.observedState}`);
+  for (const world of game.worlds) {
+    if (moving(world.session)) parts.push(`world:${world.id}:${world.session!.observedState}`);
+  }
+  for (const preset of game.presets) if (preset.buildStatus === "building") parts.push(`build:${game.id}:${preset.id}`);
+  return parts;
 }
 
 /** Whether the poll should run: the snapshot is in transition, or a request was accepted and its operation is not listed yet. */

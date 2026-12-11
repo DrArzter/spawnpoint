@@ -83,6 +83,8 @@ export type ControlPlaneObservation = Omit<ControlPlaneSnapshot, "deployment">;
 /** What a viewer may know of a world's session: never the lease or the fence (contract/control-plane.ts). */
 export type WorldSessionView = WorldSession;
 
+const marketOf = (onDemand: boolean) => (onDemand ? "on-demand" as const : "spot" as const);
+
 function sessionView(serverId: string, record: LifecycleRecord | null): WorldSessionView | null {
   if (record === null) return null;
   return {
@@ -219,7 +221,7 @@ export async function readControlPlaneSnapshot(
           placement: world.placement ?? "configured",
           auth: record?.auth ?? null,
           market: options.spotEnabled === true && world.placement === "fleet" && gameSpot[game.id] === true
-            ? (record?.onDemand === true ? "on-demand" as const : "spot" as const)
+            ? marketOf(record?.onDemand === true)
             : null,
           materialization: world.materialization ?? "existing",
           preset: world.preset ?? null,

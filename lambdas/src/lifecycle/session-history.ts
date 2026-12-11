@@ -33,6 +33,15 @@ function requireId(name: string, value: unknown): string {
   return value;
 }
 
+async function recordProof(proofs: GameProofStore, gameId: string | undefined, worldId: string, at: Date): Promise<void> {
+  if (!GAME_ID.test(gameId ?? "")) return;
+  try {
+    await proofs.record({ gameId: gameId as string, worldId, firstReadyAt: at.toISOString() });
+  } catch (error) {
+    console.warn("could not record the game's proof", gameId, error);
+  }
+}
+
 /**
  * Keeps one bounded item per world. The lifecycle lease already allows one
  * session of a world at a time, so a conflict is a retry of the same step.
@@ -58,13 +67,7 @@ export function createSessionHistoryCoordinator(
       if (!stored) continue;
       // A session opens its history when it is ready: that proves its game here.
       // The proof is a convenience of the panel; it never fails a start.
-      if (input.action === "openSessionHistory" && proofs && GAME_ID.test(input.gameId ?? "")) {
-        try {
-          await proofs.record({ gameId: input.gameId as string, worldId, firstReadyAt: now().toISOString() });
-        } catch (error) {
-          console.warn("could not record the game's proof", input.gameId, error);
-        }
-      }
+      if (input.action === "openSessionHistory" && proofs) await recordProof(proofs, input.gameId, worldId, now());
       return { entries: next.length };
     }
     throw new Error("session history changed repeatedly during conditional write");

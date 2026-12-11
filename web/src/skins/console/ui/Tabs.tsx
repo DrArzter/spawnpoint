@@ -71,9 +71,9 @@ export function Tabs<Id extends string>({ label, prefix, tabs, value, onChange, 
     const fade = Number.parseFloat(getComputedStyle(row).getPropertyValue("--c-tab-fade")) || 0;
     const start = active.offsetLeft;
     const endEdge = start + active.offsetWidth;
-    const left = start < row.scrollLeft ? start - fade
-      : endEdge > row.scrollLeft + row.clientWidth - fade ? endEdge + fade - row.clientWidth
-      : null;
+    let left: number | null = null;
+    if (start < row.scrollLeft) left = start - fade;
+    else if (endEdge > row.scrollLeft + row.clientWidth - fade) left = endEdge + fade - row.clientWidth;
     const to = { left: active.offsetLeft, width: active.offsetWidth, scroll: left ?? row.scrollLeft };
     const placed = line.dataset.placed !== undefined;
     line.dataset.placed = "";

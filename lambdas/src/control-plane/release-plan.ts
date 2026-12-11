@@ -99,7 +99,10 @@ function clientOnly(manifest: Manifest): readonly PlanMod[] {
   return rawFiles(spec(manifest).addons).filter((addon) => addon.side === "client").map((addon) => entry(addon, index));
 }
 
-const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+const byText = (a: string, b: string): number => {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+};
 
 type Pairing = Readonly<{ pairs: readonly (readonly [PlanMod, PlanMod])[]; olds: readonly PlanMod[]; news: readonly PlanMod[] }>;
 
@@ -197,13 +200,14 @@ export function releasePlan(nextValue: unknown, previousValue: unknown): Release
   const first = previous === null;
   const old: Manifest = previous ?? { server: { mods: [] } };
   const byId = modIndex(next) !== null && modIndex(old) !== null;
+  const matchedBy = byId ? "mod_id" : "file_name";
   return {
     schema_version: 1,
     game: manifestGame(next, LEGACY_GAME_ID) ?? LEGACY_GAME_ID,
     preset: manifestPreset(next),
     release: next.release as string,
     previous_release: first ? null : old.release as string,
-    matched_by: first ? null : byId ? "mod_id" : "file_name",
+    matched_by: first ? null : matchedBy,
     minecraft: valueChange(text(spec(old).version), text(spec(next).version), first),
     loader: valueChange(loader(old), loader(next), first),
     runtime: valueChange(text(spec(old).runtime_image), text(spec(next).runtime_image), first),

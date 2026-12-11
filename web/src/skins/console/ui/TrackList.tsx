@@ -223,7 +223,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
           <div className={cx("c-tracklist-head", !tracks.some((track) => !track.quietHeader && track.kind !== "optional") && "c-tracklist-head-wide")} role="row">
             {tracks.map((track, index) => (
               <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="columnheader">
-                {track.headerCell ? <><span className="c-sr">{track.header}</span>{track.headerCell}</> : track.quietHeader ? <span className="c-sr">{track.header}</span> : track.header}
+                {headerContent(track)}
               </span>
             ))}
           </div>
@@ -261,6 +261,11 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
  * end edge, else one line. A one-line stack whose title has a compact line also
  * holds the second line its rows show under 1024px.
  */
+function headerContent<Row>(track: Track<Row>) {
+  if (track.headerCell) return <><span className="c-sr">{track.header}</span>{track.headerCell}</>;
+  return track.quietHeader ? <span className="c-sr">{track.header}</span> : track.header;
+}
+
 function placeholder<Row>(track: Track<Row>) {
   if (track.placeholder !== undefined) return track.placeholder;
   if (track.kind === "stack") {

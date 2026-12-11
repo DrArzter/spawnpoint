@@ -3,7 +3,7 @@ import { findGameModule } from "../../control-plane/game-modules.ts";
 import { listDependencies, listVersions, VersionQueryError, type VersionDocuments } from "../../control-plane/game-versions.ts";
 import { panelPreset } from "../../control-plane/panel-presets.ts";
 import { deletePreset, type PresetDeletionPorts } from "../../control-plane/preset-deletion.ts";
-import { specValue } from "../../control-plane/preset-form.ts";
+import { specValue, type PresetForm } from "../../control-plane/preset-form.ts";
 import type { PanelPresetPorts } from "../../control-plane/s3-panel-presets.ts";
 import { errorResponse, parseJsonObject, response, type Response } from "./http.ts";
 
@@ -42,23 +42,8 @@ export function presetsFeature(ports: PanelPresetPorts, documents: VersionDocume
       const formPaths = new Set(form.fields.map((field) => field.path));
       const extra = leafPaths(input.spec).filter((path) => !formPaths.has(path));
       if (extra.length > 0) return errorResponse(400, "invalid_preset", { problems: extra.map((path) => `spec.${path}: not set from the console`) });
-      // Every list field the spec fills names a value from its list, read with the spec's own values.
-      for (const [path, list] of Object.entries(form.lists)) {
-        const value = specValue(input.spec, path);
-        if (value === undefined) continue;
-        const values = Object.fromEntries(listDependencies(list).flatMap((dependency) => {
-          const given = specValue(input.spec, dependency);
-          return given === undefined ? [] : [[dependency, given]];
-        }));
-        let versions;
-        try {
-          versions = await listVersions(list, values, documents);
-        } catch (error) {
-          if (error instanceof VersionQueryError) return errorResponse(400, "invalid_preset", { problems: [`spec.${path}: has no list for this preset`] });
-          return errorResponse(502, "version_list_unavailable");
-        }
-        if (!versions.some((listed) => listed.id === value)) return errorResponse(400, "invalid_preset", { problems: [`spec.${path}: not a listed version`] });
-      }
+      const listRefusal = await listFieldRefusal(form, input.spec, documents);
+      if (listRefusal !== null) return listRefusal;
       if ((await ports.presetIds(gameId)).includes(preset.id)) return errorResponse(409, "preset_exists");
       // Two requests for one new id: the first revision to claim it keeps it.
       if (!await ports.claim(preset)) return errorResponse(409, "preset_exists");
@@ -73,6 +58,27 @@ export function presetsFeature(ports: PanelPresetPorts, documents: VersionDocume
       return response(202, { gameId, presetId: preset.id, revision: preset.digest });
     },
   };
+}
+
+// Every list field the spec fills names a value from its list, read with the spec's own values.
+async function listFieldRefusal(form: PresetForm, spec: unknown, documents: VersionDocuments): Promise<Response | null> {
+  for (const [path, list] of Object.entries(form.lists)) {
+    const value = specValue(spec, path);
+    if (value === undefined) continue;
+    const values = Object.fromEntries(listDependencies(list).flatMap((dependency) => {
+      const given = specValue(spec, dependency);
+      return given === undefined ? [] : [[dependency, given]];
+    }));
+    let versions;
+    try {
+      versions = await listVersions(list, values, documents);
+    } catch (error) {
+      if (error instanceof VersionQueryError) return errorResponse(400, "invalid_preset", { problems: [`spec.${path}: has no list for this preset`] });
+      return errorResponse(502, "version_list_unavailable");
+    }
+    if (!versions.some((listed) => listed.id === value)) return errorResponse(400, "invalid_preset", { problems: [`spec.${path}: not a listed version`] });
+  }
+  return null;
 }
 
 function leafPaths(value: unknown, prefix = ""): string[] {

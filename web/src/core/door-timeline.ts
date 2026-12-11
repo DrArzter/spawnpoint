@@ -86,8 +86,16 @@ export function doorFrame(tick: number, world: string, game: string, now: number
   const order = DOOR_STEPS.map((item) => item.step);
   const reached = (target: DoorStep) => order.indexOf(step) >= order.indexOf(target);
   // Host time counts from the running step's start; once stopped, the run's time is spent, in the budget only.
-  const ranMinutes = step === "running" ? minutes - began.running : step === "stopped" ? began.stopped - began.running : 0;
+  const ranMinutesOf = (): number => {
+    if (step === "running") return minutes - began.running;
+    return step === "stopped" ? began.stopped - began.running : 0;
+  };
+  const ranMinutes = ranMinutesOf();
   const hostState = HOST[step];
+  const hostOf = (): DoorFrame["host"] => {
+    if (hostState === "starting") return { kind: "progress", label: t("landing.hostLaunching") };
+    return hostState === "running" ? hostStatus("running") : { kind: "off", label: t("landing.hostShutDown") };
+  };
   const at = (minutesAgo: number) => new Date(now - minutesAgo * 60_000).toISOString();
   const entry = (id: string, topic: string, severity: InboxEntry["severity"], message: string, args: Record<string, string>, minutesAgo: number): InboxEntry =>
     ({ id, topic, severity, message, args, link: null, at: at(minutesAgo), read: true });
@@ -114,7 +122,7 @@ export function doorFrame(tick: number, world: string, game: string, now: number
     status: STATUS[step](),
     hostState,
     // The host's own words, never the world's (a state is said once in a card): Launching, Running, Shut down.
-    host: hostState === "starting" ? { kind: "progress", label: t("landing.hostLaunching") } : hostState === "running" ? hostStatus("running") : { kind: "off", label: t("landing.hostShutDown") },
+    host: hostOf(),
     hostSeconds: hostState === "running" ? ranMinutes * 60 : 0,
     budgetPercent: BUDGET_BEFORE + (ranMinutes / 60) * BUDGET_PERCENT_PER_HOUR,
     inbox: [...said, ...older],

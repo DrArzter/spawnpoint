@@ -86,9 +86,13 @@ export function sessionControlAvailability(
   if (action === "stop" && (fleet || !sharedSession.recoveryPending) && failedStop(game, world, blocking) !== null) return { action, disabled: false, hint: t("world.stopDidNotFinish") };
   const refusal = fleet ? fleetRefusal(world, game) : sharedRefusal(sharedSession, action);
   if (refusal !== null) return refuse(refusal);
-  if (fleet && fleetSessionOf(world)?.observedState === "stopping") return { action, disabled: false, hint: t("world.stopDidNotFinish") };
-  if (fleet) return { action, disabled: false, hint: action === "start" ? t("world.launchReuseBilledFleet") : t("world.saveBackUpSession") };
-  return { action, disabled: false, hint: action === "start" ? t("world.startBilledSessionShared") : t("world.saveBackUpStopSession") };
+  return { action, disabled: false, hint: availableHint(world, action, fleet) };
+}
+
+function availableHint(world: World, action: SessionAction, fleet: boolean): string {
+  if (fleet && fleetSessionOf(world)?.observedState === "stopping") return t("world.stopDidNotFinish");
+  if (fleet) return action === "start" ? t("world.launchReuseBilledFleet") : t("world.saveBackUpSession");
+  return action === "start" ? t("world.startBilledSessionShared") : t("world.saveBackUpStopSession");
 }
 
 // A request in flight holds its own world, and a configured world also holds

@@ -134,6 +134,22 @@ function parseFootprint(value: unknown): Footprint | undefined | null {
   return { memoryMiB, cores };
 }
 
+type BuildFields = Pick<PresetObservation, "releases" | "latestRelease" | "buildStatus" | "olderReleases">;
+
+function parseBuild(preset: Readonly<Record<string, unknown>>, digest: string): BuildFields | null {
+  const status = preset.build_status;
+  if (status !== "unbuilt" && status !== "building" && status !== "ready" && status !== "failed") return null;
+  const latestRelease = preset.latest_release;
+  if (latestRelease !== null && (typeof latestRelease !== "string" || !RELEASE.test(latestRelease))) return null;
+  const releases = parseReleases(preset.releases);
+  if (releases === null) return null;
+  if (status === "ready" && (latestRelease === null || !releases.includes(latestRelease))) return null;
+  if (status !== "ready" && latestRelease !== null && !releases.includes(latestRelease)) return null;
+  const olderReleases = parseOlderReleases(preset.built_from, releases, digest);
+  if (olderReleases === null) return null;
+  return { releases, latestRelease, buildStatus: status, olderReleases };
+}
+
 function parsePreset(candidate: unknown, catalogSource: CatalogSource | null, gameId: string, ids: ReadonlySet<string>): PresetObservation | null {
   const preset = object(candidate);
   if (preset === null || typeof preset.id !== "string" || !ID.test(preset.id) || ids.has(preset.id)) return null;
@@ -143,16 +159,8 @@ function parsePreset(candidate: unknown, catalogSource: CatalogSource | null, ga
   if (source === null) return null;
   if (typeof preset.display_name !== "string" || preset.display_name.length < 1 || preset.display_name.length > 80) return null;
   if (typeof preset.profile_digest !== "string" || !SHA256.test(preset.profile_digest)) return null;
-  const status = preset.build_status;
-  if (status !== "unbuilt" && status !== "building" && status !== "ready" && status !== "failed") return null;
-  const latestRelease = preset.latest_release;
-  if (latestRelease !== null && (typeof latestRelease !== "string" || !RELEASE.test(latestRelease))) return null;
-  const releases = parseReleases(preset.releases);
-  if (releases === null) return null;
-  if (status === "ready" && (latestRelease === null || !releases.includes(latestRelease))) return null;
-  if (status !== "ready" && latestRelease !== null && !releases.includes(latestRelease)) return null;
-  const olderReleases = parseOlderReleases(preset.built_from, releases, preset.profile_digest);
-  if (olderReleases === null) return null;
+  const build = parseBuild(preset, preset.profile_digest);
+  if (build === null) return null;
   const footprint = parseFootprint(preset.footprint);
   if (footprint === null) return null;
   return {
@@ -161,10 +169,7 @@ function parsePreset(candidate: unknown, catalogSource: CatalogSource | null, ga
     gameId,
     source,
     profileDigest: preset.profile_digest,
-    releases,
-    latestRelease,
-    buildStatus: status,
-    olderReleases,
+    ...build,
     ...(footprint === undefined ? {} : { footprint }),
   };
 }

@@ -20,8 +20,13 @@ function useWiring(): Partial<Wiring> {
   return useContext(FieldContext) ?? {};
 }
 
-export function Field({ label, error, hint, end, className, children }: Readonly<{
+export function Field({ label, error, hint, end, group = false, className, children }: Readonly<{
   label: string;
+  /**
+   * The control is a group that names itself (a Choice): the label is its caption, not a `<label>` of one input,
+   * and is hidden from assistive technology so the name is read once.
+   */
+  group?: boolean;
   /** Why the value cannot be used; one line. */
   error?: string | null;
   /** A short definition of the field, as an info mark's tooltip after the label. */
@@ -40,7 +45,7 @@ export function Field({ label, error, hint, end, className, children }: Readonly
       <div className={cx("c-field", className)}>
         <span className="c-field-label-row">
           <span className="c-field-label-start">
-            <label className="c-field-label" htmlFor={id}>{label}</label>
+            {group ? <span aria-hidden="true" className="c-field-label">{label}</span> : <label className="c-field-label" htmlFor={id}>{label}</label>}
             {hint && <span aria-label={hint} className="c-field-hint" data-tip={hint} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}><Icon name="info" size={16} /></span>}
           </span>
           {end}

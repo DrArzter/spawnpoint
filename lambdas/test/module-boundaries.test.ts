@@ -56,7 +56,7 @@ test("the domain imports nothing but the domain and the shared contract", async 
       assert.match(name, /^node:/, `${source.path} imports ${name}: the domain depends on no package`);
     }
     for (const target of source.local) {
-      assert.ok(target.startsWith("domain/") || target.startsWith("../contract/"), `${source.path} imports ${target}`);
+      assert.ok(target.startsWith("domain/") || target.startsWith("../../contract/"), `${source.path} imports ${target}`);
     }
   }
 });

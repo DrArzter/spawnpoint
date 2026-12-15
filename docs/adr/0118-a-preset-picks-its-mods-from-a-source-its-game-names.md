@@ -1,7 +1,7 @@
 # ADR-0118 — A preset picks its mods from a source its game names
 
 - Status: Proposed
-- Date: 2026-12-10
+- Date: 2026-12-10; section 7 (collections) added 2026-12-15
 - Milestone: M6
 - Builds on: [ADR-0116](0116-a-preset-is-a-shared-envelope-and-a-game-spec.md) (a console preset, and a game's own
   `spec`), [ADR-0088](0088-a-game-declares-its-facts-once.md) (a game declares its facts once),
@@ -100,7 +100,61 @@ permission to edit presets accepts or rejects it. An accepted suggestion goes in
 revision can hold updates and new mods with one changelog. A new suggestion is a notification topic
 ([ADR-0113](0113-notifications-are-modules-topics-sources-and-channels.md)).
 
-### 7. The order of work
+### 7. A Zomboid preset can follow a Steam Workshop collection
+
+A Workshop collection is a list that its author edits in place. It has no history and no commit: an item is added,
+removed or moved, and the old list is gone. An item has no versions either; only its newest upload exists. So the
+platform does not ask Steam what changed. It keeps its own record of what it took, and compares Steam's answer with
+that record.
+
+**The source.** A Zomboid preset's `spec.mods` holds either single Workshop items, or one `collection` id. With a
+collection, the collection is the whole mod list; the preset adds no item beside it. The `steam-workshop` adapter
+reads the collection with `ISteamRemoteStorage/GetCollectionDetails` and each item with `GetPublishedFileDetails`.
+Both are public calls with no key (checked on 2026-12-15 with a public collection of 20 items). A child of type
+collection is read in turn, once, in the place it has in its parent.
+
+**The snapshot.** A build writes, in the preset revision, the collection as it found it:
+
+| Field | From | Use |
+| --- | --- | --- |
+| `items[]` in collection order | `children[].publishedfileid`, `sortorder` | Membership and load order |
+| `items[].upload` | `hcontent_file` | Changes with each upload of the item: the item's version for this project |
+| `items[].updated` | `time_updated` | What a person reads in the draft |
+| `items[].title` | `title` | What a person reads in the draft |
+| `items[].modIds[]`, `items[].maps[]` | The item's `mod.info` files, read from the captured files | `Mods=` and `Map=` of the server |
+| `items[].sha256` | The captured files ([prior-art](../prior-art.md), "capture, not resolve") | The release identity |
+
+Mod IDs and map folders come from the files, not from the item's description, because the description is free text.
+Where one item holds more than one Mod ID, all of them load unless the preset names the ones to load (the open
+question below).
+
+**A check compares, and writes the comparison as the update draft of section 5.** "Check for updates" reads the
+collection and its items again, and compares them with the snapshot of the preset's current revision:
+
+| Change | How it is found | Draft line |
+| --- | --- | --- |
+| Item added | Its id is not in the snapshot | Added, with its title; its Mod IDs show once the build captures it |
+| Item removed | A snapshot id is not in the collection | Removed. Marked as a risk: a removed map or item mod can break a save |
+| Item moved | The order of the ids differs | Load order changed |
+| Item updated | `hcontent_file` differs | Updated, with the old and new `time_updated` |
+| Item gone | `GetPublishedFileDetails` gives no result, or the item is banned or hidden | No longer on the Workshop. The release keeps the files it captured; the line asks to keep or remove it |
+
+A check that finds no line writes no draft. The collection's own `time_updated` is not used to skip the
+comparison, because it is not known to change when only an item in it changes.
+
+**Who approves.** As in section 5: a person removes lines or approves the draft, the approved draft writes a new
+revision, the builder captures the files, and the release is approved and promoted. A removal line stays a separate
+line, so a person can take an update without a removal. Nothing applies itself.
+
+**Live mode with a collection.** In live mode the host takes the newest upload of each item at each start, but the
+list of items stays the one of the approved revision. A world never gains or loses a mod at a start because the
+collection's author changed the collection. A change of the list is always a draft.
+
+**When a check runs.** On demand, and once a day for every preset that follows a collection. The daily check only
+writes the draft and sends a notification ([ADR-0113](0113-notifications-are-modules-topics-sources-and-channels.md));
+it approves nothing.
+
+### 8. The order of work
 
 1. The API and the form that save a console preset, starting with Factorio and a version only.
 2. The `factorio-portal` adapter and `ModPicker`, stored mode.
@@ -108,6 +162,11 @@ revision can hold updates and new mods with one changelog. A new suggestion is a
 4. Suggestions.
 5. The `steam-workshop` adapter for Project Zomboid, stored and live.
 6. Valheim with Thunderstore, after its preset schema.
+
+A Zomboid preset that follows a collection (section 7) may go first, before steps 2 to 4, because the group plays
+Zomboid with a collection today. It needs the console preset of step 1, the capture build, and the snapshot. Its first
+check can show the comparison as a plain list before the draft and its approval exist; the next revision is then made
+by hand.
 
 ## Consequences
 
@@ -138,6 +197,10 @@ revision can hold updates and new mods with one changelog. A new suggestion is a
 | Let updates with no dependency change apply themselves | The owner approves every change. |
 
 ## Open questions
+
+- Whether a change of the items in a collection changes the collection's own `time_updated`. Section 7 does not
+  depend on it.
+- How long a capture of a large collection takes, and how much the release store grows with it.
 
 - Whether the Steam Workshop API returns change notes. If not, a Zomboid draft line shows only the update date.
 - Whether the Factorio portal API searches by text. If not, the adapter searches its own copy of the mod list.

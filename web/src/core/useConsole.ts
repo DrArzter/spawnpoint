@@ -156,6 +156,8 @@ export type ConsoleController = Readonly<{
   requestCreateWorld: (game: Game, preset?: Preset | null) => void;
   /** Opens the preset form of a game (ADR-0116). */
   requestCreatePreset: (game: Game) => void;
+  /** Opens what changed in the collection a preset follows (ADR-0118 section 7). */
+  requestModCheck: (game: Game, preset: Preset) => void;
   requestPresetDeletion: (game: Game, preset: Preset) => void;
   requestBuild: (game: Game, preset: Preset) => void;
   /** Asks to delete a persistent host no world is placed on (ADR-0100). */
@@ -176,6 +178,8 @@ export type ConsoleController = Readonly<{
   closeCreating: () => void;
   creatingPreset: Game | null;
   closeCreatingPreset: () => void;
+  checkingMods: Readonly<{ game: Game; preset: Preset }> | null;
+  closeModCheck: () => void;
   createWorld: (game: Game, preset: Preset, name: string, release: string, placement: WorldPlacement, connectivity: World["connectivity"], auth?: "game") => Promise<void>;
   editing: { game: Game; world: World } | null;
   closeEditing: () => void;
@@ -225,6 +229,7 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
   const [invite, setInvite] = useState<{ game: Game; world: World } | null>(null);
   const [creating, setCreating] = useState<{ game: Game; preset: Preset | null } | null>(null);
   const [creatingPreset, setCreatingPreset] = useState<Game | null>(null);
+  const [checkingMods, setCheckingMods] = useState<Readonly<{ game: Game; preset: Preset }> | null>(null);
   const [editing, setEditing] = useState<{ game: Game; world: World } | null>(null);
   const [savingWorldSettings, setSavingWorldSettings] = useState(false);
   const [editingGameSettings, setEditingGameSettings] = useState<{ game: Game; world: World } | null>(null);
@@ -237,6 +242,7 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
     setInvite(null);
     setCreating(null);
     setCreatingPreset(null);
+    setCheckingMods(null);
     setEditing(null);
     setEditingGameSettings(null);
   }, [shownPage]);
@@ -646,6 +652,9 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
     requestPresetDeletion: (target, preset) => setConfirmation({ kind: "delete-preset", game: target, preset }),
     creatingPreset,
     closeCreatingPreset: () => setCreatingPreset(null),
+    requestModCheck: (target, preset) => setCheckingMods({ game: target, preset }),
+    checkingMods,
+    closeModCheck: () => setCheckingMods(null),
     createWorld,
     editing,
     closeEditing: () => setEditing(null),

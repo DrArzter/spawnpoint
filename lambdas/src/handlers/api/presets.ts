@@ -4,6 +4,9 @@ import { listDependencies, listVersions, VersionQueryError, type VersionDocument
 import { panelPreset } from "../../control-plane/panel-presets.ts";
 import { deletePreset, type PresetDeletionPorts } from "../../control-plane/preset-deletion.ts";
 import { specValue, type PresetForm } from "../../control-plane/preset-form.ts";
+import { ModSourceUnavailable } from "../../control-plane/mod-collections.ts";
+import { presetModChanges, withCollectionSnapshots, type CollectionSources } from "../../control-plane/preset-mods.ts";
+import { workshopId } from "../../domain/mod-collection-changes.ts";
 import type { PanelPresetPorts } from "../../control-plane/s3-panel-presets.ts";
 import { errorResponse, parseJsonObject, response, type Response } from "./http.ts";
 
@@ -14,8 +17,39 @@ const DELETE_REFUSALS: Readonly<Record<string, number>> = {
   preset_in_repository: 409, preset_building: 409, catalog_changed: 409,
 };
 
-export function presetsFeature(ports: PanelPresetPorts, documents: VersionDocuments, deletion?: PresetDeletionPorts) {
+export function presetsFeature(ports: PanelPresetPorts, documents: VersionDocuments, deletion?: PresetDeletionPorts, collections: CollectionSources = {}, now: () => Date = () => new Date()) {
   return {
+    // ADR-0118 section 7: the collection a link names, as its source has it now, before a preset is saved with it.
+    async previewCollection(gameId: string, link: string | undefined): Promise<Response> {
+      const field = findGameModule(gameId)?.presetForm?.fields.find((candidate) => candidate.kind === "collection");
+      const source = field?.source === undefined ? undefined : collections[field.source];
+      if (source === undefined) return errorResponse(404, "not_found");
+      const id = link === undefined ? null : workshopId(link);
+      if (id === null) return errorResponse(400, "invalid_collection");
+      try {
+        const collection = await source.read(id);
+        return collection === null ? errorResponse(404, "unknown_collection") : response(200, collection);
+      } catch (error) {
+        if (error instanceof ModSourceUnavailable) return errorResponse(502, "mod_source_unavailable");
+        throw error;
+      }
+    },
+
+    // ADR-0118 section 7: what changed in the collection since the preset's current revision took its snapshot.
+    async modChanges(gameId: string, presetId: string): Promise<Response> {
+      const form = findGameModule(gameId)?.presetForm;
+      if (form === null || form === undefined || ports.revision === undefined) return errorResponse(404, "not_found");
+      const document = await ports.revision(gameId, presetId);
+      if (document === null) return errorResponse(404, "unknown_preset");
+      try {
+        const changes = await presetModChanges(form, (document as { spec?: unknown }).spec, collections, now());
+        return changes === null ? errorResponse(404, "preset_has_no_collection") : response(200, changes);
+      } catch (error) {
+        if (error instanceof ModSourceUnavailable) return errorResponse(502, "mod_source_unavailable");
+        throw error;
+      }
+    },
+
     // ADR-0119: a console preset leaves the catalog; its worlds stay, and its releases are offered to retirement.
     async deletePreset(identity: Identity, gameId: string, presetId: string, body: string | undefined): Promise<Response> {
       if (deletion === undefined || findGameModule(gameId) === undefined) return errorResponse(404, "not_found");
@@ -35,13 +69,22 @@ export function presetsFeature(ports: PanelPresetPorts, documents: VersionDocume
       if (module.presetSchema === null || form === null) return errorResponse(404, "game_has_no_presets");
       // A body that is not one JSON object is the dispatcher's 400 (invalid_json).
       const input = parseJsonObject({ body });
-      const result = panelPreset(module, input);
-      if ("errors" in result) return errorResponse(400, "invalid_preset", { problems: result.errors });
-      const { preset } = result;
       // Only what the form sets: a runtime image or any other key stays in reviewed Git presets.
       const formPaths = new Set(form.fields.map((field) => field.path));
       const extra = leafPaths(input.spec).filter((path) => !formPaths.has(path));
       if (extra.length > 0) return errorResponse(400, "invalid_preset", { problems: extra.map((path) => `spec.${path}: not set from the console`) });
+      // A collection field names a link; the revision keeps the collection's id and its snapshot (ADR-0118 section 7).
+      let snapshot;
+      try {
+        snapshot = await withCollectionSnapshots(form, input.spec, collections);
+      } catch (error) {
+        if (error instanceof ModSourceUnavailable) return errorResponse(502, "mod_source_unavailable");
+        throw error;
+      }
+      if ("problem" in snapshot) return errorResponse(400, "invalid_preset", { problems: [snapshot.problem] });
+      const result = panelPreset(module, { ...input, spec: snapshot.spec });
+      if ("errors" in result) return errorResponse(400, "invalid_preset", { problems: result.errors });
+      const { preset } = result;
       const listRefusal = await listFieldRefusal(form, input.spec, documents);
       if (listRefusal !== null) return listRefusal;
       if ((await ports.presetIds(gameId)).includes(preset.id)) return errorResponse(409, "preset_exists");

@@ -17,6 +17,7 @@ import { chooseFile } from "./choose-file";
 import { useConsole, type ConsoleController } from "./useConsole";
 import { attentionRows, attentionShown } from "./attention";
 import { type HostLoad, useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useCreatePreset, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics, useSpend } from "./data";
+import { useModChanges } from "./mod-collections";
 import { newestRunning, progressModel, useOperationProgress } from "./operation-progress";
 import { backupOverview } from "./world-overview";
 import { persistentHostNotice } from "./hosts";
@@ -44,6 +45,7 @@ export function ConsoleRoot({ session, skin, looks }: Readonly<{ session: Active
       <ConfirmationController console={console} skin={skin} />
       {console.invite && <InvitationController console={console} game={console.invite.game} skin={skin} world={console.invite.world} />}
       {console.creatingPreset && <CreatePresetController console={console} game={console.creatingPreset} skin={skin} />}
+      {console.checkingMods && <ModChangesController console={console} game={console.checkingMods.game} preset={console.checkingMods.preset} skin={skin} />}
       {console.creating && <CreateWorldController console={console} game={console.creating.game} preset={console.creating.preset} skin={skin} />}
       {console.editing && <WorldSettingsController console={console} game={console.editing.game} skin={skin} world={console.editing.world} />}
       {console.editingGameSettings && <GameSettingsController console={console} game={console.editingGameSettings.game} skin={skin} world={console.editingGameSettings.world} />}
@@ -468,6 +470,14 @@ function releasesModel(console: ConsoleController): ReleasesModel {
         hint: createWorldHint(canManage, startableReleases(preset).length > 0),
       }) : null,
       build: game ? presetBuildAction(console, game, preset) : null,
+      // Only where the game's presets can follow a collection; a repository's preset is checked there (ADR-0118 section 7).
+      checkMods: game?.presetForm?.some((field) => field.kind === "collection") === true && granted.has("release.read")
+        ? action("preset.mods", t("mods.checkMods"), () => console.requestModCheck(game, preset), {
+          icon: "sync",
+          disabled: preset.source.kind !== "panel",
+          ...(preset.source.kind !== "panel" ? { hint: t("mods.checkConsolePresetsOnly") } : {}),
+        })
+        : null,
       // Every row has it, so the rows keep one action track; a repository's preset is deleted there.
       remove: game && console.capabilities.has("presetDeletion") && granted.has("preset.delete")
         ? action("preset.delete", t("releases.deletePreset"), () => console.requestPresetDeletion(game, preset), {
@@ -582,6 +592,10 @@ function CreatePresetController({ console, skin, game }: Controlled & Readonly<{
     notify: console.notify,
   });
   return <skin.CreatePresetSheet model={model} />;
+}
+
+function ModChangesController({ console, skin, game, preset }: Controlled & Readonly<{ game: Game; preset: Preset }>) {
+  return <skin.ModChangesSheet model={useModChanges(game, preset, console.closeModCheck)} />;
 }
 
 function WorldSettingsController({ console, skin, game, world }: Controlled & Readonly<{ game: Game; world: World }>) {

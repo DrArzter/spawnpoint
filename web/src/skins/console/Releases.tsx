@@ -134,6 +134,6 @@ function Searchable<Row>({ label, search, placeholder, columns, rows, rowKey, lo
 
 /** One menu per row, as in Worlds and Access: the action column keeps one control (DESIGN.md, `Overflow`). */
 function PresetActions({ row }: Readonly<{ row: PresetRow }>) {
-  const actions = [row.build, row.createWorld, row.remove].filter((item): item is NonNullable<typeof item> => item !== null && item !== undefined);
+  const actions = [row.build, row.createWorld, row.checkMods, row.remove].filter((item): item is NonNullable<typeof item> => item !== null && item !== undefined);
   return actions.length > 0 ? <Overflow actions={actions} label={t("common.moreLabel", { label: row.preset.displayName })} size="sm" /> : null;
 }

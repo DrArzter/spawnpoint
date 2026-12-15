@@ -1,3 +1,5 @@
+import { DEMO_COLLECTION_SNAPSHOTS, demoCollection, demoModChanges, demoWorkshopId } from "./mod-collections";
+import type { ModChanges, ModCollection } from "../api/contract";
 import { ApiError, identityDeletionRefusal, type Inbox, type InboxEntry, type MarkRead, type AssistantConversation, type AssistantModel, type ConversationEntry, type ConversationSummary, type WorldLogRead, type ConfigFileContent, type ConfigFileList, type SavedConfigFile, type AccessCandidate, type AccessIdentity, type AccessRole, type AccessRoleDirectory, type AccessRoleDraft, type AppearancePreference, type BackupEntry, type BackupInventory, type InvitationRecipient, type InvitationSummary, type SubscriptionState, type ApiErrorCode, type GameVersionList, type PresetDraft, type HostLogLine, type PromotionResult, type ConsoleEntry, type FileLink, type DiffClasses, type DiffMod, type DiffValue, type HostMetrics, type MetricRange, type OperationProgress, type OperationStep, type ReleaseDiff, type ModSource, type ReleaseMod, type ReleaseModPage, type ReleaseModQuery, type ReleasePackName, type SavedWhitelist, type WorldWhitelist } from "../api/contract";
 import { API_ERROR_TEXT } from "../api/error-text";
 import { startableReleases } from "../core/presets";
@@ -543,6 +545,7 @@ const DEMO_LOADERS: Readonly<Record<string, (version: string) => readonly string
 
 // The demo's lists, by field path, read with the values the form sends.
 function demoList(field: string, values: Readonly<Record<string, string>>, gameId = "minecraft"): readonly { id: string; releasedAt: string | null }[] | null {
+  if (field === "version" && gameId === "zomboid") return [{ id: "42", releasedAt: null }];
   if (field === "version") return gameId === "factorio" ? DEMO_FACTORIO_VERSIONS : DEMO_VERSIONS;
   const loader = values["loader.type"];
   if (field !== "loader.version" || loader === undefined || !Object.hasOwn(DEMO_LOADERS, loader) || values.version === undefined) return null;
@@ -561,7 +564,10 @@ export function createPreset(gameId: string, draft: PresetDraft): { presetId: st
   settle();
   const owner = game(gameId);
   if (owner.presetForm === null) refuse(404, "game_has_no_presets");
-  const { version, loader } = draft.spec as { version?: string; loader?: { type?: string; version?: string } };
+  const { version, loader, mods } = draft.spec as { version?: string; loader?: { type?: string; version?: string }; mods?: { collection?: string } };
+  const collectionId = mods?.collection === undefined ? null : demoWorkshopId(mods.collection);
+  const collection = collectionId === null ? null : demoCollection(collectionId);
+  if (mods !== undefined && collection === null) refuse(400, "invalid_preset");
   const loaderListed = loader === undefined
     || (demoList("loader.version", { "loader.type": loader.type ?? "", version: version ?? "" }, gameId) ?? []).some((listed) => listed.id === loader.version);
   if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(draft.id) || draft.displayName.trim() === "" || [...draft.displayName].length > 80
@@ -569,6 +575,7 @@ export function createPreset(gameId: string, draft: PresetDraft): { presetId: st
   // A deleted preset's id stays claimed, as in the deployment (ADR-0119).
   if (owner.presets.some((preset) => preset.id === draft.id) || deletedPresets.has(`${gameId}/${draft.id}`)) refuse(409, "preset_exists");
   const revision = demoDigest(JSON.stringify({ gameId, ...draft }));
+  if (collection !== null) collectionSnapshots.set(`${gameId}/${draft.id}`, { collection: collection.id, title: collection.title, items: collection.items.map(({ id, title, upload, updated }) => ({ id, title, upload, updated })) });
   owner.presets.push({
     id: draft.id, displayName: draft.displayName, source: { kind: "panel", revision }, profileDigest: demoDigest(revision),
     releases: [], buildStatus: "unbuilt", latestRelease: null, buildAvailable: true,
@@ -577,6 +584,22 @@ export function createPreset(gameId: string, draft: PresetDraft): { presetId: st
 }
 
 const deletedPresets = new Set<string>();
+const collectionSnapshots = new Map(Object.entries(DEMO_COLLECTION_SNAPSHOTS));
+
+/** A collection a preset can follow, as the demo's Workshop has it now. */
+export function modCollection(gameId: string, link: string): ModCollection {
+  if (!game(gameId).presetForm?.some((field) => field.kind === "collection")) refuse(404, "not_found");
+  const id = demoWorkshopId(link);
+  if (id === null) refuse(400, "invalid_collection");
+  return demoCollection(id) ?? refuse(404, "unknown_collection");
+}
+
+/** What changed in the collection a preset follows since its revision took its snapshot. */
+export function modChanges(gameId: string, presetId: string): ModChanges {
+  const snapshot = collectionSnapshots.get(`${gameId}/${presetId}`);
+  if (snapshot === undefined) refuse(404, game(gameId).presets.some((preset) => preset.id === presetId) ? "preset_has_no_collection" : "unknown_preset");
+  return demoModChanges(snapshot, new Date());
+}
 
 /** A console preset leaves the game; its worlds stay and keep their releases (ADR-0119). */
 export function deletePreset(gameId: string, presetId: string): void {

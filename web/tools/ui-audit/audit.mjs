@@ -332,6 +332,15 @@ const STEP = `(async (step) => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   if (step.click) { const el = first(step.click); if (!el) return "absent"; el.scrollIntoView({ block: "center" }); el.click(); return "ok"; }
   if (step.focus) { const el = first(step.focus); if (!el) return "absent"; el.scrollIntoView({ block: "center" }); el.focus(); el.dispatchEvent(new PointerEvent("pointerover", { bubbles: true })); return "ok"; }
+  // Types into a controlled field as a person would (the value setter React watches, then input), and presses Enter there.
+  if (step.type) {
+    const el = first(step.type.into);
+    if (!el) return "absent";
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, step.type.text);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    if (step.type.enter) el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    return "ok";
+  }
   if (step.key) { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: step.key, bubbles: true })); window.dispatchEvent(new KeyboardEvent("keydown", { key: step.key, bubbles: true })); return "ok"; }
   if (step.action) {
     const all = Array.from(document.querySelectorAll("[data-action='" + step.action + "']"))
@@ -536,7 +545,8 @@ async function runState(tab, job) {
 
 // Every dialog a state opens is pressed on its dim area with a real mouse,
 // down and up outside its box, and must be gone: every dialog and side panel,
-// a confirmation included. A surface that covers the screen has no dim area.
+// a confirmation included. A surface with unsaved input asks first: its Discard
+// is pressed, and then it must be gone. A surface that covers the screen has no dim area.
 async function pressDim(tab) {
   const at = await tab.evaluate(`(() => {
     const root = document.querySelector("dialog[data-audit-root][open]");
@@ -549,6 +559,12 @@ async function pressDim(tab) {
   if (at === null) return { dimOpen: [] };
   for (const type of ["mousePressed", "mouseReleased"]) await tab.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", clickCount: 1 }); // NOSONAR one press, in order
   await settle(tab);
+  const asked = await tab.evaluate(`(() => {
+    const discard = document.querySelector("dialog[data-audit-root][open] .c-dialog-ask [data-action='ui.discard']");
+    discard?.click();
+    return Boolean(discard);
+  })()`);
+  if (asked) await settle(tab);
   const open = await tab.evaluate(`Boolean(document.querySelector("dialog[data-audit-root]")?.open)`);
   const box = { x: Math.round(at.x), y: Math.round(at.y), w: 0, h: 0 };
   return {

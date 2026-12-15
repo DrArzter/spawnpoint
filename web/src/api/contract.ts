@@ -10,6 +10,7 @@ import type { WorldLogRead } from "../../../contract/world-log";
 import type { Inbox, MarkRead } from "../../../contract/notifications";
 import type { AssistantConversation, AssistantModel, ConversationSummary } from "../../../contract/assistant";
 import type { ConfigFileContent, ConfigFileList, SavedConfigFile } from "../../../contract/config-files";
+import type { ModChanges, ModCollection } from "../../../contract/mod-collections";
 import { t } from "../i18n";
 
 // Shapes the API and the panel share live in ../contract (review X2).
@@ -30,6 +31,7 @@ export type { WorldLogRead, WorldLogStatus } from "../../../contract/world-log";
 export type { Inbox, InboxEntry, MarkRead, NotificationLink, NotificationSeverity } from "../../../contract/notifications";
 export type { AssistantConversation, AssistantModel, AssistantProposal, ConversationEntry, ConversationStatus, ConversationSummary } from "../../../contract/assistant";
 /** A world's own config files (contract/config-files.ts). */
+export type { ModChange, ModChanges, ModCollection, ModCollectionEntry, ModCollectionItem } from "../../../contract/mod-collections";
 export type { ConfigFile, ConfigFileContent, ConfigFileList, ConfigFileSource, SavedConfigFile } from "../../../contract/config-files";
 export type { BackupInventory, ConsoleEntry, HostMetrics, MetricRange, OperationProgress, Spend };
 export type { SpendPoint, SpendService } from "../../../contract/spend";
@@ -265,6 +267,10 @@ export type SpawnpointApi = Readonly<{
   loadGameVersions(gameId: string, field: string, values: Readonly<Record<string, string>>): Promise<GameVersionList>;
   /** Stores a console preset and asks the catalog to publish it; it is listed, unbuilt, within a minute. */
   requestCreatePreset(gameId: string, draft: PresetDraft): Promise<{ presetId: string; revision: string }>;
+  /** A mod collection a preset can follow, as its source has it now (ADR-0118 section 7). */
+  loadModCollection(gameId: string, link: string): Promise<ModCollection>;
+  /** What changed in the collection a console preset follows since its current revision (ADR-0118 section 7). */
+  loadModChanges(gameId: string, presetId: string): Promise<ModChanges>;
   /** Deletes a console preset (ADR-0119); its worlds stay. */
   requestPresetDeletion(gameId: string, presetId: string): Promise<void>;
   requestUpdateWorldSettings(gameId: string, worldId: string, placement: "configured" | "fleet", connectivity: "zerotier" | "raw" | "route53", auth?: "game" | "external", market?: "spot" | "on-demand"): Promise<void>;

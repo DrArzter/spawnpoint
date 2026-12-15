@@ -128,12 +128,13 @@ test("connection fields: a fleet world cannot pick ZeroTier; a persistent one ma
   assert.match(persistentPublic, /data-action="world\.connection\.private"/, "the one line carries its way out: the private network");
 });
 
-test("hosting & connection: one row a setting on Choice, pricing with the host before the connection, in a dialog sized to its rows (open item 3)", () => {
+test("hosting & connection: one field a setting on Choice, pricing with the host before the connection, in a side panel (open item 3)", () => {
   const chosen: string[] = [];
   const model: WorldSettingsModel = { game, world, stopped: true, connection: fleet, market: { value: "spot", set: (market) => chosen.push(market) }, valid: true, dirty: false, save: spy("world.settings.save", "Save settings", { disabled: true, hint: "Nothing has changed." }), cancel: spy("sheet.close", "Cancel") };
   const markup = renderToStaticMarkup(createElement(WorldSettingsSheet, { model }));
-  assert.match(markup, /^<dialog[^>]*class="c-dialog"/, "a short form is a dialog, not a side panel");
-  assert.equal(markup.match(/class="c-setting"/g)?.length, 3, "hosting, pricing and connection, one row each");
+  assert.match(markup, /^<dialog[^>]*class="c-panel"/, "a form that changes a world is a side panel");
+  assert.equal(markup.match(/class="c-field"/g)?.length, 3, "hosting, pricing and connection, one field each");
+  assert.doesNotMatch(markup, /<label class="c-field-label"/, "a Choice names itself; its caption is no label of one input");
   assert.match(markup, /data-choice="hosting".*data-choice="market".*data-choice="connection"/s, "pricing sits with the host, before the connection");
   assert.doesNotMatch(markup, /c-radios/, "the radio cards are gone");
   assert.doesNotMatch(markup, /data-cancel=""/, "nothing to discard: no Cancel; the close button is the way out");
@@ -201,24 +202,24 @@ test("invitation: direct lists players with a checkbox, marks the unreachable, a
   assert.doesNotMatch(broadcast, /type="checkbox"/, "broadcast has no player list");
 });
 
-const listField = (options: PresetFieldModel["options"], value = "") => ({ path: "version", label: "Minecraft version", options, value, set: noop });
+const listField = (options: Extract<PresetFieldModel, { kind: "select" }>["options"], value = "") => ({ kind: "select" as const, path: "version", label: "Minecraft version", options, value, set: noop });
 const loaderField: PresetFieldModel = {
-  path: "loader.type", label: "Loader", value: "", set: noop,
+  kind: "select", path: "loader.type", label: "Loader", value: "", set: noop,
   options: { status: "ready", value: [{ value: "", label: "Vanilla" }, { value: "fabric", label: "Fabric" }, { value: "forge", label: "Forge" }] },
 };
 
-test("create preset: the name, the id and each field of the schema as settings rows", () => {
+test("create preset: a side panel with the name, the id and each field of the schema, each labelled", () => {
   const model: CreatePresetModel = {
     game, name: "Vanilla", setName: noop, id: "vanilla", setId: noop, idInvalid: false, dirty: true,
     fields: [listField({ status: "ready", value: [{ value: "1.21.4", label: "1.21.4 · latest" }, { value: "1.21.3", label: "1.21.3" }] }, "1.21.4"), loaderField],
     submit: spy("preset.create", "Create preset"), cancel: spy("sheet.close", "Cancel"),
   };
   const markup = renderToStaticMarkup(createElement(CreatePresetSheet, { model }));
-  assert.equal(markup.match(/class="c-setting"/g)?.length, 4, "one row each for the name, the id, the version and the loader");
-  assert.match(markup, /aria-label="Minecraft version"/);
+  assert.equal(markup.match(/class="c-field"/g)?.length, 4, "one field each for the name, the id, the version and the loader");
+  assert.match(markup, /<label class="c-field-label" for="[^"]+">Minecraft version<\/label>/);
   assert.match(markup, /<option value="1\.21\.4"[^>]*>1\.21\.4 · latest<\/option>/);
-  assert.match(markup, /aria-label="Loader"[^]*<option value=""[^>]*>Vanilla<\/option>[^]*>Fabric<\/option>[^]*>Forge<\/option>/, "the choice offers its none first");
-  assert.match(markup, /aria-label="ID"[^>]*value="vanilla"|value="vanilla"[^>]*aria-label="ID"|aria-invalid="false"[^>]*aria-label="ID"/);
+  assert.match(markup, />Loader<\/label>[^]*<option value=""[^>]*>Vanilla<\/option>[^]*>Fabric<\/option>[^]*>Forge<\/option>/, "the choice offers its none first");
+  assert.match(markup, /value="vanilla"/);
   assert.match(markup, /data-action="preset\.create"/);
   const taken = renderToStaticMarkup(createElement(CreatePresetSheet, { model: { ...model, idInvalid: true } }));
   assert.match(taken, /aria-invalid="true"/, "a taken or malformed id is marked on its field");

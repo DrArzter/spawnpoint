@@ -1,5 +1,5 @@
 import type { ControlPlaneSnapshot, SettingValue, WorldGameSettings } from "../../model";
-import { ApiError, type ApiErrorBody, type GameVersionList, type PresetDraft, type WorldLogRead, type ConfigFileContent, type ConfigFileList, type SavedConfigFile, type FileLink, type ReleaseDiff, type ReleaseModPage, type ReleaseModQuery, type ReleasePackName, type SavedWhitelist, type SessionOperation, type SpawnpointApi, type StopPlayersPolicy, type WorldLifecycleAction, type WorldWhitelist } from "../contract";
+import { ApiError, type ApiErrorBody, type GameVersionList, type ModChanges, type ModCollection, type PresetDraft, type WorldLogRead, type ConfigFileContent, type ConfigFileList, type SavedConfigFile, type FileLink, type ReleaseDiff, type ReleaseModPage, type ReleaseModQuery, type ReleasePackName, type SavedWhitelist, type SessionOperation, type SpawnpointApi, type StopPlayersPolicy, type WorldLifecycleAction, type WorldWhitelist } from "../contract";
 import { API_ERROR_TEXT } from "../error-text";
 import { request, requestOrNull } from "./request";
 import { t } from "../../i18n";
@@ -113,6 +113,20 @@ export const worldsApi = {
       valid: (answer) => typeof answer.presetId === "string" && typeof answer.revision === "string",
     });
     return { presetId: created.presetId as string, revision: created.revision as string };
+  },
+
+  async loadModCollection(gameId: string, link: string): Promise<ModCollection> {
+    return request<ModCollection>(`/games/${encodeURIComponent(gameId)}/mod-collections?${new URLSearchParams({ link })}`, {
+      failure: t("error.mod_source_unavailable"),
+      valid: (answer) => typeof answer.title === "string" && Array.isArray(answer.items) && Array.isArray(answer.gone),
+    });
+  },
+
+  async loadModChanges(gameId: string, presetId: string): Promise<ModChanges> {
+    return request<ModChanges>(`/games/${encodeURIComponent(gameId)}/presets/${encodeURIComponent(presetId)}/mod-changes`, {
+      failure: t("error.mod_source_unavailable"),
+      valid: (answer) => typeof answer.checkedAt === "string" && Array.isArray(answer.changes),
+    });
   },
 
   async requestPresetDeletion(gameId: string, presetId: string): Promise<void> {

@@ -15,3 +15,21 @@ html[data-skin="console"] .c-releases-build {
 html[data-skin="console"] .c-track-end > .c-releases-build {
   flex-direction: row-reverse;
 }
+
+/* A collection a preset follows (ADR-0118 section 7): its title and counts over its items. */
+html[data-skin="console"] .c-collection {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding-block: 12px;
+}
+
+/* The head starts where the list's rows start. */
+html[data-skin="console"] .c-collection-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-inline: var(--c-card-x);
+}

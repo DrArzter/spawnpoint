@@ -1,4 +1,4 @@
-import type { ConfirmationModel, ConnectionFieldsModel, CreatePresetModel, CreateWorldModel, GameSettingField, GameSettingsModel, InvitationModel, MarketFieldModel, WorldMarket, WorldPlacement, WorldSettingsModel } from "../../core/models";
+import type { CollectionFieldModel, ConfirmationModel, ConnectionFieldsModel, CreatePresetModel, ModChangesModel, CreateWorldModel, GameSettingField, GameSettingsModel, InvitationModel, MarketFieldModel, WorldMarket, WorldPlacement, WorldSettingsModel } from "../../core/models";
 import type { ApiFailureKind } from "../../api/contract";
 import { action, type Action } from "../../core/actions";
 import { failureView } from "../../core/failure";
@@ -6,6 +6,7 @@ import { startableLatest, startableReleases } from "../../core/presets";
 import type { World } from "../../model";
 import { routeHash } from "../../routing";
 import { ActionButton } from "./ui/ActionButton";
+import { Avatar } from "./ui/Avatar";
 import { Ago } from "./ui/Ago";
 import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
@@ -16,11 +17,11 @@ import { Checkbox, Field, FieldAction, NumberInput, Select, TextInput, Toggle, t
 import { Indicator } from "./ui/Indicator";
 import { Notice } from "./ui/Notice";
 import { Person } from "./ui/Person";
-import { Setting, Settings } from "./ui/Setting";
 import { Segmented } from "./ui/Segmented";
 import { SidePanel } from "./ui/SidePanel";
 import { Status } from "./ui/Status";
 import { TrackList, TrackTitle, type Track } from "./ui/TrackList";
+import { Skeleton } from "./ui/Skeleton";
 import { t } from "../../i18n";
 
 // Dialogs and side panels (spec §6.7). The scope dialog lives in Scope.tsx.
@@ -57,7 +58,7 @@ export function ConfirmationDialog({ model }: Readonly<{ model: ConfirmationMode
 const CONNECTION_ICONS = { zerotier: "hub", raw: "public", route53: "language" } as const;
 
 /**
- * Where a world runs and how players reach it: one row a setting, each a Choice (open item 3). A refused option says
+ * Where a world runs and how players reach it: one field a setting, each a Choice (open item 3). A refused option says
  * why in its tooltip. A public game port is one line, with the private network as its way out where it is offered.
  */
 function ConnectionRows({ model, market = null }: Readonly<{ model: ConnectionFieldsModel; market?: MarketFieldModel | null }>) {
@@ -72,9 +73,9 @@ function ConnectionRows({ model, market = null }: Readonly<{ model: ConnectionFi
   const connection: readonly ChoiceOption<World["connectivity"]>[] = model.connections.map((option) => ({ value: option.value, label: option.label, icon: CONNECTION_ICONS[option.value], disabled: option.disabled, hint: option.hint }));
   const privateNetwork = model.connections.some((option) => option.value === "zerotier" && !option.disabled);
   return <>
-    <Setting label={t("world.hosting")}><Choice label={t("world.hosting")} name="hosting" onChange={model.setPlacement} options={hosting} value={model.placement} /></Setting>
-    {market && <Setting label={t("world.pricing")}><Choice label={t("world.pricing")} name="market" onChange={market.set} options={markets} value={market.value} /></Setting>}
-    <Setting label={t("world.connection")}><Choice label={t("world.connection")} name="connection" onChange={model.setConnectivity} options={connection} value={model.connectivity} /></Setting>
+    <Field group label={t("world.hosting")}><Choice label={t("world.hosting")} name="hosting" onChange={model.setPlacement} options={hosting} value={model.placement} /></Field>
+    {market && <Field group label={t("world.pricing")}><Choice label={t("world.pricing")} name="market" onChange={market.set} options={markets} value={market.value} /></Field>}
+    <Field group label={t("world.connection")}><Choice label={t("world.connection")} name="connection" onChange={model.setConnectivity} options={connection} value={model.connectivity} /></Field>
     {model.connectivity !== "zerotier" && (
       <Notice detail="tooltip" notice={{
         id: "public-port", tone: "warning", title: t("world.gamePortPublic"), description: t("world.setGamesPasswordAllowlist"),
@@ -92,57 +93,139 @@ export function CreateWorldSheet({ model }: Readonly<{ model: CreateWorldModel }
     ...[...(model.preset ? startableReleases(model.preset) : [])].reverse().map((version) => ({ value: version, label: version === (model.preset && startableLatest(model.preset)) ? t("world.versionLatest", { version }) : version })),
   ];
   const releasesHref = routeHash({ page: "releases", accessTab: "users", gameId: model.game.id, worldId: null });
-  // A short form: a dialog sized to its rows, not a side panel.
+  // A side panel, as every form that makes or changes a preset or a world.
   return (
-    <Dialog actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("common.createWorld")}>
-      <Settings>
-        <Setting label={t("common.name")}>
-          <TextInput aria-label={t("common.name")} autoComplete="off" maxLength={80} onChange={(event) => model.setName(event.target.value)} value={model.name} />
-        </Setting>
-        <Setting label={t("common.preset")}>
-          {ready
-            ? <Select aria-label={t("common.preset")} onChange={(event) => model.setPresetId(event.target.value)} options={presets} value={model.presetId} />
-            : <a href={releasesHref}>{t("world.noReadyPreset")}</a>}
-        </Setting>
-        {ready && (
-          <Setting label={t("common.release")}>
-            <Select aria-label={t("common.release")} disabled={!model.preset} onChange={(event) => model.setRelease(event.target.value)} options={releases} value={model.release} />
-          </Setting>
-        )}
-        <ConnectionRows model={model.connection} />
-      </Settings>
-    </Dialog>
+    <SidePanel actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("common.createWorld")}>
+      <Field label={t("common.name")}>
+        <TextInput autoComplete="off" maxLength={80} onChange={(event) => model.setName(event.target.value)} value={model.name} />
+      </Field>
+      {ready
+        ? (
+          <Field label={t("common.preset")}>
+            <Select onChange={(event) => model.setPresetId(event.target.value)} options={presets} value={model.presetId} />
+          </Field>
+        )
+        : <Field group label={t("common.preset")}><a href={releasesHref}>{t("world.noReadyPreset")}</a></Field>}
+      {ready && (
+        <Field label={t("common.release")}>
+          <Select disabled={!model.preset} onChange={(event) => model.setRelease(event.target.value)} options={releases} value={model.release} />
+        </Field>
+      )}
+      <ConnectionRows model={model.connection} />
+    </SidePanel>
   );
 }
 
-/** A preset made in the console (ADR-0116): a short form, a dialog sized to its rows. */
+/**
+ * A preset made in the console (ADR-0116): a side panel, so a collection the preset follows shows every item it holds
+ * (ADR-0118 section 7).
+ */
 export function CreatePresetSheet({ model }: Readonly<{ model: CreatePresetModel }>) {
   return (
-    <Dialog actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("releases.createPreset")}>
-      <Settings>
-        <Setting label={t("common.name")}>
-          <TextInput aria-label={t("common.name")} autoComplete="off" maxLength={80} onChange={(event) => model.setName(event.target.value)} value={model.name} />
-        </Setting>
-        <Setting label={t("releases.presetId")}>
-          <TextInput aria-invalid={model.idInvalid} aria-label={t("releases.presetId")} autoComplete="off" maxLength={32} mono onChange={(event) => model.setId(event.target.value)} spellCheck={false} value={model.id} />
-        </Setting>
-        {model.fields.map((field) => (
-          <Setting key={field.path} label={field.label}>
-            {field.options.status === "error"
-              ? <ListUnavailable label={field.label} state={field.options} />
-              : (
-                <Select
-                  aria-busy={field.options.status === "loading"}
-                  aria-label={field.label}
-                  disabled={field.options.status === "loading"}
-                  onChange={(event) => field.set(event.target.value)}
-                  options={field.options.status === "loading" ? [{ value: "", label: t("common.loading") }] : field.options.value}
-                  value={field.value}
-                />
-              )}
-          </Setting>
-        ))}
-      </Settings>
+    <SidePanel actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("releases.createPreset")}>
+      <Field label={t("common.name")}>
+        <TextInput autoComplete="off" maxLength={80} onChange={(event) => model.setName(event.target.value)} value={model.name} />
+      </Field>
+      <Field label={t("releases.presetId")}>
+        <TextInput aria-invalid={model.idInvalid} autoComplete="off" maxLength={32} mono onChange={(event) => model.setId(event.target.value)} spellCheck={false} value={model.id} />
+      </Field>
+      {model.fields.map((field) => field.kind === "collection" ? <CollectionField field={field} key={field.path} /> : (
+        <Field key={field.path} label={field.label}>
+          {field.options.status === "error"
+            ? <ListUnavailable label={field.label} state={field.options} />
+            : (
+              <Select
+                aria-busy={field.options.status === "loading"}
+                disabled={field.options.status === "loading"}
+                onChange={(event) => field.set(event.target.value)}
+                options={field.options.status === "loading" ? [{ value: "", label: t("common.loading") }] : field.options.value}
+                value={field.value}
+              />
+            )}
+        </Field>
+      ))}
+    </SidePanel>
+  );
+}
+
+/** A collection a preset follows (ADR-0118 section 7): its link, read on Read or Enter, and every item it holds now. */
+function CollectionField({ field }: Readonly<{ field: CollectionFieldModel }>) {
+  const state = field.collection;
+  return (
+    <>
+      <Field label={field.label}>
+        <FieldAction>
+          <TextInput
+            autoComplete="off"
+            mono
+            onChange={(event) => field.set(event.target.value)}
+            // Enter reads the link; it never submits the preset form around it.
+            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); field.read.run(); } }}
+            placeholder={t("mods.collectionLinkPlaceholder")}
+            spellCheck={false}
+            value={field.value}
+          />
+          <ActionButton action={field.read} />
+        </FieldAction>
+      </Field>
+      {state?.status === "error" && <LoadError error={state.error} kind={state.kind} retry={state.retry} size="sm" title={t("mods.collectionCouldNotRead")} verb={t("mods.readCollection")} />}
+      {state !== null && state.status !== "error" && (
+        <section aria-label={t("mods.collectionItems")} className="c-collection">
+          <span className="c-collection-head">
+            {state.status === "ready"
+              ? <a href={state.value.href} rel="noreferrer" target="_blank">{state.value.title}</a>
+              : <Skeleton text width="12em" />}
+            {state.status === "ready" && <Chip>{t("mods.modCount", { count: state.value.items.length })}</Chip>}
+            {state.status === "ready" && state.value.size !== null && <Chip>{state.value.size}</Chip>}
+            {state.status === "ready" && state.value.gone > 0 && <Status status={{ kind: "warning", label: t("mods.goneCount", { count: state.value.gone }) }} />}
+          </span>
+          <TrackList
+            header={false}
+            label={t("mods.collectionItems")}
+            loading={state.status === "loading"}
+            rowKey={(item) => item.id}
+            rows={state.status === "ready" ? state.value.items : []}
+            tracks={[
+              { id: "picture", header: t("mods.picture"), width: "auto", kind: "plain", quietHeader: true, render: (item) => <Avatar name={item.title} photoUrl={item.image} tone="quiet" /> },
+              { id: "mod", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (item) => <TrackTitle href={item.href} title={<span data-cut={item.title}>{item.title}</span>} /> },
+              { id: "size", header: t("mods.size"), width: "auto", kind: "num", blank: (item) => item.size === null, render: (item) => item.size },
+              { id: "updated", header: t("mods.updated"), width: "auto", kind: "end", render: (item) => <Ago at={item.updated} /> },
+            ]}
+          />
+        </section>
+      )}
+    </>
+  );
+}
+
+/** What changed in the collection a preset follows since its revision took its snapshot; it changes nothing. */
+export function ModChangesSheet({ model }: Readonly<{ model: ModChangesModel }>) {
+  const state = model.changes;
+  const value = state.status === "ready" ? state.value : null;
+  return (
+    <Dialog actions={<ActionButton action={model.recheck} />} cancel={model.close} title={t("mods.changesOf", { preset: model.presetName })} wide>
+      {state.status === "error"
+        ? <LoadError error={state.error} kind={state.kind} retry={state.retry} title={t("mods.changesCouldNotRead")} verb={t("mods.checkMods")} />
+        : (
+          <div className="c-collection">
+            <span className="c-collection-head">
+              {value ? <a href={value.href} rel="noreferrer" target="_blank">{value.title}</a> : <Skeleton text width="12em" />}
+              {value && <Ago at={value.checkedAt} prefix={t("mods.checked")} />}
+            </span>
+            <TrackList
+              empty={<Empty icon="done_all" size="sm" title={t("mods.noChanges")} />}
+              label={t("mods.changes")}
+              loading={state.status === "loading"}
+              rowKey={(row) => row.id}
+              rows={value?.rows ?? []}
+              tracks={[
+                { id: "item", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle href={row.href ?? undefined} title={<span data-cut={row.title}>{row.title}</span>} /> },
+                { id: "change", header: t("common.change"), width: "auto", render: (row) => <Status status={row.status} /> },
+                { id: "updated", header: t("mods.updated"), width: "auto", kind: "end", blank: (row) => row.updated === null, render: (row) => row.updated !== null && <Ago at={row.updated} /> },
+              ]}
+            />
+          </div>
+        )}
     </Dialog>
   );
 }
@@ -159,11 +242,10 @@ function ListUnavailable({ label, state }: Readonly<{ label: string; state: Read
 }
 
 export function WorldSettingsSheet({ model }: Readonly<{ model: WorldSettingsModel }>) {
-  // A short form: a dialog sized to its rows, not a side panel.
   return (
-    <Dialog actions={<ActionButton action={model.save} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("world.hostingConnection")}>
-      <Settings><ConnectionRows market={model.market} model={model.connection} /></Settings>
-    </Dialog>
+    <SidePanel actions={<ActionButton action={model.save} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("world.hostingConnection")}>
+      <ConnectionRows market={model.market} model={model.connection} />
+    </SidePanel>
   );
 }
 

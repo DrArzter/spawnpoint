@@ -189,6 +189,10 @@ export const API_ERROR_CODES = [
   "world_not_running",
   "world_session_active",
   "world_settings_conflict",
+  "invalid_collection",
+  "unknown_collection",
+  "mod_source_unavailable",
+  "preset_has_no_collection",
 ] as const;
 
 export type ApiErrorCode =

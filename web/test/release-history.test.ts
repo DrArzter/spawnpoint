@@ -100,7 +100,7 @@ test("a console preset's id follows its name and fits the API's shape", () => {
 });
 
 test("the form's fields make the spec at their paths; a choice left out adds nothing", () => {
-  const field = (path: string, value: string) => ({ path, label: path, options: { status: "loading" } as const, value, set: () => {} });
+  const field = (path: string, value: string) => ({ kind: "select" as const, path, label: path, options: { status: "loading" } as const, value, set: () => {} });
   assert.deepEqual(specOf([field("version", "1.21.4"), field("loader.type", "")]), { version: "1.21.4" });
   assert.deepEqual(specOf([field("version", "1.21.4"), field("loader.type", "fabric"), field("loader.version", "0.16.10")]), { version: "1.21.4", loader: { type: "fabric", version: "0.16.10" } });
 });

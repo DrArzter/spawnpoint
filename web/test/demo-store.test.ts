@@ -297,7 +297,8 @@ test("a console preset is listed at once, unbuilt, with the console as its sourc
   assert.deepEqual(preset.source, { kind: "panel", revision: created.revision });
   assert.throws(() => store.createPreset(GAME, { id: "console-vanilla", displayName: "Again", spec: { version: versions.latest } }), /already exists/);
   assert.throws(() => store.createPreset(GAME, { id: "other", displayName: "Other", spec: { version: "0.1" } }), /not valid/);
-  assert.throws(() => store.gameVersions("zomboid", "version", {}), /no list of versions/);
+  // Zomboid's builds are declared on its schema (ADR-0118 section 7); its image publishes none.
+  assert.deepEqual(store.gameVersions("zomboid", "version", {}).versions, [{ id: "42", releasedAt: null }]);
   // Factorio's form is its version alone, from the image tags.
   const factorio = store.gameVersions("factorio", "version", {});
   store.createPreset("factorio", { id: "console-factorio", displayName: "Factorio", spec: { version: factorio.latest } });

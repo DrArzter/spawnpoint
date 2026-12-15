@@ -45,9 +45,3 @@ html[data-skin="console"] .c-setting-control {
     justify-content: flex-start;
   }
 }
-
-/* A notice among the settings (the public game port) is one line across the whole row, under the setting it is about. */
-html[data-skin="console"] .c-settings > .c-notice {
-  grid-column: 1 / -1;
-  margin: 12px var(--c-card-x);
-}

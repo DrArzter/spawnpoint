@@ -551,7 +551,7 @@ export type ConsoleModel = Readonly<{
 }>;
 
 /** `remove` deletes a console preset (ADR-0119); on a repository's preset it is off, as it is deleted there. */
-export type PresetRow = Readonly<{ preset: Preset; status: StatusDescriptor; revision: StatusDescriptor | null; createWorld: Action | null; build?: Action | null; remove?: Action | null }>;
+export type PresetRow = Readonly<{ preset: Preset; status: StatusDescriptor; revision: StatusDescriptor | null; createWorld: Action | null; build?: Action | null; checkMods?: Action | null; remove?: Action | null }>;
 /** `orphan`: the world's preset left the catalog; the world keeps its releases (ADR-0119). */
 export type PointerRow = Readonly<{ world: World; href: string; presetName: string; summary: string; orphan: StatusDescriptor | null }>;
 
@@ -790,12 +790,48 @@ export type CreateWorldModel = Readonly<{
 
 /** One field of the preset form, as the game's schema describes it: a choice, or a value from a version list. */
 export type PresetFieldModel = Readonly<{
+  kind: "select";
   path: string;
   label: string;
   /** A list's first option is its newest; a choice that may be left out offers its none first, as "". */
   options: Loading<readonly Readonly<{ value: string; label: string }>[]>;
   value: string;
   set: (value: string) => void;
+}> | CollectionFieldModel;
+
+/** A mod collection a preset follows (ADR-0118 section 7): its link, read once to show what it holds. */
+export type CollectionFieldModel = Readonly<{
+  kind: "collection";
+  path: string;
+  label: string;
+  /** The link or id as typed. */
+  value: string;
+  set: (value: string) => void;
+  /** Reads the collection the value names; null while nothing is typed. */
+  read: Action;
+  /** The collection the value names, once read; null before a read. */
+  collection: Loading<ModCollectionView> | null;
+}>;
+
+export type ModCollectionView = Readonly<{
+  title: string;
+  href: string;
+  /** The items in load order; `size` is the newest upload's, as text, or null. */
+  items: readonly Readonly<{ id: string; title: string; href: string; updated: string; image: string | null; size: string | null }>[];
+  /** All items' uploads together, as text; null when the source gave no sizes. */
+  size: string | null;
+  gone: number;
+}>;
+
+/** A change in a followed collection since the preset's revision took its snapshot. */
+export type ModChangeRow = Readonly<{ id: string; status: StatusDescriptor; title: string; href: string | null; updated: string | null }>;
+
+/** What changed in the collection a preset follows; it changes nothing (ADR-0118 section 7). */
+export type ModChangesModel = Readonly<{
+  presetName: string;
+  changes: Loading<Readonly<{ title: string; href: string; checkedAt: string; rows: readonly ModChangeRow[] }>>;
+  recheck: Action;
+  close: Action;
 }>;
 
 /** A preset made in the console (ADR-0116): a name, an id taken from it, and the fields the game's schema describes. */

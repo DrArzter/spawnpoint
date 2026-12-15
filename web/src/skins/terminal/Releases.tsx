@@ -37,7 +37,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
       width: "12%",
       render: ({ preset }) => <TerminalSource source={sourceView(preset.source)} />,
     },
-    { id: "verbs", label: t("common.actions"), verbs: true, corner: true, render: (row) => <Overflow groups={[[...(row.build ? [row.build] : []), ...(row.createWorld ? [row.createWorld] : [])]]} label={t("common.actionsMemberName", { memberName: row.preset.displayName })} size="small" /> },
+    { id: "verbs", label: t("common.actions"), verbs: true, corner: true, render: (row) => <Overflow groups={[[...(row.build ? [row.build] : []), ...(row.createWorld ? [row.createWorld] : []), ...(row.checkMods ? [row.checkMods] : [])]]} label={t("common.actionsMemberName", { memberName: row.preset.displayName })} size="small" /> },
   ];
   const pointerColumns: readonly Col<PointerRow>[] = [
     { id: "world", label: t("common.world"), width: "26%", render: (row) => <span className="t-inline"><a className="t-row-link" href={row.href}>{row.world.displayName}</a><Indicator kind={row.world.release.activeRelease === row.world.release.desiredRelease ? "ok" : "pending"} label={row.summary} /></span> },

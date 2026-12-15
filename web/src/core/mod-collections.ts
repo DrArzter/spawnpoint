@@ -4,6 +4,7 @@ import { failureKind, type ModChange, type ModChanges, type ModCollection } from
 import { useApi } from "../api/context";
 import type { Game, Preset } from "../model";
 import { t } from "../i18n";
+import { formatBytes } from "../lib/format";
 import { action } from "./actions";
 import type { CollectionFieldModel, Loading, ModChangeRow, ModChangesModel, ModCollectionView } from "./models";
 
@@ -18,10 +19,15 @@ export function modSourceHref(source: string | undefined, id: string): string | 
 }
 
 export function collectionView(source: string | undefined, collection: ModCollection): ModCollectionView {
+  const sized = collection.items.filter((item) => item.bytes !== null);
   return {
     title: collection.title,
     href: modSourceHref(source, collection.id) ?? "",
-    items: collection.items.map((item) => ({ id: item.id, title: item.title, href: modSourceHref(source, item.id) ?? "", updated: item.updated })),
+    items: collection.items.map((item) => ({
+      id: item.id, title: item.title, href: modSourceHref(source, item.id) ?? "", updated: item.updated,
+      image: item.image, size: item.bytes === null ? null : formatBytes(item.bytes),
+    })),
+    size: sized.length === 0 ? null : formatBytes(sized.reduce((total, item) => total + item.bytes!, 0)),
     gone: collection.gone.length,
   };
 }

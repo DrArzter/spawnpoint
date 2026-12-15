@@ -575,7 +575,7 @@ export function createPreset(gameId: string, draft: PresetDraft): { presetId: st
   // A deleted preset's id stays claimed, as in the deployment (ADR-0119).
   if (owner.presets.some((preset) => preset.id === draft.id) || deletedPresets.has(`${gameId}/${draft.id}`)) refuse(409, "preset_exists");
   const revision = demoDigest(JSON.stringify({ gameId, ...draft }));
-  if (collection !== null) collectionSnapshots.set(`${gameId}/${draft.id}`, { collection: collection.id, title: collection.title, items: collection.items });
+  if (collection !== null) collectionSnapshots.set(`${gameId}/${draft.id}`, { collection: collection.id, title: collection.title, items: collection.items.map(({ id, title, upload, updated }) => ({ id, title, upload, updated })) });
   owner.presets.push({
     id: draft.id, displayName: draft.displayName, source: { kind: "panel", revision }, profileDigest: demoDigest(revision),
     releases: [], buildStatus: "unbuilt", latestRelease: null, buildAvailable: true,

@@ -31,7 +31,7 @@ export type { WorldLogRead, WorldLogStatus } from "../../../contract/world-log";
 export type { Inbox, InboxEntry, MarkRead, NotificationLink, NotificationSeverity } from "../../../contract/notifications";
 export type { AssistantConversation, AssistantModel, AssistantProposal, ConversationEntry, ConversationStatus, ConversationSummary } from "../../../contract/assistant";
 /** A world's own config files (contract/config-files.ts). */
-export type { ModChange, ModChanges, ModCollection, ModCollectionItem } from "../../../contract/mod-collections";
+export type { ModChange, ModChanges, ModCollection, ModCollectionEntry, ModCollectionItem } from "../../../contract/mod-collections";
 export type { ConfigFile, ConfigFileContent, ConfigFileList, ConfigFileSource, SavedConfigFile } from "../../../contract/config-files";
 export type { BackupInventory, ConsoleEntry, HostMetrics, MetricRange, OperationProgress, Spend };
 export type { SpendPoint, SpendService } from "../../../contract/spend";

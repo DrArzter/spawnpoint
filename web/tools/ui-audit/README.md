@@ -93,7 +93,8 @@ while the terminal skin is on; it is off now. A new primitive that
 promises a layout emits the marker.
 
 **States.** A state is a route and steps: `{ action: id }` presses the control for that Action, or opens the menu that
-holds it. `web/test/ui-audit-states.test.ts` fails when a skin function draws a `Dialog`, `SidePanel`, `Modal` or
+holds it; `{ type: { into, text, enter } }` types into the first shown field the selector names and, with `enter`, presses
+Enter there. `web/test/ui-audit-states.test.ts` fails when a skin function draws a `Dialog`, `SidePanel`, `Modal` or
 `Drawer` that `SURFACES` in `states.mjs` does not name, or draws more surfaces than it names states. A control that a width does not show is skipped at that width; a state
 that opens no surface is a finding.
 

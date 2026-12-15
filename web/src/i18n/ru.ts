@@ -1658,6 +1658,8 @@ export const ru: Catalogue = {
   "mods.collectionItems": "Состав коллекции",
   "mods.modCount": { one: "{count} мод", few: "{count} мода", many: "{count} модов", other: "{count} мода" },
   "mods.goneCount": { one: "{count} пропал из Workshop", few: "{count} пропали из Workshop", many: "{count} пропали из Workshop", other: "{count} пропали из Workshop" },
+  "mods.picture": "Картинка",
+  "mods.size": "Размер",
   "mods.updated": "Обновлён",
   "mods.checkMods": "Проверить моды",
   "mods.checkConsolePresetsOnly": "Коллекции следует только пресет из консоли.",

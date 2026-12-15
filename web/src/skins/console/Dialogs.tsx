@@ -6,6 +6,7 @@ import { startableLatest, startableReleases } from "../../core/presets";
 import type { World } from "../../model";
 import { routeHash } from "../../routing";
 import { ActionButton } from "./ui/ActionButton";
+import { Avatar } from "./ui/Avatar";
 import { Ago } from "./ui/Ago";
 import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
@@ -116,77 +117,83 @@ export function CreateWorldSheet({ model }: Readonly<{ model: CreateWorldModel }
   );
 }
 
-/** A preset made in the console (ADR-0116): a short form, a dialog sized to its rows. */
+/**
+ * A preset made in the console (ADR-0116): a side panel, so a collection the preset follows shows every item it holds
+ * (ADR-0118 section 7).
+ */
 export function CreatePresetSheet({ model }: Readonly<{ model: CreatePresetModel }>) {
   return (
-    <Dialog actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("releases.createPreset")}>
-      <Settings>
-        <Setting label={t("common.name")}>
-          <TextInput aria-label={t("common.name")} autoComplete="off" maxLength={80} onChange={(event) => model.setName(event.target.value)} value={model.name} />
-        </Setting>
-        <Setting label={t("releases.presetId")}>
-          <TextInput aria-invalid={model.idInvalid} aria-label={t("releases.presetId")} autoComplete="off" maxLength={32} mono onChange={(event) => model.setId(event.target.value)} spellCheck={false} value={model.id} />
-        </Setting>
-        {model.fields.map((field) => field.kind === "collection" ? <CollectionSetting field={field} key={field.path} /> : (
-          <Setting key={field.path} label={field.label}>
-            {field.options.status === "error"
-              ? <ListUnavailable label={field.label} state={field.options} />
-              : (
-                <Select
-                  aria-busy={field.options.status === "loading"}
-                  aria-label={field.label}
-                  disabled={field.options.status === "loading"}
-                  onChange={(event) => field.set(event.target.value)}
-                  options={field.options.status === "loading" ? [{ value: "", label: t("common.loading") }] : field.options.value}
-                  value={field.value}
-                />
-              )}
-          </Setting>
-        ))}
-      </Settings>
-    </Dialog>
+    <SidePanel actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("releases.createPreset")}>
+      <Field label={t("common.name")}>
+        <TextInput autoComplete="off" maxLength={80} onChange={(event) => model.setName(event.target.value)} value={model.name} />
+      </Field>
+      <Field label={t("releases.presetId")}>
+        <TextInput aria-invalid={model.idInvalid} autoComplete="off" maxLength={32} mono onChange={(event) => model.setId(event.target.value)} spellCheck={false} value={model.id} />
+      </Field>
+      {model.fields.map((field) => field.kind === "collection" ? <CollectionField field={field} key={field.path} /> : (
+        <Field key={field.path} label={field.label}>
+          {field.options.status === "error"
+            ? <ListUnavailable label={field.label} state={field.options} />
+            : (
+              <Select
+                aria-busy={field.options.status === "loading"}
+                disabled={field.options.status === "loading"}
+                onChange={(event) => field.set(event.target.value)}
+                options={field.options.status === "loading" ? [{ value: "", label: t("common.loading") }] : field.options.value}
+                value={field.value}
+              />
+            )}
+        </Field>
+      ))}
+    </SidePanel>
   );
 }
 
-/** A collection a preset follows (ADR-0118 section 7): its link, read once, and what it holds now. */
-function CollectionSetting({ field }: Readonly<{ field: CollectionFieldModel }>) {
+/** A collection a preset follows (ADR-0118 section 7): its link, read on Read or Enter, and every item it holds now. */
+function CollectionField({ field }: Readonly<{ field: CollectionFieldModel }>) {
   const state = field.collection;
   return (
     <>
-      <Setting label={field.label}>
-        <FieldAction onSubmit={(event) => { event.preventDefault(); field.read.run(); }}>
-          <TextInput aria-label={field.label} autoComplete="off" mono onChange={(event) => field.set(event.target.value)} placeholder={t("mods.collectionLinkPlaceholder")} spellCheck={false} value={field.value} />
+      <Field label={field.label}>
+        <FieldAction>
+          <TextInput
+            autoComplete="off"
+            mono
+            onChange={(event) => field.set(event.target.value)}
+            // Enter reads the link; it never submits the preset form around it.
+            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); field.read.run(); } }}
+            placeholder={t("mods.collectionLinkPlaceholder")}
+            spellCheck={false}
+            value={field.value}
+          />
           <ActionButton action={field.read} />
         </FieldAction>
-      </Setting>
-      {state !== null && (
-        <div className="c-collection">
-          {state.status === "error"
-            ? <LoadError error={state.error} kind={state.kind} retry={state.retry} size="sm" title={t("mods.collectionCouldNotRead")} verb={t("mods.readCollection")} />
-            : (
-              <>
-                <span className="c-collection-head">
-                  {state.status === "ready"
-                    ? <a href={state.value.href} rel="noreferrer" target="_blank">{state.value.title}</a>
-                    : <Skeleton text width="12em" />}
-                  {state.status === "ready" && <Chip>{t("mods.modCount", { count: state.value.items.length })}</Chip>}
-                  {state.status === "ready" && state.value.gone > 0 && <Status status={{ kind: "warning", label: t("mods.goneCount", { count: state.value.gone }) }} />}
-                </span>
-                <TrackList
-                  header={false}
-                  label={t("mods.collectionItems")}
-                  loading={state.status === "loading"}
-                  preview={state.status === "ready" ? { href: state.value.href } : undefined}
-                  rowKey={(item) => item.id}
-                  rows={state.status === "ready" ? state.value.items : []}
-                  tracks={[
-                    { id: "mod", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (item) => <TrackTitle href={item.href} title={<span data-cut={item.title}>{item.title}</span>} /> },
-                    { id: "updated", header: t("mods.updated"), width: "auto", kind: "end", render: (item) => <Ago at={item.updated} /> },
-                  ]}
-                />
-              </>
-            )}
-        </div>
+      </Field>
+      {state?.status === "error" && <LoadError error={state.error} kind={state.kind} retry={state.retry} size="sm" title={t("mods.collectionCouldNotRead")} verb={t("mods.readCollection")} />}
+      {state !== null && state.status !== "error" && (
+        <section aria-label={t("mods.collectionItems")} className="c-collection">
+          <span className="c-collection-head">
+            {state.status === "ready"
+              ? <a href={state.value.href} rel="noreferrer" target="_blank">{state.value.title}</a>
+              : <Skeleton text width="12em" />}
+            {state.status === "ready" && <Chip>{t("mods.modCount", { count: state.value.items.length })}</Chip>}
+            {state.status === "ready" && state.value.size !== null && <Chip>{state.value.size}</Chip>}
+            {state.status === "ready" && state.value.gone > 0 && <Status status={{ kind: "warning", label: t("mods.goneCount", { count: state.value.gone }) }} />}
+          </span>
+          <TrackList
+            header={false}
+            label={t("mods.collectionItems")}
+            loading={state.status === "loading"}
+            rowKey={(item) => item.id}
+            rows={state.status === "ready" ? state.value.items : []}
+            tracks={[
+              { id: "picture", header: t("mods.picture"), width: "auto", kind: "plain", quietHeader: true, render: (item) => <Avatar name={item.title} photoUrl={item.image} tone="quiet" /> },
+              { id: "mod", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (item) => <TrackTitle href={item.href} title={<span data-cut={item.title}>{item.title}</span>} /> },
+              { id: "size", header: t("mods.size"), width: "auto", kind: "num", blank: (item) => item.size === null, render: (item) => item.size },
+              { id: "updated", header: t("mods.updated"), width: "auto", kind: "end", render: (item) => <Ago at={item.updated} /> },
+            ]}
+          />
+        </section>
       )}
     </>
   );

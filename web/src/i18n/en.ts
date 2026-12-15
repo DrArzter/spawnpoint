@@ -1657,6 +1657,8 @@ export const en = {
   "mods.collectionItems": "Collection items",
   "mods.modCount": { one: "{count} mod", other: "{count} mods" },
   "mods.goneCount": { one: "{count} gone from the Workshop", other: "{count} gone from the Workshop" },
+  "mods.picture": "Picture",
+  "mods.size": "Size",
   "mods.updated": "Updated",
   "mods.checkMods": "Check mods",
   "mods.checkConsolePresetsOnly": "Only a console preset follows a collection.",

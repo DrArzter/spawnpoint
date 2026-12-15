@@ -303,9 +303,9 @@ function seedState(launched: ReturnType<typeof launchedHost>[]): DemoState {
             { path: "mods.collection", label: "Workshop collection", kind: "collection", source: "steam-workshop", options: [], none: null, dependsOn: [] },
           ],
           presets: [
-            { id: "zomboid-vanilla", displayName: "Zomboid vanilla", source: { kind: "github-snapshot", repository: "https://github.com/example/my-docker-minecraft-server-config", commit: "5d0e9a3c71b24f86e0a3d5c9b1f7e2a4c8d06b39" }, profileDigest: "7a3e1c95d0b24f68e1a9c3d57b2f0e4a6c81d39b5e0f27a4c6d18b93e5f0a2c7", releases: ["42.13.1"], buildStatus: "ready", latestRelease: "42.13.1", buildAvailable: true },
             // Made in the console from a collection; the collection moved on since its revision took the snapshot.
             { id: "survivors", displayName: "Survivors' mods", source: { kind: "panel", revision: "e81c4a07b3d95f62a0e4c8b1d7f3a95e2c06b48d1a7f3e95c0b2d4a68e1f7c39" }, profileDigest: "2c7f0e4a9b1d63e85a0c4f7b2e9d1a36c8f05b47e2a9d1c63f0b8e4a7d25c91e", releases: ["1.0"], buildStatus: "ready", latestRelease: "1.0", buildAvailable: true },
+            { id: "zomboid-vanilla", displayName: "Zomboid vanilla", source: { kind: "github-snapshot", repository: "https://github.com/example/my-docker-minecraft-server-config", commit: "5d0e9a3c71b24f86e0a3d5c9b1f7e2a4c8d06b39" }, profileDigest: "7a3e1c95d0b24f68e1a9c3d57b2f0e4a6c81d39b5e0f27a4c6d18b93e5f0a2c7", releases: ["42.13.1"], buildStatus: "ready", latestRelease: "42.13.1", buildAvailable: true },
           ],
         }),
       ],

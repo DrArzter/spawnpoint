@@ -27,6 +27,10 @@ export const STATES = [
   { name: "create-world", route: "/?demo&latency=0#/worlds/minecraft", steps: [{ action: "world.create" }] },
   // A preset made in the console (ADR-0116): its name, the id taken from it and a version from the game's list.
   { name: "create-preset", route: "/?demo&latency=0#/releases/minecraft", steps: [{ action: "preset.form" }] },
+  // A Zomboid preset follows a Workshop collection (ADR-0118 section 7): the panel lists every item the link names.
+  { name: "create-preset-collection", route: "/?demo&latency=0#/releases/zomboid", steps: [{ action: "preset.form" }, { type: { into: "dialog[open] input[placeholder]", text: "3100000001", enter: true } }] },
+  // What changed in that collection since the preset's revision took its snapshot.
+  { name: "mod-changes", route: "/?demo&latency=0#/releases/zomboid", steps: [{ action: "preset.mods" }] },
   { name: "create-preset-unavailable", route: "/?demo&latency=0&failure=unavailable.versions#/releases/minecraft", steps: [{ action: "preset.form" }] },
   { name: "world-settings", route: WORLD, steps: [{ action: "world.settings" }] },
   { name: "game-settings", route: WORLD, steps: [{ action: "world.game-settings" }] },
@@ -96,7 +100,8 @@ export const SURFACES = {
     "Dialogs.tsx": {
       ConfirmationDialog: ["stop", "archive", "wipe", "restore", "promote", "promote-unstarted", "delete-user", "delete-role"],
       CreateWorldSheet: ["create-world"],
-      CreatePresetSheet: ["create-preset", "create-preset-unavailable"],
+      CreatePresetSheet: ["create-preset", "create-preset-collection", "create-preset-unavailable"],
+      ModChangesSheet: ["mod-changes"],
       WorldSettingsSheet: ["world-settings"],
       GameSettingsSheet: ["game-settings"],
       InvitationSheet: ["invite"],
@@ -110,7 +115,8 @@ export const SURFACES = {
       ScopeDialog: ["scope"],
       ConfirmationDialog: ["stop", "archive", "wipe", "restore", "promote", "promote-unstarted", "delete-user", "delete-role-terminal"],
       CreateWorldSheet: ["create-world"],
-      CreatePresetSheet: ["create-preset", "create-preset-unavailable"],
+      CreatePresetSheet: ["create-preset", "create-preset-collection", "create-preset-unavailable"],
+      ModChangesSheet: ["mod-changes"],
       WorldSettingsSheet: ["world-settings"],
       GameSettingsSheet: ["game-settings"],
       InvitationSheet: ["invite"],

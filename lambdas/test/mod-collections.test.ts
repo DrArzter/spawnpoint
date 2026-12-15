@@ -10,21 +10,23 @@ import { modCollectionChanges, workshopId } from "../src/domain/mod-collection-c
 import { presetsFeature } from "../src/handlers/api/presets.ts";
 
 const item = (id: string, upload = `u-${id}`): ModCollectionItem => ({ id, title: `Mod ${id}`, upload, updated: "2026-12-01T00:00:00.000Z" });
-const collection = (items: readonly ModCollectionItem[], gone: readonly string[] = []): ModCollection => ({ id: "900", title: "Our mods", items, gone });
+// An item as the source gives it now; a snapshot keeps only the item.
+const entry = (live: ModCollectionItem) => ({ ...live, image: null, bytes: null });
+const collection = (items: readonly ModCollectionItem[], gone: readonly string[] = []): ModCollection => ({ id: "900", title: "Our mods", items: items.map((entry) => ({ ...entry, image: null, bytes: null })), gone });
 
 test("a collection's changes are read against the preset's own snapshot, not against Steam's history", () => {
   const snapshot = [item("1"), item("2"), item("3"), item("4")];
   assert.deepEqual(modCollectionChanges(snapshot, collection(snapshot)), [], "the same list is no change");
   const now = collection([item("2"), item("1", "u-new"), item("5")], ["4"]);
   assert.deepEqual(modCollectionChanges(snapshot, now), [
-    { kind: "updated", before: item("1"), after: item("1", "u-new") },
-    { kind: "added", item: item("5") },
+    { kind: "updated", before: item("1"), after: entry(item("1", "u-new")) },
+    { kind: "added", item: entry(item("5")) },
     { kind: "removed", item: item("3") },
     { kind: "gone", item: item("4") },
     { kind: "reordered" },
   ]);
   // An item added or removed alone does not count as a new order.
-  assert.deepEqual(modCollectionChanges(snapshot, collection([item("1"), item("2"), item("9"), item("3"), item("4")])), [{ kind: "added", item: item("9") }]);
+  assert.deepEqual(modCollectionChanges(snapshot, collection([item("1"), item("2"), item("9"), item("3"), item("4")])), [{ kind: "added", item: entry(item("9")) }]);
 });
 
 test("a collection is named by its link or its id, and only on steamcommunity.com", () => {
@@ -51,7 +53,7 @@ function steam(collections: Readonly<Record<string, ReadonlyArray<{ id: string; 
   return { post, calls };
 }
 
-const file = (title: string, upload: string) => ({ result: 1, title, hcontent_file: upload, time_updated: 1_765_000_000 });
+const file = (title: string, upload: string) => ({ result: 1, title, hcontent_file: upload, time_updated: 1_765_000_000, preview_url: "https://images.example.test/p.jpg", file_size: "2048" });
 
 test("the Workshop adapter keeps the collection's order, reads a nested collection in its place once, and names gone items", async () => {
   const { post } = steam(
@@ -62,7 +64,7 @@ test("the Workshop adapter keeps the collection's order, reads a nested collecti
   assert.deepEqual(read?.items.map((entry) => entry.id), ["2", "1"]);
   assert.deepEqual(read?.gone, ["3"]);
   assert.equal(read?.title, "Our mods");
-  assert.deepEqual(read?.items[0], { id: "2", title: "Two", upload: "b", updated: new Date(1_765_000_000_000).toISOString() });
+  assert.deepEqual(read?.items[0], { id: "2", title: "Two", upload: "b", updated: new Date(1_765_000_000_000).toISOString(), image: "https://images.example.test/p.jpg", bytes: 2048 });
   assert.equal(await steamWorkshopCollections(steam({}, {}).post).read("1"), null, "an item is not a collection");
 });
 
@@ -109,8 +111,8 @@ test("a check compares the current revision's snapshot with the collection now",
   assert.deepEqual(JSON.parse(String(checked.body)), {
     collection: { id: "900", title: "Our mods" }, checkedAt: "2026-12-15T10:00:00.000Z",
     changes: [
-      { kind: "updated", before: item("1"), after: item("1", "u-new") },
-      { kind: "added", item: item("3") },
+      { kind: "updated", before: item("1"), after: entry(item("1", "u-new")) },
+      { kind: "added", item: entry(item("3")) },
       { kind: "removed", item: item("2") },
     ],
   });

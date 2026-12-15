@@ -1,4 +1,4 @@
-import type { ModCollection, ModCollectionItem } from "../../../contract/mod-collections.ts";
+import type { ModCollection, ModCollectionEntry } from "../../../contract/mod-collections.ts";
 import { ModSourceUnavailable, type ModCollections } from "./mod-collections.ts";
 
 /*
@@ -67,12 +67,16 @@ export function steamWorkshopCollections(post: Post = postOnce): ModCollections 
       }
       await walk(top);
       const files = await details([id, ...order]);
-      const items: ModCollectionItem[] = [];
+      const items: ModCollectionEntry[] = [];
       const gone: string[] = [];
       for (const itemId of order) {
         const file = files.get(itemId);
         if (file === undefined || file.result !== 1 || file.banned === 1 || typeof file.hcontent_file !== "string") gone.push(itemId);
-        else items.push({ id: itemId, title: String(file.title ?? itemId), upload: file.hcontent_file, updated: new Date(Number(file.time_updated ?? 0) * 1000).toISOString() });
+        else items.push({
+          id: itemId, title: String(file.title ?? itemId), upload: file.hcontent_file, updated: new Date(Number(file.time_updated ?? 0) * 1000).toISOString(),
+          image: typeof file.preview_url === "string" && file.preview_url.startsWith("https://") ? file.preview_url : null,
+          bytes: Number.isSafeInteger(Number(file.file_size)) && Number(file.file_size) > 0 ? Number(file.file_size) : null,
+        });
       }
       const own = files.get(id);
       return { id, title: typeof own?.title === "string" ? own.title : id, items, gone } satisfies ModCollection;

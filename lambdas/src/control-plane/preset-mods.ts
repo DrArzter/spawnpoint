@@ -28,7 +28,9 @@ export async function withCollectionSnapshots(form: PresetForm, spec: unknown, s
     const collection = await source.read(id);
     if (collection === null) return { problem: `spec.${field.path}: no such collection` };
     if (collection.items.length === 0) return { problem: `spec.${field.path}: the collection has no item` };
-    next = { ...next, [object]: { collection: id, title: collection.title, items: collection.items } };
+    // The snapshot keeps what a check compares; a picture or a size is only for looking at.
+    const items = collection.items.map(({ id: item, title, upload, updated }) => ({ id: item, title, upload, updated }));
+    next = { ...next, [object]: { collection: id, title: collection.title, items } };
   }
   return { spec: next ?? spec };
 }

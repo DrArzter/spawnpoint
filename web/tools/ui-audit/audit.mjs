@@ -332,6 +332,15 @@ const STEP = `(async (step) => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   if (step.click) { const el = first(step.click); if (!el) return "absent"; el.scrollIntoView({ block: "center" }); el.click(); return "ok"; }
   if (step.focus) { const el = first(step.focus); if (!el) return "absent"; el.scrollIntoView({ block: "center" }); el.focus(); el.dispatchEvent(new PointerEvent("pointerover", { bubbles: true })); return "ok"; }
+  // Types into a controlled field as a person would (the value setter React watches, then input), and presses Enter there.
+  if (step.type) {
+    const el = first(step.type.into);
+    if (!el) return "absent";
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, step.type.text);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    if (step.type.enter) el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    return "ok";
+  }
   if (step.key) { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: step.key, bubbles: true })); window.dispatchEvent(new KeyboardEvent("keydown", { key: step.key, bubbles: true })); return "ok"; }
   if (step.action) {
     const all = Array.from(document.querySelectorAll("[data-action='" + step.action + "']"))

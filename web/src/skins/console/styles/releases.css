@@ -16,10 +16,9 @@ html[data-skin="console"] .c-track-end > .c-releases-build {
   flex-direction: row-reverse;
 }
 
-/* A collection a preset follows (ADR-0118 section 7): its title and counts over its items, across a dialog's body. */
+/* A collection a preset follows (ADR-0118 section 7): its title and counts over its items. */
 html[data-skin="console"] .c-collection {
   display: grid;
-  grid-column: 1 / -1;
   gap: 8px;
   min-width: 0;
   padding-block: 12px;

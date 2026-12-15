@@ -11,10 +11,18 @@ export type ModCollectionItem = Readonly<{
   updated: string;
 }>;
 
+/** An item as the source gives it now: what a preset keeps, and what a person looks at before keeping it. */
+export type ModCollectionEntry = ModCollectionItem & Readonly<{
+  /** The item's preview picture (https), or null. Not kept in a snapshot. */
+  image: string | null;
+  /** The size of the item's newest upload in bytes, or null. Not kept in a snapshot. */
+  bytes: number | null;
+}>;
+
 export type ModCollection = Readonly<{
   id: string;
   title: string;
-  items: readonly ModCollectionItem[];
+  items: readonly ModCollectionEntry[];
   /** Items the collection names that the source no longer gives (removed, hidden or banned): their ids. */
   gone: readonly string[];
 }>;

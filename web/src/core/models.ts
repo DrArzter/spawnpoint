@@ -813,7 +813,15 @@ export type CollectionFieldModel = Readonly<{
   collection: Loading<ModCollectionView> | null;
 }>;
 
-export type ModCollectionView = Readonly<{ title: string; href: string; items: readonly Readonly<{ id: string; title: string; href: string; updated: string }>[]; gone: number }>;
+export type ModCollectionView = Readonly<{
+  title: string;
+  href: string;
+  /** The items in load order; `size` is the newest upload's, as text, or null. */
+  items: readonly Readonly<{ id: string; title: string; href: string; updated: string; image: string | null; size: string | null }>[];
+  /** All items' uploads together, as text; null when the source gave no sizes. */
+  size: string | null;
+  gone: number;
+}>;
 
 /** A change in a followed collection since the preset's revision took its snapshot. */
 export type ModChangeRow = Readonly<{ id: string; status: StatusDescriptor; title: string; href: string | null; updated: string | null }>;

@@ -1,4 +1,4 @@
-import type { ConfirmationModel, ConnectionFieldsModel, CreatePresetModel, CreateWorldModel, GameSettingField, GameSettingsModel, InvitationModel, MarketFieldModel, WorldMarket, WorldPlacement, WorldSettingsModel } from "../../core/models";
+import type { CollectionFieldModel, ConfirmationModel, ConnectionFieldsModel, CreatePresetModel, ModChangesModel, CreateWorldModel, GameSettingField, GameSettingsModel, InvitationModel, MarketFieldModel, WorldMarket, WorldPlacement, WorldSettingsModel } from "../../core/models";
 import type { ApiFailureKind } from "../../api/contract";
 import { action, type Action } from "../../core/actions";
 import { failureView } from "../../core/failure";
@@ -21,6 +21,7 @@ import { Segmented } from "./ui/Segmented";
 import { SidePanel } from "./ui/SidePanel";
 import { Status } from "./ui/Status";
 import { TrackList, TrackTitle, type Track } from "./ui/TrackList";
+import { Skeleton } from "./ui/Skeleton";
 import { t } from "../../i18n";
 
 // Dialogs and side panels (spec §6.7). The scope dialog lives in Scope.tsx.
@@ -126,7 +127,7 @@ export function CreatePresetSheet({ model }: Readonly<{ model: CreatePresetModel
         <Setting label={t("releases.presetId")}>
           <TextInput aria-invalid={model.idInvalid} aria-label={t("releases.presetId")} autoComplete="off" maxLength={32} mono onChange={(event) => model.setId(event.target.value)} spellCheck={false} value={model.id} />
         </Setting>
-        {model.fields.map((field) => (
+        {model.fields.map((field) => field.kind === "collection" ? <CollectionSetting field={field} key={field.path} /> : (
           <Setting key={field.path} label={field.label}>
             {field.options.status === "error"
               ? <ListUnavailable label={field.label} state={field.options} />
@@ -143,6 +144,82 @@ export function CreatePresetSheet({ model }: Readonly<{ model: CreatePresetModel
           </Setting>
         ))}
       </Settings>
+    </Dialog>
+  );
+}
+
+/** A collection a preset follows (ADR-0118 section 7): its link, read once, and what it holds now. */
+function CollectionSetting({ field }: Readonly<{ field: CollectionFieldModel }>) {
+  const state = field.collection;
+  return (
+    <>
+      <Setting label={field.label}>
+        <FieldAction onSubmit={(event) => { event.preventDefault(); field.read.run(); }}>
+          <TextInput aria-label={field.label} autoComplete="off" mono onChange={(event) => field.set(event.target.value)} placeholder={t("mods.collectionLinkPlaceholder")} spellCheck={false} value={field.value} />
+          <ActionButton action={field.read} />
+        </FieldAction>
+      </Setting>
+      {state !== null && (
+        <div className="c-collection">
+          {state.status === "error"
+            ? <LoadError error={state.error} kind={state.kind} retry={state.retry} size="sm" title={t("mods.collectionCouldNotRead")} verb={t("mods.readCollection")} />
+            : (
+              <>
+                <span className="c-collection-head">
+                  {state.status === "ready"
+                    ? <a href={state.value.href} rel="noreferrer" target="_blank">{state.value.title}</a>
+                    : <Skeleton text width="12em" />}
+                  {state.status === "ready" && <Chip>{t("mods.modCount", { count: state.value.items.length })}</Chip>}
+                  {state.status === "ready" && state.value.gone > 0 && <Status status={{ kind: "warning", label: t("mods.goneCount", { count: state.value.gone }) }} />}
+                </span>
+                <TrackList
+                  header={false}
+                  label={t("mods.collectionItems")}
+                  loading={state.status === "loading"}
+                  preview={state.status === "ready" ? { href: state.value.href } : undefined}
+                  rowKey={(item) => item.id}
+                  rows={state.status === "ready" ? state.value.items : []}
+                  tracks={[
+                    { id: "mod", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (item) => <TrackTitle href={item.href} title={<span data-cut={item.title}>{item.title}</span>} /> },
+                    { id: "updated", header: t("mods.updated"), width: "auto", kind: "end", render: (item) => <Ago at={item.updated} /> },
+                  ]}
+                />
+              </>
+            )}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** What changed in the collection a preset follows since its revision took its snapshot; it changes nothing. */
+export function ModChangesSheet({ model }: Readonly<{ model: ModChangesModel }>) {
+  const state = model.changes;
+  const value = state.status === "ready" ? state.value : null;
+  return (
+    <Dialog actions={<ActionButton action={model.recheck} />} cancel={model.close} title={t("mods.changesOf", { preset: model.presetName })} wide>
+      {state.status === "error"
+        ? <LoadError error={state.error} kind={state.kind} retry={state.retry} title={t("mods.changesCouldNotRead")} verb={t("mods.checkMods")} />
+        : (
+          <div className="c-collection">
+            <span className="c-collection-head">
+              {value ? <a href={value.href} rel="noreferrer" target="_blank">{value.title}</a> : <Skeleton text width="12em" />}
+              {value && <Ago at={value.checkedAt} prefix={t("mods.checked")} />}
+            </span>
+            <TrackList
+              empty={<Empty icon="done_all" size="sm" title={t("mods.noChanges")} />}
+              label={t("mods.changes")}
+              loading={state.status === "loading"}
+              rowKey={(row) => row.id}
+              rows={value?.rows ?? []}
+              tracks={[
+                { id: "item", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle href={row.href ?? undefined} title={<span data-cut={row.title}>{row.title}</span>} /> },
+                { id: "change", header: t("common.change"), width: "auto", render: (row) => <Status status={row.status} /> },
+                { id: "updated", header: t("mods.updated"), width: "auto", kind: "end", blank: (row) => row.updated === null, render: (row) => row.updated !== null && <Ago at={row.updated} /> },
+              ]}
+            />
+          </div>
+        )}
     </Dialog>
   );
 }

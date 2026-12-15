@@ -27,7 +27,8 @@ test("Minecraft's schema describes its form: a version, a loader or none, and th
     { path: "loader.version", label: "Loader version", kind: "list", options: [], none: null, dependsOn: ["loader.type", "version"] },
   ]);
   assert.deepEqual(form?.lists.version, { source: { kind: "mojang", url: MOJANG, types: ["release"] } });
-  assert.equal(findGameModule("zomboid")?.presetForm, null);
+  // A runtime that publishes no versions declares them; a mod source names a collection (ADR-0118 section 7).
+  assert.deepEqual(findGameModule("zomboid")?.presetForm?.lists.version, { source: { kind: "fixed", versions: ["42"] } });
   assert.equal(findGameModule("valheim")?.presetForm, null);
 });
 
@@ -116,7 +117,8 @@ test("the route answers the list, a game without one, and an unavailable list", 
     gameId: "minecraft", field: "version", latest: "1.21.4",
     versions: [{ id: "1.21.4", releasedAt: "2024-12-03T10:12:57+00:00" }, { id: "1.21.3", releasedAt: "2024-10-23T12:28:15+00:00" }],
   });
-  assert.equal(JSON.parse((await feature.listGameVersions("zomboid", undefined)).body).error, "game_has_no_version_list");
+  assert.deepEqual(JSON.parse((await feature.listGameVersions("zomboid", undefined)).body).versions, [{ id: "42", releasedAt: null }]);
+  assert.equal(JSON.parse((await feature.listGameVersions("valheim", undefined)).body).error, "game_has_no_version_list");
   assert.equal(JSON.parse((await feature.listGameVersions("minecraft", { field: "mods.source" })).body).error, "game_has_no_version_list");
   assert.equal((await feature.listGameVersions("quake", undefined)).statusCode, 404);
   assert.equal(JSON.parse((await feature.listGameVersions("minecraft", { field: "loader.version", values: '{"version":"1.21.4"}' })).body).error, "invalid_version_query");

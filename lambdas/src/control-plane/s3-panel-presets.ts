@@ -5,7 +5,7 @@ import { requestRetirement } from "./aws-release-retirement.ts";
 import { panelPublishInput, type PanelPreset } from "./panel-presets.ts";
 import { parsePresetCatalog } from "./preset-catalog.ts";
 import type { PresetDeletionPorts } from "./preset-deletion.ts";
-import { panelPresetClaimKey } from "./preset-sources.ts";
+import { panelPresetClaimKey, panelPresetKey } from "./preset-sources.ts";
 import { s3CatalogStore } from "./s3-release-retirement.ts";
 
 /** What making a console preset needs (ADR-0116 section 4). */
@@ -18,6 +18,8 @@ export type PanelPresetPorts = Readonly<{
   write(preset: PanelPreset): Promise<void>;
   /** Asks the catalog builder to publish the preset. */
   publish(preset: PanelPreset): Promise<void>;
+  /** The file of a console preset's current revision, as the catalog names it; null for another preset. */
+  revision?(gameId: string, presetId: string): Promise<unknown>;
 }>;
 
 const missing = (error: unknown) => error instanceof Error && ["NoSuchKey", "NotFound"].includes(error.name);
@@ -71,6 +73,20 @@ export function s3PanelPresets(s3: S3Client, sfn: SFNClient, env: () => Readonly
       } catch (error) {
         if (!present(error)) throw error;
       }
+    },
+    async revision(gameId, presetId) {
+      let catalog: unknown;
+      try {
+        const result = await s3.send(new GetObjectCommand({ Bucket: env().bucket, Key: `presets/${gameId}/catalog.json` }));
+        catalog = JSON.parse(await result.Body!.transformToString());
+      } catch (error) {
+        if (missing(error)) return null;
+        throw error;
+      }
+      const preset = parsePresetCatalog(catalog, gameId)?.find((candidate) => candidate.id === presetId);
+      if (preset?.source.kind !== "panel") return null;
+      const file = await s3.send(new GetObjectCommand({ Bucket: env().bucket, Key: panelPresetKey(gameId, presetId, preset.source.revision) }));
+      return JSON.parse(await file.Body!.transformToString());
     },
     async publish(preset) {
       // One execution per revision: a retried request starts none twice.

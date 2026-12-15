@@ -158,7 +158,9 @@ export type GamePresentation = Readonly<{ tint: string | null; scene: string | n
 export type PresetFormField = Readonly<{
   path: string;
   label: string;
-  kind: "list" | "choice";
+  /** `collection`: a mod collection's link or id, read from the source `source` names (ADR-0118 section 7). */
+  kind: "list" | "choice" | "collection";
+  source?: string;
   options: readonly Readonly<{ value: string; label: string }>[];
   none: Readonly<{ label: string; omits: string }> | null;
   dependsOn: readonly string[];

@@ -9,7 +9,9 @@ export type VersionSource =
   | Readonly<{ kind: "mojang"; url: string; types: readonly string[] }>
   | Readonly<{ kind: "fabric-meta"; url: string }>
   | Readonly<{ kind: "forge-maven"; url: string; key: string }>
-  | Readonly<{ kind: "docker-hub-tags"; url: string; pattern: string }>;
+  | Readonly<{ kind: "docker-hub-tags"; url: string; pattern: string }>
+  // A game whose runtime publishes no versions declares them on its schema.
+  | Readonly<{ kind: "fixed"; versions: readonly string[] }>;
 
 /** One source, or the source that the value at `by` picks. */
 export type VersionList = Readonly<{ source: VersionSource } | { by: string; sources: Readonly<Record<string, VersionSource>> }>;
@@ -32,6 +34,11 @@ function sourceOf(value: unknown, gameId: string): VersionSource {
   const declared = record(value);
   const url = declared?.url;
   const fail = () => new Error(`${gameId} preset schema declares an invalid version list`);
+  if (declared?.kind === "fixed") {
+    const versions = declared.versions;
+    if (!Array.isArray(versions) || versions.length === 0 || !versions.every((version) => typeof version === "string" && version !== "")) throw fail();
+    return { kind: "fixed", versions };
+  }
   if (typeof url !== "string" || !url.startsWith("https://")) throw fail();
   switch (declared?.kind) {
     case "mojang": {
@@ -72,7 +79,7 @@ export function versionListOf(declared: unknown, gameId: string): VersionList | 
 /** The spec fields a list needs before it can be read. */
 export function listDependencies(list: VersionList): readonly string[] {
   const sources = "source" in list ? [list.source] : Object.values(list.sources);
-  const named = sources.flatMap((source) => [...placeholders(source.url), ...(source.kind === "forge-maven" ? placeholders(source.key) : [])]);
+  const named = sources.flatMap((source) => source.kind === "fixed" ? [] : [...placeholders(source.url), ...(source.kind === "forge-maven" ? placeholders(source.key) : [])]);
   return [...new Set(["by" in list ? [list.by] : [], named].flat())];
 }
 
@@ -151,6 +158,7 @@ export async function listVersions(list: VersionList, values: Readonly<Record<st
     source = picked !== undefined && Object.hasOwn(list.sources, picked) ? list.sources[picked] : undefined;
   }
   if (source === undefined) throw new VersionQueryError(`no list for ${"by" in list ? list.by : "field"}`);
+  if (source.kind === "fixed") return source.versions.map((id) => ({ id, releasedAt: null }));
   const document = await documents.read(fill(source.url, values, true));
   switch (source.kind) {
     case "mojang": return mojangVersions(document, source.types);

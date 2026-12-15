@@ -15,6 +15,20 @@ export const presetsRoutes: Readonly<Record<string, Route>> = {
     },
     required: ["id", "displayName", "spec"],
   }),
+  // ADR-0118 section 7: a collection as its source has it now, read before a preset is saved with it.
+  "GET /games/{gameId}/mod-collections": permissionRoute("preset.create", (_identity, event) =>
+    deployedPresets.previewCollection(parameter(event, "gameId"), event.queryStringParameters?.link), {
+    name: "preview_mod_collection", title: "Preview mod collection", effect: "read",
+    description: "Read a mod collection that a preset of this game can follow (a Steam Workshop collection for Project Zomboid): its title and its items in order, each with its newest upload id and update time, and the ids the Workshop no longer gives.",
+    input: { link: { type: "string", description: "The collection's link or id" } },
+    required: ["link"],
+  }),
+  // ADR-0118 section 7: what changed in the collection since the preset's current revision took its snapshot.
+  "GET /games/{gameId}/presets/{presetId}/mod-changes": permissionRoute("release.read", (_identity, event) =>
+    deployedPresets.modChanges(parameter(event, "gameId"), parameter(event, "presetId")), {
+    name: "get_mod_changes", title: "Check preset mods", effect: "read",
+    description: "Compare the collection a console preset follows with the snapshot its current revision took: items added, removed, updated (a new upload) or gone from the Workshop, and whether the order changed. It changes nothing.",
+  }),
   // ADR-0119: a console preset only; its worlds stay, and releases no world holds are retired.
   "DELETE /games/{gameId}/presets/{presetId}": permissionRoute("preset.delete", (identity, event) =>
     deployedPresets.deletePreset(identity, parameter(event, "gameId"), parameter(event, "presetId"), event.body), {

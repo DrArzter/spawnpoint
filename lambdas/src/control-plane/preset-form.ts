@@ -36,6 +36,13 @@ export function presetFormOf(schema: unknown, gameId: string): PresetForm | null
 
   for (const [name, value] of Object.entries(properties)) {
     const property = record(value) ?? {};
+    const modSource = record(property["x-mod-source"]);
+    if (modSource !== null) {
+      // ADR-0118 section 7: an object that names a mod source is filled from one collection, by its link or id.
+      if (typeof modSource.kind !== "string" || modSource.kind === "" || record(record(property.properties)?.collection) === null) throw invalid();
+      fields.push({ path: `${name}.collection`, label: label(property, name), kind: "collection", source: modSource.kind, options: [], none: null, dependsOn: [] });
+      continue;
+    }
     if ("x-version-list" in property) {
       listField(name, property);
       continue;

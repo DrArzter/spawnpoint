@@ -256,6 +256,18 @@ export const demoApi: SpawnpointApi = {
     return store.createPreset(gameId, draft);
   },
 
+  async loadModCollection(gameId: string, link: string) {
+    await demoLatency();
+    failWhenAsked("collections", "read the collection");
+    return store.modCollection(gameId, link);
+  },
+
+  async loadModChanges(gameId: string, presetId: string) {
+    await demoLatency();
+    failWhenAsked("collections", "check the mods");
+    return store.modChanges(gameId, presetId);
+  },
+
   async requestPresetDeletion(gameId: string, presetId: string) {
     await demoLatency();
     store.deletePreset(gameId, presetId);

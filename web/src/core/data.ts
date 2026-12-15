@@ -11,6 +11,7 @@ import type { Notify } from "./notify";
 import type { AssistantChoice, BackupsModel, CandidateRow, CreatePresetModel, PresetFieldModel, HostLogRow, WorldLogModel, ConfigEditorModel, ConfigFileRow, ConfigFilesModel, ConfirmationModel, InvitationModel, InvitationsModel, Loading, LoginAccountsModel, MetricsModel, ModsModel, ModsPage, NotificationsModel, ReleaseChangesModel, RequestSummary, RoleEditorModel, RolesModel, UsersModel, WhitelistModel } from "./models";
 import { releaseChangeRows } from "./release-diff";
 import { PRESET_ID_PATTERN, presetIdFor } from "./presets";
+import { useCollectionReads } from "./mod-collections";
 import { candidateKey, type AccessDirectory } from "./access-directory";
 import { defaultRoleChoice, offeredPermissions, ROLE_ID_PATTERN, roleChoice, roleDeleteRefusal, roleEditRefusal, roleIdFor } from "./roles";
 import { FRESH_MODS_VIEW, MOD_SEARCH_DELAY_MS, modListQuery, modSourceEntries, type ModsView } from "./release-mods";
@@ -1126,6 +1127,7 @@ function presetFields(
   picked: PickedValues,
   setPicked: Dispatch<SetStateAction<PickedValues>>,
   lists: ReturnType<typeof useVersionLists>,
+  collection: ReturnType<typeof useCollectionReads>,
 ): { fields: PresetFieldModel[]; values: Record<string, string> } {
   const values: Record<string, string> = {};
   const omitted = new Set<string>();
@@ -1133,6 +1135,13 @@ function presetFields(
   for (const field of form) {
     if ([...omitted].some((object) => field.path.startsWith(`${object}.`))) continue;
     const set = (value: string) => setPicked((current) => ({ ...current, [field.path]: value }));
+    if (field.kind === "collection") {
+      // Optional: a preset may follow no collection. A typed link counts once it was read.
+      const model = collection(field, picked[field.path] ?? "", set);
+      if (model.collection?.status === "ready") values[field.path] = model.value.trim();
+      fields.push(model);
+      continue;
+    }
     fields.push(field.kind === "choice"
       ? choiceFieldModel(field, picked, set, values, omitted)
       : listFieldModel(field, picked, set, values, lists));
@@ -1148,18 +1157,18 @@ function choiceFieldModel(field: PresetFormField, picked: PickedValues, set: (va
   values[field.path] = value;
   if (value === "" && field.none !== null) omitted.add(field.none.omits);
   const options = [...(field.none !== null ? [{ value: "", label: field.none.label }] : []), ...field.options];
-  return { path: field.path, label: field.label, options: { status: "ready", value: options }, value, set };
+  return { kind: "select", path: field.path, label: field.label, options: { status: "ready", value: options }, value, set };
 }
 
 function listFieldModel(field: PresetFormField, picked: PickedValues, set: (value: string) => void, values: Record<string, string>, lists: ReturnType<typeof useVersionLists>): PresetFieldModel {
   const needed = field.dependsOn.map((path) => [path, values[path] ?? ""] as const);
   const list = needed.every(([, value]) => value !== "") ? lists.read(field.path, Object.fromEntries(needed)) : { status: "loading" } as const;
-  if (list.status !== "ready") return { path: field.path, label: field.label, options: list, value: "", set };
+  if (list.status !== "ready") return { kind: "select", path: field.path, label: field.label, options: list, value: "", set };
   const listed = list.value.versions;
   const value = listed.some((version) => version.id === picked[field.path]) ? picked[field.path]! : list.value.latest ?? listed[0]?.id ?? "";
   values[field.path] = value;
   return {
-    path: field.path, label: field.label, value, set,
+    kind: "select", path: field.path, label: field.label, value, set,
     options: { status: "ready", value: listed.map((version, index) => ({ value: version.id, label: index === 0 ? t("world.versionLatest", { version: version.id }) : version.id })) },
   };
 }
@@ -1176,8 +1185,9 @@ export function useCreatePreset(game: Game, opts: Readonly<{ onClose: () => void
   const [busy, setBusy] = useState(false);
 
   const lists = useVersionLists(game.id);
+  const collections = useCollectionReads(game);
 
-  const { fields, values } = presetFields(form, picked, setPicked, lists);
+  const { fields, values } = presetFields(form, picked, setPicked, lists, collections);
   // After the reads: load the lists this render read that are not loaded yet.
   useEffect(lists.load, [game.id, lists.signature(), lists.revision]);
 
@@ -1188,13 +1198,16 @@ export function useCreatePreset(game: Game, opts: Readonly<{ onClose: () => void
   const taken = presetIds.has(id);
   const idInvalid = id !== "" && (!PRESET_ID_PATTERN.test(id) || taken);
   const trimmed = name.trim();
-  const unfilled = fields.find((field) => field.options.status !== "ready" || !field.options.value.some((option) => option.value === field.value));
+  const unfilled = fields.find((field) => field.kind === "collection"
+    ? field.value.trim() !== "" && field.collection?.status !== "ready"
+    : field.options.status !== "ready" || !field.options.value.some((option) => option.value === field.value));
   // The first reason the preset cannot be made, as the refused button's tooltip.
   const firstRefusal = (): string | null => {
     if (trimmed === "") return t("releases.presetNeedsName");
     if (!PRESET_ID_PATTERN.test(id)) return t("releases.presetIdShape");
     if (taken) return t("error.preset_exists");
-    return unfilled === undefined ? null : t("releases.presetNeedsField", { field: unfilled.label });
+    if (unfilled === undefined) return null;
+    return unfilled.kind === "collection" ? t("mods.readCollectionFirst") : t("releases.presetNeedsField", { field: unfilled.label });
   };
   const refusal = firstRefusal();
 
@@ -1232,14 +1245,15 @@ export function useCreatePreset(game: Game, opts: Readonly<{ onClose: () => void
 export function specOf(fields: readonly PresetFieldModel[]): Record<string, unknown> {
   const spec: Record<string, unknown> = {};
   for (const field of fields) {
-    if (field.value === "") continue;
+    const value = field.value.trim();
+    if (value === "") continue;
     const parts = field.path.split(".");
     let node = spec;
     for (const part of parts.slice(0, -1)) {
       node[part] ??= {};
       node = node[part] as Record<string, unknown>;
     }
-    node[parts.at(-1)!] = field.value;
+    node[parts.at(-1)!] = value;
   }
   return spec;
 }

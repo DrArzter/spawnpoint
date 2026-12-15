@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 
 import { Timestamp } from "../../components/ui/Timestamp";
 import type { World } from "../../model";
-import type { ConfirmationModel, ConnectionFieldsModel, CreatePresetModel, CreateWorldModel, GameSettingField, GameSettingsModel, InvitationModel, MarketFieldModel, ScopeModel, WorldMarket, WorldSettingsModel } from "../../core/models";
+import type { ConfirmationModel, ConnectionFieldsModel, CreatePresetModel, ModChangesModel, CreateWorldModel, GameSettingField, GameSettingsModel, InvitationModel, MarketFieldModel, ScopeModel, WorldMarket, WorldSettingsModel } from "../../core/models";
 import { startableLatest, startableReleases } from "../../core/presets";
-import { Drawer, Empty, Field, LoadError, Modal, NoMatches, Person, SelectInput, SkeletonRows, State, TextInput, Toggle, Verb } from "./ui";
+import { Drawer, Empty, Field, LoadError, Modal, NoMatches, Person, SelectInput, SkeletonRows, State, Table, TextInput, Toggle, Verb } from "./ui";
 import { t } from "../../i18n";
 
 // The scope picker: choosing a game re-scopes the whole console.
@@ -141,7 +141,14 @@ export function CreatePresetSheet({ model }: Readonly<{ model: CreatePresetModel
         <Field label={t("releases.presetId")}>
           <TextInput aria-invalid={model.idInvalid} autoComplete="off" maxLength={32} onChange={(event) => model.setId(event.target.value)} value={model.id} />
         </Field>
-        {model.fields.map((field) => (
+        {model.fields.map((field) => field.kind === "collection" ? (
+          <Field key={field.path} label={field.label}>
+            <TextInput autoComplete="off" onChange={(event) => field.set(event.target.value)} placeholder={t("mods.collectionLinkPlaceholder")} value={field.value} />
+            <Verb action={field.read} size="small" />
+            {field.collection?.status === "ready" && <span>{field.collection.value.title} · {t("mods.modCount", { count: field.collection.value.items.length })}</span>}
+            {field.collection?.status === "error" && <LoadError state={field.collection} title={t("mods.collectionCouldNotRead")} verb={t("mods.readCollection")} />}
+          </Field>
+        ) : (
           <Field key={field.path} label={field.label}>
             {field.options.status === "error"
               ? <LoadError state={field.options} title={t("error.version_list_unavailable")} verb={t("releases.createPreset")} />
@@ -301,6 +308,29 @@ export function InvitationSheet({ model }: Readonly<{ model: InvitationModel }>)
           )}
         </section>
       </div>
+    </Drawer>
+  );
+}
+
+export function ModChangesSheet({ model }: Readonly<{ model: ModChangesModel }>) {
+  const state = model.changes;
+  return (
+    <Drawer cancel={model.close} cancelLabel={t("common.close")} closeActionId={model.close.id} footer={<Verb action={model.recheck} />} onClose={model.close.run} open title={t("mods.changesOf", { preset: model.presetName })}>
+      {state.status === "error"
+        ? <LoadError state={state} title={t("mods.changesCouldNotRead")} verb={t("mods.checkMods")} />
+        : (
+          <Table
+            columns={[
+              { id: "item", label: t("common.item"), render: (row) => row.title },
+              { id: "change", label: t("common.change"), render: (row) => <State kind={row.status.kind} label={row.status.label} /> },
+            ]}
+            empty={<Empty title={t("mods.noChanges")} />}
+            label={t("mods.changes")}
+            loading={state.status === "loading"}
+            rowKey={(row) => row.id}
+            rows={state.status === "ready" ? state.value.rows : []}
+          />
+        )}
     </Drawer>
   );
 }

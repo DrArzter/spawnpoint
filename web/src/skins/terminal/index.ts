@@ -2,7 +2,7 @@ import type { Skin } from "../skin";
 import { RootHome } from "./RootHome";
 import { Access } from "./Access";
 import { Boot } from "./Boot";
-import { ConfirmationDialog, CreatePresetSheet, CreateWorldSheet, GameSettingsSheet, InvitationSheet, ScopeDialog, WorldSettingsSheet } from "./Dialogs";
+import { ConfirmationDialog, CreatePresetSheet, ModChangesSheet, CreateWorldSheet, GameSettingsSheet, InvitationSheet, ScopeDialog, WorldSettingsSheet } from "./Dialogs";
 import { Profile } from "./Profile";
 import { Releases } from "./Releases";
 import { Shell } from "./Shell";
@@ -29,6 +29,7 @@ export const terminalSkin: Skin = {
   ConfirmationDialog,
   CreateWorldSheet,
   CreatePresetSheet,
+  ModChangesSheet,
   WorldSettingsSheet,
   GameSettingsSheet,
   InvitationSheet,

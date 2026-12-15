@@ -545,7 +545,8 @@ async function runState(tab, job) {
 
 // Every dialog a state opens is pressed on its dim area with a real mouse,
 // down and up outside its box, and must be gone: every dialog and side panel,
-// a confirmation included. A surface that covers the screen has no dim area.
+// a confirmation included. A surface with unsaved input asks first: its Discard
+// is pressed, and then it must be gone. A surface that covers the screen has no dim area.
 async function pressDim(tab) {
   const at = await tab.evaluate(`(() => {
     const root = document.querySelector("dialog[data-audit-root][open]");
@@ -558,6 +559,12 @@ async function pressDim(tab) {
   if (at === null) return { dimOpen: [] };
   for (const type of ["mousePressed", "mouseReleased"]) await tab.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", clickCount: 1 }); // NOSONAR one press, in order
   await settle(tab);
+  const asked = await tab.evaluate(`(() => {
+    const discard = document.querySelector("dialog[data-audit-root][open] .c-dialog-ask [data-action='ui.discard']");
+    discard?.click();
+    return Boolean(discard);
+  })()`);
+  if (asked) await settle(tab);
   const open = await tab.evaluate(`Boolean(document.querySelector("dialog[data-audit-root]")?.open)`);
   const box = { x: Math.round(at.x), y: Math.round(at.y), w: 0, h: 0 };
   return {

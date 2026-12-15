@@ -566,6 +566,33 @@
     }
   },
   {
+    "name": "get_mod_changes",
+    "title": "Check preset mods",
+    "description": "Compare the collection a console preset follows with the snapshot its current revision took: items added, removed, updated (a new upload) or gone from the Workshop, and whether the order changed. It changes nothing.",
+    "effect": "read",
+    "destructive": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "presetId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Preset ID from get_control_plane"
+        }
+      },
+      "required": [
+        "gameId",
+        "presetId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "get_operation_progress",
     "title": "Get operation progress",
     "description": "Read how far a world's start, stop or other operation has come: its steps and the host's own lines.",
@@ -1111,6 +1138,32 @@
       "required": [
         "gameId",
         "worldId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "preview_mod_collection",
+    "title": "Preview mod collection",
+    "description": "Read a mod collection that a preset of this game can follow (a Steam Workshop collection for Project Zomboid): its title and its items in order, each with its newest upload id and update time, and the ids the Workshop no longer gives.",
+    "effect": "read",
+    "destructive": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "link": {
+          "type": "string",
+          "description": "The collection's link or id"
+        }
+      },
+      "required": [
+        "gameId",
+        "link"
       ],
       "additionalProperties": false
     }

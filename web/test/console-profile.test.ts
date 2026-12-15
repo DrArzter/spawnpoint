@@ -128,12 +128,13 @@ test("connection fields: a fleet world cannot pick ZeroTier; a persistent one ma
   assert.match(persistentPublic, /data-action="world\.connection\.private"/, "the one line carries its way out: the private network");
 });
 
-test("hosting & connection: one row a setting on Choice, pricing with the host before the connection, in a dialog sized to its rows (open item 3)", () => {
+test("hosting & connection: one field a setting on Choice, pricing with the host before the connection, in a side panel (open item 3)", () => {
   const chosen: string[] = [];
   const model: WorldSettingsModel = { game, world, stopped: true, connection: fleet, market: { value: "spot", set: (market) => chosen.push(market) }, valid: true, dirty: false, save: spy("world.settings.save", "Save settings", { disabled: true, hint: "Nothing has changed." }), cancel: spy("sheet.close", "Cancel") };
   const markup = renderToStaticMarkup(createElement(WorldSettingsSheet, { model }));
-  assert.match(markup, /^<dialog[^>]*class="c-dialog"/, "a short form is a dialog, not a side panel");
-  assert.equal(markup.match(/class="c-setting"/g)?.length, 3, "hosting, pricing and connection, one row each");
+  assert.match(markup, /^<dialog[^>]*class="c-panel"/, "a form that changes a world is a side panel");
+  assert.equal(markup.match(/class="c-field"/g)?.length, 3, "hosting, pricing and connection, one field each");
+  assert.doesNotMatch(markup, /<label class="c-field-label"/, "a Choice names itself; its caption is no label of one input");
   assert.match(markup, /data-choice="hosting".*data-choice="market".*data-choice="connection"/s, "pricing sits with the host, before the connection");
   assert.doesNotMatch(markup, /c-radios/, "the radio cards are gone");
   assert.doesNotMatch(markup, /data-cancel=""/, "nothing to discard: no Cancel; the close button is the way out");

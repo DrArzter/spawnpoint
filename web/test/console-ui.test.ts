@@ -695,6 +695,13 @@ test("Fields: a label tied to its control, an error tied with aria-describedby",
   assert.match(html(createElement(Checkbox, { checked: "mixed", onChange: noop, label: "Select all", labelHidden: true })), /aria-checked="mixed" aria-label="Select all"/);
 });
 
+test("Field group: a group that names itself gets the caption once, never a label of one input", () => {
+  const markup = html(createElement(Field, { label: "Hosting", group: true }, createElement("div", { role: "radiogroup", "aria-label": "Hosting" })));
+  assert.match(markup, /<span aria-hidden="true" class="c-field-label">Hosting<\/span>/);
+  assert.doesNotMatch(markup, /<label/);
+  assert.match(markup, /role="radiogroup" aria-label="Hosting"/, "the group keeps its own name");
+});
+
 test("FilterBar: tokens with remove buttons, a combobox, matches only while filtering, Clear from two tokens", () => {
   const props = { label: "Filter worlds", properties: [{ id: "hosting", label: "Hosting", values: [{ value: "Fleet", count: 2 }] }], onChange: noop, matches: 1 };
   const none = html(createElement(FilterBar, { ...props, tokens: [] }));

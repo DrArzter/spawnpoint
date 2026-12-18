@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -6,7 +7,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 
 import { createServer } from "../dist/server.js";
 
-test("the MCP contract advertises the bounded tool set and routes calls through the API client", async () => {
+test("the MCP contract advertises the generated tool set and routes calls through the API client", async () => {
   const calls = [];
   const api = { request: async (path, init) => {
     calls.push({ path, init });
@@ -18,23 +19,11 @@ test("the MCP contract advertises the bounded tool set and routes calls through 
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
 
   const tools = await client.listTools();
-  assert.deepEqual(tools.tools.map((tool) => tool.name).sort(), [
-    "get_backup_download_link",
-    "get_console_result",
-    "get_control_plane",
-    "get_host_metrics",
-    "get_profile",
-    "get_release",
-    "get_release_mod_link",
-    "get_spend",
-    "get_world_log_result",
-    "get_world_pack",
-    "list_world_backups",
-    "read_world_log",
-    "send_console_command",
-    "start_world",
-    "stop_world",
-  ]);
+  // The list is the catalogue's rule (ADR-0125); lambdas/test/mcp-tools.test.ts checks the file against it.
+  const declared = JSON.parse(await readFile(new URL("../src/tools.generated.json", import.meta.url), "utf8"));
+  assert.deepEqual(tools.tools.map((tool) => tool.name).sort(), declared.map((tool) => tool.name).sort());
+  for (const name of ["get_profile", "start_world", "send_console_command", "save_config_file"]) assert.ok(tools.tools.some((tool) => tool.name === name), name);
+  for (const name of ["wipe_world", "purge_world", "list_identities"]) assert.equal(tools.tools.some((tool) => tool.name === name), false, name);
   assert.equal(tools.tools.find((tool) => tool.name === "get_profile")?.annotations?.readOnlyHint, true);
   assert.equal(tools.tools.find((tool) => tool.name === "start_world")?.annotations?.readOnlyHint, false);
 

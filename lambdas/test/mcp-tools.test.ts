@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const { deployedTools } = await import("../src/handlers/api/route-table.ts");
-const { mcpTools, PROFILE_TOOL } = await import("../src/handlers/api/mcp.ts");
+const { mcpTools, mcpToolsFor, PROFILE_TOOL } = await import("../src/handlers/api/mcp.ts");
+const { offeredToMcp } = await import("../src/handlers/api/routing.ts");
 const { localToolsJson } = await import("../src/handlers/api/tool-catalogue.ts");
 
 const tools = mcpTools(deployedTools());
@@ -16,13 +17,43 @@ test("the local adapter's generated tool list is up to date with the catalogue",
   assert.equal(committed, localToolsJson(deployedTools().tools, [PROFILE_TOOL]), "run `npm run export-mcp-tools` in lambdas/ and commit the result");
 });
 
-test("MCP offers the bounded set a feature offered it, not every tool (ADR-0095)", () => {
-  assert.deepEqual([...byName.keys()].sort(), [
-    "get_backup_download_link", "get_console_result", "get_control_plane", "get_host_metrics", "get_profile", "get_release",
-    "get_release_mod_link", "get_spend", "get_world_log_result", "get_world_pack", "list_world_backups", "read_world_log",
-    "send_console_command", "start_world", "stop_world",
-  ]);
+test("MCP offers every read and every reversible write, and no consequential write without a reason (ADR-0125)", () => {
+  const catalogue = deployedTools().tools;
+  for (const tool of catalogue) {
+    const { facts } = tool;
+    const offered = byName.has(facts.name);
+    assert.equal(offered, offeredToMcp(facts), facts.name);
+    if (facts.mcp !== undefined && "off" in facts.mcp) assert.ok(facts.mcp.off.length > 20, `${facts.name} says why MCP leaves it out`);
+    if (facts.effect === "write" && facts.consequence === "consequential") {
+      assert.equal(offered, facts.mcp !== undefined && "direct" in facts.mcp && facts.mcp.direct.length > 20, `${facts.name} is consequential`);
+    }
+  }
+  // The only consequential write that runs directly is the console, under its gateway's rules.
+  assert.deepEqual(tools.filter((tool) => tool.destructive || (!tool.readOnly && catalogueFacts(tool.name)?.consequence === "consequential")).map((tool) => tool.name), ["send_console_command"]);
+  // Lists of other people stay in the panel.
+  for (const name of ["list_identities", "list_access_candidates", "list_access_invitations", "list_invitation_recipients", "list_world_invitations"]) assert.equal(byName.has(name), false, name);
+  // What this change opens: the reversible writes an agent may now make.
+  for (const name of ["create_world", "create_preset", "build_release", "save_config_file", "set_whitelist", "update_world_settings", "update_game_settings"]) {
+    assert.equal(byName.get(name)?.scope, "spawnpoint.operate", name);
+  }
   assert.ok(deployedTools().tools.length > byName.size, "the assistant's catalogue is wider");
+});
+
+function catalogueFacts(name: string) {
+  const facts = deployedTools().tools.find((tool) => tool.facts.name === name)?.facts;
+  return facts?.effect === "write" ? facts : undefined;
+}
+
+test("a person sees only the tools their role permits; a call checks again (ADR-0125)", () => {
+  const player = { id: "p-1", displayName: "Player", roleId: "player", directGrants: [] };
+  const owner = { id: "o-1", displayName: "Owner", roleId: "owner", directGrants: [] };
+  const playerTools = new Set(mcpToolsFor(tools, player).map((tool) => tool.name));
+  const ownerTools = new Set(mcpToolsFor(tools, owner).map((tool) => tool.name));
+  assert.ok(playerTools.has("get_profile"));
+  assert.ok(playerTools.size < ownerTools.size, "a player sees fewer tools than the owner");
+  for (const name of playerTools) assert.ok(ownerTools.has(name), name);
+  assert.equal(ownerTools.size, tools.length, "the owner holds every permission");
+  assert.equal(playerTools.has("build_release"), false);
 });
 
 test("download tools keep the permissions their web routes have (ADR-0065)", () => {

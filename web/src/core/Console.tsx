@@ -180,6 +180,7 @@ function RootHomePage({ console, skin }: Controlled) {
   };
   const model: RootHomeModel = {
     status: listStatus,
+    identityId: console.session.identity.id,
     running: canRead ? running : null,
     hosts: hostsOf(),
     thisMonth: spend,

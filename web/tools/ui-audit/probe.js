@@ -36,6 +36,7 @@ function probe(options) {
   checkPageLayout(ctx);
   checkCutRows(ctx);
   checkPreviewRows(ctx);
+  checkRowLines(ctx);
   checkListGap(ctx);
   checkWorldLine(ctx);
   checkFillInk(ctx);
@@ -73,7 +74,7 @@ function makeContext(options) {
     out: {
       wider: [], overflowing: [], sideways: [], overlaps: [], textOverText: [], wrapped: [], offCentre: [], misaligned: [], offRail: [],
       menuClipped: [], menuRagged: [], menuCut: [],
-      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], cutRow: [], previewMore: [], listGap: [], worldLine: [], fillInk: [], moreTracks: [], tallCell: [], headLine: [], fieldAction: [], markOffCentre: [], sectionStep: [], emptyCentre: [], rowLink: [],
+      packed: [], columns: [], repeatedLabel: [], iconOffLine: [], crumbRepeat: [], gridEdge: [], cardHeights: [], stateTwice: [], tallFacts: [], pageFill: [], pageLayout: [], cutRow: [], previewMore: [], rowLines: [], listGap: [], worldLine: [], fillInk: [], moreTracks: [], tallCell: [], headLine: [], fieldAction: [], markOffCentre: [], sectionStep: [], emptyCentre: [], rowLink: [],
       // Advisory only.
       clipped: [], smallTargets: [], contrast: [], loosePacked: [], copy: [], stretched: [],
     },
@@ -1029,6 +1030,36 @@ function checkPreviewRows(ctx) {
     const first = box.querySelector(".c-tracklist-row:not(.c-tracklist-more)");
     if (moreRow && first) checkMoreTracks(ctx, moreRow, first);
   }
+}
+
+// Owner rule: in a dashboard the row lines of cards side by side continue each other. Each card's lines are the
+// bottom edges of its card heads, list headers and list rows; where two cards stand side by side, a line of one that
+// falls inside the other's run of lines must meet a line there.
+function checkRowLines(ctx) {
+  for (const dash of document.querySelectorAll('[data-layout~="dashboard"]')) {
+    if (!visible(ctx, dash) || !inScope(ctx, dash)) continue;
+    const cards = Array.from(dash.children).filter((el) => visible(ctx, el)).map((el) => ({
+      el,
+      box: el.getBoundingClientRect(),
+      lines: Array.from(el.querySelectorAll(".c-card-head, .c-tracklist-head, .c-tracklist-row")).filter((line) => visible(ctx, line)).map((line) => line.getBoundingClientRect().bottom).sort((a, b) => a - b),
+    })).filter((card) => card.lines.length > 0);
+    for (const a of cards) for (const b of cards) {
+      if (a === b || a.box.right > b.box.left + 1) continue;
+      if (a.box.bottom <= b.box.top || b.box.bottom <= a.box.top) continue;
+      const off = rowLineOff(a.lines, b.lines) ?? rowLineOff(b.lines, a.lines);
+      if (off !== null) finding(ctx, "rowLines", b.el, { by: `a row line ${off}px off the card beside it` });
+    }
+  }
+}
+
+// How far the first line of `lines` that falls inside the run of `others` stands from the nearest of them; null when every one meets.
+function rowLineOff(lines, others) {
+  for (const y of lines) {
+    if (y < others[0] - 1 || y > others.at(-1) + 1) continue;
+    const off = Math.min(...others.map((other) => Math.abs(other - y)));
+    if (off > 1) return Math.round(off * 10) / 10;
+  }
+  return null;
 }
 
 // The more-row never sets a track: the first row's cells stand where they stand without it.

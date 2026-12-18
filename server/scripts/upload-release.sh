@@ -330,7 +330,7 @@ publish_plan() {
   [[ -n "${plan}" ]] || return 0
   if [[ -f "${plan}" && ! -L "${plan}" ]] &&
     jq -e --arg release "${release}" --arg preset "${preset_id}" \
-      '.schema_version == 1 and .release == $release and .preset == $preset' "${plan}" >/dev/null 2>&1 &&
+      '.schema_version == 2 and .release == $release and .preset == $preset' "${plan}" >/dev/null 2>&1 &&
     (upload_release_object "${plan_key}" "${plan}" "$(file_sha256 "${plan}")" "plan.json"); then
     plan_result=uploaded
   else

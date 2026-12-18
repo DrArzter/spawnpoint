@@ -7,7 +7,7 @@ import { settingValueValid } from "../core/settings";
 import { whitelistNameError } from "../core/whitelist";
 import type { ControlPlaneSnapshot, Preset, SettingValue, World, WorldGameSettings, WorldSession } from "../model";
 import { DEMO_CONFIG_RELEASE, DemoState, demoSession, initialState, Mutable, PERMISSION_CATALOGUE, type OperationPlan } from "./data";
-import { demoFixture, demoOperation } from "./flag";
+import { demoDrift, demoFixture, demoOperation } from "./flag";
 import { stressState } from "./stress";
 import { fleetOnlyState } from "./fleet-only";
 import { idleState } from "./idle";
@@ -265,8 +265,29 @@ function archive(gameId: string, target: Mutable<World>): void {
   state.backups[key] = [entry, ...(state.backups[key] ?? [])];
 }
 
+const DRIFT_STEP_MS = 5000;
+const DRIFT_MOST = 8;
+let driftedAt = Date.now();
+
+// `?drift`: every few seconds a player joins or leaves each running session, as a probe would report it.
+function drift(): void {
+  const now = Date.now();
+  if (!demoDrift() || now - driftedAt < DRIFT_STEP_MS) return;
+  driftedAt = now;
+  const seconds = Math.floor(now / 1000);
+  const sessions = state.snapshot.games.flatMap((owner) => [owner.lifecycle, ...owner.worlds.map((item) => (item.placement === "fleet" ? item.session : null))]);
+  for (const session of sessions) {
+    if (!session || session.observedState !== "ready") continue;
+    const roll = Math.random();
+    const step = roll < 0.45 ? 1 : roll < 0.8 ? -1 : 0;
+    const players = Math.min(DRIFT_MOST, Math.max(0, (session.idle?.playersOnline ?? 0) + step));
+    (session as Mutable<WorldSession>).idle = { playersOnline: players, consecutiveEmpty: 0, lastObservedAtEpochSeconds: seconds, freshUntilEpochSeconds: seconds + 2055 };
+  }
+}
+
 export function snapshot(): ControlPlaneSnapshot {
   settle();
+  drift();
   // As the API locates it (lambdas world-session.ts): a configured world's session is its game's while that names it.
   for (const owner of state.snapshot.games) {
     for (const item of owner.worlds) {

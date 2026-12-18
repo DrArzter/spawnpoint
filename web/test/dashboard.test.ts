@@ -74,7 +74,7 @@ const sheet = readFileSync(new URL("dashboard.css", styles), "utf8");
 const rules = parseRules("dashboard.css", sheet);
 const ruleOf = (selector: string, context = "") => rules.find((rule) => rule.context === context && rule.selectors.some((item) => item.endsWith(selector)));
 
-test("one line step: a card head, a list header and every list row are exactly one step, and a grid row is two (owner rule)", () => {
+test("one line step: a card head, a list header and every list row are exactly one step, a grid row is two and the gap is one (owner rule)", () => {
   const tokens = readFileSync(new URL("tokens.css", styles), "utf8");
   const line = Number(tokens.match(/--c-dash-line: (\d+)px;/)?.[1]);
   const row = Number(tokens.match(/--c-dash-row: (\d+)px;/)?.[1]);
@@ -85,7 +85,7 @@ test("one line step: a card head, a list header and every list row are exactly o
   assert.equal(step.declarations.get("height"), "var(--c-dash-line)");
   assert.equal(step.declarations.get("box-sizing"), "border-box");
   assert.equal(step.declarations.get("padding-block"), "0");
-  assert.equal(ruleOf(".c-dash")?.declarations.get("gap"), undefined, "no gap: a gap would shift the lines of a card that spans it");
+  assert.equal(ruleOf(".c-dash")?.declarations.get("gap"), "var(--c-dash-line)", "cards stand apart by one line step, so the lines of a card that spans a gap still meet its neighbours'");
   assert.equal(ruleOf(".c-dash .c-tracklist-row > .c-track")?.declarations.get("white-space"), "nowrap", "a row never takes a second line");
 });
 

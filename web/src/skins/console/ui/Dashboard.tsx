@@ -160,7 +160,9 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
   const stepsOf = () => {
     const grid = dash.current!;
     const style = getComputedStyle(grid);
-    return { col: grid.clientWidth / 12, row: Number.parseFloat(style.getPropertyValue("--c-dash-row")) || 80 };
+    // One step is a track and the gap after it.
+    const gap = Number.parseFloat(style.columnGap) || 0;
+    return { col: (grid.clientWidth + gap) / 12, row: (Number.parseFloat(style.getPropertyValue("--c-dash-row")) || 80) + (Number.parseFloat(style.rowGap) || 0) };
   };
 
   const track = () => {

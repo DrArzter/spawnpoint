@@ -1,22 +1,26 @@
 /*
- * Dashboard (ui/Dashboard.tsx, ADR-0128): from 1200px a page's cards on a 12-column grid of 80px rows. Each card is
- * a framed panel, and cards stand one line step apart, which on a desktop is the page's own gap between bands
- * (--c-sec). A gap of whole line steps keeps the row lines of cards side by side on one level even where the cards
- * start on different rows.
+ * Dashboard (ui/Dashboard.tsx, ADR-0128): from 1200px a page's cards on a 12-column grid of 80px rows, placed by
+ * react-grid-layout (absolute, by transform). Each card is a framed panel, and cards stand one line step apart, which
+ * on a desktop is the page's own gap between bands (--c-sec). A gap of whole line steps keeps the row lines of cards
+ * side by side on one level even where the cards start on different rows. The library's own sheet is not loaded:
+ * its few rules are here, in the console's tokens.
  * One line step (--c-dash-line, half a row) sets every card head, list header and list row in it, so the row lines
  * of cards side by side continue each other across the page (owner rule). Its height in a page is page.css's.
  */
+html[data-skin="console"] .c-dash-box {
+  min-width: 0;
+}
+
 html[data-skin="console"] .c-dash {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--c-dash-line);
-  min-width: 0;
+  transition: height var(--c-d2) var(--c-ease);
 }
 
 /* A cell: its card takes the height the layout gives it, and the card's body holds what does not fit. */
 html[data-skin="console"] .c-dash-item {
-  position: relative;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -24,6 +28,7 @@ html[data-skin="console"] .c-dash-item {
   overflow: clip;
   border-radius: var(--c-r);
   background: var(--c-surface);
+  transition: transform var(--c-d2) var(--c-ease), width var(--c-d2) var(--c-ease), height var(--c-d2) var(--c-ease);
 }
 
 /* The card's frame is drawn over its edge pixels, not beside them, so a card is whole line steps tall and its last
@@ -162,33 +167,57 @@ html[data-skin="console"] .c-dash-item:is(:focus-within, [data-lifted]) > :is(.c
   }
 }
 
-/* A card in the hand: lifted above the grid, under the pointer. Its place to be is a dashed slot. */
+/* A card in the hand: lifted above the grid, under the pointer. Its place to be is a dashed slot (the library's
+   placeholder, marked data-slot). */
 html[data-skin="console"] .c-dash-item[data-lifted="move"] {
-  z-index: 2;
+  z-index: 3;
+  transition: none;
   outline: var(--c-rule) solid var(--c-line-2);
   box-shadow: var(--c-shadow-pop);
 }
 
 html[data-skin="console"] .c-dash-item[data-lifted="resize"] {
-  z-index: 1;
+  z-index: 2;
+  transition: none;
   outline: var(--c-rule) solid var(--c-accent);
 }
 
-html[data-skin="console"] .c-dash-slot {
+html[data-skin="console"] .c-dash > [data-slot] {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 1;
+  border-radius: var(--c-r);
+  transition: transform var(--c-d1) var(--c-ease), width var(--c-d1) var(--c-ease), height var(--c-d1) var(--c-ease);
   outline: var(--c-rule) dashed var(--c-line-2);
   outline-offset: -1px;
   background: var(--c-surface-3);
 }
 
-html[data-skin="console"] .c-dash[data-dragging] {
+html[data-skin="console"] .c-dash-box[data-dragging] {
   user-select: none;
 }
 
-html[data-skin="console"] .c-dash[data-dragging="move"],
-html[data-skin="console"] .c-dash[data-dragging="move"] .c-dash-grip {
+html[data-skin="console"] .c-dash-box[data-dragging="move"],
+html[data-skin="console"] .c-dash-box[data-dragging="move"] .c-dash-grip {
   cursor: grabbing;
 }
 
-html[data-skin="console"] .c-dash[data-dragging="resize"] {
-  cursor: nwse-resize;
+/* The end and bottom edges resize one way; the corner both. */
+html[data-skin="console"] .c-dash-size:is([data-axis="e"], [data-axis="s"])::after {
+  content: none;
+}
+
+html[data-skin="console"] .c-dash-size[data-axis="e"] {
+  inset-block: var(--c-dash-line) var(--c-dash-corner);
+  width: var(--c-dash-edge);
+  height: auto;
+  cursor: ew-resize;
+}
+
+html[data-skin="console"] .c-dash-size[data-axis="s"] {
+  inset-inline: var(--c-card-x) var(--c-dash-corner);
+  width: auto;
+  height: var(--c-dash-edge);
+  cursor: ns-resize;
 }

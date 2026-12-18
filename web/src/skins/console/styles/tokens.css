@@ -122,6 +122,7 @@ html:is([data-skin="console"], [data-door]) {
      row, two steps; and its resize corner. */
   --c-dash-line: 40px;
   --c-dash-row: 80px;
+  --c-dash-edge: 8px;
   --c-dash-corner: 20px;
   --c-tint-rule: 3px;
   --c-tint-line: 2px;

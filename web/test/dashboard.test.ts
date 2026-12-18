@@ -36,9 +36,10 @@ function render(part: "actions" | "body", wide: boolean): string {
 
 test("from 1200px the cards stand on the grid: its marker, one Grow, each card at its place, an absent card not drawn", () => {
   const markup = render("body", true);
-  assert.match(markup, /^<div class="c-grow" data-layout="grow"><div aria-label="Home" class="c-dash" data-layout="dashboard" role="group"/);
-  assert.match(markup, /class="c-dash-item" data-card="one" style="grid-column:1 \/ span 8;grid-row:1 \/ span 4"/);
-  assert.match(markup, /data-card="two" style="grid-column:9 \/ span 4;grid-row:1 \/ span 4"/, "the short card fills down to the foot: no hole");
+  assert.match(markup, /^<div class="c-grow" data-layout="grow"><div aria-label="Home" class="c-dash-box" data-layout="dashboard" role="group"><div class="react-grid-layout c-dash"/);
+  // 1200px wide, 12 columns, 40px apart: a column is 63.3px; a row is 80px.
+  assert.match(markup, /class="react-grid-item c-dash-item[^"]*" data-card="one" style="transform:translate\(0px,0px\);.*?width:787px;height:440px/);
+  assert.match(markup, /data-card="two" style="transform:translate\(827px,0px\);.*?width:373px;height:200px/, "a card is as tall as its own rows");
   assert.doesNotMatch(markup, /data-card="absent"/);
   assert.match(markup, /c-card c-card-cell/, "a card is a cell of the ruled panel");
 });
@@ -49,7 +50,8 @@ test("a card always has its handle, a named button described by the keys, and it
   assert.ok(hint, "the keys are said once, for a screen reader");
   assert.match(markup, new RegExp(`<button aria-describedby="${hint}" aria-label="Move One" class="c-dash-grip" data-tip="Drag to move, or press the arrow keys\\." type="button">`));
   assert.equal(markup.match(/class="c-dash-grip"/g)?.length, 2);
-  assert.equal(markup.match(/class="c-dash-size"/g)?.length, 2);
+  assert.equal(markup.match(/class="c-dash-size" data-axis="se" data-tip=/g)?.length, 2, "one corner a card, named in its tooltip");
+  assert.equal(markup.match(/class="c-dash-size" data-axis="[es]"><\/span>/g)?.length, 4, "and its end and bottom edges");
   assert.doesNotMatch(markup, /tabindex/, "the card itself takes no focus");
   assert.match(markup, /<span aria-live="polite" class="c-sr" role="status"><\/span>/, "each move is announced");
 });
@@ -85,7 +87,9 @@ test("one line step: a card head, a list header and every list row are exactly o
   assert.equal(step.declarations.get("height"), "var(--c-dash-line)");
   assert.equal(step.declarations.get("box-sizing"), "border-box");
   assert.equal(step.declarations.get("padding-block"), "0");
-  assert.equal(ruleOf(".c-dash")?.declarations.get("gap"), "var(--c-dash-line)", "cards stand apart by one line step, so the lines of a card that spans a gap still meet its neighbours'");
+  const source = readFileSync(new URL("../src/skins/console/ui/Dashboard.tsx", import.meta.url), "utf8");
+  assert.match(source, /gap: Number\.parseFloat\(style\.getPropertyValue\("--c-dash-line"\)\)/, "cards stand apart by one line step, so the lines of a card that spans a gap still meet its neighbours'");
+  assert.match(source, /margin: \[measures\.gap, measures\.gap\]/);
   assert.equal(ruleOf(".c-dash .c-tracklist-row > .c-track")?.declarations.get("white-space"), "nowrap", "a row never takes a second line");
 });
 

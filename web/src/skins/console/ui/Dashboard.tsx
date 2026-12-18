@@ -3,7 +3,7 @@ import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useR
 import { action } from "../../../core/actions";
 import { chooseFile } from "../../../core/choose-file";
 import { saveTextFile } from "../../../core/download";
-import { arrange, defaultLayout, fillRows, loadLayout, merge, move, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type Direction, type HomeLayout } from "../../../core/home-layout";
+import { arrange, defaultLayout, fill, fillRows, loadLayout, merge, move, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type Direction, type HomeLayout } from "../../../core/home-layout";
 import { Icon } from "../../../icons";
 import { t } from "../../../i18n";
 import { Card } from "./Card";
@@ -334,13 +334,17 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
   }
   if (!wide) return { actions, body: <Stack cards={places.map((place) => byId.get(place.id)!)} /> };
 
-  const rows = fillRows(places);
-  const foot = Math.max(...places.map((place) => place.y + (rows.get(place.id) ?? place.h)));
+  const boxes = fill(places);
+  const boxOf = (place: CardPlace) => boxes.get(place.id) ?? place;
+  const foot = Math.max(...places.map((place) => boxOf(place).y + boxOf(place).h));
   // The cards keep one order in the document, the order the page gives them: a card that moved in the document would
   // lose its focus and start its drawn-once motion (a sparkline, a row's arrival) again.
   const order = new Map(cards.map((card, index) => [card.id, index]));
   const drawn = [...places].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-  const area = (place: CardPlace): CSSProperties => ({ gridColumn: `${place.x + 1} / span ${place.w}`, gridRow: `${place.y + 1} / span ${rows.get(place.id) ?? place.h}` });
+  const area = (place: CardPlace): CSSProperties => {
+    const box = boxOf(place);
+    return { gridColumn: `${box.x + 1} / span ${box.w}`, gridRow: `${box.y + 1} / span ${box.h}` };
+  };
   const lifted = dragging?.mode === "move" ? places.find((place) => place.id === dragging.id) : undefined;
   const body = (
     <Grow>

@@ -61,6 +61,41 @@ export function fillRows(places: readonly CardPlace[]): ReadonlyMap<string, numb
   }));
 }
 
+/** Where a drawn card stands on the grid: its place grown into the free cells around it. */
+export type Drawn = Readonly<{ x: number; y: number; w: number; h: number }>;
+
+/**
+ * Where each card is drawn, so the grid shows no hole (owner rule: no empty space). First each card fills the free
+ * rows under it (`fillRows`). Then a card next to a hole stretches into it: up, left or right, a whole line of free
+ * cells at a time, until no card can grow. Only the drawing grows; the stored place stays as the person left it.
+ */
+export function fill(places: readonly CardPlace[]): ReadonlyMap<string, Drawn> {
+  const rows = fillRows(places);
+  const drawn = new Map<string, { x: number; y: number; w: number; h: number }>(
+    places.map((card) => [card.id, { x: card.x, y: card.y, w: card.w, h: rows.get(card.id) ?? card.h }]),
+  );
+  const free = (id: string, x0: number, x1: number, y0: number, y1: number) => {
+    if (x0 < 0 || x1 > COLUMNS || y0 < 0) return false;
+    for (const [other, box] of drawn) {
+      if (other !== id && x0 < box.x + box.w && box.x < x1 && y0 < box.y + box.h && box.y < y1) return false;
+    }
+    return true;
+  };
+  // In reading order, so the same layout always fills the same way.
+  const order = [...places].sort((a, b) => a.y - b.y || a.x - b.x).map((card) => card.id);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const id of order) {
+      const box = drawn.get(id)!;
+      if (free(id, box.x, box.x + box.w, box.y - 1, box.y)) { box.y -= 1; box.h += 1; grew = true; }
+      if (free(id, box.x - 1, box.x, box.y, box.y + box.h)) { box.x -= 1; box.w += 1; grew = true; }
+      if (free(id, box.x + box.w, box.x + box.w + 1, box.y, box.y + box.h)) { box.w += 1; grew = true; }
+    }
+  }
+  return drawn;
+}
+
 // Writes the drawn cards' new places back; a card that is not drawn keeps the place it had (ADR-0128).
 function withPlaces(layout: HomeLayout, places: readonly CardPlace[]): HomeLayout {
   const next = new Map(places.map((card) => [card.id, card]));

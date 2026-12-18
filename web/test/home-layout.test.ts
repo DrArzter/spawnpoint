@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { arrange, defaultLayout, fillRows, gapAt, layoutKey, loadLayout, merge, move, parseLayout, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type HomeLayout } from "../src/core/home-layout.ts";
+import { arrange, defaultLayout, fill, fillRows, gapAt, layoutKey, loadLayout, merge, move, parseLayout, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type HomeLayout } from "../src/core/home-layout.ts";
 
 // ADR-0128: the layout of the Home cards as a pure module. Cards never overlap, the space a moved card leaves
 // closes upwards, a card this person may not see keeps its place, and a stored value that does not pass is ignored.
@@ -144,4 +144,20 @@ test("a gap narrower than the card's least width, or as wide as the card, is no 
   assert.equal(gapAt(others, { col: 10.5, row: 1 }, 6, 3), null, "two free columns are under the least width");
   assert.equal(gapAt([], { col: 3, row: 1 }, 6, 3), null, "an open row fits the card as it is");
   assert.deepEqual(gapAt([{ id: "b", x: 0, y: 0, w: 9, h: 4, hidden: false }], { col: 10, row: 2 }, 6, 3), { x: 9, y: 0, w: 3 });
+});
+
+test("a card next to a hole stretches into it, so the grid shows no hole, and its stored place stays", () => {
+  const places: CardPlace[] = [
+    { id: "a", x: 0, y: 0, w: 4, h: 8, hidden: false },
+    { id: "b", x: 9, y: 0, w: 3, h: 4, hidden: false },
+    { id: "c", x: 4, y: 4, w: 8, h: 3, hidden: false },
+    { id: "d", x: 6, y: 7, w: 4, h: 4, hidden: false },
+  ];
+  const drawn = fill(places);
+  assert.deepEqual(drawn.get("b"), { x: 4, y: 0, w: 8, h: 4 }, "b grows left into the free columns beside it");
+  assert.deepEqual(drawn.get("d"), { x: 4, y: 7, w: 8, h: 4 }, "d grows left and right");
+  assert.deepEqual(drawn.get("a"), { x: 0, y: 0, w: 4, h: 11 }, "a fills down to the foot");
+  const cells = [...drawn.values()].reduce((sum, box) => sum + box.w * box.h, 0);
+  assert.equal(cells, 12 * 11, "every cell of the grid is drawn by one card");
+  assert.equal(places[1]!.w, 3);
 });

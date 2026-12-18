@@ -8,7 +8,7 @@ import { parameter } from "./http.ts";
 export const consoleRoutes: Readonly<Record<string, Route>> = {
   "POST /games/{gameId}/worlds/{worldId}/console": permissionRoute("console.use", (identity, event) =>
     deployedConsole.runConsoleCommand(identity, parameter(event, "gameId"), parameter(event, "worldId"), event.body, event.agent ?? null), {
-    name: "send_console_command", title: "Send console command", effect: "write", destructive: true, mcp: true,
+    name: "send_console_command", title: "Send console command", effect: "write", consequence: "consequential", mcp: { direct: "The gateway refuses lifecycle commands and records each command with its person and client (ADR-0063)." }, destructive: true,
     description: "Send one console command to a running world, as the connected person. Commands that stop the game outside its lifecycle are refused. The command is recorded with the person's and this client's names. Returns the command's id; read its answer with get_console_result.",
     input: { command: { type: "string", minLength: 1, description: "One line, as typed in the game's console" } },
     required: ["command"],
@@ -20,7 +20,7 @@ export const consoleRoutes: Readonly<Record<string, Route>> = {
   }),
   "GET /games/{gameId}/worlds/{worldId}/console/{commandId}": permissionRoute("console.use", (_identity, event) =>
     deployedConsole.consoleCommandResult(parameter(event, "gameId"), parameter(event, "worldId"), parameter(event, "commandId")), {
-    name: "get_console_result", title: "Get console result", effect: "read", mcp: true,
+    name: "get_console_result", title: "Get console result", effect: "read",
     description: "Read the answer to one console command by the id send_console_command returned. Its status stays pending until the game answers.",
   }),
 };

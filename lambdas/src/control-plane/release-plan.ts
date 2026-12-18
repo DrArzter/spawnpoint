@@ -15,13 +15,14 @@ export type PlanPack = Readonly<{ sha256: string; bytes: number }>;
 export type PlanLoader = Readonly<{ type: string; version: string | null }>;
 
 export type ReleasePlan = Readonly<{
-  schema_version: 1;
+  schema_version: 2;
   game: string;
   preset: string | null;
   release: string;
   previous_release: string | null;
   matched_by: "mod_id" | "file_name" | null;
-  minecraft: PlanValue<string>;
+  /** The game version the preset's spec names. Schema 1 stored it as `minecraft`. */
+  version: PlanValue<string>;
   loader: PlanValue<PlanLoader>;
   runtime: PlanValue<string>;
   server_mods: PlanClasses<PlanMod>;
@@ -202,13 +203,13 @@ export function releasePlan(nextValue: unknown, previousValue: unknown): Release
   const byId = modIndex(next) !== null && modIndex(old) !== null;
   const matchedBy = byId ? "mod_id" : "file_name";
   return {
-    schema_version: 1,
+    schema_version: 2,
     game: manifestGame(next, LEGACY_GAME_ID) ?? LEGACY_GAME_ID,
     preset: manifestPreset(next),
     release: next.release as string,
     previous_release: first ? null : old.release as string,
     matched_by: first ? null : matchedBy,
-    minecraft: valueChange(text(spec(old).version), text(spec(next).version), first),
+    version: valueChange(text(spec(old).version), text(spec(next).version), first),
     loader: valueChange(loader(old), loader(next), first),
     runtime: valueChange(text(spec(old).runtime_image), text(spec(next).runtime_image), first),
     server_mods: classes(serverMods(old), serverMods(next), byId),
@@ -220,8 +221,11 @@ export function releasePlan(nextValue: unknown, previousValue: unknown): Release
 
 /** A stored plan.json, trusted only when it names the release it is stored under. */
 export function storedReleasePlan(value: unknown, release: string): ReleasePlan | null {
-  const plan = record(value);
-  if (plan?.schema_version !== 1 || plan.release !== release) return null;
+  const stored = record(value);
+  if ((stored?.schema_version !== 1 && stored?.schema_version !== 2) || stored.release !== release) return null;
+  // Schema 1 named the game version `minecraft`; stored plans keep it, the model reads it as `version`.
+  const { minecraft, ...rest } = stored;
+  const plan: Manifest = stored.schema_version === 1 ? { ...rest, schema_version: 2, version: minecraft } : stored;
   if (plan.previous_release !== null && typeof plan.previous_release !== "string") return null;
   for (const key of ["server_mods", "client_mods"] as const) {
     const section = record(plan[key]);

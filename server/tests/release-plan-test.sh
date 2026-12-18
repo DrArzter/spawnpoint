@@ -61,8 +61,8 @@ for line in plan=compared plan_previous_release=1.2 plan_matched_by=mod_id plan_
   'plan_loader={"type":"forge","version":"47.4.0"} -> {"type":"forge","version":"47.4.10"}'; do
   grep -qxF -- "${line}" "${log}" || fail "modpack log lacks ${line}"
 done
-! grep -q '^plan_minecraft=' "${log}" || fail "an unchanged Minecraft version is logged"
-grep -qxF 'plan_minecraft="1.19.2" -> "1.20.1"' "${fixture}/legacy.log" || fail "legacy log lacks the Minecraft change"
+! grep -q '^plan_version=' "${log}" || fail "an unchanged game version is logged"
+grep -qxF 'plan_version="1.19.2" -> "1.20.1"' "${fixture}/legacy.log" || fail "legacy log lacks the game version change"
 grep -qx 'plan_matched_by=file_name' "${fixture}/legacy.log" || fail "legacy plan is not by file name"
 [[ "$(grep '^plan_entry=' "${log}" | head -n 2)" == "plan_entry=removed server_mod oldmod-1.jar [oldmod]
 plan_entry=changed server_mod create-0.5.jar [create] -> create-0.6.jar [create]" ]] || fail "entries are not in order"

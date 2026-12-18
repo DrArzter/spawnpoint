@@ -197,7 +197,7 @@ export function releasesFeature({ sources, links, startBuild, retirement }: Rele
       from: plan.previous_release,
       source,
       matchedBy: plan.matched_by,
-      gameVersion: plan.minecraft,
+      gameVersion: plan.version,
       loader: plan.loader,
       runtimeImage: plan.runtime,
       serverMods: diffClasses(plan.server_mods),

@@ -54,6 +54,14 @@ test("a stored plan is trusted only for the release it is stored under", () => {
   assert.equal(storedReleasePlan({ ...(plan as object), server_mods: null }, "1.3"), null);
 });
 
+test("a schema 1 plan stored before the rename is read with its game version", () => {
+  const { version, ...rest } = fixture("plan-modpack.json") as Record<string, unknown>;
+  const read = storedReleasePlan({ ...rest, schema_version: 1, minecraft: version }, "1.3");
+  assert.deepEqual(read?.version, version);
+  assert.equal(read?.schema_version, 2);
+  assert.equal("minecraft" in (read ?? {}), false);
+});
+
 const sources = awsControlPlaneSources as Required<Pick<typeof awsControlPlaneSources, "readReleaseManifest" | "readReleasePlan">>;
 const manifests: Record<string, unknown> = { "1.1": fixture("legacy-1.1.json"), "1.2": fixture("modpack-1.2.json"), "1.3": fixture("modpack-1.3.json") };
 

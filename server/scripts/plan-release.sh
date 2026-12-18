@@ -149,13 +149,13 @@ $new[0] as $n |
 ($p // {server: {mods: []}}) as $o |
 (((spec($n).mod_index // null) != null) and ((spec($o).mod_index // null) != null)) as $by_id |
 {
-  schema_version: 1,
+  schema_version: 2,
   game: ($n | manifest_game($legacy_game)),
   preset: ($n | manifest_preset // null),
   release: $n.release,
   previous_release: (if $first then null else $o.release end),
   matched_by: (if $first then null elif $by_id then "mod_id" else "file_name" end),
-  minecraft: value_change(spec($o).version // null; spec($n).version // null; $first),
+  version: value_change(spec($o).version // null; spec($n).version // null; $first),
   loader: value_change(spec($o).loader // null; spec($n).loader // null; $first),
   runtime: value_change(spec($o).runtime_image // null; spec($n).runtime_image // null; $first),
   server_mods: classes(server_mods($o); server_mods($n); $by_id),
@@ -191,7 +191,7 @@ jq -r --argjson limit "${log_entries}" '
   def change($name; $value): if $value.changed then "plan_\($name)=\($value.from | tojson) -> \($value.to | tojson)" else empty end;
   (if .previous_release == null then "plan=first_release" else "plan=compared", "plan_previous_release=\(.previous_release)", "plan_matched_by=\(.matched_by)" end),
   "plan_release=\(.release)",
-  change("minecraft"; .minecraft), change("loader"; .loader), change("runtime"; .runtime),
+  change("version"; .version), change("loader"; .loader), change("runtime"; .runtime),
   "plan_mods_added=\(.server_mods.added | length)",
   "plan_mods_removed=\(.server_mods.removed | length)",
   "plan_mods_changed=\(.server_mods.changed | length)",

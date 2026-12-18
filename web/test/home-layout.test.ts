@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { arrange, defaultLayout, layoutKey, stretch, loadLayout, merge, move, parseLayout, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type HomeLayout } from "../src/core/home-layout.ts";
+import { arrange, defaultLayout, gapAt, layoutKey, stretch, loadLayout, merge, move, parseLayout, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type HomeLayout } from "../src/core/home-layout.ts";
 
 // ADR-0128: the layout of the Home cards as a pure module. Cards never overlap, the space a moved card leaves
 // closes upwards, a card this person may not see keeps its place, and a stored value that does not pass is ignored.
@@ -138,7 +138,32 @@ test("a hole is closed on the screen: the card on its right grows left, a card a
 
 test("the card the person last sized is drawn at the size they chose; the input boxes are not changed", () => {
   const boxes = [{ i: "a", x: 0, y: 0, w: 8, h: 4 }, { i: "b", x: 0, y: 4, w: 12, h: 2 }];
-  assert.deepEqual(stretch(boxes, "a")[0], { i: "a", x: 0, y: 0, w: 8, h: 4 });
+  assert.deepEqual(stretch(boxes, { id: "a", across: true, down: true })[0], { i: "a", x: 0, y: 0, w: 8, h: 4 });
   assert.deepEqual(stretch(boxes)[0], { i: "a", x: 0, y: 0, w: 12, h: 4 });
   assert.equal(boxes[0]!.w, 8);
+});
+
+test("a card the person made narrower still grows down into a hole, and one made shorter still grows across", () => {
+  const boxes = [
+    { i: "r", x: 0, y: 0, w: 5, h: 8 },
+    { i: "h", x: 5, y: 0, w: 4, h: 2 },
+    { i: "a", x: 9, y: 0, w: 3, h: 8 },
+  ];
+  assert.deepEqual(stretch(boxes, { id: "h", across: true, down: false })[1], { i: "h", x: 5, y: 0, w: 4, h: 8 }, "narrowed: it fills the room under it");
+  const wide = [{ i: "h", x: 0, y: 0, w: 8, h: 2 }, { i: "f", x: 0, y: 4, w: 12, h: 2 }];
+  assert.deepEqual(stretch(wide, { id: "h", across: false, down: true })[0], { i: "h", x: 0, y: 0, w: 12, h: 2 }, "shortened: it fills the room beside it");
+});
+
+test("a card dropped into a free gap narrower than itself takes the gap's width; a gap under its least width is no gap", () => {
+  const rules = [
+    { id: "r", x: 0, y: 0, w: 5, h: 8 },
+    { id: "h", x: 5, y: 0, w: 4, h: 2 },
+    { id: "a", x: 5, y: 8, w: 7, h: 6 },
+  ];
+  const shown = new Set(rules.map((rule) => rule.id));
+  const others = [{ i: "r", x: 0, y: 0, w: 5, h: 8 }, { i: "h", x: 5, y: 0, w: 4, h: 2 }];
+  const fitted = arrange(move(defaultLayout(rules), shown, "a", 5, 0, { pointer: { col: 10.5, row: 0.5 }, others, least: 3 }), shown).find((card) => card.id === "a");
+  assert.deepEqual([fitted?.x, fitted?.y, fitted?.w], [9, 0, 3], "beside Hosts, in the room on its right");
+  assert.equal(gapAt({ pointer: { col: 11, row: 0.5 }, others: [{ i: "h", x: 0, y: 0, w: 10, h: 2 }], least: 3 }, 7), null, "two free columns are under the least width");
+  assert.equal(gapAt({ pointer: { col: 3, row: 0.5 }, others: [], least: 3 }, 7), null, "an open row fits the card as it is");
 });

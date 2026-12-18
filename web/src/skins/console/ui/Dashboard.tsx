@@ -4,7 +4,7 @@ import ReactGridLayout, { type Layout, type LayoutItem } from "react-grid-layout
 import { action } from "../../../core/actions";
 import { chooseFile } from "../../../core/choose-file";
 import { saveTextFile } from "../../../core/download";
-import { arrange, COLUMNS, move, stretch, type Box, defaultLayout, loadLayout, MAX_H, merge, MIN_H, MIN_W, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type Direction, type HomeLayout } from "../../../core/home-layout";
+import { arrange, COLUMNS, move, stretch, type Box, type Fit, type Kept, defaultLayout, loadLayout, MAX_H, merge, MIN_H, MIN_W, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type Direction, type HomeLayout } from "../../../core/home-layout";
 import { Icon } from "../../../icons";
 import { t } from "../../../i18n";
 import { Card } from "./Card";
@@ -121,9 +121,14 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
   const [said, setSaid] = useState("");
   const { width, measure, element } = useMeasuredWidth(1200);
   const measures = useMemo(gridMeasures, [wide]);
+  const column = (width - (COLUMNS - 1) * measures.gap) / COLUMNS;
   const refocus = useRef<string | null>(null);
   // The card the person last sized keeps that size on the screen: its neighbours stretch into the room it gave up.
-  const sized = useRef<string | null>(null);
+  const sized = useRef<Kept | null>(null);
+  const keepSized = (id: string, across: boolean, down: boolean) => {
+    const before = sized.current?.id === id ? sized.current : null;
+    sized.current = { id, across: across || Boolean(before?.across), down: down || Boolean(before?.down) };
+  };
   // Where the card in the hand lands, drawn as the drop will draw it: the same reading of the grid as the drop.
   const [slot, setSlot] = useState<Box | null>(null);
   const titleOf = (id: string) => cards.find((card) => card.id === id)?.title ?? id;
@@ -152,19 +157,37 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
 
   // A gesture's result, from the card's place in the hand: our own move or resize, so the marker drawn while the card
   // is in the hand and the layout kept when it is let go are one reading.
-  const outcome = (item: LayoutItem | null): HomeLayout | null => {
+  const outcome = (item: LayoutItem | null, event: Event): HomeLayout | null => {
     if (!item || !lifted || item.i !== lifted.id) return null;
-    return lifted.kind === "move" ? move(layout, shown, item.i, item.x, item.y) : resize(layout, shown, rules, item.i, item.w, item.h);
+    if (lifted.kind === "resize") return resize(layout, shown, rules, item.i, item.w, item.h);
+    return move(layout, shown, item.i, item.x, item.y, fitOf(item.i, event));
+  };
+
+  // The pointer's cell, and the cards as the grid draws them now without the one in the hand: the gaps the person sees.
+  const fitOf = (id: string, event: Event): Fit | undefined => {
+    const grid = element()?.querySelector(".c-dash")?.getBoundingClientRect();
+    const point = "touches" in event ? (event as TouchEvent).touches[0] ?? (event as TouchEvent).changedTouches[0] : (event as MouseEvent);
+    if (!grid || !point) return undefined;
+    const others = stretch(toGrid(arrange(layout, shown), rules), sized.current).filter((box) => box.i !== id);
+    const least = rules.find((rule) => rule.id === id)?.minW ?? MIN_W;
+    return { pointer: { col: (point.clientX - grid.left) / (column + measures.gap), row: (point.clientY - grid.top) / (measures.row + measures.gap) }, others, least };
   };
 
   // The drop keeps what the marker showed last; a gesture with no step keeps the layout.
   const shownLast = useRef<HomeLayout | null>(null);
+  const resizeFrom = useRef<Kept | null>(null);
   const settle = (what: "at" | "sized") => () => {
     const next = shownLast.current;
     const id = lifted?.id;
     shownLast.current = null;
     setLifted(null);
     setSlot(null);
+    if (lifted?.kind === "resize" && id) {
+      const before = arrange(layout, shown).find((place) => place.id === id);
+      const after = next && arrange(next, shown).find((place) => place.id === id);
+      sized.current = resizeFrom.current;
+      if (before && after && (before.w !== after.w || before.h !== after.h)) keepSized(id, before.w !== after.w, before.h !== after.h);
+    }
     if (next && id && next !== layout) {
       keep(next);
       say(id, next, what);
@@ -172,8 +195,8 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
   };
 
   // Each step of a gesture: where the card in the hand lands, drawn as the drop will draw it.
-  const preview = (_grid: Layout, _old: LayoutItem | null, item: LayoutItem | null, placeholder: LayoutItem | null) => {
-    const next = outcome(placeholder ?? item);
+  const preview = (_grid: Layout, _old: LayoutItem | null, item: LayoutItem | null, placeholder: LayoutItem | null, event: Event) => {
+    const next = outcome(placeholder ?? item, event);
     if (!next || !lifted) return;
     shownLast.current = next;
     const landed = stretch(toGrid(arrange(next, shown), rules), sized.current).find((box) => box.i === lifted.id) ?? null;
@@ -195,7 +218,7 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
       return;
     }
     refocus.current = id;
-    if (event.shiftKey) sized.current = id;
+    if (event.shiftKey) keepSized(id, direction === "left" || direction === "right", direction === "up" || direction === "down");
     keep(next);
     say(id, next, event.shiftKey ? "sized" : "at");
   };
@@ -244,7 +267,6 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
   // lose its focus and start its drawn-once motion (a sparkline, a row's arrival) again.
   const order = new Map(cards.map((card, index) => [card.id, index]));
   const drawn = [...places].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-  const column = (width - (COLUMNS - 1) * measures.gap) / COLUMNS;
   const body = (
     <Grow>
       <div aria-label={label} className="c-dash-box" data-dragging={dragging ?? undefined} data-layout="dashboard" ref={measure} role="group" /* NOSONAR a named region of cards; <fieldset> is for form controls */>
@@ -258,7 +280,7 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
           onResize={preview}
           onDragStart={(_grid, item) => item && setLifted({ id: item.i, kind: "move" })}
           onDragStop={settle("at")}
-          onResizeStart={(_grid, item) => { if (!item) return; sized.current = item.i; setLifted({ id: item.i, kind: "resize" }); }}
+          onResizeStart={(_grid, item) => { if (!item) return; resizeFrom.current = sized.current; sized.current = { id: item.i, across: true, down: true }; setLifted({ id: item.i, kind: "resize" }); }}
           onResizeStop={settle("sized")}
           resizeConfig={{
             handles: ["se", "e", "s"],

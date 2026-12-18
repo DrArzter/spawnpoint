@@ -65,9 +65,12 @@ export type Box = Readonly<{ i: string; x: number; y: number; w: number; h: numb
  * Closes the holes the packing leaves, on the screen only: the layout keeps each card's own size (ADR-0128, owner
  * choice of 2026-12-18). First every card grows left while the whole column beside it is free, so the card on the right
  * of a hole takes it; then right, for a hole at the row's end; then down while the whole row under it is free, to the
- * foot of the grid. `keep`, the card the person last sized, never grows, so the size they chose is the size they see.
+ * foot of the grid. `keep` is the card the person last sized: it does not grow across if they set its width, nor down if
+ * they set its height, so the size they chose is the size they see; it still closes a hole the other way.
  */
-export function stretch<T extends Box>(boxes: readonly T[], keep?: string | null): T[] {
+export type Kept = Readonly<{ id: string; across: boolean; down: boolean }>;
+
+export function stretch<T extends Box>(boxes: readonly T[], keep?: Kept | null): T[] {
   const foot = boxes.reduce((most, box) => Math.max(most, box.y + box.h), 0);
   const taken = new Map<string, string>();
   const cell = (x: number, y: number) => `${x}:${y}`;
@@ -80,30 +83,62 @@ export function stretch<T extends Box>(boxes: readonly T[], keep?: string | null
   const rows = (box: Box) => Array.from({ length: box.h }, (_, row) => box.y + row);
   const columns = (box: Box) => Array.from({ length: box.w }, (_, col) => box.x + col);
   const order = [...out.keys()].sort((a, b) => out[a]!.y - out[b]!.y || out[a]!.x - out[b]!.x);
-  const grow = (index: number, change: (box: T) => T | null) => {
+  const grow = (index: number, across: boolean, change: (box: T) => T | null) => {
     let box = out[index]!;
-    if (box.i === keep) return;
+    if (box.i === keep?.id && (across ? keep.across : keep.down)) return;
     for (let next = change(box); next; next = change(box)) box = next;
     out[index] = box;
     cover(box);
   };
-  for (const index of order) grow(index, (box) => (rows(box).every((y) => free(box.x - 1, y)) ? { ...box, x: box.x - 1, w: box.w + 1 } : null));
-  for (const index of order) grow(index, (box) => (rows(box).every((y) => free(box.x + box.w, y)) ? { ...box, w: box.w + 1 } : null));
+  for (const index of order) grow(index, true, (box) => (rows(box).every((y) => free(box.x - 1, y)) ? { ...box, x: box.x - 1, w: box.w + 1 } : null));
+  for (const index of order) grow(index, true, (box) => (rows(box).every((y) => free(box.x + box.w, y)) ? { ...box, w: box.w + 1 } : null));
   for (const index of order) {
-    grow(index, (box) => (box.y + box.h < foot && box.h < (box.maxH ?? Infinity) && columns(box).every((x) => free(x, box.y + box.h)) ? { ...box, h: box.h + 1 } : null));
+    grow(index, false, (box) => (box.y + box.h < foot && box.h < (box.maxH ?? Infinity) && columns(box).every((x) => free(x, box.y + box.h)) ? { ...box, h: box.h + 1 } : null));
   }
   return out;
 }
 
 /**
- * Moves a card to a column and a row. It takes that place; a card it lands on goes under it. Moving down it passes a
+ * A drag that may fit its card into a free gap: the pointer's place on the grid in columns and rows, the cards as the
+ * grid draws them without the card in the hand, and the card's least width.
+ */
+export type Fit = Readonly<{ pointer: Readonly<{ col: number; row: number }>; others: readonly Box[]; least: number }>;
+
+/**
+ * The free gap under the pointer that the card fits by taking its width: the run of free columns in the pointer's row,
+ * from the highest row where the whole run is free. Null where the pointer is over a card, where the card fits as it
+ * is, or where the run is narrower than the card's least width.
+ */
+export function gapAt(fit: Fit, width: number): Readonly<{ x: number; y: number; w: number }> | null {
+  const col = Math.floor(fit.pointer.col);
+  const row = Math.floor(fit.pointer.row);
+  if (col < 0 || col >= COLUMNS || row < 0) return null;
+  const taken = (c: number, r: number) => fit.others.some((box) => c >= box.x && c < box.x + box.w && r >= box.y && r < box.y + box.h);
+  if (taken(col, row)) return null;
+  let start = col;
+  while (start > 0 && !taken(start - 1, row)) start -= 1;
+  let end = col + 1;
+  while (end < COLUMNS && !taken(end, row)) end += 1;
+  const w = end - start;
+  // A run as wide as the card is no gap: the card moves there at its own width.
+  if (w >= width || w < fit.least) return null;
+  let top = row;
+  while (top > 0 && Array.from({ length: w }, (_, index) => start + index).every((c) => !taken(c, top - 1))) top -= 1;
+  return { x: start, y: top, w };
+}
+
+/**
+ * Moves a card to a column and a row, or into the free gap under the pointer. It takes that place; a card it lands on
+ * goes under it. Moving down it passes a
  * card when its bottom edge crosses that card's middle, moving up when its top edge does.
  */
-export function move(layout: HomeLayout, shown: ReadonlySet<string>, id: string, x: number, y: number): HomeLayout {
+export function move(layout: HomeLayout, shown: ReadonlySet<string>, id: string, x: number, y: number, fit?: Fit): HomeLayout {
   const places = arrange(layout, shown);
   const card = places.find((item) => item.id === id);
   if (!card) return layout;
-  const moved = { ...card, x: clamp(Math.round(x), 0, COLUMNS - card.w), y: Math.max(0, Math.round(y)) };
+  // Dropped into a free gap narrower than itself, a card takes the gap's width; elsewhere it keeps its own.
+  const gap = fit ? gapAt(fit, card.w) : null;
+  const moved = gap ? { ...card, ...gap } : { ...card, x: clamp(Math.round(x), 0, COLUMNS - card.w), y: Math.max(0, Math.round(y)) };
   let key = centre(moved);
   if (moved.y > card.y) key = moved.y + moved.h;
   if (moved.y < card.y) key = moved.y;

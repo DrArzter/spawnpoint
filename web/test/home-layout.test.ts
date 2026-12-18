@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { arrange, defaultLayout, fillRows, layoutKey, loadLayout, merge, move, parseLayout, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type HomeLayout } from "../src/core/home-layout.ts";
+import { arrange, defaultLayout, fillRows, gapAt, layoutKey, loadLayout, merge, move, parseLayout, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type HomeLayout } from "../src/core/home-layout.ts";
 
 // ADR-0128: the layout of the Home cards as a pure module. Cards never overlap, the space a moved card leaves
 // closes upwards, a card this person may not see keeps its place, and a stored value that does not pass is ignored.
@@ -123,4 +123,25 @@ test("the layout is kept under one key for each identity; a value that does not 
   saveLayout(store, "one", defaultLayout(rules), rules);
   assert.equal(kept.has(layoutKey("one")), false, "the default is not kept, so a later default reaches this person");
   assert.deepEqual(loadLayout(null, "one", rules), defaultLayout(rules));
+});
+
+test("a card dragged into a free gap beside other cards takes the gap's width, and its own width again past it", () => {
+  const rules = [
+    { id: "a", x: 0, y: 0, w: 4, h: 8 },
+    { id: "b", x: 4, y: 0, w: 5, h: 4 },
+    { id: "c", x: 4, y: 4, w: 8, h: 4 },
+  ];
+  const base = defaultLayout(rules);
+  const shown = new Set(["a", "b", "c"]);
+  const fitted = arrange(move(base, shown, "c", 9, 1, { rules, pointer: { col: 10.5, row: 1.2 } }), shown).find((card) => card.id === "c");
+  assert.deepEqual(fitted && [fitted.x, fitted.y, fitted.w], [9, 0, 3]);
+  const over = arrange(move(base, shown, "c", 4, 0, { rules, pointer: { col: 6, row: 0.1 } }), shown).find((card) => card.id === "c");
+  assert.equal(over?.w, 8, "over another card the moved card keeps its width and pushes that card down");
+});
+
+test("a gap narrower than the card's least width, or as wide as the card, is no gap", () => {
+  const others = [{ id: "b", x: 0, y: 0, w: 10, h: 4, hidden: false }];
+  assert.equal(gapAt(others, { col: 10.5, row: 1 }, 6, 3), null, "two free columns are under the least width");
+  assert.equal(gapAt([], { col: 3, row: 1 }, 6, 3), null, "an open row fits the card as it is");
+  assert.deepEqual(gapAt([{ id: "b", x: 0, y: 0, w: 9, h: 4, hidden: false }], { col: 10, row: 2 }, 6, 3), { x: 9, y: 0, w: 3 });
 });

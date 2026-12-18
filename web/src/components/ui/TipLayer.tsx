@@ -167,10 +167,11 @@ export function TipLayer({ look = DEFAULT_TIP_LOOK }: Readonly<{ look?: TipLook 
       setText(found.text);
     };
     const at = (target: EventTarget | null) => (target instanceof Element ? tipOf(target) : null);
-    const over = (event: PointerEvent) => { if (event.pointerType !== "touch") show(at(event.target)); };
+    // A pointer that holds a button is dragging something: no tip opens until it is let go.
+    const over = (event: PointerEvent) => { if (event.pointerType !== "touch" && event.buttons === 0) show(at(event.target)); };
     // Under a row link's overlay the pointer never enters a pass-through mark, so the move is read against the point.
     const move = (event: PointerEvent) => {
-      if (!(event.target instanceof Element) || event.pointerType !== "mouse") return;
+      if (!(event.target instanceof Element) || event.pointerType !== "mouse" || event.buttons !== 0) return;
       const through = throughTipAt(event.target, event.clientX, event.clientY);
       if (through) show({ element: through, text: through.dataset.tip ?? "" });
       else if (anchor.current?.hasAttribute("data-through") && !anchor.current.contains(event.target)) hide();

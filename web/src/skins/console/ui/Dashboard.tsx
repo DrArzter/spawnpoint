@@ -169,8 +169,10 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
     const { col, row } = stepsOf();
     current.dx = current.clientX + window.scrollX - current.startX;
     current.dy = current.clientY + window.scrollY - current.startY;
+    const rect = dash.current.getBoundingClientRect();
+    const pointer = { col: (current.clientX - rect.left) / col, row: (current.clientY - rect.top) / row };
     const next = current.mode === "move"
-      ? move(current.base, shown, current.id, (current.left + current.dx) / col, (current.top + current.dy) / row)
+      ? move(current.base, shown, current.id, (current.left + current.dx) / col, (current.top + current.dy) / row, { rules, pointer })
       : resize(current.base, shown, rules, current.id, (current.width + current.dx) / col, (current.height + current.dy) / row);
     if (serialiseLayout(next) !== serialiseLayout(current.next)) {
       current.next = next;
@@ -259,8 +261,8 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
   const onPointerDown = (event: PointerEvent<HTMLElement>, id: string, mode: Drag["mode"]) => {
     const element = items.current.get(id);
     if (event.button !== 0 || drag.current || !element) return;
+    // A pointer drag leaves focus where it was: a card that kept focus would keep its handles on after the drop.
     event.preventDefault();
-    if (mode === "move") event.currentTarget.focus({ preventScroll: true });
     drag.current = {
       id, mode, pointer: event.pointerId,
       startX: event.clientX + window.scrollX, startY: event.clientY + window.scrollY, clientX: event.clientX, clientY: event.clientY,

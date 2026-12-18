@@ -70,15 +70,42 @@ function withPlaces(layout: HomeLayout, places: readonly CardPlace[]): HomeLayou
 
 const samePlace = (a: CardPlace, b: CardPlace) => a.id === b.id && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h && a.hidden === b.hidden;
 
+/** A drag that may fit its card into a free gap: the pointer's place on the grid, in columns and rows. */
+export type Fit = Readonly<{ rules: readonly CardRule[]; pointer: Readonly<{ col: number; row: number }> }>;
+
+/**
+ * The free gap under the pointer, beside the other cards, that the card fits by taking its width: the run of free
+ * columns in the pointer's row, from the highest row where the whole run is free. Null where the pointer is over a
+ * card, where the card fits as it is, or where the run is narrower than the card's least width.
+ */
+export function gapAt(others: readonly CardPlace[], pointer: Fit["pointer"], width: number, least: number): Readonly<{ x: number; y: number; w: number }> | null {
+  const col = Math.floor(pointer.col);
+  const row = Math.floor(pointer.row);
+  if (col < 0 || col >= COLUMNS || row < 0) return null;
+  const taken = (c: number, r: number) => others.some((card) => c >= card.x && c < card.x + card.w && r >= card.y && r < card.y + card.h);
+  if (taken(col, row)) return null;
+  let start = col;
+  while (start > 0 && !taken(start - 1, row)) start -= 1;
+  let end = col + 1;
+  while (end < COLUMNS && !taken(end, row)) end += 1;
+  const w = end - start;
+  // A run as wide as the card is no gap: the card moves there at its own width.
+  if (w >= width || w < least) return null;
+  let top = row;
+  while (top > 0 && Array.from({ length: w }, (_, index) => start + index).every((c) => !taken(c, top - 1))) top -= 1;
+  return { x: start, y: top, w };
+}
+
 /**
  * Moves a card to a column and a row. It takes that place; a card it lands on goes under it. Moving down it passes a
  * card when its bottom edge crosses that card's middle, moving up when its top edge does.
  */
-export function move(layout: HomeLayout, shown: ReadonlySet<string>, id: string, x: number, y: number): HomeLayout {
+export function move(layout: HomeLayout, shown: ReadonlySet<string>, id: string, x: number, y: number, fit?: Fit): HomeLayout {
   const places = arrange(layout, shown);
   const card = places.find((item) => item.id === id);
   if (!card) return layout;
-  const moved = { ...card, x: clamp(Math.round(x), 0, COLUMNS - card.w), y: Math.max(0, Math.round(y)) };
+  const gap = fit ? gapAt(places.filter((item) => item.id !== id), fit.pointer, card.w, leastOf(fit.rules, id).w) : null;
+  const moved = gap ? { ...card, ...gap } : { ...card, x: clamp(Math.round(x), 0, COLUMNS - card.w), y: Math.max(0, Math.round(y)) };
   let key = centre(moved);
   if (moved.y > card.y) key = moved.y + moved.h;
   if (moved.y < card.y) key = moved.y;

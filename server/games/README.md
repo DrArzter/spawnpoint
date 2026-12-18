@@ -40,6 +40,18 @@ Two more optional inputs: `GAME_DATA_OWNER` (a `uid:gid`, default `1000:1000`) a
 What follows is not the contract but the house rules for filling it in. Both were learned by getting Factorio wrong
 first, and they cost nothing to apply to the next game.
 
+## Own your resolvers
+
+A game whose presets build releases names its resolvers in `release.resolvers`; `release.resolver` is the default.
+Each one is `resolvers/<resolver>.sh` in the module, and the release builder runs it through
+`server/scripts/resolve-profile-mods.sh` as `<resolver>.sh <list> <new-output-directory>`, with
+`RESOLVE_GAME_VERSION`, `RESOLVE_LOADER_TYPE` and `RESOLVE_LOADER_VERSION` set. It writes `mods/` and may write
+`overrides/` and `client.zip` beside it. It reads its own credentials from the environment and fails without them only
+when it has to download. Steps the resolvers share live in `release/`; a game that takes addons (ADR-0077) has
+`release/add-addons.sh <addons.json> <profile-directory> <stage>`. The shared scripts never name a game or a resolver,
+and `server/tests/aws-release-builder-test.sh` fails when a declared resolver or a release step is not in the bundle
+(`infra/terraform-releases/release-builder.tf`).
+
 ## Assume the server authenticates nobody
 
 `GAME_DEFAULT_AUTH` is a claim about **the server as this project runs it**, never about what the game supports.

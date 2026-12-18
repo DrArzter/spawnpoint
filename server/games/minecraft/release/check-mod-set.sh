@@ -15,9 +15,9 @@
 set -Eeuo pipefail
 shopt -s inherit_errexit
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=_common.sh
-source "${SCRIPT_DIR}/_common.sh"
+MODULE_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../../scripts/_common.sh
+source "${MODULE_DIR}/../../../scripts/_common.sh"
 
 pack_dir="${1:-}"
 addons_dir="${2:-}"
@@ -26,10 +26,10 @@ addons_dir="${2:-}"
 for command in find jq realpath sha256sum unzip; do
   require_command "${command}"
 done
-minecraft_version="${CHECK_MINECRAFT_VERSION:-}"
-loader_type="${CHECK_LOADER_TYPE:-}"
+minecraft_version="${RESOLVE_GAME_VERSION:-}"
+loader_type="${RESOLVE_LOADER_TYPE:-}"
 [[ -n "${minecraft_version}" && -n "${loader_type}" ]] ||
-  die "CHECK_MINECRAFT_VERSION and CHECK_LOADER_TYPE are required"
+  die "RESOLVE_GAME_VERSION and RESOLVE_LOADER_TYPE are required"
 case "${loader_type}" in
   fabric) metadata_files=(fabric.mod.json) ;;
   quilt) metadata_files=(quilt.mod.json fabric.mod.json) ;;

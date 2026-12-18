@@ -22,7 +22,7 @@ set -Eeuo pipefail
 list="${1:-}"
 output_dir="${2:-}"
 [[ -n "${list}" && -n "${output_dir}" ]] || {
-  printf 'usage: resolve-mods.sh <mods.list> <output-directory>\n' >&2
+  printf 'usage: factorio-portal.sh <mods.list> <output-directory>\n' >&2
   exit 2
 }
 
@@ -37,11 +37,11 @@ api_base="${FACTORIO_API_BASE:-https://mods.factorio.com}"
 # The engine series this pack is for ("2.0"), from the profile when resolution
 # runs through one. Absent means the engine check cannot run, and the output
 # says so rather than staying quiet about it.
-target_engine="${FACTORIO_TARGET_VERSION:-}"
+target_engine="${RESOLVE_GAME_VERSION:-}"
 engine_series=""
 if [[ -n "${target_engine}" ]]; then
   [[ "${target_engine}" =~ ^([0-9]+\.[0-9]+) ]] || {
-    printf 'error: FACTORIO_TARGET_VERSION must look like 2.0 or 2.0.77: %s\n' "${target_engine}" >&2
+    printf 'error: RESOLVE_GAME_VERSION must look like 2.0 or 2.0.77: %s\n' "${target_engine}" >&2
     exit 1
   }
   engine_series="${BASH_REMATCH[1]}"

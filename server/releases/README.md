@@ -108,7 +108,7 @@ CurseForge URLs, a Factorio profile pins an engine version and exact portal vers
 a `game` field and **absence means minecraft**, so every existing profile and every release already cut from one is
 unchanged. From that field, `server/scripts/_profiles.sh` derives the version field the profile uses, the loader
 contract it must satisfy, the mod extension a release contains, and which resolver runs — the pinned
-`mc-image-helper` container for minecraft, `server/games/factorio/resolve-mods.sh` for factorio, which needs no
+`mc-image-helper` container for minecraft, `server/games/factorio/resolvers/factorio-portal.sh` for factorio, which needs no
 container at all. The same three commands cut a Factorio release:
 
 ```bash

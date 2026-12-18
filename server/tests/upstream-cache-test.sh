@@ -8,8 +8,8 @@
 set -Eeuo pipefail
 
 repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
-resolver="${repository_root}/server/scripts/resolve-curseforge-modpack.sh"
-addons_resolver="${repository_root}/server/scripts/resolve-addons.sh"
+resolver="${repository_root}/server/games/minecraft/resolvers/curseforge-modpack.sh"
+addons_resolver="${repository_root}/server/games/minecraft/release/resolve-addons.sh"
 fixture="$(mktemp -d /tmp/spawnpoint-upstream-cache-test.XXXXXXXX)"
 cleanup() {
   rm -rf -- "${fixture}"
@@ -211,7 +211,7 @@ run_addons() {
   shift
   : >"${fixture}/curl.log"
   env PATH="${fixture}/bin:${PATH}" CF_API_KEY=test-key FAKE_ROOT="${fixture}" FAKE_S3_ROOT="${fixture}/s3" \
-    ADDONS_MINECRAFT_VERSION=1.20.1 ADDONS_LOADER_TYPE=fabric UPSTREAM_CACHE_BUCKET="${bucket}" "$@" \
+    RESOLVE_GAME_VERSION=1.20.1 RESOLVE_LOADER_TYPE=fabric UPSTREAM_CACHE_BUCKET="${bucket}" "$@" \
     "${addons_resolver}" "${fixture}/profile/addons.json" "${fixture}/profile" "${fixture}/${output}"
 }
 output="$(run_addons addons-first)"

@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 
 repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
-resolver="${repository_root}/server/scripts/resolve-curseforge-modpack.sh"
+resolver="${repository_root}/server/games/minecraft/resolvers/curseforge-modpack.sh"
 fixture="$(mktemp -d /tmp/spawnpoint-curseforge-modpack-test.XXXXXXXX)"
 cleanup() {
   rm -rf -- "${fixture}"
@@ -135,9 +135,9 @@ output="$(
   PATH="${fixture}/bin:${PATH}" \
   CF_API_KEY=test-key \
   FAKE_CF_MODPACK_ROOT="${fixture}" \
-  CURSEFORGE_EXPECTED_MINECRAFT_VERSION=1.20.1 \
-  CURSEFORGE_EXPECTED_LOADER_TYPE=fabric \
-  CURSEFORGE_EXPECTED_LOADER_VERSION=0.19.3 \
+  RESOLVE_GAME_VERSION=1.20.1 \
+  RESOLVE_LOADER_TYPE=fabric \
+  RESOLVE_LOADER_VERSION=0.19.3 \
     "${resolver}" "${fixture}/source.json" "${fixture}/resolved"
 )"
 grep -Fxq 'result=resolved' <<<"${output}"
@@ -187,8 +187,8 @@ truncate -s "$(jq -r '.client_mirror.bytes' "${fixture}/source.json")" "${fixtur
 
 expect_failure "profile loader pin must match the client manifest" \
   env PATH="${fixture}/bin:${PATH}" CF_API_KEY=test-key FAKE_CF_MODPACK_ROOT="${fixture}" \
-    CURSEFORGE_EXPECTED_MINECRAFT_VERSION=1.20.1 CURSEFORGE_EXPECTED_LOADER_TYPE=fabric \
-    CURSEFORGE_EXPECTED_LOADER_VERSION=0.0.1 \
+    RESOLVE_GAME_VERSION=1.20.1 RESOLVE_LOADER_TYPE=fabric \
+    RESOLVE_LOADER_VERSION=0.0.1 \
     "${resolver}" "${fixture}/source.json" "${fixture}/wrong-loader"
 
 jq '.data.serverPackFileId = 999' "${fixture}/api/9184727.json" >"${fixture}/api/9184727.bad"

@@ -7,21 +7,23 @@
 
 set -Eeuo pipefail
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=_common.sh
-source "${SCRIPT_DIR}/_common.sh"
-# shellcheck source=_upstream-cache.sh
-source "${SCRIPT_DIR}/_upstream-cache.sh"
+MODULE_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../../scripts/_common.sh
+source "${MODULE_DIR}/../../../scripts/_common.sh"
+# shellcheck source=../../../scripts/_upstream-cache.sh
+source "${MODULE_DIR}/../../../scripts/_upstream-cache.sh"
+# shellcheck source=../release/curseforge-key.sh
+source "${MODULE_DIR}/../release/curseforge-key.sh"
 
 source_file="${1:-}"
 output_dir="${2:-}"
 [[ -n "${source_file}" && -n "${output_dir}" ]] ||
-  die "usage: resolve-curseforge-modpack.sh <source.json> <new-output-directory>"
+  die "usage: curseforge-modpack.sh <source.json> <new-output-directory>"
 
 for command in curl find jq realpath sha1sum sha256sum sha512sum stat unzip zip; do
   require_command "${command}"
 done
-[[ -n "${CF_API_KEY:-}" ]] || die "CF_API_KEY is required"
+curseforge_api_key
 upstream_cache_require
 
 source_file="$(realpath -e -- "${source_file}")"
@@ -146,9 +148,9 @@ client_manifest_count="$(unzip -Z1 "${client_archive}" | awk '$0 == "manifest.js
 (( client_manifest_count == 1 )) || die "CurseForge client pack must contain one root manifest.json"
 client_manifest="${workspace}/client-manifest.json"
 unzip -p "${client_archive}" manifest.json >"${client_manifest}"
-expected_minecraft_version="${CURSEFORGE_EXPECTED_MINECRAFT_VERSION:-}"
-expected_loader_type="${CURSEFORGE_EXPECTED_LOADER_TYPE:-}"
-expected_loader_version="${CURSEFORGE_EXPECTED_LOADER_VERSION:-}"
+expected_minecraft_version="${RESOLVE_GAME_VERSION:-}"
+expected_loader_type="${RESOLVE_LOADER_TYPE:-}"
+expected_loader_version="${RESOLVE_LOADER_VERSION:-}"
 if [[ -n "${expected_minecraft_version}${expected_loader_type}${expected_loader_version}" ]]; then
   [[ -n "${expected_minecraft_version}" && -n "${expected_loader_type}" && -n "${expected_loader_version}" ]] ||
     die "all expected CurseForge runtime fields must be provided together"

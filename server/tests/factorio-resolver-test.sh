@@ -31,7 +31,7 @@ export FACTORIO_API_BASE="https://mods.factorio.com"
 export FACTORIO_USERNAME="arzter"
 export FACTORIO_TOKEN="portal-token"
 
-resolver="${GAMES}/factorio/resolve-mods.sh"
+resolver="${GAMES}/factorio/resolvers/factorio-portal.sh"
 
 # --- portal fixtures: two mods, one with underscores in its name ---
 mkdir -p -- "${FAKE_FACTORIO_ROOT}/blobs"
@@ -127,15 +127,15 @@ expect_failure "an unpinned entry" \
 )
 
 # --- the pack as a set: engine series, required dependencies, conflicts ---
-FACTORIO_TARGET_VERSION=2.0.77 "${resolver}" "${fixture}/factorio.list" "${fixture}/engine-ok" >/dev/null
-engine_output="$(FACTORIO_TARGET_VERSION=2.0 "${resolver}" "${fixture}/factorio.list" "${fixture}/engine-ok2")"
+RESOLVE_GAME_VERSION=2.0.77 "${resolver}" "${fixture}/factorio.list" "${fixture}/engine-ok" >/dev/null
+engine_output="$(RESOLVE_GAME_VERSION=2.0 "${resolver}" "${fixture}/factorio.list" "${fixture}/engine-ok2")"
 grep -qx 'engine_check=2.0' <<<"${engine_output}"
 
 # a mod release built for another series is refused, naming both versions
 printf 'legacy zip\n' >"${FAKE_FACTORIO_ROOT}/blobs/legacy_1.0.0.zip"
 portal_fixture legacy 1.0.0 legacy_1.0.0.zip 1.1
 printf 'legacy:1.0.0\n' >"${fixture}/legacy.list"
-if engine_error="$(FACTORIO_TARGET_VERSION=2.0.77 "${resolver}" "${fixture}/legacy.list" "${fixture}/legacy-payload" 2>&1)"; then
+if engine_error="$(RESOLVE_GAME_VERSION=2.0.77 "${resolver}" "${fixture}/legacy.list" "${fixture}/legacy-payload" 2>&1)"; then
   printf 'expected failure: a mod for another engine series\n' >&2
   exit 1
 fi

@@ -592,8 +592,8 @@ refusal gh-c8 "C8 addon \"hud-fork.jar\" needs serverlibfork on the client side"
 
 # The sample is valid: its shape passes, and only its placeholder pin stops the build.
 refuses "does not match the pinned size" "the GitHub release sample against this test's own bytes" \
-  env ADDONS_MINECRAFT_VERSION=1.20.1 ADDONS_LOADER_TYPE=fabric \
-    "${scripts}/resolve-addons.sh" "${repository_root}/docs/examples/prominence-addons/addons-github-release.json" "${fixture}" "${fixture}/gh-sample"
+  env RESOLVE_GAME_VERSION=1.20.1 RESOLVE_LOADER_TYPE=fabric \
+    "${repository_root}/server/games/minecraft/release/resolve-addons.sh" "${repository_root}/docs/examples/prominence-addons/addons-github-release.json" "${fixture}" "${fixture}/gh-sample"
 
 # The distribution rule allows the same bytes from a reviewed mirror.
 mirror_entry="$(jq -cn --arg sha512 "$(sha512sum "${fixture}/downloads/locked-1.0.jar" | awk "${FIRST_FIELD}")" \
@@ -601,23 +601,23 @@ mirror_entry="$(jq -cn --arg sha512 "$(sha512sum "${fixture}/downloads/locked-1.
   '{name:"Locked",side:"both",curseforge:{project_id:556,file_id:5002,
     mirror:{url:"https://downloads.invalid/locked-1.0.jar",sha512:$sha512,bytes:$bytes}}}')"
 addons "[${mirror_entry}]" >"${fixture}/mirror-addons.json"
-ADDONS_MINECRAFT_VERSION=1.20.1 ADDONS_LOADER_TYPE=fabric \
-  "${scripts}/resolve-addons.sh" "${fixture}/mirror-addons.json" "${fixture}" "${fixture}/mirror-out" >/dev/null
+RESOLVE_GAME_VERSION=1.20.1 RESOLVE_LOADER_TYPE=fabric \
+  "${repository_root}/server/games/minecraft/release/resolve-addons.sh" "${fixture}/mirror-addons.json" "${fixture}" "${fixture}/mirror-out" >/dev/null
 jq -e '.mods[0].source == {curseforge: {project_id: 556, file_id: 5002}}' "${fixture}/mirror-out/addons-lock.json" >/dev/null
 # A CurseForge file not published for this loader is refused at the source (C1).
 cf_file 557 5003 locked-1.0.jar '{"gameVersions":["1.20.1","Forge"]}'
 cf_project 557 ',"allowModDistribution":true'
 addons '[{"name":"Forge only","side":"both","curseforge":{"project_id":557,"file_id":5003}}]' >"${fixture}/forge-only.json"
 refuses "C1 addon \"Forge only\": CurseForge file 5003 is not published for Minecraft 1.20.1 on Fabric" "a CurseForge file for another loader" \
-  env ADDONS_MINECRAFT_VERSION=1.20.1 ADDONS_LOADER_TYPE=fabric \
-    "${scripts}/resolve-addons.sh" "${fixture}/forge-only.json" "${fixture}" "${fixture}/forge-only-out"
+  env RESOLVE_GAME_VERSION=1.20.1 RESOLVE_LOADER_TYPE=fabric \
+    "${repository_root}/server/games/minecraft/release/resolve-addons.sh" "${fixture}/forge-only.json" "${fixture}" "${fixture}/forge-only-out"
 
 # The sample under docs is valid and names the real CDN files. This test serves
 # its own fixture bytes there, which the real pins must refuse.
 : >"${fixture}/curl.log"
 refuses "does not match the pinned SHA-512 and size" "the docs sample against this test's own bytes" \
-  env ADDONS_MINECRAFT_VERSION=1.20.1 ADDONS_LOADER_TYPE=fabric \
-    "${scripts}/resolve-addons.sh" "${repository_root}/docs/examples/prominence-addons/addons.json" "${fixture}" "${fixture}/sample"
+  env RESOLVE_GAME_VERSION=1.20.1 RESOLVE_LOADER_TYPE=fabric \
+    "${repository_root}/server/games/minecraft/release/resolve-addons.sh" "${repository_root}/docs/examples/prominence-addons/addons.json" "${fixture}" "${fixture}/sample"
 grep -Fxq "https://cdn.modrinth.com/data/ouNrBQtq/versions/Jk6o7s4h/${backpacks_file}" "${fixture}/curl.log"
 jq -e '[.mods[].modrinth | {version_id, bytes}] == [{version_id: "Jk6o7s4h", bytes: 986101}, {version_id: "BP3CQI2v", bytes: 2858683}]' \
   "${repository_root}/docs/examples/prominence-addons/addons.json" >/dev/null

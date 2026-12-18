@@ -209,6 +209,31 @@ for game_manifest in "${repository_root}"/server/games/*/game.json; do
     }
   fi
 done
+# A resolver is found by the game and resolver names, not by a path this scan
+# sees: every one a manifest declares, and every release step, is packaged.
+for game_manifest in "${repository_root}"/server/games/*/game.json; do
+  game_directory="$(dirname -- "${game_manifest}")"
+  game_id="$(basename -- "${game_directory}")"
+  while IFS= read -r resolver; do
+    [[ -n "${resolver}" ]] || continue
+    script="server/games/${game_id}/resolvers/${resolver}.sh"
+    [[ -f "${repository_root}/${script}" ]] || {
+      printf 'error: %s declares resolver %s but has no %s\n' "${game_id}" "${resolver}" "${script}" >&2
+      exit 1
+    }
+    grep -Fxq "${script}" <<<"${packaged}" || {
+      printf 'error: the release bundle does not package %s\n' "${script}" >&2
+      exit 1
+    }
+  done < <(jq -r '.release.resolvers // [] | .[]' "${game_manifest}")
+  for step in "${game_directory}"/release/*.sh; do
+    [[ -f "${step}" ]] || continue
+    grep -Fxq "server/games/${game_id}/release/$(basename -- "${step}")" <<<"${packaged}" || {
+      printf 'error: the release bundle does not package %s\n' "${step#"${repository_root}/"}" >&2
+      exit 1
+    }
+  done
+done
 while IFS= read -r entry; do
   [[ "${entry}" == *.sh && -f "${repository_root}/${entry}" ]] || continue
   while IFS= read -r reference; do

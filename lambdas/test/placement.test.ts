@@ -11,6 +11,7 @@ import {
   fleetRoomMiB,
   headroomLaunch,
   holdsHeadroom,
+  isClosed,
   markReady,
   markStopped,
   markTerminating,
@@ -22,6 +23,7 @@ import {
   remaining,
   requirementsFor,
   reserve,
+  setClosed,
   spotEligible,
 } from "../src/domain/placement.ts";
 import type { Footprint, HostRecord, HostShape } from "../src/domain/placement.ts";
@@ -84,6 +86,22 @@ test("a host with room is reused rather than a new one launched, and the tightes
   assert.deepEqual(place([roomy, tight], FACTORIO, "factorio"), { kind: "reuse", hostId: "i-tight" });
   // A modded Minecraft no longer fits beside the first one; the roomy host takes it.
   assert.deepEqual(place([roomy, tight], MODDED, "magic"), { kind: "reuse", hostId: "i-roomy" });
+});
+
+test("a closed host takes no new session and counts as no room, and the sessions on it stay (ADR-0126)", () => {
+  const busy = reserve(readyHost("i-busy", SHAPES[2]!), { sessionId: "s1", worldId: "techno", footprint: MODDED, policy: "cold" }, NOW + 2);
+  const closed = setClosed(busy, true, NOW + 3);
+  assert.equal(isClosed(closed), true);
+  assert.equal(closed.reservations.length, 1);
+  assert.equal(closed.version, busy.version + 1);
+  assert.equal(accepts(closed, FACTORIO, "factorio"), false);
+  assert.equal(fleetRoomMiB([closed]), 0);
+  assert.equal(place([closed], FACTORIO, "factorio").kind, "launch");
+  assert.equal(setClosed(closed, true, NOW + 4), closed, "closing a closed host changes nothing");
+  const reopened = setClosed(closed, false, NOW + 5);
+  assert.equal(isClosed(reopened), false);
+  assert.equal(accepts(reopened, FACTORIO, "factorio"), true);
+  assert.equal(isClosed(busy), false, "a record written before closing existed reads as open");
 });
 
 test("the smallest host launches a second modded world beside nothing: a full host is not a candidate", () => {

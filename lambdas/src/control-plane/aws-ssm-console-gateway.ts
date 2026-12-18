@@ -27,22 +27,25 @@ export function ssmConsoleGateway(ssm: SSMClient, documents: Documents): Console
     send: (target, encodedCommand) => run(documents.console(), target, { command: [encodedCommand] }, "console"),
     reloadWhitelist: (target) => run(documents.whitelist(), target, {}, "whitelist"),
     readLog: (target) => run(documents.worldLog(), target, {}, "world-log"),
-    read: async (commandId, hostId): Promise<ConsoleInvocation> => {
-      try {
-        const invocation = await ssm.send(new GetCommandInvocationCommand({ CommandId: commandId, InstanceId: hostId }));
-        return {
-          status: invocation.Status ?? "Pending",
-          responseCode: invocation.ResponseCode ?? null,
-          output: invocation.StandardOutputContent ?? "",
-          error: invocation.StandardErrorContent ?? "",
-        };
-      } catch (error) {
-        // A command just sent may not have reached the host's invocation list yet.
-        if (error instanceof Error && error.name === "InvocationDoesNotExist") return { status: "Pending", responseCode: null, output: "", error: "" };
-        throw error;
-      }
-    },
+    read: (commandId, hostId) => readInvocation(ssm, commandId, hostId),
   };
+}
+
+/** One command's invocation on one host, for every fixed document's history. */
+export async function readInvocation(ssm: SSMClient, commandId: string, hostId: string): Promise<ConsoleInvocation> {
+  try {
+    const invocation = await ssm.send(new GetCommandInvocationCommand({ CommandId: commandId, InstanceId: hostId }));
+    return {
+      status: invocation.Status ?? "Pending",
+      responseCode: invocation.ResponseCode ?? null,
+      output: invocation.StandardOutputContent ?? "",
+      error: invocation.StandardErrorContent ?? "",
+    };
+  } catch (error) {
+    // A command just sent may not have reached the host's invocation list yet.
+    if (error instanceof Error && error.name === "InvocationDoesNotExist") return { status: "Pending", responseCode: null, output: "", error: "" };
+    throw error;
+  }
 }
 
 function requiredEnv(name: string): string {

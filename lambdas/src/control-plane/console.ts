@@ -104,6 +104,11 @@ const UNAVAILABLE: ReadonlySet<number> = new Set(hostOutput.console.unavailable)
 
 /** What an SSM invocation of the console document says, in the console's words. */
 export function consoleResult(invocation: ConsoleInvocation): Readonly<{ status: ConsoleStatus; output: string | null }> {
+  return invocationResult(invocation, UNAVAILABLE);
+}
+
+/** What an SSM invocation of a fixed document says; `unavailable` are the exit codes that mean it cannot run here. */
+export function invocationResult(invocation: ConsoleInvocation, unavailable: ReadonlySet<number>): Readonly<{ status: ConsoleStatus; output: string | null }> {
   switch (invocation.status) {
     case "Pending":
     case "InProgress":
@@ -115,7 +120,7 @@ export function consoleResult(invocation: ConsoleInvocation): Readonly<{ status:
     case "Cancelled":
       return { status: "timed_out", output: null };
     default:
-      if (invocation.responseCode !== null && UNAVAILABLE.has(invocation.responseCode)) {
+      if (invocation.responseCode !== null && unavailable.has(invocation.responseCode)) {
         return { status: "unavailable", output: clip(invocation.output || invocation.error) };
       }
       return { status: "failed", output: clip(invocation.output || invocation.error) };

@@ -1069,7 +1069,7 @@ test("Palette: a row shows why it matched, and a refresh says when it landed (A2
 
 test("Segmented: the chosen segment's fill is one thumb, and the segment keeps its own fill until the thumb is measured (A26)", () => {
   const seg = html(createElement(Segmented<"a" | "b">, { label: "Theme", options: [{ value: "a", label: "A" }, { value: "b", label: "B" }], value: "a", onChange: noop }));
-  assert.match(seg, /role="radiogroup"><span aria-hidden="true" class="c-segment-thumb"><\/span><button aria-checked="true"/);
+  assert.match(seg, /role="radiogroup"><span aria-hidden="true" class="c-segment-thumb" data-layer="glyph"><\/span><button aria-checked="true"/);
   assert.doesNotMatch(seg, /data-thumb/, "unmeasured, the track is not marked, so the chosen segment draws its fill");
   const sheet = readFileSync(new URL("../src/skins/console/styles/segmented.css", import.meta.url), "utf8");
   assert.match(sheet, /\.c-segmented:not\(\[data-thumb\]\) > \.c-segment\[aria-checked="true"\],\s*html\[data-skin="console"\] \.c-segmented\[data-thumb\] > \.c-segment-thumb \{/);

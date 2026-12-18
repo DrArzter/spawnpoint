@@ -66,7 +66,8 @@ export function Segmented<Value extends string>({ label, options, value, onChang
   };
   return (
     <div aria-label={label} className={cx("c-segmented", className)} data-scroll="expected" ref={track} role="radiogroup">
-      <span aria-hidden="true" className="c-segment-thumb" ref={thumb} />
+      {/* Laid under the segments on purpose (the gate reads data-layer="glyph" so, as for the tab ink). */}
+      <span aria-hidden="true" className="c-segment-thumb" data-layer="glyph" ref={thumb} />
       {options.map((option) => {
         const checked = option.value === value;
         const refused = option.disabled === true && !checked;

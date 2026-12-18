@@ -67,10 +67,11 @@ export function Players({ count }: Readonly<{ count: number | null | undefined }
 }
 
 /**
- * How long a world's state has lasted, for a list: the running time of the operation that holds it, with its ETA,
- * else the uptime of its session, else "—". One cell, so a start hands over to the uptime in place.
+ * How long a world's state has lasted, for a list: the running time of the operation that holds it, else the uptime
+ * of its session, else "—". One cell, so a start hands over to the uptime in place. It carries no ETA (the flashbar
+ * and the quick look do), so the cell is never wider than an uptime and its column keeps its width.
  */
 export function RunningFor({ row }: Readonly<{ row: WorldRow }>) {
-  if (row.operation) return <RunningTime expectation={row.operation} since={row.operation.startedAt} />;
+  if (row.operation) return <RunningTime since={row.operation.startedAt} />;
   return <Uptime since={row.launchedAt} />;
 }

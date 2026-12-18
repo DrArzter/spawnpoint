@@ -310,6 +310,14 @@ html[data-skin="console"] .c-worlds-peek-acts {
 
 @keyframes c-peek-in { from { opacity: 0; transform: translateX(30px); } }
 
+/* The Running for column shows only where the table has room for it beside Preset · Release. The step reads the
+   table's own width, so the open quick look counts. */
+@container c-table (max-width: 1279px) {
+  html[data-skin="console"] .c-worlds-table .c-worlds-time {
+    display: none;
+  }
+}
+
 @media (max-width: 1439px) {
   html[data-skin="console"] .c-worlds-table .c-worlds-host {
     display: none;

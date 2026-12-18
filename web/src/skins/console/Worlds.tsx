@@ -228,7 +228,7 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
     { id: "name", header: t("common.name"), kind: "lead", ...sortable("name"), render: (row) => <span className="c-worlds-name"><a href={row.href} data-cut={row.world.displayName}>{row.world.displayName}</a><HostingMark className="c-worlds-hostmark" row={row} /></span> },
     { id: "status", header: t("common.status"), ...sortable("status"), render: (row) => <Status status={row.status} /> },
     { id: "players", header: t("common.players"), kind: "num", ...sortable("players"), render: (row) => <Players count={row.players} /> },
-    { id: "running", header: t("common.running2"), kind: "wide", render: (row) => <RunningFor row={row} /> },
+    { id: "running", header: t("common.running2"), className: "c-worlds-time", render: (row) => <RunningFor row={row} /> },
     { id: "release", header: t("world.presetRelease"), clip: true, ...sortable("release"), render: (row) => <ReleaseCell row={row} /> },
     { id: "wipe", header: t("common.wipe"), kind: "num", ...sortable("wipe"), render: (row) => row.wipe ? `#${row.wipe.number}` : <span className="c-faint">{row.wipeAbsent}</span> },
     { id: "hosting", header: t("world.hosting"), className: "c-worlds-host", render: (row) => <HostingChip row={row} /> },

@@ -81,5 +81,15 @@
    3,
    9
   ]
+ },
+ "hostAction": {
+  "exitCodes": {
+   "2": "The action was refused before it ran.",
+   "3": "The action could not be done.",
+   "9": "This host has no host action script yet."
+  },
+  "unavailable": [
+   9
+  ]
  }
 }

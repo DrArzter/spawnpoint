@@ -126,7 +126,7 @@ test("rule 7: the top bar holds no theme control", () => {
     demo: true,
     observedAt: "Sep 23, 2026, 2:01 PM",
     openProfile: action("shell.profile", "Open my profile", noop),
-    observedAtIso: "2026-09-23T14:01:00Z",
+    refreshedAtIso: "2026-09-23T14:01:00Z",
     refreshAction: () => action("refresh", "Refresh", noop),
     appearance: { preference: "system", theme: "light", accent: "#1a73e8", label: "System theme (light)", setPreference: async () => undefined, setAccent: async () => undefined, palette: "iris", setPalette: async () => undefined },
   });

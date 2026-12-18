@@ -108,6 +108,11 @@ mock_provider "aws" {
     values = { json = "{}" }
   }
 
+  override_data {
+    target = data.aws_iam_policy_document.access_api_host
+    values = { json = "{}" }
+  }
+
 
   # The console's permission names the document by ARN, known only after
   # apply; a fixed one lets the plan-time run read the statements.
@@ -124,6 +129,11 @@ mock_provider "aws" {
   override_resource {
     target = aws_ssm_document.world_log
     values = { arn = "arn:aws:ssm:eu-central-1:123456789012:document/spawnpoint-world-log" }
+  }
+
+  override_resource {
+    target = aws_ssm_document.host
+    values = { arn = "arn:aws:ssm:eu-central-1:123456789012:document/spawnpoint-host" }
   }
 
   override_resource {

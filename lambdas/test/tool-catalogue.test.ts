@@ -28,8 +28,8 @@ test("a tool is a route that names who may run it, never a public or session rou
 
 test("a read changes nothing: a GET, or one of the few POSTs that only ask for something", () => {
   const readPosts = tools.filter((tool) => tool.facts.effect === "read" && tool.method !== "GET").map((tool) => tool.facts.name).sort();
-  // A download link (recorded, changes no world) and a log read (asks the host, changes nothing).
-  assert.deepEqual(readPosts, ["get_backup_download_link", "read_world_log"]);
+  // Download links (recorded, change no world) and a log read (asks the host, changes nothing).
+  assert.deepEqual(readPosts, ["get_backup_download_link", "get_host_diagnostics_link", "read_world_log"]);
   for (const tool of tools.filter((candidate) => candidate.method === "GET")) assert.equal(tool.facts.effect, "read", `${tool.facts.name} is a GET`);
 });
 

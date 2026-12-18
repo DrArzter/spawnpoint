@@ -111,19 +111,6 @@ html[data-skin="console"] .c-topbar .c-search-icon {
   display: none;
 }
 
-html[data-skin="console"] .c-refreshed {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--c-band-ink-2);
-  font-size: var(--c-fs-s);
-  white-space: nowrap;
-}
-
-html[data-skin="console"] .c-refreshed-text {
-  display: flex;
-}
-
 html[data-skin="console"] .c-demo {
   display: inline-flex;
   align-items: center;
@@ -353,12 +340,6 @@ html[data-skin="console"] .c-keys-row {
 
 html[data-skin="console"] .c-keys-row dd {
   margin: 0;
-}
-
-@media (max-width: 1599px) {
-  html[data-skin="console"] .c-refreshed-text {
-    display: none;
-  }
 }
 
 /* Under 1400px the game pills, the Owner's assistant and the bell leave no room for the search field: its icon stands in. */

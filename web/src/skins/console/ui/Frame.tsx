@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { IconText } from "./IconText";
 
 import type { NavigationItem, ShellModel } from "../../../core/models";
 import { Icon, type IconName } from "../../../icons";
@@ -87,17 +86,13 @@ export function BottomBar({ model }: Readonly<{ model: ShellModel }>) {
   );
 }
 
-function Refreshed({ model }: Readonly<{ model: ShellModel }>) {
-  const now = useNow(model.observedAtIso !== undefined);
+/** The one Refresh: when this browser last loaded lives in its tooltip, not on the bar. */
+function Refresh({ model }: Readonly<{ model: ShellModel }>) {
+  const now = useNow(model.refreshedAtIso !== undefined);
   const refresh = model.refreshAction?.();
-  if (!refresh || !model.observedAtIso) return null;
-  const ago = relativeTime(model.observedAtIso, now);
-  return (
-    <span className="c-refreshed">
-      <span className="c-refreshed-text"><IconText icon="schedule" size={16}>{t("shell.refreshedAgo", { ago })}</IconText></span>
-      <ActionButton action={{ ...refresh, label: t("shell.refreshRefreshedAgo", { ago }) }} className="c-band-btn" iconOnly />
-    </span>
-  );
+  if (!refresh) return null;
+  const label = model.refreshedAtIso ? t("shell.refreshRefreshedAgo", { ago: relativeTime(model.refreshedAtIso, now) }) : refresh.label;
+  return <ActionButton action={{ ...refresh, label }} className="c-band-btn" iconOnly />;
 }
 
 /** The top bar: brand and game at the start; search, refreshed time, demo and the account at the end. No theme control (R7). */
@@ -116,7 +111,7 @@ export function TopBar({ model, scope, onSearch }: Readonly<{ model: ShellModel;
         <kbd>Ctrl K</kbd>
       </button>
       <IconButton className="c-search-icon" icon="search" label={t("shell.search")} onClick={onSearch} tone="band" />
-      <Refreshed model={model} />
+      <Refresh model={model} />
       {/* The Owner's assistant opens over any page (ADR-0096). */}
       {model.assistant && <IconButton data-action={model.assistant.open.id} icon="bolt" label={model.assistant.open.label} onClick={model.assistant.open.run} tone="band" />}
       {/* The notification inbox (ADR-0113): its count on the bell, its entries in a panel. */}

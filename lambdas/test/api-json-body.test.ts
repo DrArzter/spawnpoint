@@ -76,6 +76,8 @@ const READS_BODY = [
   "PUT /me/appearance",
   "PUT /me/subscriptions",
   "DELETE /hosts/{instanceId}",
+  "POST /hosts/{instanceId}/actions",
+  "PUT /hosts/{instanceId}/admission",
   "DELETE /games/{gameId}/presets/{presetId}",
 ];
 
@@ -86,6 +88,8 @@ const OTHER_WRITES = new Set([
   "POST /assistant/conversations/{conversationId}/proposals/{proposalId}/reject",
   // A log read names only its world, in the path.
   "POST /games/{gameId}/worlds/{worldId}/log",
+  // A diagnostics link names its host and action, in the path (ADR-0126).
+  "POST /hosts/{instanceId}/diagnostics/{actionId}/link",
   // The path and the digest it resets from are query parameters.
   "DELETE /games/{gameId}/worlds/{worldId}/config-files",
   "POST /access/candidates/{platform}/{platformUserId}/dismiss",

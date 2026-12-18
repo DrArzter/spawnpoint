@@ -23,6 +23,7 @@ export const PATH_ARGUMENTS: Readonly<Record<string, ArgumentSchema>> = {
   operationId: text("The operation's id, from get_control_plane or the call that started it"),
   instanceId: text("Host ID from get_control_plane"),
   commandId: text("The id send_console_command returned"),
+  actionId: text("The id of a diagnostics action, from get_host"),
   readId: text("The id read_world_log returned"),
   roleId: text("Role ID from list_roles", { pattern: "^[a-z0-9][a-z0-9-]{0,31}$" }),
   identityId: text("Identity ID from list_identities", { pattern: "^[0-9a-f-]{36}$" }),

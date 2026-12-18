@@ -445,6 +445,7 @@ resource "aws_lambda_function" "access_api" {
       CONSOLE_DOCUMENT_NAME                    = aws_ssm_document.console.name
       WHITELIST_DOCUMENT_NAME                  = aws_ssm_document.whitelist.name
       WORLD_LOG_DOCUMENT_NAME                  = aws_ssm_document.world_log.name
+      HOST_DOCUMENT_NAME                       = aws_ssm_document.host.name
       ASSISTANT_FUNCTION_NAME                  = aws_lambda_function.assistant.function_name
       ASSISTANT_ENABLED                        = local.assistant_environment.ASSISTANT_ENABLED
       ASSISTANT_MONTHLY_CAP_USD                = local.assistant_environment.ASSISTANT_MONTHLY_CAP_USD
@@ -558,6 +559,10 @@ locals {
     "GET /flags",
     "PUT /flags",
     "DELETE /hosts/{instanceId}",
+    "GET /hosts/{instanceId}",
+    "POST /hosts/{instanceId}/actions",
+    "PUT /hosts/{instanceId}/admission",
+    "POST /hosts/{instanceId}/diagnostics/{actionId}/link",
     "GET /games/{gameId}/versions",
     "POST /games/{gameId}/presets",
     "GET /games/{gameId}/mod-collections",

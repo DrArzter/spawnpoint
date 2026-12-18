@@ -97,6 +97,12 @@ export type HostRecord = Readonly<{
    * for them.
    */
   keptWorldId: string | null;
+  /**
+   * Closed to new sessions by a person (ADR-0126): placement passes the host
+   * by, and the sessions on it run and stop as usual. Absent on a record
+   * written before closing existed, which reads as open.
+   */
+  closedSinceEpochSeconds?: number | null;
   version: number;
   updatedAtEpochSeconds: number;
 }>;
@@ -168,7 +174,7 @@ export function requirementsFor(footprint: Footprint): LaunchRequirements {
 /** Free memory across the hosts a session could land on right now. */
 export function fleetRoomMiB(hosts: readonly HostRecord[]): number {
   return hosts
-    .filter((host) => host.state === "ready" || host.state === "draining")
+    .filter((host) => (host.state === "ready" || host.state === "draining") && !isClosed(host))
     .reduce((sum, host) => sum + Math.max(0, remaining(host).memoryMiB), 0);
 }
 
@@ -196,6 +202,17 @@ export function holdsHeadroom(hosts: readonly HostRecord[], host: HostRecord, ta
   return others.some((other) => other.reservations.length > 0) && fleetRoomMiB(others) < targetMiB;
 }
 
+/** Whether a person closed the host to new sessions (ADR-0126). */
+export function isClosed(host: HostRecord): boolean {
+  return host.closedSinceEpochSeconds !== undefined && host.closedSinceEpochSeconds !== null;
+}
+
+/** Close the host to new sessions, or open it again; the sessions on it are untouched (ADR-0126). */
+export function setClosed(host: HostRecord, closed: boolean, nowEpochSeconds: number): HostRecord {
+  if (closed === isClosed(host)) return host;
+  return bump(host, { closedSinceEpochSeconds: closed ? nowEpochSeconds : null }, nowEpochSeconds);
+}
+
 function slotFree(host: HostRecord, slot: number | undefined): boolean {
   return slot === undefined || !host.reservations.some((reservation) => reservation.slot === slot);
 }
@@ -206,6 +223,7 @@ function slotFree(host: HostRecord, slot: number | undefined): boolean {
  * be free as well.
  */
 export function accepts(host: HostRecord, footprint: Footprint, worldId: string, slot?: number, spotEligible = false): boolean {
+  if (isClosed(host)) return false;
   if (host.market === "spot" && !spotEligible) return false;
   if (host.reservations.length >= MAX_SLOTS) return false;
   if (!slotFree(host, slot)) return false;

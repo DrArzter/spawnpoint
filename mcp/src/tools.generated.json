@@ -1,5 +1,148 @@
 [
   {
+    "name": "build_release",
+    "title": "Build release",
+    "description": "Build a new release of a preset from its current definition, or retry a failed build. Building takes several minutes; follow it in get_control_plane.",
+    "readOnly": false,
+    "destructive": false,
+    "route": "POST /games/{gameId}/presets/{presetId}/builds",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "presetId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Preset ID from get_control_plane"
+        },
+        "profileDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "The preset definition's digest from get_control_plane, so a preset that changed meanwhile is refused"
+        },
+        "retryRelease": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+$",
+          "description": "A failed release to build again"
+        }
+      },
+      "required": [
+        "gameId",
+        "presetId",
+        "profileDigest"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_preset",
+    "title": "Create preset",
+    "description": "Make a preset of a game in the console: an id, a name and the game's spec (for Minecraft, a version from list_game_versions). It appears in the catalog within a minute, unbuilt; build it with build_release.",
+    "readOnly": false,
+    "destructive": false,
+    "route": "POST /games/{gameId}/presets",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+          "description": "The preset's id, lowercase letters, digits and hyphens"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The preset's name, 1 to 80 characters"
+        },
+        "spec": {
+          "type": "object",
+          "description": "The game's preset spec; for Minecraft, {version: <a release>}"
+        }
+      },
+      "required": [
+        "gameId",
+        "id",
+        "displayName",
+        "spec"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_world",
+    "title": "Create world",
+    "description": "Create a world from a preset on one of its built releases. It starts stopped; start it with start_world.",
+    "readOnly": false,
+    "destructive": false,
+    "route": "POST /games/{gameId}/presets/{presetId}/worlds",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "presetId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Preset ID from get_control_plane"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "The world's name, as players see it"
+        },
+        "release": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+$",
+          "description": "A release version of the world's preset, from get_control_plane"
+        },
+        "placement": {
+          "type": "string",
+          "enum": [
+            "configured",
+            "fleet"
+          ],
+          "description": "Where the world runs: the deployment's configured host, or a host launched for it"
+        },
+        "connectivity": {
+          "type": "string",
+          "enum": [
+            "zerotier",
+            "raw",
+            "route53"
+          ],
+          "description": "How players reach it: the ZeroTier network, the host's public address, or a DNS name"
+        },
+        "auth": {
+          "type": "string",
+          "enum": [
+            "game",
+            "external"
+          ],
+          "description": "Who checks a player: the game's own accounts, or an external whitelist; needed unless connectivity is zerotier"
+        }
+      },
+      "required": [
+        "gameId",
+        "presetId",
+        "displayName",
+        "release"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "get_backup_download_link",
     "title": "Get backup download link",
     "description": "Create a download link, valid for five minutes, for one backup archive of a world, named by its key from list_world_backups. Who asked is recorded.",
@@ -29,6 +172,34 @@
         "gameId",
         "worldId",
         "key"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_console_history",
+    "title": "Get console history",
+    "description": "Read a world's recent console commands, newest first, with who ran each and the game's answer.",
+    "readOnly": true,
+    "destructive": false,
+    "route": "GET /games/{gameId}/worlds/{worldId}/console",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "worldId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "World ID from get_control_plane"
+        }
+      },
+      "required": [
+        "gameId",
+        "worldId"
       ],
       "additionalProperties": false
     }
@@ -120,6 +291,68 @@
     }
   },
   {
+    "name": "get_mod_changes",
+    "title": "Check preset mods",
+    "description": "Compare the collection a console preset follows with the snapshot its current revision took: items added, removed, updated (a new upload) or gone from the Workshop, and whether the order changed. It changes nothing.",
+    "readOnly": true,
+    "destructive": false,
+    "route": "GET /games/{gameId}/presets/{presetId}/mod-changes",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "presetId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Preset ID from get_control_plane"
+        }
+      },
+      "required": [
+        "gameId",
+        "presetId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_operation_progress",
+    "title": "Get operation progress",
+    "description": "Read how far a world's start, stop or other operation has come: its steps and the host's own lines.",
+    "readOnly": true,
+    "destructive": false,
+    "route": "GET /games/{gameId}/worlds/{worldId}/operations/{operationId}",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "worldId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "World ID from get_control_plane"
+        },
+        "operationId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The operation's id, from get_control_plane or the call that started it"
+        }
+      },
+      "required": [
+        "gameId",
+        "worldId",
+        "operationId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "get_profile",
     "title": "Get Spawnpoint profile",
     "description": "Read the connected Spawnpoint identity and role.",
@@ -158,6 +391,46 @@
           "minLength": 1,
           "description": "Release version from get_control_plane, for example 1.2",
           "pattern": "^\\d+\\.\\d+$"
+        }
+      },
+      "required": [
+        "gameId",
+        "presetId",
+        "version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_release_diff",
+    "title": "Compare releases",
+    "description": "Read what a release changes: the mods and files added, removed or changed, against another release or the one its build compared it with.",
+    "readOnly": true,
+    "destructive": false,
+    "route": "GET /games/{gameId}/presets/{presetId}/releases/{version}/diff",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "presetId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Preset ID from get_control_plane"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Release version from get_control_plane, for example 1.2",
+          "pattern": "^\\d+\\.\\d+$"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+$",
+          "description": "The release to compare with; left out, the one its build compared it with"
         }
       },
       "required": [
@@ -211,6 +484,50 @@
     }
   },
   {
+    "name": "get_release_pack_link",
+    "title": "Get release pack link",
+    "description": "Create a temporary download link for a release's server pack or full client pack.",
+    "readOnly": true,
+    "destructive": false,
+    "route": "GET /games/{gameId}/presets/{presetId}/releases/{version}/packs/{pack}",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "presetId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Preset ID from get_control_plane"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Release version from get_control_plane, for example 1.2",
+          "pattern": "^\\d+\\.\\d+$"
+        },
+        "pack": {
+          "type": "string",
+          "enum": [
+            "server",
+            "full"
+          ],
+          "description": "Which pack: the server's files, or the full client pack"
+        }
+      },
+      "required": [
+        "gameId",
+        "presetId",
+        "version",
+        "pack"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "get_spend",
     "title": "Get this month's spend",
     "description": "Read this month's AWS spend for the account: the total so far, the month-end forecast, last month, the budget, the running total by day and the services that cost most. Figures can be up to a day late and are estimates.",
@@ -221,6 +538,34 @@
       "type": "object",
       "properties": {},
       "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_whitelist",
+    "title": "Get whitelist",
+    "description": "Read the players who may join a world: the names its record keeps, or the running server's own list.",
+    "readOnly": true,
+    "destructive": false,
+    "route": "GET /games/{gameId}/worlds/{worldId}/whitelist",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "worldId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "World ID from get_control_plane"
+        }
+      },
+      "required": [
+        "gameId",
+        "worldId"
+      ],
       "additionalProperties": false
     }
   },
@@ -259,6 +604,44 @@
     }
   },
   {
+    "name": "get_world_metrics",
+    "title": "Get world metrics",
+    "description": "Read recent metrics for one world's session: players, tick time, memory and processor.",
+    "readOnly": true,
+    "destructive": false,
+    "route": "GET /games/{gameId}/worlds/{worldId}/metrics",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "worldId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "World ID from get_control_plane"
+        },
+        "range": {
+          "type": "string",
+          "enum": [
+            "6h",
+            "24h",
+            "7d"
+          ],
+          "default": "24h",
+          "description": "How far back to read"
+        }
+      },
+      "required": [
+        "gameId",
+        "worldId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "get_world_pack",
     "title": "Get world client pack",
     "description": "Create a temporary download link for the client pack used by the world's active release.",
@@ -283,6 +666,81 @@
         "gameId",
         "worldId"
       ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_config_files",
+    "title": "List config files",
+    "description": "List the config files a world may edit: the release's files and the world's own versions, with their digests.",
+    "readOnly": true,
+    "destructive": false,
+    "route": "GET /games/{gameId}/worlds/{worldId}/config-files",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "worldId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "World ID from get_control_plane"
+        }
+      },
+      "required": [
+        "gameId",
+        "worldId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_game_versions",
+    "title": "List game versions",
+    "description": "List the versions a field of this game's preset may name, newest first, from the list its schema declares: the game version by default (Mojang's releases for Minecraft), or another list field of the game's presetForm in get_control_plane, such as a loader version.",
+    "readOnly": true,
+    "destructive": false,
+    "route": "GET /games/{gameId}/versions",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "field": {
+          "type": "string",
+          "description": "The field's path in the preset spec; left out, version"
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The values of the fields this list depends on, by path, as the field's dependsOn names them"
+        }
+      },
+      "required": [
+        "gameId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_roles",
+    "title": "List roles",
+    "description": "List the panel's roles with their permissions, who holds each, the default role, and the catalogue of permissions.",
+    "readOnly": true,
+    "destructive": false,
+    "route": "GET /access/roles",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
       "additionalProperties": false
     }
   },
@@ -315,6 +773,67 @@
     }
   },
   {
+    "name": "preview_mod_collection",
+    "title": "Preview mod collection",
+    "description": "Read a mod collection that a preset of this game can follow (a Steam Workshop collection for Project Zomboid): its title and its items in order, each with its newest upload id and update time, and the ids the Workshop no longer gives.",
+    "readOnly": true,
+    "destructive": false,
+    "route": "GET /games/{gameId}/mod-collections",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "link": {
+          "type": "string",
+          "description": "The collection's link or id"
+        }
+      },
+      "required": [
+        "gameId",
+        "link"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "read_config_file",
+    "title": "Read config file",
+    "description": "Read one config file as the world's next start will write it, with its SHA-256 digest.",
+    "readOnly": true,
+    "destructive": false,
+    "route": "GET /games/{gameId}/worlds/{worldId}/config-files/content",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "worldId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "World ID from get_control_plane"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The file's path from list_config_files, for example config/claims.toml"
+        }
+      },
+      "required": [
+        "gameId",
+        "worldId",
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "read_world_log",
     "title": "Read world log",
     "description": "Ask a running world's host for the game's recent log, about its last 200 lines. Returns the read's id; read the lines with get_world_log_result. Addresses, ids and player names are replaced by tokens.",
@@ -338,6 +857,53 @@
       "required": [
         "gameId",
         "worldId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "save_config_file",
+    "title": "Save config file",
+    "description": "Save the whole text of one config file as the world's own version. It applies at the world's next start.",
+    "readOnly": false,
+    "destructive": false,
+    "route": "PUT /games/{gameId}/worlds/{worldId}/config-files",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "worldId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "World ID from get_control_plane"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The file's path from list_config_files, for example config/claims.toml"
+        },
+        "text": {
+          "type": "string",
+          "description": "The file's whole new text"
+        },
+        "expectedSha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The digest read_config_file returned, so a file changed meanwhile is refused; null for a new file"
+        }
+      },
+      "required": [
+        "gameId",
+        "worldId",
+        "path",
+        "text",
+        "expectedSha256"
       ],
       "additionalProperties": false
     }
@@ -372,6 +938,43 @@
         "gameId",
         "worldId",
         "command"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_whitelist",
+    "title": "Set whitelist",
+    "description": "Replace a world's whitelist with this whole list of names. A running world reloads it at once.",
+    "readOnly": false,
+    "destructive": false,
+    "route": "PUT /games/{gameId}/worlds/{worldId}/whitelist",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "worldId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "World ID from get_control_plane"
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "description": "Every player name that may join, as the players type them"
+        }
+      },
+      "required": [
+        "gameId",
+        "worldId",
+        "names"
       ],
       "additionalProperties": false
     }
@@ -431,6 +1034,111 @@
             "disconnect"
           ],
           "description": "With players online: refuse to stop (the default), or disconnect them"
+        }
+      },
+      "required": [
+        "gameId",
+        "worldId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_game_settings",
+    "title": "Change game settings",
+    "description": "Set a world's game settings, such as difficulty or the player limit, by the setting ids get_control_plane lists for its game. They apply at the next start.",
+    "readOnly": false,
+    "destructive": false,
+    "route": "PUT /games/{gameId}/worlds/{worldId}/game-settings",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "worldId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "World ID from get_control_plane"
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "Setting id to value; a setting left out keeps its default"
+        }
+      },
+      "required": [
+        "gameId",
+        "worldId",
+        "values"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_world_settings",
+    "title": "Change world hosting",
+    "description": "Change where a stopped world runs and how players reach it. Refused while the world runs.",
+    "readOnly": false,
+    "destructive": false,
+    "route": "PUT /games/{gameId}/worlds/{worldId}/settings",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Game ID from get_control_plane, for example minecraft"
+        },
+        "worldId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "World ID from get_control_plane"
+        },
+        "placement": {
+          "type": "string",
+          "enum": [
+            "configured",
+            "fleet"
+          ],
+          "description": "Where the world runs: the deployment's configured host, or a host launched for it"
+        },
+        "connectivity": {
+          "type": "string",
+          "enum": [
+            "zerotier",
+            "raw",
+            "route53"
+          ],
+          "description": "How players reach it: the ZeroTier network, the host's public address, or a DNS name"
+        },
+        "auth": {
+          "type": "string",
+          "enum": [
+            "game",
+            "external"
+          ],
+          "description": "Who checks a player: the game's own accounts, or an external whitelist; needed unless connectivity is zerotier"
+        },
+        "warm": {
+          "type": "boolean",
+          "description": "Keep its launched host stopped, not destroyed, between sessions (fleet only)"
+        },
+        "market": {
+          "type": "string",
+          "enum": [
+            "spot",
+            "on-demand"
+          ],
+          "description": "Launch its host on Spot where its game allows, or always On-Demand (fleet only)"
         }
       },
       "required": [

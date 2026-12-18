@@ -41,8 +41,10 @@ test("the catalogue covers what a person can do by hand", () => {
   assert.ok(tools.every((tool) => tool.facts.description.length > 20 && tool.facts.title.length > 0));
 });
 
-test("a destructive tool is a write", () => {
-  for (const tool of tools.filter((candidate) => candidate.facts.destructive)) assert.equal(tool.facts.effect, "write", tool.facts.name);
+test("a destructive tool is a consequential write (ADR-0125)", () => {
+  for (const tool of tools.filter((candidate) => candidate.facts.destructive)) {
+    assert.ok(tool.facts.effect === "write" && tool.facts.consequence === "consequential", tool.facts.name);
+  }
 });
 
 const byName = (name: string) => tools.find((tool) => tool.facts.name === name)!;
@@ -65,7 +67,7 @@ test("a tool call passes its route's own permission and reaches the handler with
   const table = { "POST /games/{gameId}/worlds/{worldId}/start": permissionRoute("session.start", (identity, event) => {
     seen.push({ identity: identity.id, path: event.pathParameters, agent: event.agent });
     return response(202, { ok: true });
-  }, { name: "start_world", title: "Start", description: "Start one world, for this test of the catalogue.", effect: "write" }) };
+  }, { name: "start_world", title: "Start", description: "Start one world, for this test of the catalogue.", effect: "write", consequence: "reversible" }) };
   const [tool] = toolCatalogue(table);
   const player: Identity = { id: "p-1", displayName: "Player", roleId: "player", directGrants: [] };
   const viewer: Identity = { id: "v-1", displayName: "Viewer", roleId: "viewer", directGrants: [] };

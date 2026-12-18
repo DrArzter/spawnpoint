@@ -8,7 +8,7 @@ const RANGE = { type: "string", enum: [...METRIC_RANGE_NAMES], default: "24h", d
 export const metricsRoutes: Readonly<Record<string, Route>> = {
   "GET /hosts/{instanceId}/metrics": permissionRoute("metrics.read", (_identity, event) =>
     hostMetrics(parameter(event, "instanceId"), event.queryStringParameters?.range ?? "24h"), {
-    name: "get_host_metrics", title: "Get host metrics", effect: "read", mcp: true,
+    name: "get_host_metrics", title: "Get host metrics", effect: "read",
     description: "Read recent metrics for one host shown by get_control_plane. Name it by hostId.",
     // The host was first named by its instance id (review R43); both names are taken.
     pathNames: { instanceId: "hostId" },

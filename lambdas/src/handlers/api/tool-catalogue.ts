@@ -1,7 +1,7 @@
 import { type Identity, type Permission } from "../../access/domain.ts";
 import { type Event, type Response, InvalidBodyError, errorResponse } from "./http.ts";
 import { featureRefusal, identityRefusal } from "./dispatcher.ts";
-import { type ArgumentSchema, isToolFacts, type Route, type ToolFacts } from "./routing.ts";
+import { type ArgumentSchema, isToolFacts, offeredToMcp, type Route, type ToolFacts } from "./routing.ts";
 
 /*
  * The operation catalogue (ADR-0095). Each feature declares its routes' tools
@@ -149,7 +149,7 @@ export async function runTool(
 
 /** What the local stdio adapter needs of each MCP tool: its route, and no permission data. */
 export function localToolsJson(tools: readonly CatalogueTool[], builtIn: readonly Readonly<Record<string, unknown>>[]): string {
-  const derived = tools.filter((tool) => tool.facts.mcp === true).map((tool) => ({
+  const derived = tools.filter((tool) => offeredToMcp(tool.facts)).map((tool) => ({
     name: tool.facts.name,
     title: tool.facts.title,
     description: tool.facts.description,

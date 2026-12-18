@@ -5,7 +5,7 @@ import { oauthClient, oauthProtectedResourceMetadata, oauthIssuer, oauthResource
 import { sessionSigningSecret } from "./aws-secrets.ts";
 import { identityById } from "./identity-store.ts";
 import { type CatalogueTool, runTool } from "./tool-catalogue.ts";
-import { type Route } from "./routing.ts";
+import { offeredToMcp, type Route } from "./routing.ts";
 
 type McpRequest = Readonly<{ jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown }>;
 
@@ -42,7 +42,7 @@ export function mcpProfile(identity: Identity): Readonly<{ id: string; name: str
 type McpCaller = Readonly<{ identity: Identity; clientId: string }>;
 
 /** One tool as MCP offers it. A read needs the read scope; a write, the operate scope (ADR-0061). */
-type McpTool = Readonly<{
+export type McpTool = Readonly<{
   name: string; title: string; description: string; inputSchema: Readonly<Record<string, unknown>>;
   readOnly: boolean; destructive: boolean; scope: OAuthScope; permission: Permission | null;
   call: (caller: McpCaller, args: Record<string, unknown>) => Promise<Response | null>;
@@ -58,7 +58,7 @@ async function agentOf(clientId: string): Promise<Readonly<{ clientId: string; n
   return { clientId, name: (await oauthClient(clientId))?.name ?? clientId };
 }
 
-/** The tools MCP offers: the profile, and each catalogue tool a feature offered to MCP. */
+/** The tools MCP offers: the profile, and each catalogue tool the rule offers (ADR-0125). */
 export function mcpTools(catalogue: McpCatalogue, switchedOff: ReadonlySet<string> = new Set()): readonly McpTool[] {
   const profile: McpTool = {
     ...PROFILE_TOOL, scope: "spawnpoint.read", permission: null,
@@ -67,7 +67,7 @@ export function mcpTools(catalogue: McpCatalogue, switchedOff: ReadonlySet<strin
       return response(200, { structuredContent: value, content: [{ type: "text", text: JSON.stringify(value, null, 2) }] });
     },
   };
-  return [profile, ...catalogue.tools.filter((tool) => tool.facts.mcp === true && !switchedOff.has(tool.routeKey)).map((tool): McpTool => ({
+  return [profile, ...catalogue.tools.filter((tool) => offeredToMcp(tool.facts) && !switchedOff.has(tool.routeKey)).map((tool): McpTool => ({
     name: tool.facts.name, title: tool.facts.title, description: tool.facts.description, inputSchema: tool.inputSchema,
     readOnly: tool.facts.effect === "read", destructive: tool.facts.destructive === true,
     scope: tool.facts.effect === "read" ? "spawnpoint.read" : "spawnpoint.operate",
@@ -117,8 +117,17 @@ function initializeMcp(request: McpRequest): Response {
   });
 }
 
-async function listMcpTools(catalogue: McpCatalogue, id: unknown): Promise<Response> {
-  return mcpJson(id, { tools: mcpTools(catalogue, await catalogue.switchedOff?.()).map((tool) => ({
+/**
+ * The tools this person may call (ADR-0125): a player sees a player's tools. A
+ * tool beyond the token's scope stays listed with its scheme, so a client can
+ * ask for the scope; the call itself checks both again.
+ */
+export function mcpToolsFor(tools: readonly McpTool[], identity: Identity): readonly McpTool[] {
+  return tools.filter((tool) => tool.permission === null || can(identity, tool.permission));
+}
+
+async function listMcpTools(catalogue: McpCatalogue, id: unknown, identity: Identity): Promise<Response> {
+  return mcpJson(id, { tools: mcpToolsFor(mcpTools(catalogue, await catalogue.switchedOff?.()), identity).map((tool) => ({
     name: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema,
     annotations: { readOnlyHint: tool.readOnly, destructiveHint: tool.destructive, openWorldHint: false },
     securitySchemes: [{ type: "oauth2", scopes: [tool.scope] }],
@@ -147,7 +156,7 @@ export async function remoteMcp(event: Event, catalogue: McpCatalogue): Promise<
   if (request.jsonrpc !== "2.0" || typeof request.method !== "string") return mcpError(request.id ?? null, -32600, "Invalid Request");
   if (request.method === "notifications/initialized") return response(202, null);
   if (request.method === "initialize") return initializeMcp(request);
-  if (request.method === "tools/list") return listMcpTools(catalogue, request.id);
+  if (request.method === "tools/list") return listMcpTools(catalogue, request.id, authenticated.identity);
   if (request.method === "tools/call") return callRemoteMcpTool(catalogue, request, authenticated, authenticated.scopes);
   return mcpError(request.id, -32601, "Method not found");
 }

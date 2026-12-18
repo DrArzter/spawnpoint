@@ -9,7 +9,7 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../games/_manifest.s
 
 usage() {
   cat >&2 <<'EOF'
-usage: build-release-manifest.sh <release> <minecraft-version> <loader-version> <mods-directory> <output-manifest>
+usage: build-release-manifest.sh <release> <game-version> <loader-version> <mods-directory> <output-manifest>
 
 Environment:
   RELEASE_CREATED_BY  Identity recorded in the release (default: local-operator)
@@ -42,7 +42,7 @@ EOF
 }
 
 release="$1"
-minecraft_version="$2"
+game_version="$2"
 loader_version="$3"
 mods_dir="$(realpath -e -- "$4")"
 output_manifest="$(realpath -m -- "$5")"
@@ -360,7 +360,7 @@ jq -s \
   --slurpfile client_addons "${addon_entries_file}" \
   --slurpfile mod_index "${mod_index:-/dev/null}" \
   --arg release "${release}" \
-  --arg minecraft_version "${minecraft_version}" \
+  --arg game_version "${game_version}" \
   --arg loader_version "${loader_version}" \
   --arg created_at "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" \
   --arg created_by "${created_by}" \
@@ -402,7 +402,7 @@ jq -s \
   }
   + (if ($client_files | length) == 0 then {} else {client: {files: $client_files}} end)
   + {spec: (
-    (if $minecraft_version == "" then {} else {version: $minecraft_version} end)
+    (if $game_version == "" then {} else {version: $game_version} end)
     + (if $loader_versioned and $loader_version != "" and ($loader_type | IN($bare_loader_types[]) | not)
         then {loader: {type: $loader_type, version: $loader_version}} else {} end)
     + (if $runtime_image == "" then {} else {runtime_image: $runtime_image} end)

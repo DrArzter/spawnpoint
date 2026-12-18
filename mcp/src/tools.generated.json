@@ -12,7 +12,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -46,7 +46,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -146,7 +146,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "presetId": {
           "type": "string",
@@ -181,7 +181,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "presetId": {
           "type": "string",
@@ -237,7 +237,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -271,7 +271,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -299,7 +299,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -327,7 +327,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -355,7 +355,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -389,7 +389,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -417,7 +417,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",

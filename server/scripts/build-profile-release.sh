@@ -145,7 +145,13 @@ if [[ -n "$(jq -r '.mods.addons // empty' <<<"${spec}")" ]]; then
     exit 1
   }
   client_pack="${payload_root}/client.zip"
-  "${SCRIPT_DIR}/extend-client-pack.sh" "${addons_directory}/upstream-client.zip" "${addons_directory}/client" \
+  # The game that took the addons builds its pack with them (server/games/README.md).
+  extend_pack="${SCRIPT_DIR}/../games/${game}/release/extend-client-pack.sh"
+  [[ -f "${extend_pack}" ]] || {
+    printf 'error: %s takes addons but has no %s\n' "${game}" "${extend_pack}" >&2
+    exit 1
+  }
+  bash "${extend_pack}" "${addons_directory}/upstream-client.zip" "${addons_directory}/client" \
     "${addons_directory}/addons-lock.json" "${release}" "${client_pack}" >&2
   client_addons="${addons_directory}/addons-lock.json"
   mod_index="${addons_directory}/mod-index.json"

@@ -11,7 +11,8 @@ export const callbacks = {
   requestAccess: "access:request",
 } as const;
 
-export function mainMenuKeyboard(miniAppUrl?: string): InlineKeyboard {
+// `clientPack`: the world's game builds releases, so its players have a pack to download.
+export function mainMenuKeyboard(clientPack: boolean, miniAppUrl?: string): InlineKeyboard {
   const keyboard = new InlineKeyboard();
   if (miniAppUrl !== undefined) {
     keyboard
@@ -20,12 +21,13 @@ export function mainMenuKeyboard(miniAppUrl?: string): InlineKeyboard {
       .url("Open panel in browser", miniAppUrl)
       .row();
   }
-  return keyboard
+  keyboard
     .text("Status", callbacks.status)
     .text("Addresses", callbacks.address)
     .row()
-    .text("ZeroTier", callbacks.network)
-    .text("Client pack", callbacks.pack)
+    .text("ZeroTier", callbacks.network);
+  if (clientPack) keyboard.text("Client pack", callbacks.pack);
+  return keyboard
     .row()
     .text("Start server", callbacks.requestStart);
 }

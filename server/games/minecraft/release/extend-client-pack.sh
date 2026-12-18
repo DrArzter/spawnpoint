@@ -8,9 +8,9 @@
 
 set -Eeuo pipefail
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=_common.sh
-source "${SCRIPT_DIR}/_common.sh"
+MODULE_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../../scripts/_common.sh
+source "${MODULE_DIR}/../../../scripts/_common.sh"
 
 upstream_pack="${1:-}"
 client_payload="${2:-}"

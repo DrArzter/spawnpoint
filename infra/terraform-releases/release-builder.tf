@@ -154,8 +154,8 @@ data "archive_file" "release_builder_source" {
   }
 
   source {
-    content  = file("${path.module}/../../server/scripts/extend-client-pack.sh")
-    filename = "server/scripts/extend-client-pack.sh"
+    content  = file("${path.module}/../../server/games/minecraft/release/extend-client-pack.sh")
+    filename = "server/games/minecraft/release/extend-client-pack.sh"
   }
 
   source {

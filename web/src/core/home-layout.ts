@@ -58,6 +58,43 @@ function withPlaces(layout: HomeLayout, places: readonly CardPlace[]): HomeLayou
 
 const samePlace = (a: CardPlace, b: CardPlace) => a.id === b.id && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h && a.hidden === b.hidden;
 
+/** A drawn card on the grid, as the layout engine gives it. */
+export type Box = Readonly<{ i: string; x: number; y: number; w: number; h: number; maxH?: number }>;
+
+/**
+ * Closes the holes the packing leaves, on the screen only: the layout keeps each card's own size (ADR-0128, owner
+ * choice of 2026-12-18). First every card grows left while the whole column beside it is free, so the card on the right
+ * of a hole takes it; then right, for a hole at the row's end; then down while the whole row under it is free, to the
+ * foot of the grid. `keep`, the card the person last sized, never grows, so the size they chose is the size they see.
+ */
+export function stretch<T extends Box>(boxes: readonly T[], keep?: string | null): T[] {
+  const foot = boxes.reduce((most, box) => Math.max(most, box.y + box.h), 0);
+  const taken = new Map<string, string>();
+  const cell = (x: number, y: number) => `${x}:${y}`;
+  const out = [...boxes];
+  const cover = (box: Box) => {
+    for (let x = box.x; x < box.x + box.w; x += 1) for (let y = box.y; y < box.y + box.h; y += 1) taken.set(cell(x, y), box.i);
+  };
+  out.forEach(cover);
+  const free = (x: number, y: number) => x >= 0 && x < COLUMNS && !taken.has(cell(x, y));
+  const rows = (box: Box) => Array.from({ length: box.h }, (_, row) => box.y + row);
+  const columns = (box: Box) => Array.from({ length: box.w }, (_, col) => box.x + col);
+  const order = [...out.keys()].sort((a, b) => out[a]!.y - out[b]!.y || out[a]!.x - out[b]!.x);
+  const grow = (index: number, change: (box: T) => T | null) => {
+    let box = out[index]!;
+    if (box.i === keep) return;
+    for (let next = change(box); next; next = change(box)) box = next;
+    out[index] = box;
+    cover(box);
+  };
+  for (const index of order) grow(index, (box) => (rows(box).every((y) => free(box.x - 1, y)) ? { ...box, x: box.x - 1, w: box.w + 1 } : null));
+  for (const index of order) grow(index, (box) => (rows(box).every((y) => free(box.x + box.w, y)) ? { ...box, w: box.w + 1 } : null));
+  for (const index of order) {
+    grow(index, (box) => (box.y + box.h < foot && box.h < (box.maxH ?? Infinity) && columns(box).every((x) => free(x, box.y + box.h)) ? { ...box, h: box.h + 1 } : null));
+  }
+  return out;
+}
+
 /**
  * Moves a card to a column and a row. It takes that place; a card it lands on goes under it. Moving down it passes a
  * card when its bottom edge crosses that card's middle, moving up when its top edge does.

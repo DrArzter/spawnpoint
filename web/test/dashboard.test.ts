@@ -39,7 +39,7 @@ test("from 1200px the cards stand on the grid: its marker, one Grow, each card a
   assert.match(markup, /^<div class="c-grow" data-layout="grow"><div aria-label="Home" class="c-dash-box" data-layout="dashboard" role="group"><div class="react-grid-layout c-dash"/);
   // 1200px wide, 12 columns, 40px apart: a column is 63.3px; a row is 80px.
   assert.match(markup, /class="react-grid-item c-dash-item[^"]*" data-card="one" style="transform:translate\(0px,0px\);.*?width:787px;height:440px/);
-  assert.match(markup, /data-card="two" style="transform:translate\(827px,0px\);.*?width:373px;height:200px/, "a card is as tall as its own rows");
+  assert.match(markup, /data-card="two" style="transform:translate\(827px,0px\);.*?width:373px;height:440px/, "the short card is drawn down to the foot: no hole");
   assert.doesNotMatch(markup, /data-card="absent"/);
   assert.match(markup, /c-card c-card-cell/, "a card is a cell of the ruled panel");
 });

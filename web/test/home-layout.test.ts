@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { arrange, defaultLayout, layoutKey, loadLayout, merge, move, parseLayout, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type HomeLayout } from "../src/core/home-layout.ts";
+import { arrange, defaultLayout, layoutKey, stretch, loadLayout, merge, move, parseLayout, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type HomeLayout } from "../src/core/home-layout.ts";
 
 // ADR-0128: the layout of the Home cards as a pure module. Cards never overlap, the space a moved card leaves
 // closes upwards, a card this person may not see keeps its place, and a stored value that does not pass is ignored.
@@ -118,4 +118,27 @@ test("the layout is kept under one key for each identity; a value that does not 
   saveLayout(store, "one", defaultLayout(rules), rules);
   assert.equal(kept.has(layoutKey("one")), false, "the default is not kept, so a later default reaches this person");
   assert.deepEqual(loadLayout(null, "one", rules), defaultLayout(rules));
+});
+
+test("a hole is closed on the screen: the card on its right grows left, a card at the row's end grows right, a card grows down to the foot", () => {
+  const boxes = [
+    { i: "a", x: 0, y: 0, w: 5, h: 4 },
+    { i: "b", x: 7, y: 0, w: 3, h: 4 },
+    { i: "c", x: 0, y: 4, w: 12, h: 2 },
+    { i: "d", x: 0, y: 6, w: 4, h: 2 },
+    { i: "e", x: 4, y: 6, w: 8, h: 5 },
+  ];
+  const drawn = Object.fromEntries(stretch(boxes).map((box) => [box.i, [box.x, box.y, box.w, box.h]]));
+  assert.deepEqual(drawn.b, [5, 0, 7, 4], "b takes the hole on its left and the one at the row's end");
+  assert.deepEqual(drawn.a, [0, 0, 5, 4], "a keeps its width: the hole went to its neighbour");
+  assert.deepEqual(drawn.d, [0, 6, 4, 5], "d is drawn down to the foot");
+  const cells = Object.values(drawn).reduce((sum, [, , w, h]) => sum + w! * h!, 0);
+  assert.equal(cells, 12 * 11, "every cell is drawn by one card");
+});
+
+test("the card the person last sized is drawn at the size they chose; the input boxes are not changed", () => {
+  const boxes = [{ i: "a", x: 0, y: 0, w: 8, h: 4 }, { i: "b", x: 0, y: 4, w: 12, h: 2 }];
+  assert.deepEqual(stretch(boxes, "a")[0], { i: "a", x: 0, y: 0, w: 8, h: 4 });
+  assert.deepEqual(stretch(boxes)[0], { i: "a", x: 0, y: 0, w: 12, h: 4 });
+  assert.equal(boxes[0]!.w, 8);
 });

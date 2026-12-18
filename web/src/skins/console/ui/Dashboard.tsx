@@ -4,7 +4,7 @@ import ReactGridLayout, { type Layout, type LayoutItem } from "react-grid-layout
 import { action } from "../../../core/actions";
 import { chooseFile } from "../../../core/choose-file";
 import { saveTextFile } from "../../../core/download";
-import { arrange, COLUMNS, defaultLayout, loadLayout, MAX_H, merge, MIN_H, MIN_W, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type Direction, type HomeLayout } from "../../../core/home-layout";
+import { arrange, COLUMNS, stretch, defaultLayout, loadLayout, MAX_H, merge, MIN_H, MIN_W, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type Direction, type HomeLayout } from "../../../core/home-layout";
 import { Icon } from "../../../icons";
 import { t } from "../../../i18n";
 import { Card } from "./Card";
@@ -93,12 +93,19 @@ const toGrid = (places: readonly CardPlace[], rules: readonly CardRule[]): Layou
     return { i: place.id, x: place.x, y: place.y, w: place.w, h: place.h, minW: rule?.minW ?? MIN_W, minH: rule?.minH ?? MIN_H, maxH: MAX_H };
   });
 
-// The library's layout written back into ours; a card it does not draw keeps the place it had (ADR-0128).
-function fromGrid(layout: HomeLayout, grid: Layout): HomeLayout {
+/**
+ * The library's layout after a gesture, written back into ours. The grid draws the cards stretched into the holes, but
+ * the layout keeps each card's own size: a card the person sized takes its new size, a card they moved its new place,
+ * and every other card only its new row (the library pushes cards down, never sideways). A card it does not draw
+ * keeps the place it had (ADR-0128).
+ */
+function fromGrid(layout: HomeLayout, grid: Layout, gesture: Readonly<{ id: string; kind: "move" | "resize" }>): HomeLayout {
   const next = new Map(grid.map((item) => [item.i, item]));
   const cards = layout.cards.map((card) => {
     const item = next.get(card.id);
-    return item ? { ...card, x: item.x, y: item.y, w: item.w, h: item.h } : card;
+    if (!item) return card;
+    if (card.id !== gesture.id) return { ...card, y: item.y };
+    return gesture.kind === "resize" ? { ...card, x: item.x, y: item.y, w: item.w, h: item.h } : { ...card, x: Math.min(item.x, COLUMNS - card.w), y: item.y };
   });
   return serialiseLayout({ version: layout.version, cards }) === serialiseLayout(layout) ? layout : { version: layout.version, cards };
 }
@@ -132,6 +139,8 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
   const { width, measure, element } = useMeasuredWidth(1200);
   const measures = useMemo(gridMeasures, [wide]);
   const refocus = useRef<string | null>(null);
+  // The card the person last sized keeps that size on the screen: its neighbours stretch into the room it gave up.
+  const [sized, setSized] = useState<string | null>(null);
   const titleOf = (id: string) => cards.find((card) => card.id === id)?.title ?? id;
 
   const keep = useCallback((next: HomeLayout) => {
@@ -158,7 +167,8 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
 
   const settle = (what: "at" | "sized") => (grid: Layout, _old: LayoutItem | null, item: LayoutItem | null) => {
     setLifted(null);
-    const next = fromGrid(layout, grid);
+    if (!item || !lifted) return;
+    const next = fromGrid(layout, grid, lifted);
     if (next !== layout) {
       keep(next);
       if (item) say(item.i, next, what);
@@ -180,6 +190,7 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
       return;
     }
     refocus.current = id;
+    if (event.shiftKey) setSized(id);
     keep(next);
     say(id, next, event.shiftKey ? "sized" : "at");
   };
@@ -236,10 +247,10 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
           placeholderProps={{ "data-slot": true }}
           dragConfig={{ handle: ".c-dash-grip", threshold: 3, enableUserSelectHack: false }}
           gridConfig={{ cols: COLUMNS, rowHeight: measures.row, margin: [measures.gap, measures.gap], containerPadding: [0, 0], maxRows: Infinity }}
-          layout={toGrid(places, rules)}
+          layout={stretch(toGrid(places, rules), sized)}
           onDragStart={(_grid, item) => item && setLifted({ id: item.i, kind: "move" })}
           onDragStop={settle("at")}
-          onResizeStart={(_grid, item) => item && setLifted({ id: item.i, kind: "resize" })}
+          onResizeStart={(_grid, item) => { if (!item) return; setSized(item.i); setLifted({ id: item.i, kind: "resize" }); }}
           onResizeStop={settle("sized")}
           resizeConfig={{
             handles: ["se", "e", "s"],

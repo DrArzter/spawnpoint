@@ -218,6 +218,16 @@ html[data-skin="console"] .c-tracklist-row :is(button:not(.c-track-title), .c-se
   }
 }
 
+/* A list in a cell a person sized (a Dashboard card) whose cells do not fit drops its optional tracks (data-tight,
+   set by TrackList), so a value is never cut. */
+html[data-skin="console"] .c-tracklist-box[data-tight] .c-tracklist {
+  grid-template-columns: var(--c-tracks-compact);
+}
+
+html[data-skin="console"] .c-tracklist-box[data-tight] :is(.c-track-optional, .c-tracklist-head-wide) {
+  display: none;
+}
+
 @media (max-width: 759px) {
   html[data-skin="console"] .c-tracklist-head,
   html[data-skin="console"] .c-tracklist-row {

@@ -73,6 +73,11 @@ html[data-skin="console"] .c-dash .c-tracklist-row > .c-track {
   white-space: nowrap;
 }
 
+/* No second line in a narrow card either: what an optional track said waits for a wider card. */
+html[data-skin="console"] .c-dash .c-dash-item .c-track-compact {
+  display: none;
+}
+
 html[data-skin="console"] .c-dash .c-track > .c-track-words {
   display: block;
   min-width: 0;

@@ -181,6 +181,36 @@ function usePreview(preview: PreviewMore | undefined, total: number, folds: bool
   return { box, shown, more, style, slots: fitted?.slots ?? null, fit };
 }
 
+/** How much wider a tight list must get before it tries its optional tracks again, so it does not flip at one width. */
+const TIGHT_SLACK = 48;
+
+/**
+ * In a cell whose width a person sets (PreviewFit), a list whose cells do not fit drops its optional tracks, as a
+ * narrow window does: a value is never cut. It takes them back when the cell is wider by a margin.
+ */
+function useTight(box: Readonly<{ current: HTMLDivElement | null }>, on: boolean, rows: number): boolean {
+  const [tight, setTight] = useState(false);
+  const need = useRef(0);
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!on || !element) return;
+    const check = () => {
+      const width = element.clientWidth;
+      if (need.current > 0) {
+        if (width >= need.current) { need.current = 0; setTight(false); }
+        return;
+      }
+      const cut = Array.from(element.querySelectorAll<HTMLElement>(".c-tracklist-row > .c-track:not(.c-track-stack, .c-track-span)")).some((cell) => cell.scrollWidth > cell.clientWidth + 1);
+      if (cut) { need.current = width + TIGHT_SLACK; setTight(true); }
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [box, on, rows, tight]);
+  return on && tight;
+}
+
 /** The rows a preview shows: the first that fit, or, when the rest fold, all but the last slot and the rest as one row. */
 function previewRows<Row>(every: readonly Row[], shown: number, slots: number | null, fold: ((rest: readonly Row[]) => Row) | undefined): readonly Row[] {
   if (fold === undefined || slots === null || every.length <= slots) return every.slice(0, shown);
@@ -224,6 +254,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
   const folds = fold !== undefined && preview !== undefined && "whole" in preview;
   const fitting = usePreview(preview, every.length, folds);
   const rows = previewRows(every, fitting.shown, fitting.slots, folds ? fold : undefined);
+  const tight = useTight(fitting.box, useContext(PreviewFit), loading ? -1 : rows.length);
   const tracked = useArrivals(arrivals === true ? rows.map(rowKey) : []);
   const fresh = typeof arrivals === "object" ? arrivals : tracked;
   const tracks = useFilledColumns(label, all, rows, loading);
@@ -239,7 +270,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
   if (loading && every.length === 0 && empty !== undefined && rememberedRows(label) === 0) return <EmptyLoading empty={empty} label={label} />;
   // The box measures the list's own width, so a narrow card drops optional tracks as a narrow window does.
   return (
-    <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-cap={preview === undefined || "whole" in preview || fitting.fit ? undefined : PREVIEW_CAP} data-total={preview === undefined || "whole" in preview || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>
+    <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-cap={preview === undefined || "whole" in preview || fitting.fit ? undefined : PREVIEW_CAP} data-tight={tight ? "" : undefined} data-total={preview === undefined || "whole" in preview || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>
       <div aria-busy={loading || undefined} aria-label={label} className={cx("c-tracklist", className)} data-layout="rows" role="table" style={style}>
         {header && tracks.some((track) => !track.quietHeader) && (
           <div className={cx("c-tracklist-head", !tracks.some((track) => !track.quietHeader && track.kind !== "optional") && "c-tracklist-head-wide")} role="row">

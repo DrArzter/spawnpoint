@@ -7,7 +7,7 @@
 set -Eeuo pipefail
 
 repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
-check="${repository_root}/server/scripts/check-mod-set.sh"
+check="${repository_root}/server/games/minecraft/release/check-mod-set.sh"
 fixture="$(mktemp -d /tmp/spawnpoint-mod-set-check-test.XXXXXXXX)"
 cleanup() {
   rm -rf -- "${fixture}"
@@ -62,7 +62,7 @@ seal() {
 }
 run() {
   local directory="$1" loader="$2"
-  CHECK_MINECRAFT_VERSION=1.20.1 CHECK_LOADER_TYPE="${loader}" "${check}" "${directory}/pack" "${directory}/addons" \
+  RESOLVE_GAME_VERSION=1.20.1 RESOLVE_LOADER_TYPE="${loader}" "${check}" "${directory}/pack" "${directory}/addons" \
     >"${fixture}/stdout" 2>"${fixture}/stderr"
 }
 expect_refusal() {

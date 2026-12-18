@@ -14,30 +14,22 @@ step_timing() {
   STEP_TIMING_MARK="${now}"
 }
 
-readonly DEFAULT_RESOLVER_IMAGE="itzg/minecraft-server@sha256:7423a4cf59ec510a58294f853fc7b07cdf0a50c5bc4618ee172327d7913941eb"
-
 usage() {
   cat >&2 <<'EOF'
 usage: resolve-profile-mods.sh <profile-directory> <new-output-directory>
 
-The profile's game (ADR-0034) selects the resolver. Minecraft profiles default to individual CurseForge files through
-the pinned mc-image-helper image and may select curseforge-modpack for one pinned client/server archive pair.
-Factorio resolves portal pins through games/factorio/resolve-mods.sh. Absence means minecraft.
+The profile's game (ADR-0034) owns its resolvers: mods.resolver, else the game's release.resolver, runs
+server/games/<game>/resolvers/<resolver>.sh <list> <new-output-directory> with RESOLVE_GAME_VERSION,
+RESOLVE_LOADER_TYPE and RESOLVE_LOADER_VERSION set. It writes mods/ and may write overrides/ and client.zip. Each
+resolver reads its own credentials from the environment (server/games/README.md).
 
-Environment:
-  CF_API_KEY       CurseForge Eternal API key; minecraft profiles only
-  PROFILE_ENV_FILE Optional dotenv file from which only CF_API_KEY is read
-  RESOLVER_IMAGE   Digest-pinned image containing mc-image-helper
-  FACTORIO_USERNAME, FACTORIO_TOKEN
-                   factorio.com credentials; factorio profiles with pins only
+A profile may add mods.server_only and mods.client_only (ADR-0069): lists in the same format, resolved by the same
+resolver. The server gets source plus server_only in the output directory; players get source plus client_only,
+written beside it as client-mods/.
 
-A Minecraft profile of CurseForge files may add mods.server_only and mods.client_only (ADR-0069): lists in the same
-format, resolved the same way. The server gets source plus server_only in the output directory; players get source plus
-client_only, written beside it as client-mods/.
-
-A CurseForge modpack profile may add mods.addons (ADR-0077): a JSON file of pinned extra mods with a side each. They
-are checked against the pack (C1-C8) and join the server set; the client side is written beside the output as
-addons/ (and client-mods/ for client-only addons) for build-profile-release.sh to add to the client pack.
+A profile may add mods.addons (ADR-0077) when its game has server/games/<game>/release/add-addons.sh. It merges the
+addons into the stage; the client side is written beside the output as addons/ (and client-mods/ for client-only
+addons) for build-profile-release.sh to add to the client pack.
 
 The output path must not exist. Downloads happen in a sibling staging directory and become visible only after every
 download succeeds. An empty-mod profile creates an empty output without contacting any mod source.
@@ -60,7 +52,6 @@ profile_directory="$(realpath -e -- "$1")"
 output_directory="$(realpath -m -- "$2")"
 output_parent="$(dirname -- "${output_directory}")"
 profile="${profile_directory}/profile.json"
-resolver_image="${RESOLVER_IMAGE:-${DEFAULT_RESOLVER_IMAGE}}"
 
 [[ -f "${profile}" && ! -L "${profile}" ]] || {
   printf 'error: profile.json must be a regular non-symlink file: %s\n' "${profile}" >&2
@@ -95,6 +86,7 @@ profile_id="$(jq -r '.id' "${profile}")"
 }
 game_version="$(jq -r '.version' <<<"${spec}")"
 loader_type="$(jq -r --arg bare "${PROFILE_BARE_LOADER_TYPE}" '.loader.type // $bare' <<<"${spec}")"
+loader_version="$(jq -r '.loader.version // empty' <<<"${spec}")"
 mods_source="$(jq -r '.mods.source // empty' <<<"${spec}")"
 mods_resolver="$(jq -r '.mods.resolver // empty' <<<"${spec}")"
 [[ -n "${mods_resolver}" ]] || mods_resolver="${PROFILE_RESOLVER}"
@@ -106,7 +98,7 @@ addon_count=0
 stage="$(mktemp -d "${output_parent}/.$(basename -- "${output_directory}").stage.XXXXXXXX")"
 download_stage="${stage}/download"
 resolved_stage="${stage}/resolved"
-mkdir -p -- "${download_stage}" "${resolved_stage}"
+mkdir -p -- "${resolved_stage}"
 cleanup() {
   if [[ -n "${stage:-}" && "$(dirname -- "${stage}")" == "${output_parent}" ]]; then
     rm -rf -- "${stage}"
@@ -118,7 +110,7 @@ cleanup() {
 trap cleanup EXIT
 
 # A list the profile names, as a path inside the profile: never a symlink, never
-# outside it, since its directory is what the resolver container mounts.
+# outside it.
 checked_list() {
   local relative="$1" candidate file
   candidate="${profile_directory}/${relative}"
@@ -134,23 +126,20 @@ checked_list() {
   realpath --relative-to="${profile_directory}" -- "${file}"
 }
 
-# Individual CurseForge files through the pinned mc-image-helper, into <stage>/mods.
-resolve_curseforge_files() {
+# The game's resolver for this profile; one script per resolver its manifest declares.
+resolver_script="${SCRIPT_DIR}/../games/${game}/resolvers/${mods_resolver}.sh"
+
+# Runs the resolver on one list of the profile into a new directory.
+run_resolver() {
   local list="$1" target="$2"
-  mkdir -p -- "${target}"
-  docker run --rm \
-    --user "$(id -u):$(id -g)" \
-    --env CF_API_KEY \
-    --volume "${profile_directory}:/profile:ro" \
-    --volume "${target}:/output" \
-    --entrypoint mc-image-helper \
-    "${resolver_image}" \
-    curseforge-files \
-      --disable-api-caching \
-      --game-version "${game_version}" \
-      --mod-loader "${loader_type}" \
-      --output-directory /output \
-      "@/profile/${list}"
+  [[ -f "${resolver_script}" ]] || {
+    printf 'error: %s has no resolver %s: %s is missing from this bundle\n' "${game}" "${mods_resolver}" "${resolver_script}" >&2
+    exit 1
+  }
+  RESOLVE_GAME_VERSION="${game_version}" \
+  RESOLVE_LOADER_TYPE="${loader_type}" \
+  RESOLVE_LOADER_VERSION="${loader_version}" \
+    bash "${resolver_script}" "${profile_directory}/${list}" "${target}" >&2
 }
 
 # Adds one side list's resolved mods to a set. A file both already carry with
@@ -180,120 +169,31 @@ merge_side_list() {
   }
 }
 
-# Addons on top of the modpack in <stage>/download (ADR-0077): resolved, checked
-# against the pack, then merged. The server set gets both and server addons and
-# the top-level config; the client side waits in <stage>/addons for the release
-# version, which only build-profile-release.sh knows.
+# Addons on top of the resolved set (ADR-0077), by the game's own step.
 add_addons() {
-  local resolved="${stage}/addons-resolved" sidecar="${stage}/addons" jar
-  for script in resolve-addons.sh check-mod-set.sh; do
-    [[ -f "${SCRIPT_DIR}/${script}" ]] || {
-      printf 'error: addons need %s, which this bundle does not carry\n' "${SCRIPT_DIR}/${script}" >&2
-      exit 1
-    }
-  done
-  ADDONS_MINECRAFT_VERSION="${game_version}" ADDONS_LOADER_TYPE="${loader_type}" \
-    bash "${SCRIPT_DIR}/resolve-addons.sh" "${profile_directory}/${addons_list}" "${profile_directory}" "${resolved}" >&2
-  step_timing addons
-  CHECK_MINECRAFT_VERSION="${game_version}" CHECK_LOADER_TYPE="${loader_type}" \
-    bash "${SCRIPT_DIR}/check-mod-set.sh" "${download_stage}" "${resolved}" >&2
-  step_timing mod_set_check
-  mkdir -p -- "${sidecar}/client/mods" "${sidecar}/client/overrides"
-  while IFS= read -r -d '' jar; do
-    cp -- "${jar}" "${download_stage}/mods/"
-  done < <(find "${resolved}/both" "${resolved}/server" -maxdepth 1 -type f -name '*.jar' -print0)
-  while IFS= read -r -d '' jar; do
-    cp -- "${jar}" "${sidecar}/client/mods/"
-  done < <(find "${resolved}/both" "${resolved}/client" -maxdepth 1 -type f -name '*.jar' -print0)
-  if [[ -n "$(find "${resolved}/client" -maxdepth 1 -type f -name '*.jar' -print -quit)" ]]; then
-    mkdir -p -- "${stage}/client-mods"
-    cp -- "${resolved}/client/"*.jar "${stage}/client-mods/"
-  fi
-  if [[ -d "${resolved}/config" ]]; then
-    for root in config defaultconfigs kubejs scripts global_packs openloader; do
-      [[ -d "${resolved}/config/${root}" ]] || continue
-      mkdir -p -- "${download_stage}/overrides/${root}" "${sidecar}/client/overrides/${root}"
-      cp -R -- "${resolved}/config/${root}/." "${download_stage}/overrides/${root}/"
-      cp -R -- "${resolved}/config/${root}/." "${sidecar}/client/overrides/${root}/"
-    done
-    [[ ! -d "${resolved}/config/client" ]] || cp -R -- "${resolved}/config/client/." "${sidecar}/client/overrides/"
-  fi
-  mv -- "${download_stage}/client.zip" "${sidecar}/upstream-client.zip"
-  cp -- "${resolved}/addons-lock.json" "${resolved}/mod-index.json" "${sidecar}/"
-  addon_count="$(jq '.mods | length' "${resolved}/addons-lock.json")"
+  local step="${SCRIPT_DIR}/../games/${game}/release/add-addons.sh" result
+  [[ -f "${step}" ]] || {
+    printf 'error: %s takes no addons: %s is missing from this bundle\n' "${game}" "${step}" >&2
+    exit 1
+  }
+  result="$(RESOLVE_GAME_VERSION="${game_version}" RESOLVE_LOADER_TYPE="${loader_type}" \
+    bash "${step}" "${profile_directory}/${addons_list}" "${profile_directory}" "${stage}")"
+  addon_count="$(sed -n 's/^addons=//p' <<<"${result}")"
+  [[ "${addon_count}" =~ ^[0-9]+$ ]] || {
+    printf 'error: the addons step reported no count\n' >&2
+    exit 1
+  }
 }
 
 if [[ -n "${mods_source}" ]]; then
   mods_source="$(checked_list "${mods_source}")"
-  source_file="${profile_directory}/${mods_source}"
   [[ -z "${server_only_list}" ]] || server_only_list="$(checked_list "${server_only_list}")"
   [[ -z "${client_only_list}" ]] || client_only_list="$(checked_list "${client_only_list}")"
   [[ -z "${addons_list}" ]] || addons_list="$(checked_list "${addons_list}")"
 
-  case "${mods_resolver}" in
-  curseforge-files | curseforge-modpack)
-    cf_api_key="${CF_API_KEY:-}"
-    if [[ -z "${cf_api_key}" && -n "${PROFILE_ENV_FILE:-}" ]]; then
-      env_file="$(realpath -e -- "${PROFILE_ENV_FILE}")"
-      [[ -f "${env_file}" && ! -L "${env_file}" ]] || {
-        printf 'error: PROFILE_ENV_FILE must be a regular non-symlink file\n' >&2
-        exit 1
-      }
-      cf_api_key="$(awk -F= '$1 == "CF_API_KEY" { print substr($0, index($0, "=") + 1); found = 1; exit } END { if (!found) exit 1 }' "${env_file}")" || {
-        printf 'error: PROFILE_ENV_FILE does not contain CF_API_KEY\n' >&2
-        exit 1
-      }
-      cf_api_key="${cf_api_key%$'\r'}"
-      if [[ "${cf_api_key}" == \'*\' && "${cf_api_key}" == *\' ]]; then
-        cf_api_key="${cf_api_key:1:${#cf_api_key}-2}"
-      elif [[ "${cf_api_key}" == \"*\" && "${cf_api_key}" == *\" ]]; then
-        cf_api_key="${cf_api_key:1:${#cf_api_key}-2}"
-      fi
-    fi
-    [[ -n "${cf_api_key}" ]] || {
-      printf 'error: CF_API_KEY or PROFILE_ENV_FILE is required for %s\n' "${profile_id}" >&2
-      exit 1
-    }
-    export CF_API_KEY="${cf_api_key}"
-    if [[ "${mods_resolver}" == "curseforge-files" ]]; then
-      command -v docker >/dev/null 2>&1 || {
-        printf 'error: required command not found: docker\n' >&2
-        exit 1
-      }
-      resolve_curseforge_files "${mods_source}" "${download_stage}"
-    else
-      modpack_resolver="${SCRIPT_DIR}/resolve-curseforge-modpack.sh"
-      [[ -f "${modpack_resolver}" ]] || {
-        printf 'error: CurseForge modpack resolution needs %s, which this bundle does not carry\n' "${modpack_resolver}" >&2
-        exit 1
-      }
-      rm -rf -- "${download_stage}"
-      loader_version="$(jq -r '.loader.version // empty' <<<"${spec}")"
-      CURSEFORGE_EXPECTED_MINECRAFT_VERSION="${game_version}" \
-      CURSEFORGE_EXPECTED_LOADER_TYPE="${loader_type}" \
-      CURSEFORGE_EXPECTED_LOADER_VERSION="${loader_version}" \
-        bash "${modpack_resolver}" "${source_file}" "${download_stage}" >&2
-      step_timing modpack
-      [[ -z "${addons_list}" ]] || add_addons
-    fi
-    ;;
-  factorio-portal)
-    # The portal resolver is a game module, not a container: pins in, verified
-    # zips out, credentials enforced by itself and only when a pin needs a
-    # download.
-    portal_resolver="${SCRIPT_DIR}/../games/factorio/resolve-mods.sh"
-    [[ -f "${portal_resolver}" ]] || {
-      printf 'error: factorio resolution needs %s, which this bundle does not carry\n' "${portal_resolver}" >&2
-      exit 1
-    }
-    FACTORIO_TARGET_VERSION="${game_version}" \
-      bash "${portal_resolver}" "${source_file}" "${download_stage}" >&2
-    ;;
-  *)
-    printf 'error: no resolver for %s\n' "${mods_resolver}" >&2
-    exit 1
-    ;;
-  esac
+  run_resolver "${mods_source}" "${download_stage}"
+  step_timing resolve
+  [[ -z "${addons_list}" ]] || add_addons
 
   # Every resolver writes into <stage>/mods, whatever its transport.
   downloaded_mods="${download_stage}/mods"
@@ -322,7 +222,7 @@ if [[ -n "${mods_source}" ]]; then
   # CurseForge files only.
   client_mod_count=0
   if [[ -d "${stage}/client-mods" && -n "${addons_list}" ]]; then
-    client_mod_count="$(find "${stage}/client-mods" -maxdepth 1 -type f -name '*.jar' | wc -l)"
+    client_mod_count="$(find "${stage}/client-mods" -maxdepth 1 -type f -name "*.${PROFILE_MOD_EXTENSION}" | wc -l)"
     [[ ! -e "${output_parent}/client-mods" && ! -L "${output_parent}/client-mods" ]] || {
       printf 'error: immutable resolver client mods already exist: %s\n' "${output_parent}/client-mods" >&2
       exit 1
@@ -335,12 +235,12 @@ if [[ -n "${mods_source}" ]]; then
     mkdir -p -- "${client_stage}"
     find "${resolved_stage}" -maxdepth 1 -type f -name "*.${PROFILE_MOD_EXTENSION}" -exec cp -p -- {} "${client_stage}/" \;
     if [[ -n "${server_only_list}" ]]; then
-      resolve_curseforge_files "${server_only_list}" "${stage}/server-only"
+      run_resolver "${server_only_list}" "${stage}/server-only"
       merge_side_list server_only "${stage}/server-only/mods" "${resolved_stage}"
       mod_count="$(find "${resolved_stage}" -maxdepth 1 -type f -name "*.${PROFILE_MOD_EXTENSION}" | wc -l)"
     fi
     if [[ -n "${client_only_list}" ]]; then
-      resolve_curseforge_files "${client_only_list}" "${stage}/client-only"
+      run_resolver "${client_only_list}" "${stage}/client-only"
       merge_side_list client_only "${stage}/client-only/mods" "${client_stage}"
     fi
     client_mod_count="$(find "${client_stage}" -maxdepth 1 -type f -name "*.${PROFILE_MOD_EXTENSION}" | wc -l)"
@@ -352,36 +252,38 @@ if [[ -n "${mods_source}" ]]; then
     sidecars_moved=true
   fi
 
-  if [[ "${mods_resolver}" == "curseforge-modpack" ]]; then
-    overrides_source="${download_stage}/overrides"
-    client_source="${download_stage}/client.zip"
-    [[ -d "${overrides_source}" && ! -L "${overrides_source}" ]] || {
-      printf 'error: CurseForge modpack resolver produced no overrides directory\n' >&2
+  # What a resolver may write beside mods/: the server's overrides and the
+  # players' client.zip, or with addons the addons/ sidecar in its place.
+  overrides_source="${download_stage}/overrides"
+  client_source="${download_stage}/client.zip"
+  for sidecar in "${overrides_source}" "${client_source}" "${stage}/addons"; do
+    [[ ! -L "${sidecar}" ]] || {
+      printf 'error: the %s resolver produced a symlink: %s\n' "${mods_resolver}" "${sidecar}" >&2
       exit 1
     }
-    [[ -n "${addons_list}" || (-f "${client_source}" && ! -L "${client_source}") ]] || {
-      printf 'error: CurseForge modpack resolver produced no client pack\n' >&2
-      exit 1
-    }
+  done
+  if [[ -d "${overrides_source}" ]]; then
     [[ ! -e "${output_parent}/overrides" && ! -L "${output_parent}/overrides" ]] || {
       printf 'error: immutable resolver overrides already exist: %s\n' "${output_parent}/overrides" >&2
       exit 1
     }
+    mv -- "${overrides_source}" "${output_parent}/overrides"
+    sidecars_moved=true
+  fi
+  if [[ -d "${stage}/addons" ]]; then
+    # The client pack is built with the release version (build-profile-release.sh).
+    [[ ! -e "${output_parent}/addons" && ! -L "${output_parent}/addons" ]] || {
+      printf 'error: immutable resolver addons already exist: %s\n' "${output_parent}/addons" >&2
+      exit 1
+    }
+    mv -- "${stage}/addons" "${output_parent}/addons"
+    sidecars_moved=true
+  elif [[ -f "${client_source}" ]]; then
     [[ ! -e "${output_parent}/client.zip" && ! -L "${output_parent}/client.zip" ]] || {
       printf 'error: immutable resolver client pack already exists: %s\n' "${output_parent}/client.zip" >&2
       exit 1
     }
-    mv -- "${overrides_source}" "${output_parent}/overrides"
-    if [[ -n "${addons_list}" ]]; then
-      # The client pack is built with the release version (build-profile-release.sh).
-      [[ ! -e "${output_parent}/addons" && ! -L "${output_parent}/addons" ]] || {
-        printf 'error: immutable resolver addons already exist: %s\n' "${output_parent}/addons" >&2
-        exit 1
-      }
-      mv -- "${stage}/addons" "${output_parent}/addons"
-    else
-      mv -- "${client_source}" "${output_parent}/client.zip"
-    fi
+    mv -- "${client_source}" "${output_parent}/client.zip"
     sidecars_moved=true
   fi
 else

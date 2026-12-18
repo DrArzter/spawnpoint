@@ -388,10 +388,10 @@ declaring `auth: game` on that world.
 **Mods on the players' side.** Joining normally offers the server's mods; when that does not arrive, or a game cannot
 reach the mod portal, `/pack` in the bot serves the release's own zips with the folder to drop them into.
 
-Mods, when wanted, are pinned portal versions: `server/games/factorio/resolve-mods.sh <mods.list> <payload>` resolves
+Mods, when wanted, are pinned portal versions: `server/games/factorio/resolvers/factorio-portal.sh <mods.list> <payload>` resolves
 `name:version` lines and verifies the portal's own SHA-1 per file. **The list is validated as a set, not as
 independent lines**, because the two ways a pack fails belong to the set: a release built for another engine series
-(`info_json.factorio_version`) is refused against `FACTORIO_TARGET_VERSION` — which a cut through a profile passes
+(`info_json.factorio_version`) is refused against `RESOLVE_GAME_VERSION` — which a cut through a profile passes
 automatically from `factorio_version` — and a required dependency that is not itself pinned is refused by name, as is
 a pair of mods whose own metadata says they cannot load together. Optional dependencies (`?`, `(?)`) are the author's
 suggestion and are ignored; `base` is the engine, not a mod. Resolution reports `engine_check=<series>` or

@@ -118,21 +118,39 @@ data "archive_file" "release_builder_source" {
     filename = "server/scripts/resolve-profile-mods.sh"
   }
 
+  # Each game's resolvers and release steps live in its module (ADR-0034):
+  # server/games/<game>/resolvers/<resolver>.sh for every resolver its manifest
+  # declares, and server/games/<game>/release/ for the steps they share.
   source {
-    content  = file("${path.module}/../../server/scripts/resolve-curseforge-modpack.sh")
-    filename = "server/scripts/resolve-curseforge-modpack.sh"
+    content  = file("${path.module}/../../server/games/minecraft/resolvers/curseforge-files.sh")
+    filename = "server/games/minecraft/resolvers/curseforge-files.sh"
+  }
+
+  source {
+    content  = file("${path.module}/../../server/games/minecraft/resolvers/curseforge-modpack.sh")
+    filename = "server/games/minecraft/resolvers/curseforge-modpack.sh"
+  }
+
+  source {
+    content  = file("${path.module}/../../server/games/minecraft/release/curseforge-key.sh")
+    filename = "server/games/minecraft/release/curseforge-key.sh"
   }
 
   # Addons on top of a modpack (ADR-0077): pinned downloads, the C1-C8 checks
   # and the extended client pack.
   source {
-    content  = file("${path.module}/../../server/scripts/resolve-addons.sh")
-    filename = "server/scripts/resolve-addons.sh"
+    content  = file("${path.module}/../../server/games/minecraft/release/add-addons.sh")
+    filename = "server/games/minecraft/release/add-addons.sh"
   }
 
   source {
-    content  = file("${path.module}/../../server/scripts/check-mod-set.sh")
-    filename = "server/scripts/check-mod-set.sh"
+    content  = file("${path.module}/../../server/games/minecraft/release/resolve-addons.sh")
+    filename = "server/games/minecraft/release/resolve-addons.sh"
+  }
+
+  source {
+    content  = file("${path.module}/../../server/games/minecraft/release/check-mod-set.sh")
+    filename = "server/games/minecraft/release/check-mod-set.sh"
   }
 
   source {
@@ -140,11 +158,9 @@ data "archive_file" "release_builder_source" {
     filename = "server/scripts/extend-client-pack.sh"
   }
 
-  # The factorio resolver is a game module rather than a container, so the
-  # bundle carries it the way it carries the shared scripts.
   source {
-    content  = file("${path.module}/../../server/games/factorio/resolve-mods.sh")
-    filename = "server/games/factorio/resolve-mods.sh"
+    content  = file("${path.module}/../../server/games/factorio/resolvers/factorio-portal.sh")
+    filename = "server/games/factorio/resolvers/factorio-portal.sh"
   }
 
   source {

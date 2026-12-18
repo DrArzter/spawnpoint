@@ -35,14 +35,14 @@ refuses() {
 mkdir -p -- "${fixture}/bin"
 cat >"${fixture}/bin/docker" <<'EOF'
 #!/usr/bin/env bash
-profile= output= listing= previous=
+list= output= listing= previous=
 for argument in "$@"; do
-  [[ "${previous}" == "--volume" && "${argument}" == *:/profile:ro ]] && profile="${argument%:/profile:ro}"
+  [[ "${previous}" == "--volume" && "${argument}" == *:/input/mods.list:ro ]] && list="${argument%:/input/mods.list:ro}"
   [[ "${previous}" == "--volume" && "${argument}" == *:/output ]] && output="${argument%:/output}"
-  [[ "${argument}" == @/profile/* ]] && listing="${argument#@/profile/}"
+  [[ "${argument}" == @/input/mods.list ]] && listing=yes
   previous="${argument}"
 done
-[[ -n "${profile}" && -n "${output}" && -n "${listing}" ]] || exit 90
+[[ -n "${list}" && -n "${output}" && -n "${listing}" ]] || exit 90
 mkdir -p -- "${output}/mods"
 while IFS= read -r line; do
   [[ -n "${line}" ]] || continue
@@ -50,7 +50,7 @@ while IFS= read -r line; do
   bytes="${line#*=}"
   [[ "${line}" == *=* ]] || bytes="${name}"
   printf 'jar %s\n' "${bytes}" >"${output}/mods/${name}.jar"
-done <"${profile}/${listing}"
+done <"${list}"
 EOF
 chmod 0755 "${fixture}/bin/docker"
 ln -s -- "${repository_root}/server/tests/fake-aws" "${fixture}/bin/aws"

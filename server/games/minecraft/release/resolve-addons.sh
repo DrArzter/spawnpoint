@@ -9,11 +9,13 @@
 
 set -Eeuo pipefail
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=_common.sh
-source "${SCRIPT_DIR}/_common.sh"
-# shellcheck source=_upstream-cache.sh
-source "${SCRIPT_DIR}/_upstream-cache.sh"
+MODULE_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../../scripts/_common.sh
+source "${MODULE_DIR}/../../../scripts/_common.sh"
+# shellcheck source=../../../scripts/_upstream-cache.sh
+source "${MODULE_DIR}/../../../scripts/_upstream-cache.sh"
+# shellcheck source=curseforge-key.sh
+source "${MODULE_DIR}/curseforge-key.sh"
 
 addons_file="${1:-}"
 profile_directory="${2:-}"
@@ -24,10 +26,10 @@ output_dir="${3:-}"
 for command in curl find jq realpath sha1sum sha256sum sha512sum stat; do
   require_command "${command}"
 done
-minecraft_version="${ADDONS_MINECRAFT_VERSION:-}"
-loader_type="${ADDONS_LOADER_TYPE:-}"
+minecraft_version="${RESOLVE_GAME_VERSION:-}"
+loader_type="${RESOLVE_LOADER_TYPE:-}"
 [[ -n "${minecraft_version}" && -n "${loader_type}" ]] ||
-  die "ADDONS_MINECRAFT_VERSION and ADDONS_LOADER_TYPE are required"
+  die "RESOLVE_GAME_VERSION and RESOLVE_LOADER_TYPE are required"
 upstream_cache_require
 case "${loader_type}" in
   forge | neoforge | fabric | quilt) ;;
@@ -129,7 +131,7 @@ pin_bytes() {
 
 cf_get() {
   local url="$1"
-  [[ -n "${CF_API_KEY:-}" ]] || die "CF_API_KEY is required for a CurseForge addon"
+  curseforge_api_key
   curl -fsSL --retry 3 --connect-timeout 20 --max-time 120 -H "x-api-key: ${CF_API_KEY}" "${url}"
 }
 

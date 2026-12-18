@@ -1,3 +1,4 @@
+import { action } from "../../core/actions";
 import type { AttentionRow, HostRow, RootHomeModel } from "../../core/models";
 import { cx } from "../../lib/cx";
 import { ActionButton } from "./ui/ActionButton";
@@ -14,7 +15,7 @@ import { Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
 import { Status, wordTone } from "./ui/Status";
 import { ThisMonth } from "./Spend";
-import { Tick } from "./ui/Tick";
+import { Tick, useArrivals } from "./ui/Tick";
 import { TrackList, TrackTitle } from "./ui/TrackList";
 import { t } from "../../i18n";
 
@@ -24,12 +25,19 @@ import { t } from "../../i18n";
  */
 export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
   const loading = model.status === "loading";
+  // A row arrives (A9) when it is new to the data, not when a taller card shows more of the same list: each list
+  // works its arrivals out over every row the model holds.
+  const freshRunning = useArrivals((model.running ?? []).map((row) => row.world.id), model.status === "ready");
+  const freshHosts = useArrivals(model.hosts?.status === "ready" ? model.hosts.value.map((row) => row.id) : [], model.hosts?.status === "ready");
+  const freshNotes = useArrivals(model.notifications.status === "ready" ? model.notifications.value.map((row) => row.id) : [], model.notifications.status === "ready");
   const players = (model.running ?? []).reduce((sum, row) => sum + (row.players ?? 0), 0);
   const running = model.running && (
-    <Card body="flush" count={model.running.length} meta={players > 0 && <><Tick value={players} /> {t("common.playersWord", { count: players })}</>} title={t("home.runningNow")}>
+    // The card is live while a world runs: its head's rule beats (A22), and holds still when nothing runs.
+    <Card body="flush" count={model.running.length} live={model.running.length > 0 ? "beat" : undefined} meta={players > 0 && <><Tick value={players} /> {t("common.playersWord", { count: players })}</>} title={t("home.runningNow")}>
       <TrackList
-        arrivals
-        empty={<Empty icon="bedtime" size="sm" title={t("app.nothingOnline")} />}
+        arrivals={freshRunning}
+        // Nothing runs: the one action is the way to the worlds, where a world starts.
+        empty={<Empty action={action("home.openWorlds", t("common.worlds"), () => { window.location.hash = "#/worlds"; })} icon="bedtime" size="sm" title={t("app.nothingOnline")} />}
         label={t("home.runningNow")}
         loading={loading}
         preview={{ href: "#/worlds" }}
@@ -53,6 +61,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
         ? <LoadError error={model.hosts.error} kind={model.hosts.kind} retry={model.hosts.retry} size="sm" title={t("home.hosts")} verb={t("home.hosts")} />
         : (
           <TrackList
+            arrivals={freshHosts}
             empty={<Empty icon="dns" size="sm" title={t("app.nothingOnline")} />}
             label={t("home.hosts")}
             expected={model.hostCount}
@@ -80,7 +89,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
     <Card body="flush" count={countOf(model.notifications, (rows) => rows.length)} title={t("inbox.title")}>
       {model.notifications.status === "error"
         ? <LoadError error={model.notifications.error} kind={model.notifications.kind} retry={model.notifications.retry} size="sm" title={t("inbox.couldNotLoad")} verb={t("inbox.title")} />
-        : <TrackList empty={<Empty icon="notifications" size="sm" title={t("inbox.empty")} />} header={false} label={t("inbox.title")} loading={model.notifications.status === "loading"} preview={model.openInbox ? { action: model.openInbox } : undefined} rowKey={(row) => row.id} rows={model.notifications.status === "ready" ? model.notifications.value : []} tracks={inboxTracks} />}
+        : <TrackList arrivals={freshNotes} empty={<Empty icon="notifications" size="sm" title={t("inbox.empty")} />} header={false} label={t("inbox.title")} loading={model.notifications.status === "loading"} preview={model.openInbox ? { action: model.openInbox } : undefined} rowKey={(row) => row.id} rows={model.notifications.status === "ready" ? model.notifications.value : []} tracks={inboxTracks} />}
     </Card>
   );
   const games = model.games && (

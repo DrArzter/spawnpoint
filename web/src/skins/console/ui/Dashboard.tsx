@@ -48,7 +48,7 @@ function useWide(): boolean {
       return () => query.removeEventListener("change", changed);
     },
     () => window.matchMedia(GRID_FROM).matches,
-    () => false,
+    () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(GRID_FROM).matches,
   );
 }
 
@@ -63,6 +63,8 @@ function browserStore(): Storage | null {
 type Drag = {
   id: string;
   mode: "move" | "resize";
+  /** The pointer that holds the card; another pointer neither moves nor drops it. */
+  pointer: number;
   /** Where the pointer went down, in page coordinates, and where it is now on the screen. */
   startX: number;
   startY: number;
@@ -213,13 +215,13 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
   useEffect(() => {
     if (dragging === null) return;
     const onMove = (event: globalThis.PointerEvent) => {
-      if (!drag.current) return;
+      if (drag.current?.pointer !== event.pointerId) return;
       drag.current.clientX = event.clientX;
       drag.current.clientY = event.clientY;
       live.current.track();
     };
-    const onUp = () => live.current.endDrag(true);
-    const onCancel = () => live.current.endDrag(false);
+    const onUp = (event: globalThis.PointerEvent) => { if (drag.current?.pointer === event.pointerId) live.current.endDrag(true); };
+    const onCancel = (event: globalThis.PointerEvent) => { if (drag.current?.pointer === event.pointerId) live.current.endDrag(false); };
     const onKey = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") live.current.endDrag(false); };
     let frame = requestAnimationFrame(function scroll() {
       const current = drag.current;
@@ -260,7 +262,7 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
     event.preventDefault();
     if (mode === "move") event.currentTarget.focus({ preventScroll: true });
     drag.current = {
-      id, mode,
+      id, mode, pointer: event.pointerId,
       startX: event.clientX + window.scrollX, startY: event.clientY + window.scrollY, clientX: event.clientX, clientY: event.clientY,
       left: element.offsetLeft, top: element.offsetTop, width: element.offsetWidth, height: element.offsetHeight,
       dx: 0, dy: 0, base: layout, next: layout,
@@ -332,8 +334,9 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
 
   const rows = fillRows(places);
   const foot = Math.max(...places.map((place) => place.y + (rows.get(place.id) ?? place.h)));
-  // The cards keep their order in the document while one is dragged, so the browser never drops the focus.
-  const order = new Map(arrange(layout, shown).map((place, index) => [place.id, index]));
+  // The cards keep one order in the document, the order the page gives them: a card that moved in the document would
+  // lose its focus and start its drawn-once motion (a sparkline, a row's arrival) again.
+  const order = new Map(cards.map((card, index) => [card.id, index]));
   const drawn = [...places].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
   const area = (place: CardPlace): CSSProperties => ({ gridColumn: `${place.x + 1} / span ${place.w}`, gridRow: `${place.y + 1} / span ${rows.get(place.id) ?? place.h}` });
   const lifted = dragging?.mode === "move" ? places.find((place) => place.id === dragging.id) : undefined;

@@ -241,6 +241,7 @@ html[data-skin="console"] .c-worlds-rows {
 }
 
 html[data-skin="console"] .c-worlds-row {
+  position: relative;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
@@ -273,7 +274,9 @@ html[data-skin="console"] .c-worlds-row > .c-listitem-slot {
   grid-column: 2;
 }
 
+/* The whole row, with its checkbox and its quick look, is the containing block of the world's progress rule (A24). */
 html[data-skin="console"] .c-worlds-row .c-listitem {
+  position: static;
   border: 0;
   background: none;
 }

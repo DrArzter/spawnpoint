@@ -16,6 +16,7 @@ import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
 import { SourceRef } from "./ui/SourceRef";
 import { Table, type Column } from "./ui/Table";
+import { Changed, Tick, useArrivals } from "./ui/Tick";
 import { t } from "../../i18n";
 
 /**
@@ -37,8 +38,8 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
   const presets: Column<PresetRow>[] = [
     { id: "preset", header: t("common.preset"), kind: "lead", render: (row) => row.preset.displayName },
     { id: "build", header: t("common.build"), render: (row) => <BuildState row={row} /> },
-    { id: "latest", header: t("common.latestRelease"), render: (row) => row.preset.latestRelease ? <span className="c-mono">{row.preset.latestRelease}</span> : <span className="c-faint">—</span> },
-    { id: "releases", header: t("common.releases"), kind: "wide", className: "c-col-num", render: (row) => row.preset.releases.length },
+    { id: "latest", header: t("common.latestRelease"), render: (row) => <Changed value={row.preset.latestRelease ?? ""}>{row.preset.latestRelease ? <span className="c-mono">{row.preset.latestRelease}</span> : <span className="c-faint">—</span>}</Changed> },
+    { id: "releases", header: t("common.releases"), kind: "wide", className: "c-col-num", render: (row) => <Tick value={row.preset.releases.length} /> },
     { id: "source", header: t("common.source"), kind: "wide", clip: true, render: (row) => <SourceRef source={sourceView(row.preset.source)} link={false} /> },
     { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <PresetActions row={row} /> },
   ];
@@ -89,7 +90,7 @@ function PointerRelease({ row }: Readonly<{ row: PointerRow }>) {
   const { activeRelease, desiredRelease } = row.world.release;
   return (
     <span className="c-releases-release">
-      <span className="c-mono">{activeRelease ?? row.summary}</span>
+      <Changed className="c-mono" value={activeRelease ?? row.summary}>{activeRelease ?? row.summary}</Changed>
       {desiredRelease !== null && desiredRelease !== activeRelease && <Chip tip={t("common.desiredDesiredRelease", { desiredRelease })}>→ {desiredRelease}</Chip>}
     </span>
   );
@@ -124,10 +125,12 @@ function Searchable<Row>({ label, search, placeholder, columns, rows, rowKey, lo
 }>) {
   const [tokens, setTokens] = useState<readonly FilterToken[]>([]);
   const shown = applyFilter(rows, tokens, read, text);
+  // Over every row, so a cleared filter marks nothing: only a row that is new to the list arrives (A9).
+  const arrived = useArrivals(rows.map(rowKey));
   return (
     <Card body="flush" count={loading ? null : rows.length} title={label}>
       {(loading || rows.length > 0) && <FilterBar disabled={loading} label={search} matches={shown.length} onChange={setTokens} placeholder={placeholder} properties={properties} tokens={tokens} />}
-      <Table columns={columns} empty={rows.length > 0 ? <Empty icon="search" size="sm" title={t("common.noMatches")} /> : empty} label={label} loading={loading} rowKey={rowKey} rows={shown} />
+      <Table arrivals={arrived} columns={columns} empty={rows.length > 0 ? <Empty icon="search" size="sm" title={t("common.noMatches")} /> : empty} label={label} loading={loading} rowKey={rowKey} rows={shown} />
     </Card>
   );
 }

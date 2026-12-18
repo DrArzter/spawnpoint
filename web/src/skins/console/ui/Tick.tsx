@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { cx } from "../../../lib/cx";
 import { MOTION, reducedMotion } from "./motion";
@@ -45,6 +45,27 @@ export function useTick(value: number | null): Readonly<{ shown: number | null; 
 export function Tick({ value, className }: Readonly<{ value: number | null; className?: string }>) {
   const { shown, ticking } = useTick(value);
   return <span className={cx("c-tick", ticking && "c-tick-moving", className)}>{shown ?? "—"}</span>;
+}
+
+/** How many times `value` changed since the first render; 0 until it does, and always 0 under reduced motion. */
+export function useChanges(value: string): number {
+  const last = useRef(value);
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    if (last.current === value) return;
+    last.current = value;
+    if (!reducedMotion()) setTurn((count) => count + 1);
+  }, [value]);
+  return turn;
+}
+
+/**
+ * A value in words (a release, a role) that changed while the view is open lifts once, as a count does (A8).
+ * Nothing moves on the first render or while the value stays.
+ */
+export function Changed({ value, children, className }: Readonly<{ value: string; children: ReactNode; className?: string }>) {
+  const turn = useChanges(value);
+  return <span className={cx("c-changed", turn > 0 && "c-tick-moving", className)} key={turn}>{children}</span>;
 }
 
 /**

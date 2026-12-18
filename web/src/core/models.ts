@@ -964,7 +964,8 @@ export type ConsoleShellModel = Readonly<{
   snapshot: ControlPlaneSnapshot | null;
 }>;
 
-export type BootModel = Readonly<{ title: string; description?: string }>;
+/** `step` of `steps`: which part of the way in this is (the session, then the first read), for a skin that draws it. */
+export type BootModel = Readonly<{ title: string; description?: string; step?: number; steps?: number }>;
 
 export type Rendered = ReactNode;
 

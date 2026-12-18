@@ -79,7 +79,7 @@ export function App() {
     if (joinToken !== null) return <JoinScreen auth={auth} onAuth={handleAuth} proof={joinToken.proof} token={joinToken.token} />;
     if (connectRequest !== null && auth.status !== "loading") return <ConnectScreen auth={auth} onAuth={handleAuth} request={connectRequest} />;
     // The card shows from the first frame until the session answers: no wait before it, no floor after it.
-    if (auth.status === "loading") return <skin.Boot model={{ title: t("common.checkingSession") }} />;
+    if (auth.status === "loading") return <skin.Boot model={{ title: t("common.checkingSession"), step: 1, steps: 2 }} />;
     if (atLanding) return <LandingScreen auth={auth} onChange={handleAuth} />;
     if (auth.status !== "authenticated") return <LandingScreen auth={auth} onChange={handleAuth} />;
     if (auth.session.state !== "active") return <AuthScreen auth={auth} onChange={handleAuth} />;

@@ -942,6 +942,8 @@ function checkListGap(ctx) {
   if (window.innerWidth < 1200) return;
   for (const grow of document.querySelectorAll(".c-grow:not([data-still])")) {
     if (!visible(ctx, grow) || !inScope(ctx, grow)) continue;
+    // In a dashboard a person sets each card's height (ADR-0128), so room under a complete list is their choice.
+    if (grow.querySelector('[data-layout~="dashboard"]')) continue;
     const cards = Array.from(grow.querySelectorAll(".c-card")).filter((card) => visible(ctx, card));
     if (cards.length < 2) continue;
     for (const card of cards) checkCardListGap(ctx, card);

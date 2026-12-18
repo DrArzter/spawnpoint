@@ -233,6 +233,9 @@ html:is([data-skin="console"], [data-door])[data-theme="dark"] {
     --c-ctl-sm: 44px;
     --c-field: 44px;
     --c-icon-btn: 44px;
+    /* A dashboard row holds a touch target, so its line step and its grid row are taller. */
+    --c-dash-line: 48px;
+    --c-dash-row: 96px;
   }
 }
 

@@ -7,7 +7,7 @@ import { settingValueValid } from "../core/settings";
 import { whitelistNameError } from "../core/whitelist";
 import type { ControlPlaneSnapshot, Preset, SettingValue, World, WorldGameSettings, WorldSession } from "../model";
 import { DEMO_CONFIG_RELEASE, DemoState, demoSession, initialState, Mutable, PERMISSION_CATALOGUE, type OperationPlan } from "./data";
-import { demoFixture, demoOperation } from "./flag";
+import { demoDrift, demoFixture, demoOperation } from "./flag";
 import { stressState } from "./stress";
 import { fleetOnlyState } from "./fleet-only";
 import { idleState } from "./idle";
@@ -265,8 +265,29 @@ function archive(gameId: string, target: Mutable<World>): void {
   state.backups[key] = [entry, ...(state.backups[key] ?? [])];
 }
 
+const DRIFT_STEP_MS = 5000;
+const DRIFT_MOST = 8;
+let driftedAt = Date.now();
+
+// `?drift`: every few seconds a player joins or leaves each running session, as a probe would report it.
+function drift(): void {
+  const now = Date.now();
+  if (!demoDrift() || now - driftedAt < DRIFT_STEP_MS) return;
+  driftedAt = now;
+  const seconds = Math.floor(now / 1000);
+  const sessions = state.snapshot.games.flatMap((owner) => [owner.lifecycle, ...owner.worlds.map((item) => (item.placement === "fleet" ? item.session : null))]);
+  for (const session of sessions) {
+    if (!session || session.observedState !== "ready") continue;
+    const roll = Math.random();
+    const step = roll < 0.45 ? 1 : roll < 0.8 ? -1 : 0;
+    const players = Math.min(DRIFT_MOST, Math.max(0, (session.idle?.playersOnline ?? 0) + step));
+    (session as Mutable<WorldSession>).idle = { playersOnline: players, consecutiveEmpty: 0, lastObservedAtEpochSeconds: seconds, freshUntilEpochSeconds: seconds + 2055 };
+  }
+}
+
 export function snapshot(): ControlPlaneSnapshot {
   settle();
+  drift();
   // As the API locates it (lambdas world-session.ts): a configured world's session is its game's while that names it.
   for (const owner of state.snapshot.games) {
     for (const item of owner.worlds) {
@@ -340,6 +361,8 @@ export function startSession(gameId: string, worldId: string): { result: "reques
     session.observedState = "ready";
     session.readyAtEpochSeconds = Math.floor(Date.now() / 1000);
     session.updatedAtEpochSeconds = Math.floor(Date.now() / 1000);
+    // As the router does: a world that came up writes an entry to the inbox (ADR-0113).
+    notify("worlds.started", "success", "notification.worldsStarted", { game: gameId, world: target.displayName, address: target.connectionAddress ?? "" }, { gameId, worldId });
     const box = current.snapshot.hosts.find((item) => item.id === (fleet ? launchedHostId(worldId) : configuredHost().id));
     if (box) {
       box.state = "running";
@@ -1548,6 +1571,12 @@ function demoInbox(): InboxEntry[] {
 }
 
 let inboxEntries: InboxEntry[] = demoInbox();
+
+/** A new, unread entry at the head of the inbox, as the notification router writes one. */
+function notify(topic: string, severity: InboxEntry["severity"], message: string, args: Record<string, string>, link: InboxEntry["link"]): void {
+  const at = iso();
+  inboxEntries = [{ id: `${at}#n${inboxEntries.length}`, topic, severity, message, args, link, at, read: false }, ...inboxEntries];
+}
 
 export function inbox(): Inbox {
   return { entries: inboxEntries, unread: inboxEntries.filter((item) => !item.read).length };

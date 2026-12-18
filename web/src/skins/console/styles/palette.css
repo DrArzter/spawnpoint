@@ -23,8 +23,11 @@ html[data-skin="console"] .c-palette {
   background: var(--c-surface-pop);
   box-shadow: var(--c-shadow-pop);
   transform: translateX(-50%);
-  animation: c-fade var(--c-d2) var(--c-ease);
+  /* A14: it comes down from the top bar, where its field stands. */
+  animation: c-palette-in var(--c-d2) var(--c-ease);
 }
+
+@keyframes c-palette-in { from { opacity: 0; translate: 0 -10px; } }
 
 html[data-skin="console"] .c-palette-input {
   display: flex;
@@ -48,10 +51,19 @@ html[data-skin="console"] .c-palette-input input {
   outline: 0;
 }
 
+/* A column, so the empty state takes the list's height and stands in its centre. */
 html[data-skin="console"] .c-palette-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 200px;
   padding: 6px;
   overflow: auto;
   overscroll-behavior: contain;
+}
+
+/* A set keeps its rows' height in the list's column; the list scrolls. */
+html[data-skin="console"] .c-palette-set {
+  flex: none;
 }
 
 html[data-skin="console"] .c-palette-group {
@@ -76,6 +88,7 @@ html[data-skin="console"] .c-palette-option {
 
 html[data-skin="console"] .c-palette-option[aria-selected="true"] {
   background: var(--c-surface-3);
+  box-shadow: inset var(--c-sel-edge) 0 0 var(--c-accent);
 }
 
 html[data-skin="console"] .c-palette-option[aria-disabled="true"] {
@@ -123,10 +136,18 @@ html[data-skin="console"] .c-palette-refused {
   animation: c-shake var(--c-shake) var(--c-ease) 2;
 }
 
-html[data-skin="console"] .c-palette-none {
-  padding: 24px 12px;
-  color: var(--c-ink-2);
-  text-align: center;
+/* The part of a name that the query matched: ruled under, in the name's own ink. */
+html[data-skin="console"] .c-palette-hit {
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+html[data-skin="console"] .c-palette-keys {
+  display: inline-flex;
+  gap: 4px;
 }
 
 @media (max-width: 759px) {
@@ -137,5 +158,10 @@ html[data-skin="console"] .c-palette-none {
 
   html[data-skin="console"] .c-palette-option {
     min-height: 48px;
+  }
+
+  /* No keyboard on a phone, so no key caps. */
+  html[data-skin="console"] .c-palette-keys {
+    display: none;
   }
 }

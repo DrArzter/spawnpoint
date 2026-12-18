@@ -7,6 +7,7 @@ import { cx } from "../../../lib/cx";
 import { Skeleton } from "./Skeleton";
 import { EmptyLoading } from "./Empty";
 import { rememberedRows, useFilledColumns, useSkeletonRows } from "./rows";
+import { RowProgress, type RowWork } from "./RowProgress";
 import { ARRIVED, useArrivals } from "./Tick";
 import { t } from "../../../i18n";
 
@@ -179,7 +180,7 @@ function previewRows<Row>(every: readonly Row[], shown: number, slots: number | 
   return [...every.slice(0, slots - 1), fold(every.slice(slots - 1))];
 }
 
-export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty, header = true, loading = false, expected, least, arrivals = false, preview, fold, className }: Readonly<{
+export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty, header = true, loading = false, expected, least, arrivals = false, progress, preview, fold, className }: Readonly<{
   label: string;
   tracks: readonly Track<Row>[];
   rows: readonly Row[];
@@ -200,6 +201,8 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
    * turn or a cleared filter marks nothing.
    */
   arrivals?: boolean | ReadonlySet<string>;
+  /** The operation that holds a row, drawn as a rule along the row's bottom edge (A28); null for a row at rest. */
+  progress?: (row: Row) => RowWork | null;
   /**
    * A preview of a longer list in a cell (owner rule): where a Grow limits the cell, whole rows only, as many as fit,
    * and a last more-row that names how many are left out and opens the full list here. No row is cut, none scrolls.
@@ -249,13 +252,17 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
             ))}
           </div>
         ))}
-        {!loading && rows.map((row) => (
-          <div className={cx("c-tracklist-row", fresh.has(rowKey(row)) && ARRIVED)} data-from="1024" data-layout="one-line" key={rowKey(row)} role="row">
-            {tracks.map((track, index) => (
-              <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="cell">{track.render(row)}</span>
-            ))}
-          </div>
-        ))}
+        {!loading && rows.map((row) => {
+          const work = progress?.(row) ?? null;
+          return (
+            <div className={cx("c-tracklist-row", fresh.has(rowKey(row)) && ARRIVED)} data-from="1024" data-layout="one-line" key={rowKey(row)} role="row">
+              {tracks.map((track, index) => (
+                <span className={cx("c-track", track.kind && `c-track-${track.kind}`)} data-rail={index === 0 ? "" : undefined} key={track.id} role="cell">{track.render(row)}</span>
+              ))}
+              {work && <RowProgress work={work} />}
+            </div>
+          );
+        })}
         {/* The rows left out of a preview: one more-row in the list's grid, its words in one cell across every track, so it
             never sizes a track; open from across the row. */}
         {!loading && preview && fitting.more > 0 && (

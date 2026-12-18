@@ -35,7 +35,7 @@ export const inboxTracks: readonly Track<InboxRow>[] = [
 function Section({ title, rows, loading = false }: Readonly<{ title: string; rows: readonly InboxRow[]; loading?: boolean }>) {
   return (
     <Card body="flush" count={loading ? undefined : rows.length} loading={loading} title={loading ? undefined : title}>
-      <TrackList header={false} label={title} loading={loading} rowKey={(row) => row.id} rows={rows} tracks={inboxTracks} />
+      <TrackList arrivals header={false} label={title} loading={loading} rowKey={(row) => row.id} rows={rows} tracks={inboxTracks} />
     </Card>
   );
 }

@@ -169,8 +169,13 @@ export function progressDetails(model: OperationProgressModel, now: number): Det
  * (a minute when none is known), then ever more slowly, so the rule fills only when the world runs.
  */
 export function progressShare(model: OperationProgressModel, now: number): number {
-  const elapsed = elapsedSeconds(model.startedAt, now) ?? 0;
-  const ratio = elapsed / (model.expectation.expectedSeconds ?? 60);
+  return operationShare(model.startedAt, model.expectation.expectedSeconds, now);
+}
+
+/** The same share for any running operation, from its start and what it usually takes (a world's row draws it). */
+export function operationShare(startedAt: string, expectedSeconds: number | undefined, now: number): number {
+  const elapsed = elapsedSeconds(startedAt, now) ?? 0;
+  const ratio = elapsed / (expectedSeconds ?? 60);
   return ratio <= 1 ? 0.9 * ratio : 0.95 - 0.05 * Math.exp(1 - ratio);
 }
 

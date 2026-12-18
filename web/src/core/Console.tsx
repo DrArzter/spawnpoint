@@ -37,7 +37,7 @@ export type LookChoices = Readonly<{ current: string; options: readonly Readonly
 export function ConsoleRoot({ session, skin, looks }: Readonly<{ session: ActiveSession; skin: Skin; looks: LookChoices }>) {
   const notify = useSnackbar();
   const console = useConsole(session, notify);
-  if (!console.booted) return <skin.Boot model={{ title: t("app.preparingConsole") }} />;
+  if (!console.booted) return <skin.Boot model={{ title: t("app.preparingConsole"), step: 2, steps: 2 }} />;
   return (
     <skin.Shell model={shellModel(console)}>
       <CurrentPage console={console} looks={looks} skin={skin} />

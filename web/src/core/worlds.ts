@@ -358,7 +358,17 @@ export function buildWorldRow(game: Game, world: World, opts: Readonly<{ fleet: 
     actions: rowActions(game, world, opts.granted, pendingFor(opts.pending, world.id) !== null, opts.callbacks),
     players: worldPlayers(game, world, opts.sharedSession),
     launchedAt: worldLaunchedAt(game, world, opts.sharedSession, opts.snapshot ?? null),
+    operation: runningOperation(opts.snapshot ?? null, world.id),
   };
+}
+
+// The newest running operation that names this world: the one its row draws.
+function runningOperation(snapshot: ControlPlaneSnapshot | null, worldId: string): Operation | null {
+  let newest: Operation | null = null;
+  for (const operation of snapshot?.operations ?? []) {
+    if (operation.worldId === worldId && (newest === null || Date.parse(operation.startedAt) >= Date.parse(newest.startedAt))) newest = operation;
+  }
+  return newest;
 }
 
 /** A row as data only, for a list beside another world's page. */
@@ -373,6 +383,7 @@ export function siblingRow(row: WorldRow): SiblingRow {
     players: row.players ?? null,
     placement: row.world.placement === "fleet" ? "fleet" : "configured",
     address: row.address,
+    operation: row.operation ?? null,
   };
 }
 

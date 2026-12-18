@@ -219,6 +219,8 @@ export type WorldRow = Readonly<{
   launchedAt?: string | null;
   /** Start or stop, with the reason it may be refused (the world page's verb). */
   sessionAction?: () => Action;
+  /** The newest running operation that names this world; null when none runs. */
+  operation?: Operation | null;
 }>;
 
 /** One running operation of the game, named by the world it holds. */
@@ -480,6 +482,8 @@ export type SiblingRow = Readonly<{
   players: number | null;
   placement: WorldPlacement;
   address: AddressFacts | null;
+  /** The newest running operation that names this world; null when none runs. */
+  operation: Operation | null;
 }>;
 
 /** One world operation as the page tells it: while it runs and, once it failed, why. */
@@ -964,7 +968,8 @@ export type ConsoleShellModel = Readonly<{
   snapshot: ControlPlaneSnapshot | null;
 }>;
 
-export type BootModel = Readonly<{ title: string; description?: string }>;
+/** `step` of `steps`: which part of the way in this is (the session, then the first read), for a skin that draws it. */
+export type BootModel = Readonly<{ title: string; description?: string; step?: number; steps?: number }>;
 
 export type Rendered = ReactNode;
 

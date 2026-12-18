@@ -241,6 +241,7 @@ html[data-skin="console"] .c-worlds-rows {
 }
 
 html[data-skin="console"] .c-worlds-row {
+  position: relative;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
@@ -273,7 +274,9 @@ html[data-skin="console"] .c-worlds-row > .c-listitem-slot {
   grid-column: 2;
 }
 
+/* The whole row, with its checkbox and its quick look, is the containing block of the world's progress rule (A28). */
 html[data-skin="console"] .c-worlds-row .c-listitem {
+  position: static;
   border: 0;
   background: none;
 }
@@ -306,6 +309,14 @@ html[data-skin="console"] .c-worlds-peek-acts {
 }
 
 @keyframes c-peek-in { from { opacity: 0; transform: translateX(30px); } }
+
+/* The Running for column shows only where the table has room for it beside Preset · Release. The step reads the
+   table's own width, so the open quick look counts. */
+@container c-table (max-width: 1279px) {
+  html[data-skin="console"] .c-worlds-table .c-worlds-time {
+    display: none;
+  }
+}
 
 @media (max-width: 1439px) {
   html[data-skin="console"] .c-worlds-table .c-worlds-host {

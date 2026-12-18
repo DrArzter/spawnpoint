@@ -89,8 +89,12 @@ test("console world: Details is a column of fact bands, and only Activity is the
 });
 
 test("console world: the game's crumb leads to the game's home and Worlds to the list, as on every other page", () => {
-  const crumbs = [...render().matchAll(/<span class="c-crumb[^"]*"><a href="([^"]+)">([^<]+)<\/a>/g)].map((match) => [match[1], match[2]]);
-  assert.deepEqual(crumbs, [["#/home/minecraft", model.game.displayName], ["#/worlds/minecraft", "Worlds"]]);
+  const markup = render();
+  const crumbs = [...markup.matchAll(/<span class="c-crumb[^"]*"><a [^>]*href="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(crumbs, ["#/home/minecraft", "#/worlds/minecraft"]);
+  assert.match(markup, /<a href="#\/worlds\/minecraft">Worlds<\/a>/);
+  // The game's segment is the game's mark and its name, as in the top bar (GameName).
+  assert.match(markup, new RegExp(`<span class="c-crumb c-crumb-game"><a class="c-game-name" href="#/home/minecraft"><span aria-hidden="true" class="c-glyph c-glyph-sm[^"]*">.*?<span class="c-game-name-text">${model.game.displayName}</span></a>`));
 });
 
 test("console world: the header status is the only state mark and the hero holds the live facts", () => {

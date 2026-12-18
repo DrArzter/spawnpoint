@@ -28,7 +28,12 @@ export function demoSignedOut(): boolean {
   return new URLSearchParams(window.location.search).get("session") === "out";
 }
 
-export type DemoOperation = "promotion" | "running" | "failed";
+/** `?drift` lets players come and go on the running sessions, so the demo shows counts that change. Off by default: the UI gate reads a still demo. */
+export function demoDrift(): boolean {
+  return new URLSearchParams(window.location.search).has("drift");
+}
+
+export type DemoOperation ="promotion" | "running" | "failed";
 
 /**
  * `?operation=` seeds a promotion on the Creative world: `promotion` runs the

@@ -27,6 +27,31 @@ html[data-skin="console"] .c-boot-card h1 {
   font-weight: var(--c-fw-title);
 }
 
-html[data-skin="console"] .c-boot-card .c-progress {
+/* The way in as steps on one line: a done step is filled, the one in work is the travelling bar. */
+html[data-skin="console"] .c-boot-steps {
+  display: flex;
   align-self: stretch;
+  gap: 4px;
 }
+
+html[data-skin="console"] .c-boot-step {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: var(--c-r-sm);
+  background: var(--c-surface-3);
+}
+
+html[data-skin="console"] .c-boot-step-done {
+  background: var(--c-accent);
+}
+
+/* A25: on the first step the card fades in and the mark's top face settles on its base, once. */
+html[data-skin="console"] .c-boot-first {
+  animation: c-fade var(--c-d2) var(--c-ease);
+}
+
+html[data-skin="console"] .c-boot-first .c-brand-mark path:last-child {
+  animation: c-settle var(--c-d3) var(--c-ease) var(--c-d1) both;
+}
+
+@keyframes c-settle { from { opacity: 0; translate: 0 -5px; } }

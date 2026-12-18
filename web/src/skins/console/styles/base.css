@@ -79,6 +79,9 @@ html[data-skin="console"] .c-spin {
 @keyframes c-up { from { opacity: 0; transform: translateY(24px); } }
 @keyframes c-flash-in { from { opacity: 0; transform: translateY(-10px); } }
 @keyframes c-pop { from { scale: 0; } }
+@keyframes c-shrink { to { scale: 0; } }
+@keyframes c-run-out { to { transform: scaleX(0); } }
+@keyframes c-bell-ring { 0%, 100% { rotate: 0deg; } 20% { rotate: 14deg; } 45% { rotate: -10deg; } 70% { rotate: 5deg; } }
 @keyframes c-ring { 0% { box-shadow: 0 0 0 0 currentColor; } 100% { box-shadow: 0 0 0 7px transparent; } }
 @keyframes c-indet { from { transform: translateX(-100%); } to { transform: translateX(330%); } }
 @keyframes c-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -93,6 +96,7 @@ html[data-skin="console"] .c-spin {
 /* A heartbeat, lub then dub, then rest (A22); a light along a rule (A23). */
 @keyframes c-beat { 0%, 45%, 100% { opacity: .2; } 8% { opacity: 1; } 16% { opacity: .35; } 24% { opacity: .85; } }
 @keyframes c-row-in { from { opacity: 0; transform: translateY(-8px); background-color: var(--c-surface-2); } }
+@keyframes c-row-wash { from, 35% { background-color: var(--c-surface-3); } }
 
 /* A8: a count that changed lifts once while it counts. */
 /* Numbers are read in Plex Mono (ADR-0115): counts, stat values, number cells. */
@@ -101,7 +105,8 @@ html[data-skin="console"] :is(.c-tick, .c-stat-value, .c-tile-count, .c-tab-coun
   font-variant-numeric: tabular-nums;
 }
 
-html[data-skin="console"] .c-tick {
+html[data-skin="console"] .c-tick,
+html[data-skin="console"] .c-changed {
   display: inline-block;
 }
 
@@ -113,6 +118,35 @@ html[data-skin="console"] .c-tick-moving {
 html[data-skin="console"] .c-arrived,
 html[data-skin="console"] .c-arrived > td {
   animation: c-row-in var(--c-d3) var(--c-ease);
+}
+
+/* A29: a row whose work has just ended holds a neutral wash that clears; it does not travel, as it was there. In a
+   table the cells hold it, not the row, so the sticky action cell washes as the others do. */
+html[data-skin="console"] .c-rested:not(tr),
+html[data-skin="console"] tr.c-rested > td {
+  animation: c-row-wash var(--c-d4) var(--c-ease);
+}
+
+/* A28: a row's running operation fills a rule along the row's bottom edge, and a stop drains it. The row is its
+   containing block; it stands over the row's line and the sticky action cell. */
+html[data-skin="console"] .c-row-progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 2;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html[data-skin="console"] .c-row-progress::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: var(--c-busy);
+  transform: scaleX(var(--c-row-fill, 0));
+  transform-origin: left;
+  transition: transform var(--c-d4) linear;
 }
 
 /*
@@ -259,6 +293,22 @@ html[data-skin="console"]::view-transition-new(c-toasts) {
 html[data-skin="console"]::view-transition-old(c-flash),
 html[data-skin="console"]::view-transition-old(c-toasts) {
   display: none;
+}
+
+/*
+ * A27: a change of the whole paint (theme, palette) is one picture that cross-fades. No part is a layer of its own
+ * then, so nothing moves and nothing fades apart from the rest.
+ */
+html[data-skin="console"][data-transition="paint"] * {
+  view-transition-name: none !important;
+}
+
+html[data-skin="console"][data-transition="paint"]::view-transition-old(root) {
+  animation: c-fade-out var(--c-d2) var(--c-ease) both;
+}
+
+html[data-skin="console"][data-transition="paint"]::view-transition-new(root) {
+  animation: c-fade var(--c-d2) var(--c-ease) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

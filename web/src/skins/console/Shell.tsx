@@ -10,7 +10,7 @@ import { AssistantPanel } from "./AssistantPanel";
 import { AlarmPanel } from "./AlarmPanel";
 import { InboxPanel } from "./InboxPanel";
 import { Flashbar, type FlashItem } from "./ui/Flashbar";
-import { BottomBar, Rail, TopBar } from "./ui/Frame";
+import { BottomBar, NAV_KEYS, Rail, TopBar } from "./ui/Frame";
 import { MOTION } from "./ui/motion";
 import { canTransition, runTransition } from "./ui/transition";
 import { Palette } from "./ui/Palette";
@@ -190,20 +190,30 @@ const SHORTCUTS: readonly (readonly [string, string])[] = [
   ["Esc", t("common.close")],
 ];
 
-const SHORTCUT_PAGES: Readonly<Record<string, string>> = { w: "worlds", r: "releases", a: "access" };
-
-/** Where "G then <letter>" goes; undefined for a letter that names no page. */
+/** Where "G then <letter>" goes, by the rail's own letters; undefined for a letter that names no page. */
 function shortcutHref(model: ShellModel, letter: string): string | undefined {
-  if (letter === "h") return model.overview?.href;
-  if (letter === "p") return "#/profile";
-  return model.navigation.find((item) => item.id === SHORTCUT_PAGES[letter])?.href;
+  const page = Object.keys(NAV_KEYS).find((key) => NAV_KEYS[key] === letter);
+  if (page === "home") return model.overview?.href;
+  if (page === "profile") return "#/profile";
+  return page === undefined ? undefined : model.navigation.find((item) => item.id === page)?.href;
 }
 
-function useShortcuts(model: ShellModel, openPalette: () => void, openKeys: () => void) {
+/** `waiting` hears whether G waits for its letter, so the rail can show the letters (A24). */
+function useShortcuts(model: ShellModel, openPalette: () => void, openKeys: () => void, waiting: (on: boolean) => void) {
   const latest = useRef(model);
   latest.current = model;
   useEffect(() => {
     let leader = 0;
+    let timer = 0;
+    // A held G keeps the letters on until it is let go; a tapped G waits for its letter as long as --c-leader.
+    let held = false;
+    const wait = (on: boolean, at = 0) => {
+      leader = at;
+      if (!on) held = false;
+      window.clearTimeout(timer);
+      if (on) timer = window.setTimeout(() => wait(false), MOTION["--c-leader"]);
+      waiting(on);
+    };
     const go = (letter: string) => {
       const current = latest.current;
       const href = shortcutHref(current, letter);
@@ -212,19 +222,25 @@ function useShortcuts(model: ShellModel, openPalette: () => void, openKeys: () =
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        wait(false);
         openPalette();
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target) || document.querySelector("dialog[open], .c-palette")) return;
       if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(event.key)) return;
       const key = event.key.toLowerCase();
-      if (leader && event.timeStamp - leader <= MOTION["--c-leader"]) {
-        leader = 0;
+      // The keyboard's own repeat is not a new press: a repeated G only says that G is held.
+      if (event.repeat) {
+        if (leader && key === "g") { held = true; window.clearTimeout(timer); }
+        return;
+      }
+      if (leader && (held || event.timeStamp - leader <= MOTION["--c-leader"])) {
+        wait(false);
         go(key);
         return;
       }
-      leader = 0;
-      if (key === "g") leader = event.timeStamp;
+      wait(false);
+      if (key === "g") wait(true, event.timeStamp);
       else if (key === "/") { event.preventDefault(); openPalette(); }
       else if (key === "?") openKeys();
       else if (/^[1-9]$/.test(key)) {
@@ -232,9 +248,20 @@ function useShortcuts(model: ShellModel, openPalette: () => void, openKeys: () =
         if (game) latest.current.scope.select(game.id);
       }
     };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (held && event.key.toLowerCase() === "g") wait(false);
+    };
+    const onBlur = () => { if (held) wait(false); };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [openPalette, openKeys]);
+    document.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      window.clearTimeout(timer);
+    };
+  }, [openPalette, openKeys, waiting]);
 }
 
 export function Shell({ model, children }: Readonly<{ model: ShellModel; children: ReactNode }>) {
@@ -253,7 +280,8 @@ export function Shell({ model, children }: Readonly<{ model: ShellModel; childre
   const first = useArrival(key, main);
   const openPalette = useMemo(() => () => setPalette(true), []);
   const openKeys = useMemo(() => () => setKeys(true), []);
-  useShortcuts(model, openPalette, openKeys);
+  const [leading, setLeading] = useState(false);
+  useShortcuts(model, openPalette, openKeys, setLeading);
   const queue = useSnackbarQueue();
   const parts = segments(hash);
   const worldId = parts[0] === "worlds" ? parts[2] ?? null : null;
@@ -264,7 +292,7 @@ export function Shell({ model, children }: Readonly<{ model: ShellModel; childre
         <div className="c-app">
           <TopBar model={model} onSearch={openPalette} scope={<ScopeSwitcher model={model.scope} />} />
           <div className="c-body">
-            <Rail model={model} />
+            <Rail keys={leading} model={model} />
             <main className="c-main" data-first={first || undefined} id="main" ref={main}>{children}</main>
           </div>
           <BottomBar model={model} />

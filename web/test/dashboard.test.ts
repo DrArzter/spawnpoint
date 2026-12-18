@@ -100,3 +100,16 @@ test("the handle and the corner are hidden until the pointer is over their card 
   assert.equal(ruleOf(".c-dash-item:hover > :is(.c-dash-grip, .c-dash-size)", "@media (hover: hover)")?.declarations.get("opacity"), "1");
   assert.equal(ruleOf(".c-dash-item > :is(.c-dash-grip, .c-dash-size)", "@media (hover: none)")?.declarations.get("opacity"), "1", "a touch screen has no hover");
 });
+
+test("the Grow that holds the grid is as tall as the grid, so the frame and the rail stay as long as the page", () => {
+  const page = parseRules("page.css", readFileSync(new URL("page.css", styles), "utf8"));
+  const rule = page.find((item) => item.selectors.some((selector) => selector.endsWith(".c-grow:has(> .c-dash-box)")));
+  assert.ok(rule);
+  assert.ok(rule.selectors.some((selector) => selector.endsWith(".c-grow > .c-dash-box")));
+  assert.equal(rule.declarations.get("flex"), "1 0 auto");
+});
+
+test("the drop marker is our own, drawn where the drop will draw the card; the library's own marker is hidden", () => {
+  assert.equal(ruleOf(".c-dash > [data-slot]")?.declarations.get("visibility"), "hidden");
+  assert.equal(ruleOf(".c-dash-slot")?.declarations.get("pointer-events"), "none");
+});

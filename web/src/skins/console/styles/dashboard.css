@@ -8,6 +8,7 @@
  * of cards side by side continue each other across the page (owner rule). Its height in a page is page.css's.
  */
 html[data-skin="console"] .c-dash-box {
+  position: relative;
   min-width: 0;
 }
 
@@ -182,11 +183,17 @@ html[data-skin="console"] .c-dash-item[data-lifted="resize"] {
   outline: var(--c-rule) solid var(--c-accent);
 }
 
+/* The library's own marker stands where the card lands at its own size; ours stands where the drop draws it. */
 html[data-skin="console"] .c-dash > [data-slot] {
+  visibility: hidden;
+}
+
+html[data-skin="console"] .c-dash-slot {
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
   z-index: 1;
+  pointer-events: none;
   border-radius: var(--c-r);
   transition: transform var(--c-d1) var(--c-ease), width var(--c-d1) var(--c-ease), height var(--c-d1) var(--c-ease);
   outline: var(--c-rule) dashed var(--c-line-2);

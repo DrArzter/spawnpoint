@@ -64,6 +64,13 @@ html[data-skin="console"] .c-grow {
   min-height: var(--c-grow-min);
 }
 
+/* A Grow that holds the cards a person arranges is as tall as their grid at least: the grid sets its own height, and the
+   page scrolls, so the frame and the rail beside it stay as long as the page. */
+html[data-skin="console"] .c-grow:has(> .c-dash-box),
+html[data-skin="console"] .c-grow > .c-dash-box {
+  flex: 1 0 auto;
+}
+
 /* A Grow that holds only empty states takes what is left but never less than the marks themselves, and never
    more: an empty list never cuts its mark and never makes the page scroll. */
 html[data-skin="console"] .c-grow:not(:has(.c-card-body > :not(.c-empty))),

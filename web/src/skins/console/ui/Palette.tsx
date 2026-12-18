@@ -39,8 +39,10 @@ export function paletteOptions(model: ShellModel): Option[] {
       );
     }
   }
-  go.push({ key: "go.profile", group: "go", label: t("common.profile"), icon: "person", href: "#/profile" });
-  go.push({ key: "go.settings", group: "go", label: t("common.settings"), icon: "settings", href: "#/settings/appearance" });
+  go.push(
+    { key: "go.profile", group: "go", label: t("common.profile"), icon: "person", href: "#/profile" },
+    { key: "go.settings", group: "go", label: t("common.settings"), icon: "settings", href: "#/settings/appearance" },
+  );
   const refresh = model.refreshAction?.();
   if (refresh) go.push({ key: "go.refresh", group: "go", label: refresh.label, icon: "refresh", action: refresh });
   const worlds = model.worlds ?? [];

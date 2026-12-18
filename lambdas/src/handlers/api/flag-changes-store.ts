@@ -1,6 +1,5 @@
 import { type DynamoDBDocumentClient, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 
-import type { FlagChange } from "../../../../contract/flags.ts";
 import { flagChangePartition, flagChangeSortKey } from "../../access/keys.ts";
 import { document, tableName } from "./access-store.ts";
 import { FLAG_CHANGE_RECORD_DAYS, type FlagChangeRecords } from "./flags.ts";

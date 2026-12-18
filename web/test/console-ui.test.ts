@@ -510,7 +510,7 @@ test("a row's primary link is a real anchor whose hit area is the row, and inner
   const tracks = readFileSync(new URL("../src/skins/console/styles/tracklist.css", import.meta.url), "utf8");
   // A track title is the row's link or, opening its row in place, its button (ADR-0096).
   assert.match(tracks, /\.c-tracklist-row :is\(a, button\)\.c-track-title::after \{\s*position: absolute;\s*inset: 0;/);
-  assert.match(tracks, /\.c-tracklist-row :is\(button:not\(\.c-track-title\), \.c-select, label, input, \[data-tip\]:not\(\[data-through\]\), \.c-copy, a\.c-btn, a:not\(\.c-track-title\)\) \{\s*position: relative;\s*z-index: 1;/);
+  assert.match(tracks, /\.c-tracklist-row :is\(button:not\(\.c-track-title\), \.c-select, label, input, \[data-tip\]:not\(\[data-through\], \.c-track-title\), \.c-copy, a\.c-btn, a:not\(\.c-track-title\)\) \{\s*position: relative;\s*z-index: 1;/);
   // The address glyph only names its network, so a press on it opens the row; its copy button keeps its own action.
   assert.match(html(createElement(Address, { address: { value: "1.2.3.4:25565", connectivity: "zerotier", network: "ZeroTier network." }, copy: true })), /class="c-address-glyph" data-through=""/);
 });

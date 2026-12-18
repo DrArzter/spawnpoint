@@ -2,101 +2,43 @@ import { t } from "../i18n";
 
 // What each capability the feature flags switch is called on the Settings page,
 // what it does and what switching it off takes away (ADR-0127). A name the API
-// sends and these tables lack shows as it is, with no text.
-const NAMES: Readonly<Record<string, string>> = {
-  releaseManifest: t("capability.releaseManifest"),
-  hostMetrics: t("capability.hostMetrics"),
-  worldMetrics: t("capability.worldMetrics"),
-  invitations: t("capability.invitations"),
-  clientPacks: t("capability.clientPacks"),
-  backups: t("capability.backups"),
-  worldLifecycle: t("capability.worldLifecycle"),
-  accessManagement: t("capability.accessManagement"),
-  accessInvitations: t("capability.accessInvitations"),
-  consoleGateway: t("capability.consoleGateway"),
-  gameSettings: t("capability.gameSettings"),
-  releaseFiles: t("capability.releaseFiles"),
-  releaseDiff: t("capability.releaseDiff"),
-  backupDownloads: t("capability.backupDownloads"),
-  whitelist: t("capability.whitelist"),
-  configFiles: t("capability.configFiles"),
-  worldLog: t("capability.worldLog"),
-  assistant: t("capability.assistant"),
-  releaseBuilds: t("capability.releaseBuilds"),
-  presetCreation: t("capability.presetCreation"),
-  presetDeletion: t("capability.presetDeletion"),
-  releasePromotion: t("capability.releasePromotion"),
-  operationProgress: t("capability.operationProgress"),
-  hostDeletion: t("capability.hostDeletion"),
-  spend: t("capability.spend"),
+// sends and this table lacks shows as it is, with no text.
+const TEXT: Readonly<Record<string, readonly [name: string, about: string, whenOff: string]>> = {
+  releaseManifest: [t("capability.releaseManifest"), t("capability.releaseManifestAbout"), t("capability.releaseManifestOff")],
+  hostMetrics: [t("capability.hostMetrics"), t("capability.hostMetricsAbout"), t("capability.hostMetricsOff")],
+  worldMetrics: [t("capability.worldMetrics"), t("capability.worldMetricsAbout"), t("capability.worldMetricsOff")],
+  invitations: [t("capability.invitations"), t("capability.invitationsAbout"), t("capability.invitationsOff")],
+  clientPacks: [t("capability.clientPacks"), t("capability.clientPacksAbout"), t("capability.clientPacksOff")],
+  backups: [t("capability.backups"), t("capability.backupsAbout"), t("capability.backupsOff")],
+  worldLifecycle: [t("capability.worldLifecycle"), t("capability.worldLifecycleAbout"), t("capability.worldLifecycleOff")],
+  accessManagement: [t("capability.accessManagement"), t("capability.accessManagementAbout"), t("capability.accessManagementOff")],
+  accessInvitations: [t("capability.accessInvitations"), t("capability.accessInvitationsAbout"), t("capability.accessInvitationsOff")],
+  consoleGateway: [t("capability.consoleGateway"), t("capability.consoleGatewayAbout"), t("capability.consoleGatewayOff")],
+  gameSettings: [t("capability.gameSettings"), t("capability.gameSettingsAbout"), t("capability.gameSettingsOff")],
+  releaseFiles: [t("capability.releaseFiles"), t("capability.releaseFilesAbout"), t("capability.releaseFilesOff")],
+  releaseDiff: [t("capability.releaseDiff"), t("capability.releaseDiffAbout"), t("capability.releaseDiffOff")],
+  backupDownloads: [t("capability.backupDownloads"), t("capability.backupDownloadsAbout"), t("capability.backupDownloadsOff")],
+  whitelist: [t("capability.whitelist"), t("capability.whitelistAbout"), t("capability.whitelistOff")],
+  configFiles: [t("capability.configFiles"), t("capability.configFilesAbout"), t("capability.configFilesOff")],
+  worldLog: [t("capability.worldLog"), t("capability.worldLogAbout"), t("capability.worldLogOff")],
+  assistant: [t("capability.assistant"), t("capability.assistantAbout"), t("capability.assistantOff")],
+  releaseBuilds: [t("capability.releaseBuilds"), t("capability.releaseBuildsAbout"), t("capability.releaseBuildsOff")],
+  presetCreation: [t("capability.presetCreation"), t("capability.presetCreationAbout"), t("capability.presetCreationOff")],
+  presetDeletion: [t("capability.presetDeletion"), t("capability.presetDeletionAbout"), t("capability.presetDeletionOff")],
+  releasePromotion: [t("capability.releasePromotion"), t("capability.releasePromotionAbout"), t("capability.releasePromotionOff")],
+  operationProgress: [t("capability.operationProgress"), t("capability.operationProgressAbout"), t("capability.operationProgressOff")],
+  hostDeletion: [t("capability.hostDeletion"), t("capability.hostDeletionAbout"), t("capability.hostDeletionOff")],
+  spend: [t("capability.spend"), t("capability.spendAbout"), t("capability.spendOff")],
 };
 
 export function capabilityName(id: string): string {
-  return NAMES[id] ?? id;
+  return TEXT[id]?.[0] ?? id;
 }
 
-const ABOUT: Readonly<Record<string, string>> = {
-  releaseManifest: t("capability.releaseManifestAbout"),
-  hostMetrics: t("capability.hostMetricsAbout"),
-  worldMetrics: t("capability.worldMetricsAbout"),
-  invitations: t("capability.invitationsAbout"),
-  clientPacks: t("capability.clientPacksAbout"),
-  backups: t("capability.backupsAbout"),
-  worldLifecycle: t("capability.worldLifecycleAbout"),
-  accessManagement: t("capability.accessManagementAbout"),
-  accessInvitations: t("capability.accessInvitationsAbout"),
-  consoleGateway: t("capability.consoleGatewayAbout"),
-  gameSettings: t("capability.gameSettingsAbout"),
-  releaseFiles: t("capability.releaseFilesAbout"),
-  releaseDiff: t("capability.releaseDiffAbout"),
-  backupDownloads: t("capability.backupDownloadsAbout"),
-  whitelist: t("capability.whitelistAbout"),
-  configFiles: t("capability.configFilesAbout"),
-  worldLog: t("capability.worldLogAbout"),
-  assistant: t("capability.assistantAbout"),
-  releaseBuilds: t("capability.releaseBuildsAbout"),
-  presetCreation: t("capability.presetCreationAbout"),
-  presetDeletion: t("capability.presetDeletionAbout"),
-  releasePromotion: t("capability.releasePromotionAbout"),
-  operationProgress: t("capability.operationProgressAbout"),
-  hostDeletion: t("capability.hostDeletionAbout"),
-  spend: t("capability.spendAbout"),
-};
-
-const WHEN_OFF: Readonly<Record<string, string>> = {
-  releaseManifest: t("capability.releaseManifestOff"),
-  hostMetrics: t("capability.hostMetricsOff"),
-  worldMetrics: t("capability.worldMetricsOff"),
-  invitations: t("capability.invitationsOff"),
-  clientPacks: t("capability.clientPacksOff"),
-  backups: t("capability.backupsOff"),
-  worldLifecycle: t("capability.worldLifecycleOff"),
-  accessManagement: t("capability.accessManagementOff"),
-  accessInvitations: t("capability.accessInvitationsOff"),
-  consoleGateway: t("capability.consoleGatewayOff"),
-  gameSettings: t("capability.gameSettingsOff"),
-  releaseFiles: t("capability.releaseFilesOff"),
-  releaseDiff: t("capability.releaseDiffOff"),
-  backupDownloads: t("capability.backupDownloadsOff"),
-  whitelist: t("capability.whitelistOff"),
-  configFiles: t("capability.configFilesOff"),
-  worldLog: t("capability.worldLogOff"),
-  assistant: t("capability.assistantOff"),
-  releaseBuilds: t("capability.releaseBuildsOff"),
-  presetCreation: t("capability.presetCreationOff"),
-  presetDeletion: t("capability.presetDeletionOff"),
-  releasePromotion: t("capability.releasePromotionOff"),
-  operationProgress: t("capability.operationProgressOff"),
-  hostDeletion: t("capability.hostDeletionOff"),
-  spend: t("capability.spendOff"),
-};
-
-/** One line: what the capability does. */
 export function capabilityAbout(id: string): string | null {
-  return ABOUT[id] ?? null;
+  return TEXT[id]?.[1] ?? null;
 }
 
-/** What a person loses while the capability is off. */
 export function capabilityWhenOff(id: string): string | null {
-  return WHEN_OFF[id] ?? null;
+  return TEXT[id]?.[2] ?? null;
 }

@@ -56,13 +56,13 @@ export function flagsFeature({ store, flags, routed, changes, now }: FlagsDepend
       if (!Array.isArray(parsed.off) || !parsed.off.every((name) => typeof name === "string")) return errorResponse(400, "unknown_capability");
       if (store === null) return errorResponse(409, "flags_unavailable");
       const known = new Set(routed());
-      const next = [...new Set(parsed.off as string[])].sort();
+      const next = [...new Set(parsed.off as string[])].sort((a, b) => a.localeCompare(b));
       if (next.some((name) => !known.has(name))) return errorResponse(400, "unknown_capability");
 
       const stored = storedObject(await store.readText());
       const before = new Set(offOf(stored));
       const turnedOff = next.filter((name) => !before.has(name));
-      const turnedOn = [...before].filter((name) => known.has(name) && !next.includes(name)).sort();
+      const turnedOn = [...before].filter((name) => known.has(name) && !next.includes(name)).sort((a, b) => a.localeCompare(b));
       if (turnedOff.length === 0 && turnedOn.length === 0) return response(200, { off: next });
 
       // A name the deployment does not route stays as the CLI wrote it.

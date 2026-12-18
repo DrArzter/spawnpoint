@@ -19,7 +19,7 @@ export function demoCapabilities(): readonly string[] {
 
 export function saveDemoFlags(next: readonly string[]): readonly string[] {
   const known = new Set(demoSession.capabilities);
-  const wanted = [...new Set(next)].filter((id) => known.has(id)).sort();
+  const wanted = [...new Set(next)].filter((id) => known.has(id)).sort((a, b) => a.localeCompare(b));
   const turnedOff = wanted.filter((id) => !off.includes(id));
   const turnedOn = off.filter((id) => !wanted.includes(id));
   if (turnedOff.length > 0 || turnedOn.length > 0) {

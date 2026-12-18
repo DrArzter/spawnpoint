@@ -161,3 +161,21 @@ test("a card next to a hole stretches into it, so the grid shows no hole, and it
   assert.equal(cells, 12 * 11, "every cell of the grid is drawn by one card");
   assert.equal(places[1]!.w, 3);
 });
+
+test("a card moved along its row swaps with the card it lands on, and pushes down a card it lands on lower down", () => {
+  const rules = [
+    { id: "n", x: 0, y: 0, w: 4, h: 8 },
+    { id: "g", x: 4, y: 0, w: 8, h: 4 },
+    { id: "r", x: 4, y: 4, w: 4, h: 4 },
+    { id: "a", x: 8, y: 4, w: 4, h: 4 },
+  ];
+  const base = defaultLayout(rules);
+  const shown = new Set(rules.map((rule) => rule.id));
+  const at = (layout: HomeLayout, id: string) => { const card = arrange(layout, shown).find((item) => item.id === id)!; return [card.x, card.y, card.w]; };
+  const swapped = move(base, shown, "n", 8, 0, { rules, pointer: { col: 10, row: 0.5 } });
+  assert.deepEqual(at(swapped, "n"), [8, 0, 4], "Notifications takes the right of the top row");
+  assert.deepEqual(at(swapped, "g"), [0, 0, 8], "Worlds by game steps left into the columns it left");
+  const lower = move(base, shown, "r", 4, 0, { rules, pointer: { col: 5, row: 0.5 } });
+  assert.deepEqual(at(lower, "r"), [4, 0, 4]);
+  assert.equal(at(lower, "g")[1], 4, "a card whose top is far below the move's row is pushed down, not aside");
+});

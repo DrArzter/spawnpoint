@@ -131,6 +131,37 @@ export function gapAt(others: readonly CardPlace[], pointer: Fit["pointer"], wid
   return { x: start, y: top, w };
 }
 
+const overlaps = (a: CardPlace, b: CardPlace) => sharesColumns(a, b) && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/**
+ * A card moved along a row: the cards it lands on whose tops stand on its row (one row either way) step aside in that
+ * row, to the nearest free columns, narrower down to their least width where they must. A card it covers lower down
+ * is pushed down as before. Null where no card's top stands on its row, or where one finds no room; then the move
+ * pushes them all down instead.
+ */
+function sideways(others: readonly CardPlace[], moved: CardPlace, least: (id: string) => number): CardPlace[] | null {
+  const covered = others.filter((other) => overlaps(other, moved));
+  const hit = covered.filter((other) => Math.abs(other.y - moved.y) <= 1);
+  if (hit.length === 0) return null;
+  const below = covered.filter((other) => !hit.includes(other));
+  // The cards pushed down are no obstacle here: the pack puts them under the moved card.
+  const placed: CardPlace[] = [moved, ...others.filter((other) => !covered.includes(other))];
+  const fits = (box: CardPlace) => !placed.some((other) => overlaps(other, box));
+  for (const card of [...hit].sort((a, b) => a.x - b.x)) {
+    let best: CardPlace | null = null;
+    // The widest the card can stand, from its own width down to its least, at the column nearest its own.
+    for (let w = card.w; w >= Math.min(card.w, least(card.id)) && best === null; w -= 1) {
+      for (let x = 0; x + w <= COLUMNS; x += 1) {
+        const box = { ...card, x, w };
+        if (fits(box) && (best === null || Math.abs(x - card.x) < Math.abs(best.x - card.x))) best = box;
+      }
+    }
+    if (best === null) return null;
+    placed.push(best);
+  }
+  return [...placed.slice(1), ...below];
+}
+
 /**
  * Moves a card to a column and a row. It takes that place; a card it lands on goes under it. Moving down it passes a
  * card when its bottom edge crosses that card's middle, moving up when its top edge does.
@@ -141,6 +172,11 @@ export function move(layout: HomeLayout, shown: ReadonlySet<string>, id: string,
   if (!card) return layout;
   const gap = fit ? gapAt(places.filter((item) => item.id !== id), fit.pointer, card.w, leastOf(fit.rules, id).w) : null;
   const moved = gap ? { ...card, ...gap } : { ...card, x: clamp(Math.round(x), 0, COLUMNS - card.w), y: Math.max(0, Math.round(y)) };
+  // Along its own row a card swaps with what it lands on; from another row it pushes down.
+  if (!gap && Math.abs(card.y - moved.y) <= 1) {
+    const aside = sideways(places.filter((item) => item.id !== id), moved, (other) => leastOf(fit?.rules ?? [], other).w);
+    if (aside) return withPlaces(layout, pack([...aside, moved], { id, key: moved.y }));
+  }
   let key = centre(moved);
   if (moved.y > card.y) key = moved.y + moved.h;
   if (moved.y < card.y) key = moved.y;

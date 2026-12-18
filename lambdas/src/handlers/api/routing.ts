@@ -43,8 +43,8 @@ type ToolBase = Readonly<{
 /**
  * What a call does (ADR-0125). A read changes nothing anyone would undo. A
  * write says whether the person can take it back from the panel (reversible)
- * or not: it loses data, ends or grants access, stops players, or reaches
- * someone outside (consequential). The assistant only proposes any write.
+ * or not: it loses data, ends or grants access, replaces what players run, or
+ * reaches someone outside (consequential). The assistant only proposes any write.
  */
 export type ToolEffect =
   | Readonly<{ effect: "read" }>

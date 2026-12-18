@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type Ref } from "react";
-import ReactGridLayout, { type Layout, type LayoutItem } from "react-grid-layout";
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import ReactGridLayout, { type Compactor, type Layout, type LayoutItem } from "react-grid-layout";
 
 import { action } from "../../../core/actions";
 import { chooseFile } from "../../../core/choose-file";
@@ -129,6 +129,12 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
     const before = sized.current?.id === id ? sized.current : null;
     sized.current = { id, across: across || Boolean(before?.across), down: down || Boolean(before?.down) };
   };
+  // While a card is resized, and after, it keeps the sides the gesture changed, added to what it kept before.
+  const resizeFrom = useRef<Kept | null>(null);
+  const lockSized = (id: string, before: CardPlace, after: CardPlace | undefined) => {
+    sized.current = resizeFrom.current;
+    if (after && (before.w !== after.w || before.h !== after.h)) keepSized(id, before.w !== after.w, before.h !== after.h);
+  };
   // Where the card in the hand lands, drawn as the drop will draw it: the same reading of the grid as the drop.
   const [slot, setSlot] = useState<Box | null>(null);
   const titleOf = (id: string) => cards.find((card) => card.id === id)?.title ?? id;
@@ -155,52 +161,79 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
       : t("dashboard.sized", { title: titleOf(id), columns: place.w, rows: place.h }));
   };
 
-  // A gesture's result, from the card's place in the hand: our own move or resize, so the marker drawn while the card
-  // is in the hand and the layout kept when it is let go are one reading.
-  const outcome = (item: LayoutItem | null, event: Event): HomeLayout | null => {
-    if (!item || !lifted || item.i !== lifted.id) return null;
-    if (lifted.kind === "resize") return resize(layout, shown, rules, item.i, item.w, item.h);
-    return move(layout, shown, item.i, item.x, item.y, fitOf(item.i, event));
-  };
-
-  // The pointer's cell, and the cards as the grid draws them now without the one in the hand: the gaps the person sees.
-  const fitOf = (id: string, event: Event): Fit | undefined => {
-    const grid = element()?.querySelector(".c-dash")?.getBoundingClientRect();
-    const point = "touches" in event ? (event as TouchEvent).touches[0] ?? (event as TouchEvent).changedTouches[0] : (event as MouseEvent);
-    if (!grid || !point) return undefined;
-    const others = stretch(toGrid(arrange(layout, shown), rules), sized.current).filter((box) => box.i !== id);
-    const least = rules.find((rule) => rule.id === id)?.minW ?? MIN_W;
-    return { pointer: { col: (point.clientX - grid.left) / (column + measures.gap), row: (point.clientY - grid.top) / (measures.row + measures.gap) }, others, least };
-  };
-
-  // The drop keeps what the marker showed last; a gesture with no step keeps the layout.
+  // One engine. The library follows the pointer and runs the grid's compactor at every step of a gesture; ours ignores
+  // the library's own pushing and returns the layout the drop will keep, drawn as the grid draws it: our move or resize
+  // from the card's place in the hand, then the stretch into the holes. So every card stands, while the card is in the
+  // hand, where it stands after the drop. The card in the hand keeps its own size under the pointer; the marker shows
+  // its place to be. At rest the compactor changes nothing: the layout it is given is already drawn.
+  const gesture = useRef<Readonly<{ id: string; kind: "move" | "resize" }> | null>(null);
+  const pointer = useRef<Readonly<{ x: number; y: number }> | null>(null);
   const shownLast = useRef<HomeLayout | null>(null);
-  const resizeFrom = useRef<Kept | null>(null);
+  const latest = useRef({ layout, shown, rules, column, measures });
+  latest.current = { layout, shown, rules, column, measures };
+
+  useEffect(() => {
+    const track = (event: PointerEvent) => { pointer.current = { x: event.clientX, y: event.clientY }; };
+    window.addEventListener("pointermove", track, { capture: true, passive: true });
+    window.addEventListener("pointerdown", track, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("pointermove", track, { capture: true });
+      window.removeEventListener("pointerdown", track, { capture: true });
+    };
+  }, []);
+
+  const compactor = useMemo<Compactor>(() => ({
+    type: "vertical",
+    allowOverlap: false,
+    compact: (grid) => {
+      const now = gesture.current;
+      const item = now && grid.find((box) => box.i === now.id);
+      if (!now || !item) return grid;
+      const { layout: base, shown: seen, rules: given } = latest.current;
+      const own = arrange(base, seen).find((place) => place.id === now.id);
+      if (!own) return grid;
+      const next = now.kind === "resize" ? resize(base, seen, given, now.id, item.w, item.h) : move(base, seen, now.id, item.x, item.y, fitOf(now.id));
+      shownLast.current = next;
+      if (now.kind === "resize") lockSized(now.id, own, arrange(next, seen).find((place) => place.id === now.id));
+      const drawn = stretch(toGrid(arrange(next, seen), given), sized.current);
+      // The marker where the card in the hand lands, set in the same pass that draws the rest.
+      const landed = drawn.find((box) => box.i === now.id) ?? null;
+      setSlot((was) => (was && landed && was.x === landed.x && was.y === landed.y && was.w === landed.w && was.h === landed.h ? was : landed));
+      return now.kind === "move" ? drawn.map((box) => (box.i === now.id ? { ...box, x: item.x, y: item.y, w: own.w, h: own.h } : box)) : drawn;
+    },
+  }), []); // eslint-disable-line react-hooks/exhaustive-deps -- it reads the latest state through refs
+
+  // The pointer's cell, and the cards as the grid draws them before the gesture without the one in the hand: the gaps
+  // the person sees.
+  const fitOf = (id: string): Fit | undefined => {
+    const { layout: base, shown: seen, rules: given, column: step, measures: sizes } = latest.current;
+    const grid = element()?.querySelector(".c-dash")?.getBoundingClientRect();
+    if (!grid || !pointer.current) return undefined;
+    const others = stretch(toGrid(arrange(base, seen), given), sized.current).filter((box) => box.i !== id);
+    const least = given.find((rule) => rule.id === id)?.minW ?? MIN_W;
+    return { pointer: { col: (pointer.current.x - grid.left) / (step + sizes.gap), row: (pointer.current.y - grid.top) / (sizes.row + sizes.gap) }, others, least };
+  };
+
+  const begin = (kind: "move" | "resize") => (_grid: Layout, item: LayoutItem | null) => {
+    if (!item) return;
+    if (kind === "resize") resizeFrom.current = sized.current;
+    gesture.current = { id: item.i, kind };
+    shownLast.current = null;
+    setLifted({ id: item.i, kind });
+  };
+
+  // The drop keeps what the grid drew last; a gesture with no step keeps the layout.
   const settle = (what: "at" | "sized") => () => {
     const next = shownLast.current;
-    const id = lifted?.id;
+    const id = gesture.current?.id;
+    gesture.current = null;
     shownLast.current = null;
     setLifted(null);
     setSlot(null);
-    if (lifted?.kind === "resize" && id) {
-      const before = arrange(layout, shown).find((place) => place.id === id);
-      const after = next && arrange(next, shown).find((place) => place.id === id);
-      sized.current = resizeFrom.current;
-      if (before && after && (before.w !== after.w || before.h !== after.h)) keepSized(id, before.w !== after.w, before.h !== after.h);
-    }
     if (next && id && next !== layout) {
       keep(next);
       say(id, next, what);
     }
-  };
-
-  // Each step of a gesture: where the card in the hand lands, drawn as the drop will draw it.
-  const preview = (_grid: Layout, _old: LayoutItem | null, item: LayoutItem | null, placeholder: LayoutItem | null, event: Event) => {
-    const next = outcome(placeholder ?? item, event);
-    if (!next || !lifted) return;
-    shownLast.current = next;
-    const landed = stretch(toGrid(arrange(next, shown), rules), sized.current).find((box) => box.i === lifted.id) ?? null;
-    setSlot((now) => (now && landed && now.x === landed.x && now.y === landed.y && now.w === landed.w && now.h === landed.h ? now : landed));
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>, id: string) => {
@@ -275,12 +308,11 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
           placeholderProps={{ "data-slot": true }}
           dragConfig={{ handle: ".c-dash-grip", threshold: 3, enableUserSelectHack: false }}
           gridConfig={{ cols: COLUMNS, rowHeight: measures.row, margin: [measures.gap, measures.gap], containerPadding: [0, 0], maxRows: Infinity }}
+          compactor={compactor}
           layout={stretch(toGrid(places, rules), sized.current)}
-          onDrag={preview}
-          onResize={preview}
-          onDragStart={(_grid, item) => item && setLifted({ id: item.i, kind: "move" })}
+          onDragStart={begin("move")}
           onDragStop={settle("at")}
-          onResizeStart={(_grid, item) => { if (!item) return; resizeFrom.current = sized.current; sized.current = { id: item.i, across: true, down: true }; setLifted({ id: item.i, kind: "resize" }); }}
+          onResizeStart={begin("resize")}
           onResizeStop={settle("sized")}
           resizeConfig={{
             handles: ["se", "e", "s"],

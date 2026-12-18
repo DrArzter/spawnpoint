@@ -4,6 +4,8 @@ import { replies } from "../../domain/telegram-bot.ts";
 import { addressKeyboard, networkKeyboard } from "../keyboards/main-menu.ts";
 import { env, readWorldRecord } from "../services/aws.ts";
 import { catalogWithPresets, worldAddress } from "../../control-plane/catalog.ts";
+import { findGameModule } from "../../control-plane/game-modules.ts";
+import type { WorldRecord } from "../../control-plane/world-registry.ts";
 import { render, type RenderMode } from "../ui/render.ts";
 
 export async function networkCommand(ctx: Context, mode: RenderMode = "reply"): Promise<void> {
@@ -12,23 +14,28 @@ export async function networkCommand(ctx: Context, mode: RenderMode = "reply"): 
 }
 
 /** The bot's world's address, composed from its record as the panel and the host compose it; null without a record. */
-export async function botWorldAddress(publicIp: string | null): Promise<string | null> {
-  const record = await readWorldRecord();
-  if (record === null) return null;
-  return worldAddress(record.worldId, { connectionHost: env("CONNECTION_HOST"), publicIp }, catalogWithPresets([], undefined, [record]));
+export async function botWorldAddress(publicIp: string | null, record?: WorldRecord | null): Promise<string | null> {
+  const world = record === undefined ? await readWorldRecord() : record;
+  if (world === null) return null;
+  return worldAddress(world.worldId, { connectionHost: env("CONNECTION_HOST"), publicIp }, catalogWithPresets([], undefined, [world]));
+}
+
+/** The name a person knows the bot's world's game by, from its module; "World" when the record is missing. */
+export function botWorldGame(record: WorldRecord | null): string {
+  if (record === null) return "World";
+  return findGameModule(record.gameId)?.displayName ?? record.gameId;
 }
 
 export async function addressCommand(ctx: Context, mode: RenderMode = "reply"): Promise<void> {
   // The standing address. A public world has none to print here: its address is issued per session.
-  const connectionAddress = await botWorldAddress(null);
+  const record = await readWorldRecord();
+  const game = botWorldGame(record);
+  const connectionAddress = await botWorldAddress(null, record);
   const panelAddress = env("PANEL_ADDRESS");
   await render(
     ctx,
-    replies.address({
-      connectionAddress,
-      panelAddress,
-    }),
-    addressKeyboard(connectionAddress, panelAddress),
+    replies.address({ game, connectionAddress, panelAddress }),
+    addressKeyboard(game, connectionAddress, panelAddress),
     mode,
   );
 }

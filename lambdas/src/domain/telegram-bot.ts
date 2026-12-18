@@ -273,7 +273,7 @@ export const replies = {
     [
       "<b>Start server</b>",
       "",
-      "Booting the modpack takes a few minutes and begins a billed AWS session.",
+      "Starting the world takes a few minutes and begins a billed AWS session.",
       "Nothing happens until you press the confirmation button.",
     ].join("\n"),
 
@@ -292,12 +292,13 @@ export const replies = {
 
   // A null address is a strategy with no standing answer: a public world's
   // address is issued per session and read from /status while it runs.
-  address: (args: Readonly<{ connectionAddress: string | null; panelAddress: string }>): string => [
+  // `game` is the world's game as its module names it.
+  address: (args: Readonly<{ game: string; connectionAddress: string | null; panelAddress: string }>): string => [
     "<b>Addresses</b>",
     "",
     args.connectionAddress === null
-      ? "Minecraft: issued per session — the public address changes with every start; /status shows the current one while the server runs."
-      : `Minecraft: <code>${escapeHtml(args.connectionAddress)}</code>`,
+      ? `${escapeHtml(args.game)}: issued per session — the public address changes with every start; /status shows the current one while the server runs.`
+      : `${escapeHtml(args.game)}: <code>${escapeHtml(args.connectionAddress)}</code>`,
     `Grafana: <code>${escapeHtml(args.panelAddress)}</code>`,
     "",
     args.connectionAddress === null
@@ -309,7 +310,7 @@ export const replies = {
     [
       "<b>Server is starting</b>",
       "",
-      "Allow a few minutes for the mods to load. I will post here when it is ready.",
+      "Allow a few minutes for the world to load. I will post here when it is ready.",
       `Operation: <code>${escapeHtml(operationId)}</code>`,
     ].join("\n"),
 

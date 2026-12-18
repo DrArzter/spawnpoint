@@ -964,7 +964,6 @@ export const ru: Catalogue = {
   "shell.mainNavigation": "Основная навигация",
   "shell.n19": "От 1 до 9",
   "shell.refreshRefreshedAgo": "Обновить · Обновлено {ago}",
-  "shell.refreshedAgo": "Обновлено {ago}",
   "shell.results": "Результаты",
   "shell.search": "Поиск",
   "shell.searchRun": "Поиск и запуск",

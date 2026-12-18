@@ -38,7 +38,7 @@ const refresh = spy("refresh", "Refresh", { icon: "refresh" });
 
 const shell = aShell(game, {
   overview: { id: "worlds", label: "Home", href: "#/home/minecraft", current: true },
-  observedAtIso: "2026-11-21T10:00:00.000Z",
+  refreshedAtIso: "2026-11-21T10:00:00.000Z",
   worlds: [{ id: "survival", name: "Survival", href: "#/worlds/minecraft/survival", status: { kind: "off", label: "Stopped" } }],
   requests: 1,
   refreshAction: () => refresh,

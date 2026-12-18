@@ -963,7 +963,6 @@ export const en = {
   "shell.mainNavigation": "Main navigation",
   "shell.n19": "1 to 9",
   "shell.refreshRefreshedAgo": "Refresh · Refreshed {ago}",
-  "shell.refreshedAgo": "Refreshed {ago}",
   "shell.results": "Results",
   "shell.search": "Search",
   "shell.searchRun": "Search and run",

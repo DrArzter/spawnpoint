@@ -10,7 +10,7 @@ import { AssistantPanel } from "./AssistantPanel";
 import { AlarmPanel } from "./AlarmPanel";
 import { InboxPanel } from "./InboxPanel";
 import { Flashbar, type FlashItem } from "./ui/Flashbar";
-import { BottomBar, Rail, TopBar } from "./ui/Frame";
+import { BottomBar, NAV_KEYS, Rail, TopBar } from "./ui/Frame";
 import { MOTION } from "./ui/motion";
 import { canTransition, runTransition } from "./ui/transition";
 import { Palette } from "./ui/Palette";
@@ -190,13 +190,12 @@ const SHORTCUTS: readonly (readonly [string, string])[] = [
   ["Esc", t("common.close")],
 ];
 
-const SHORTCUT_PAGES: Readonly<Record<string, string>> = { w: "worlds", r: "releases", a: "access" };
-
-/** Where "G then <letter>" goes; undefined for a letter that names no page. */
+/** Where "G then <letter>" goes, by the rail's own letters; undefined for a letter that names no page. */
 function shortcutHref(model: ShellModel, letter: string): string | undefined {
-  if (letter === "h") return model.overview?.href;
-  if (letter === "p") return "#/profile";
-  return model.navigation.find((item) => item.id === SHORTCUT_PAGES[letter])?.href;
+  const page = Object.keys(NAV_KEYS).find((key) => NAV_KEYS[key] === letter);
+  if (page === "home") return model.overview?.href;
+  if (page === "profile") return "#/profile";
+  return page === undefined ? undefined : model.navigation.find((item) => item.id === page)?.href;
 }
 
 /** `waiting` hears whether G waits for its letter, so the rail can show the letters (A24). */

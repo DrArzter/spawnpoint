@@ -337,7 +337,7 @@ came from. Under `prefers-reduced-motion: reduce` every transition is instant an
 | A24 | Rail keys | G pressed outside a field | Each rail item shows the letter that goes to it as a key cap on its glyph, until the next key or the end of `--c-leader` |
 | A25 | Boot hand-over | The first step of the way in; the first frame after it | On the first step the boot card fades in and the mark's top face settles on its base, once. The steps are one line of segments: a done step filled, the one in work the travelling bar (A11). The frame fades in once in `--c-d2` |
 | A26 | Segment thumb | Another segment of a `Segmented` chosen | The chosen segment's fill is one thumb that glides to the new segment in `--c-d2`; the first placement and a resize do not glide |
-| A27 | Repaint | A theme or palette chosen in Profile that changes the paint | The whole screen cross-fades as one picture in `--c-d2`; nothing moves. A choice that leaves the paint as it is only saves |
+| A27 | Repaint | A theme or palette chosen in Settings › Appearance that changes the paint | The whole screen cross-fades as one picture in `--c-d2`; nothing moves. A choice that leaves the paint as it is only saves |
 
 Never animated: the top bar, rail and bottom bar as surfaces (only A21, A23 and A24 act on a control of theirs); the flashbar and toasts during a page switch (they float above the
 transition); content re-rendered by polling or refresh (only A7–A9 react to a real change); unchanged numbers; table

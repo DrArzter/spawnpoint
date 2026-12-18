@@ -1,6 +1,6 @@
 # ADR-0126 — Operate a host from the panel through fixed actions
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-18
 - Milestone: M6
 - Builds on: [ADR-0007](0007-ssm-instead-of-ssh.md) (SSM, not SSH),

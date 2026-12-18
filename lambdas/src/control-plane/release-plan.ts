@@ -21,7 +21,7 @@ export type ReleasePlan = Readonly<{
   release: string;
   previous_release: string | null;
   matched_by: "mod_id" | "file_name" | null;
-  /** The game version the preset's spec names. Schema 1 stored it as `minecraft`. */
+  /** The game version the preset's spec names. Schema 1 stored it under the first game's name. */
   version: PlanValue<string>;
   loader: PlanValue<PlanLoader>;
   runtime: PlanValue<string>;
@@ -223,7 +223,7 @@ export function releasePlan(nextValue: unknown, previousValue: unknown): Release
 export function storedReleasePlan(value: unknown, release: string): ReleasePlan | null {
   const stored = record(value);
   if ((stored?.schema_version !== 1 && stored?.schema_version !== 2) || stored.release !== release) return null;
-  // Schema 1 named the game version `minecraft`; stored plans keep it, the model reads it as `version`.
+  // Schema 1 stored the game version under the first game's name; stored plans keep it, the model reads it as `version`.
   const { minecraft, ...rest } = stored;
   const plan: Manifest = stored.schema_version === 1 ? { ...rest, schema_version: 2, version: minecraft } : stored;
   if (plan.previous_release !== null && typeof plan.previous_release !== "string") return null;

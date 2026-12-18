@@ -42,13 +42,18 @@ export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
 const toastIcons = { why: "lock", err: "error", info: "info" } as const;
 
 function ToastItem({ toast, leaving, gone, onDone }: Readonly<{ toast: Toast; leaving: boolean; gone?: (event: Readonly<{ target: EventTarget | null; currentTarget: EventTarget | null; animationName: string }>) => void; onDone: () => void }>) {
+  // A pointer over the line holds it: the dwell starts again when the pointer leaves (A16).
+  const [held, setHeld] = useState(false);
+  // The dwell runs once from when the toast shows, as its line does, whatever redraws the stack.
+  const done = useRef(onDone);
+  done.current = onDone;
   useEffect(() => {
-    if (leaving) return;
-    const timer = window.setTimeout(onDone, MOTION["--c-dwell-toast"]);
+    if (leaving || held) return;
+    const timer = window.setTimeout(() => done.current(), MOTION["--c-dwell-toast"]);
     return () => window.clearTimeout(timer);
-  }, [leaving, onDone]);
+  }, [leaving, held]);
   return (
-    <div inert={leaving || undefined} className={cx("c-toast", `c-toast-${toast.kind}`, leaving && "c-leaving")} onAnimationEnd={gone} ref={leaving ? holdHeight : undefined}>
+    <div inert={leaving || undefined} className={cx("c-toast", `c-toast-${toast.kind}`, held && "c-toast-held", leaving && "c-leaving")} onAnimationEnd={gone} onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} ref={leaving ? holdHeight : undefined}>
       <Icon name={toastIcons[toast.kind]} size={18} />
       <span>{toast.message}</span>
     </div>

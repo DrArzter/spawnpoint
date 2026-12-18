@@ -192,16 +192,34 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
       const { layout: base, shown: seen, rules: given } = latest.current;
       const own = arrange(base, seen).find((place) => place.id === now.id);
       if (!own) return grid;
-      const next = now.kind === "resize" ? resize(base, seen, given, now.id, item.w, item.h) : move(base, seen, now.id, item.x, item.y, fitOf(now.id));
+      const at = now.kind === "move" ? heldAt(own) : null;
+      const next = now.kind === "resize" ? resize(base, seen, given, now.id, item.w, item.h) : move(base, seen, now.id, at?.x ?? item.x, at?.y ?? item.y, fitOf(now.id));
       shownLast.current = next;
       if (now.kind === "resize") lockSized(now.id, own, arrange(next, seen).find((place) => place.id === now.id));
       const drawn = stretch(toGrid(arrange(next, seen), given), sized.current);
       // The marker where the card in the hand lands, set in the same pass that draws the rest.
       const landed = drawn.find((box) => box.i === now.id) ?? null;
       setSlot((was) => (was && landed && was.x === landed.x && was.y === landed.y && was.w === landed.w && was.h === landed.h ? was : landed));
-      return now.kind === "move" ? drawn.map((box) => (box.i === now.id ? { ...box, x: item.x, y: item.y, w: own.w, h: own.h } : box)) : drawn;
+      // Every card, the one in the hand too, at the place and size the drop gives: the grid never holds an overlap, so
+      // a drop that changes nothing leaves nothing on top of another card.
+      return drawn;
     },
   }), []); // eslint-disable-line react-hooks/exhaustive-deps -- it reads the latest state through refs
+
+  // Where the card in the hand stands, from the pointer and where it was taken: the library's own reading clamps by the
+  // card's drawn width, which the stretch changes at every step.
+  const grab = useRef<Readonly<{ col: number; row: number }> | null>(null);
+  const cellOf = () => {
+    const { column: step, measures: sizes } = latest.current;
+    const grid = element()?.querySelector(".c-dash")?.getBoundingClientRect();
+    if (!grid || !pointer.current) return null;
+    return { col: (pointer.current.x - grid.left) / (step + sizes.gap), row: (pointer.current.y - grid.top) / (sizes.row + sizes.gap) };
+  };
+  const heldAt = (own: CardPlace) => {
+    const cell = cellOf();
+    if (!cell || !grab.current) return null;
+    return { x: Math.max(0, Math.min(COLUMNS - own.w, Math.round(cell.col - grab.current.col))), y: Math.max(0, Math.round(cell.row - grab.current.row)) };
+  };
 
   // The pointer's cell, and the cards as the grid draws them before the gesture without the one in the hand: the gaps
   // the person sees.
@@ -217,6 +235,8 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
   const begin = (kind: "move" | "resize") => (_grid: Layout, item: LayoutItem | null) => {
     if (!item) return;
     if (kind === "resize") resizeFrom.current = sized.current;
+    const cell = cellOf();
+    grab.current = cell ? { col: cell.col - item.x, row: cell.row - item.y } : null;
     gesture.current = { id: item.i, kind };
     shownLast.current = null;
     setLifted({ id: item.i, kind });

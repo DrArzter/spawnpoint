@@ -4,6 +4,7 @@ import { Access } from "./Access";
 import { Boot } from "./Boot";
 import { ConfirmationDialog, CreatePresetSheet, ModChangesSheet, CreateWorldSheet, GameSettingsSheet, InvitationSheet, WorldSettingsSheet } from "./Dialogs";
 import { Profile } from "./Profile";
+import { Settings } from "./Settings";
 import { Releases } from "./Releases";
 import { ScopeDialog } from "./Scope";
 import { Shell } from "./Shell";
@@ -24,6 +25,7 @@ export const consoleSkin: Skin = {
   Releases,
   Access,
   Profile,
+  Settings,
   ScopeDialog,
   ConfirmationDialog,
   CreateWorldSheet,

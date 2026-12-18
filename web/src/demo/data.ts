@@ -99,7 +99,7 @@ export const demoSession: ActiveSession = {
   // explorable without advertising those destinations in production.
   capabilities: ["releaseBuilds", "presetCreation", "presetDeletion", "releaseManifest", "hostMetrics", "worldMetrics", "consoleGateway", "invitations", "clientPacks", "backups", "worldLifecycle", "accessManagement", "accessInvitations", "gameSettings", "releaseFiles", "releaseDiff", "backupDownloads", "whitelist", "configFiles", "worldLog", "assistant", "releasePromotion", "operationProgress", "hostDeletion", "spend"],
   skins: null,
-  role: { id: "owner", name: "Owner", description: "Full access to Spawnpoint, including access management.", protected: true, permissions: ["status.read", "connection.read", "session.start", "session.stop", "session.stop.force", "invitation.send", "metrics.read", "console.use", "whitelist.manage", "config.edit", "log.read", "assistant.use", "release.read", "release.build", "release.promote", "backup.read", "backup.download", "backup.restore", "world.manage", "host.manage", "cost.read", "access.read", "access.manage", "access.invite", "release.retire", "preset.create", "preset.delete", "access.owner.grant"] },
+  role: { id: "owner", name: "Owner", description: "Full access to Spawnpoint, including access management.", protected: true, permissions: ["status.read", "connection.read", "session.start", "session.stop", "session.stop.force", "invitation.send", "metrics.read", "console.use", "whitelist.manage", "config.edit", "log.read", "assistant.use", "release.read", "release.build", "release.promote", "backup.read", "backup.download", "backup.restore", "world.manage", "host.manage", "cost.read", "access.read", "access.manage", "access.invite", "release.retire", "preset.create", "preset.delete", "access.owner.grant", "flags.manage"] },
   profile: { provider: "telegram", platformUserId: "100000001", telegramId: "100000001", username: "demo_owner", email: null, photoUrl: null },
   bootstrap: { state: "claimed", ownerId: "identity-owner", telegramId: "100000001", claimedAt: "2026-08-28T18:24:00.000Z" },
 };
@@ -130,6 +130,7 @@ export const PERMISSION_CATALOGUE: readonly AccessPermission[] = [
   { id: "world.manage", group: "Worlds", label: "Manage worlds", description: "Create, wipe, archive and permanently delete worlds, and change their game settings.", reserved: false },
   { id: "host.manage", group: "Hosts", label: "Delete hosts", description: "Delete a persistent host once no world is placed on it.", reserved: false },
   { id: "cost.read", group: "Deployment", label: "See spend", description: "See this month's AWS spend for the whole account.", reserved: false },
+  { id: "flags.manage", group: "Deployment", label: "Switch features", description: "Switch the panel's features off and on for every person; each change is recorded.", reserved: true },
   { id: "access.read", group: "Access", label: "See access", description: "See who has access and which role they hold.", reserved: false },
   { id: "access.manage", group: "Access", label: "Manage access", description: "Approve people, change their roles and delete identities.", reserved: false },
   { id: "access.invite", group: "Access", label: "Invite people", description: "Invite a person to the panel by email.", reserved: false },

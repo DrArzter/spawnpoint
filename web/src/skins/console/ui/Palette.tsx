@@ -30,7 +30,7 @@ export function paletteOptions(model: ShellModel): Option[] {
   const go: Option[] = [];
   if (model.overview) go.push({ key: "go.home", group: "go", label: t("shell.home"), icon: "home", href: model.overview.href });
   for (const item of model.navigation) {
-    if (item.id === "profile") continue;
+    if (item.id === "profile" || item.id === "settings") continue;
     go.push({ key: `go.${item.id}`, group: "go", label: item.label, icon: pageIcons[item.id] ?? "chevron_right", href: item.href });
     if (item.id === "access") {
       go.push(
@@ -39,7 +39,10 @@ export function paletteOptions(model: ShellModel): Option[] {
       );
     }
   }
-  go.push({ key: "go.profile", group: "go", label: t("common.profile"), icon: "person", href: "#/profile" });
+  go.push(
+    { key: "go.profile", group: "go", label: t("common.profile"), icon: "person", href: "#/profile" },
+    { key: "go.settings", group: "go", label: t("common.settings"), icon: "settings", href: "#/settings/appearance" },
+  );
   const refresh = model.refreshAction?.();
   if (refresh) go.push({ key: "go.refresh", group: "go", label: refresh.label, icon: "refresh", action: refresh });
   const worlds = model.worlds ?? [];

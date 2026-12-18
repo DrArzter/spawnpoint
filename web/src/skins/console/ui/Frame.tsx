@@ -15,9 +15,9 @@ import { t } from "../../../i18n";
  * None of them moves on a page switch; only the page area does (A1).
  */
 
-const icons: Readonly<Record<string, IconName>> = { home: "home", worlds: "public", releases: "inventory", access: "group", profile: "person" };
+const icons: Readonly<Record<string, IconName>> = { home: "home", worlds: "public", releases: "inventory", access: "group", profile: "person", settings: "settings" };
 
-export type FrameItem = Readonly<{ key: string; label: string; href: string; current: boolean; badge?: number; divider?: boolean }>;
+export type FrameItem = Readonly<{ key: string; label: string; href: string; current: boolean; badge?: number; divider?: boolean; /** Sits at the foot of the rail, apart from the pages. */ foot?: boolean }>;
 
 /** The destinations, in rail order. Home is current on the overview; Worlds only on the list and a world's page. */
 export function frameItems(model: ShellModel): FrameItem[] {
@@ -30,11 +30,13 @@ export function frameItems(model: ShellModel): FrameItem[] {
     ...(item.id === "access" && typeof model.requests === "number" && model.requests > 0 ? { badge: model.requests } : {}),
     divider: item.id === "access",
   });
-  const pages = model.navigation.filter((item) => item.id !== "profile").map(nav);
+  const pages = model.navigation.filter((item) => item.id !== "profile" && item.id !== "settings").map(nav);
   return [
     ...(home ? [{ key: "home", label: t("shell.home"), href: home.href, current: home.current }] : []),
     ...pages,
     { key: "profile", label: t("common.profile"), href: "#/profile", current: model.page === "profile", divider: !pages.some((item) => item.key === "access") },
+    // The gear ends the rail, at its foot (ADR-0127).
+    { key: "settings", label: t("common.settings"), href: "#/settings/appearance", current: model.page === "settings", foot: true },
   ];
 }
 
@@ -67,7 +69,7 @@ export function Rail({ model }: Readonly<{ model: ShellModel }>) {
   return (
     <nav aria-label={t("shell.mainNavigation")} className="c-rail">
       {frameItems(model).map((item) => (
-        <span className="c-rail-slot" key={item.key}>
+        <span className="c-rail-slot" data-foot={item.foot || undefined} key={item.key}>
           {item.divider && <hr className="c-rail-divider" />}
           <NavLink item={item} place="rail" />
         </span>

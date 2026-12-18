@@ -111,6 +111,8 @@ const ROUTES = [
   ["access-roles", "/?demo&latency=0#/access/roles"],
   ["access-notifications", "/?demo&latency=0#/access/notifications"],
   ["profile", "/?demo&latency=0#/profile"],
+  ["settings-appearance", "/?demo&latency=0#/settings/appearance"],
+  ["settings-features", "/?demo&latency=0#/settings/features"],
 ];
 
 // Both sides of the steps where the frame, tables and dialogs change: the

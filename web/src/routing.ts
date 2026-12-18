@@ -1,12 +1,12 @@
-import type { AccessTab, Page, WorldTab } from "./model";
+import type { AccessTab, Page, SettingsSection, WorldTab } from "./model";
 
 // Hash routes: #/worlds[/<game>[/<world>[/<tab>]]], #/home[/<game>], #/metrics[/<game>],
-// #/console[/<game>], #/releases[/<game>], #/access/<tab>, #/profile. "overview" stays
+// #/console[/<game>], #/releases[/<game>], #/access/<tab>, #/profile, #/settings/<section>. "overview" stays
 // an alias of "worlds" so links from the bot and older bookmarks keep working.
 // #/home is the worlds page as a game's overview, for a skin that draws one.
 // An empty path is Home too: every way into the console opens there.
 export type WorldsView = "overview" | "list";
-export type AppRoute = Readonly<{ page: Page; accessTab: AccessTab; gameId: string | null; worldId: string | null; worldTab: WorldTab; worldsView: WorldsView }>;
+export type AppRoute = Readonly<{ page: Page; accessTab: AccessTab; gameId: string | null; worldId: string | null; worldTab: WorldTab; worldsView: WorldsView; settingsSection?: SettingsSection }>;
 
 export const LANDING_HASH = "#/";
 
@@ -60,6 +60,7 @@ const pageByPath: Record<string, Page> = {
   releases: "releases",
   access: "access",
   profile: "profile",
+  settings: "settings",
 };
 
 const pathByPage: Record<Page, string> = {
@@ -67,6 +68,7 @@ const pathByPage: Record<Page, string> = {
   releases: "releases",
   access: "access",
   profile: "profile",
+  settings: "settings",
 };
 
 const accessTabs = new Set<AccessTab>(["users", "roles", "notifications"]);
@@ -85,7 +87,7 @@ function segment(value: string | undefined): string | null {
 
 // The rail's order. Between two pages of one depth, the one further down the
 // rail is "after" the other, so a page switch can tell which way it travels.
-const SECTION_ORDER = ["home", "worlds", "releases", "access", "profile"] as const;
+const SECTION_ORDER = ["home", "worlds", "releases", "access", "profile", "settings"] as const;
 
 /**
  * Where an address sits in the console's hierarchy: its depth (a world is one
@@ -140,6 +142,9 @@ export function readRoute(): AppRoute {
     return { page, accessTab: accessTabs.has(second as AccessTab) ? (second as AccessTab) : "users", gameId: null, worldId: null, worldTab: "details", worldsView: "list" };
   }
   if (page === "profile") return { page, accessTab: "users", gameId: null, worldId: null, worldTab: "details", worldsView: "list" };
+  if (page === "settings") {
+    return { page, accessTab: "users", gameId: null, worldId: null, worldTab: "details", worldsView: "list", settingsSection: second === "features" ? "features" : "appearance" };
+  }
   if (pagePath === "home") return { page, accessTab: "users", gameId: segment(second), worldId: null, worldTab: "details", worldsView: "overview" };
   return {
     page,
@@ -157,6 +162,7 @@ export function routeHash(route: Omit<AppRoute, "worldTab" | "worldsView"> & { w
   const path = pathByPage[route.page];
   if (route.page === "access") return `#/${path}/${route.accessTab}`;
   if (route.page === "profile") return `#/${path}`;
+  if (route.page === "settings") return `#/${path}/${route.settingsSection ?? "appearance"}`;
   if (route.page === "worlds" && !route.worldId && route.worldsView === "overview") {
     return route.gameId ? `#/home/${encodeURIComponent(route.gameId)}` : "#/home";
   }

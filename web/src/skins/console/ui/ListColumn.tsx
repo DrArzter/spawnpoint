@@ -20,7 +20,8 @@ export type ListGroup = Readonly<{ id: string; label?: string; end?: ReactNode; 
  */
 export function ListColumn({ label, filter, end, chips = [], groups, empty }: Readonly<{
   label: string;
-  filter: Readonly<{ value: string; set: (value: string) => void; placeholder: string }>;
+  /** Absent for a short fixed list, such as the Settings sections: the head then holds nothing. */
+  filter?: Readonly<{ value: string; set: (value: string) => void; placeholder: string }>;
   end?: ReactNode;
   chips?: readonly FilterChip[];
   groups: readonly ListGroup[];
@@ -33,7 +34,7 @@ export function ListColumn({ label, filter, end, chips = [], groups, empty }: Re
   });
   return (
     <nav aria-label={label} className="c-lcol" ref={column}>
-      <div className="c-lcol-head">
+      {filter && <div className="c-lcol-head">
         {/* The filter and the button beside it are one FieldAction row: the button takes the field's height and line. */}
         <FieldAction>
           <SearchField label={filter.placeholder} onChange={filter.set} placeholder={filter.placeholder} value={filter.value} />
@@ -49,7 +50,7 @@ export function ListColumn({ label, filter, end, chips = [], groups, empty }: Re
             ))}
           </div>
         )}
-      </div>
+      </div>}
       {empty ?? groups.map((group) => (
         <div className="c-lcol-group" key={group.id}>
           {group.label && <div className="c-lcol-group-label"><span>{group.label}</span>{group.end}</div>}

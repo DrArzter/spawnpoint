@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 
 import type { SnackbarQueue } from "../components/ui/Snackbar";
 import type { TipLook } from "../components/ui/TipLayer";
-import type { AccessModel, BootModel, ConfirmationModel, CreatePresetModel, ModChangesModel, CreateWorldModel, GameSettingsModel, InvitationModel, ProfileModel, ReleasesModel, ScopeModel, ShellModel, WorldModel, RootHomeModel, WorldsModel, WorldSettingsModel } from "./models";
+import type { AccessModel, BootModel, ConfirmationModel, CreatePresetModel, ModChangesModel, CreateWorldModel, GameSettingsModel, InvitationModel, ProfileModel, ReleasesModel, SettingsModel, ScopeModel, ShellModel, WorldModel, RootHomeModel, WorldsModel, WorldSettingsModel } from "./models";
 
 /**
  * The contract between the bones and a face; the bones own it, so core never imports a skin.
@@ -26,6 +26,8 @@ export type Skin = Readonly<{
   Releases: ComponentType<{ model: ReleasesModel }>;
   Access: ComponentType<{ model: AccessModel }>;
   Profile: ComponentType<{ model: ProfileModel }>;
+  /** Appearance for everyone, the feature switches for the owner (ADR-0127). */
+  Settings: ComponentType<{ model: SettingsModel }>;
   ScopeDialog: ComponentType<{ model: ScopeModel }>;
   ConfirmationDialog: ComponentType<{ model: ConfirmationModel | null }>;
   CreateWorldSheet: ComponentType<{ model: CreateWorldModel }>;

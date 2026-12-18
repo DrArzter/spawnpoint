@@ -302,7 +302,8 @@ function titleOf(title: ReactNode, href: string | undefined, run: Action | undef
   // An icon stays whole on the words' centreline; the words give way with an ellipsis.
   const content = icon ? <><Icon name={icon} size={18} /><span className="c-track-title-text">{title}</span></> : title;
   if (href) return <a className={className} href={href}>{content}</a>;
-  if (run) return <button aria-current={current || undefined} className={className} data-action={run.id} onClick={run.run} type="button">{content}</button>;
+  // The Action's hint is the title's tooltip: one line on what the row opens (ADR-0127's features).
+  if (run) return <button aria-current={current || undefined} className={className} data-action={run.id} data-tip={run.hint} onClick={run.run} type="button">{content}</button>;
   return <span className={className}>{content}</span>;
 }
 

@@ -13,7 +13,17 @@ export type FeatureFlagValues = Readonly<{
 }>;
 
 /** The port: the flags as they stand, read from wherever the deployment keeps them. */
-export type FeatureFlags = Readonly<{ read: () => Promise<FeatureFlagValues> }>;
+export type FeatureFlags = Readonly<{
+  read: () => Promise<FeatureFlagValues>;
+  /** Drop what this container holds, so its next read sees a change it just wrote (ADR-0127). */
+  forget?: () => void;
+}>;
+
+/** Where the flags are kept, as text, for the page that changes them (ADR-0127). */
+export type FlagStore = Readonly<{
+  readText: () => Promise<string>;
+  writeText: (text: string) => Promise<void>;
+}>;
 
 export const NO_FLAGS: FeatureFlagValues = Object.freeze({ off: new Set<string>(), skins: null });
 
@@ -93,5 +103,6 @@ export function cachedFeatureFlags(fetchText: () => Promise<string>, options: Ca
       pending ??= refresh();
       return pending;
     },
+    forget: () => { readAt = Number.NEGATIVE_INFINITY; },
   };
 }

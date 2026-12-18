@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { actionsOf } from "../src/core/actions.ts";
 import { roleChoice } from "../src/core/roles.ts";
-import type { AccessModel, AssistantChatModel, WorldLogModel, ConfigEditorModel, ConfigFilesModel, ConfirmationModel, ConsoleModel, CreatePresetModel, CreateWorldModel, GameSettingsModel, InvitationModel, MetricsModel, ModsModel, ProfileModel, ReleasesModel, WhitelistModel, WorldModel, WorldSettingsModel } from "../src/core/models.ts";
+import type { AccessModel, AssistantChatModel, WorldLogModel, ConfigEditorModel, ConfigFilesModel, ConfirmationModel, ConsoleModel, CreatePresetModel, CreateWorldModel, GameSettingsModel, InvitationModel, MetricsModel, ModsModel, ProfileModel, SettingsModel, ReleasesModel, WhitelistModel, WorldModel, WorldSettingsModel } from "../src/core/models.ts";
 import { SKINS } from "../src/skins/index.ts";
 import { aGame, aMember, aPermission, aPreset, aRole, aRolesModel, aShell, aWorld, aWorlds, noop, spy } from "./support/fixtures.ts";
 
@@ -170,9 +170,6 @@ const profile: ProfileModel = {
   role: aRole({ id: "role-a", name: "Role A" }),
   viewer: { displayName: "Demo owner", inTelegram: true, username: "demo_owner", photoUrl: "https://example.test/me.webp" },
   avatar: { change: spy("profile.avatar.change", "Change picture"), remove: spy("profile.avatar.remove", "Remove picture") },
-  appearance: shell.appearance,
-  look: { current: "console", options: [{ id: "console", name: "Cloud console", choose: spy("look.console", "Cloud console", { disabled: true }) }, { id: "terminal", name: "Terminal", choose: spy("look.terminal", "Terminal") }] },
-  language: { current: "en", options: [{ id: "en", name: "English", choose: spy("language.en", "English", { disabled: true }) }, { id: "ru", name: "Русский", choose: spy("language.ru", "Русский") }] },
   signOut: spy("profile.signout", "Sign out"),
   openInBrowser: spy("profile.browser", "Open in browser"),
   loginAccounts: {
@@ -184,6 +181,15 @@ const profile: ProfileModel = {
     form: { kind: "add", email: "", setEmail: noop, currentPassword: "", setCurrentPassword: noop, password: "", setPassword: noop, confirmation: "", setConfirmation: noop, error: "", busy: false, submit: spy("accounts.password.submit", "Send verification"), cancel: spy("accounts.password.cancel", "Cancel") },
     rowActions: () => [spy("accounts.password.change", "Change password"), spy("accounts.password.reset", "Send reset link")],
   },
+};
+
+// Appearance for everyone, and no Features without flags.manage (ADR-0127).
+const settings: SettingsModel = {
+  section: "appearance",
+  appearance: shell.appearance,
+  look: { current: "console", options: [{ id: "console", name: "Cloud console", choose: spy("look.console", "Cloud console", { disabled: true }) }, { id: "terminal", name: "Terminal", choose: spy("look.terminal", "Terminal") }] },
+  language: { current: "en", options: [{ id: "en", name: "English", choose: spy("language.en", "English", { disabled: true }) }, { id: "ru", name: "Русский", choose: spy("language.ru", "Русский") }] },
+  features: null,
 };
 
 const confirmation: ConfirmationModel = { title: "Permanently delete Survival?", description: "Gone.", destructive: true, confirm: spy("confirm", "Delete forever", { danger: true }), cancel: spy("cancel", "Cancel"), releaseChoice: { label: "Release for the new wipe", value: "1.2", options: [{ version: "1.2", latest: true }], set: noop }, typedConfirmation: { label: "World ID", expected: world.id, value: "", set: noop } };
@@ -516,6 +522,13 @@ for (const skin of SKINS) {
   test(`${skin.name}: the profile draws sign out, the browser door and every sign-in method verb`, () => {
     const account = profile.loginAccounts.accounts.status === "ready" ? profile.loginAccounts.accounts.value[0]! : (null as never);
     checkSurface("Profile", renderToStaticMarkup(createElement(skin.Profile, { model: profile })), { ...profile, rowActions: profile.loginAccounts.rowActions(account) });
+  });
+
+  test(`${skin.name}: settings draw every look and language choice, and each feature switch for its holder`, () => {
+    checkSurface("Settings", renderToStaticMarkup(createElement(skin.Settings, { model: settings })), settings);
+    const features = { state: "ready" as const, error: "", kind: null, retry: null, saveStatus: "", capabilities: [{ id: "backups", off: false }], changes: [], toggle: (id: string, label: string) => spy(`features.${id}`, label), reading: null, open: (id: string, label: string) => spy(`features.open.${id}`, label), close: spy("features.close", "Close") };
+    const markup = renderToStaticMarkup(createElement(skin.Settings, { model: { ...settings, section: "features", features } }));
+    assert.match(markup, /data-action="features\.backups"/);
   });
 
   test(`${skin.name}: the profile offers Change picture always and Remove picture only with a picture`, () => {

@@ -60,15 +60,15 @@ at once and answered `202`; the page collects the result when it next reads the 
 | Action | What it does | What it never does | Consequence (ADR-0125) |
 | --- | --- | --- | --- |
 | `report` | Writes the host report as `key=value` lines | Changes nothing | Read |
-| `restart-game` | Stops the world's game on its slot through the game's own graceful stop, which saves, and starts it again on the same slot. The session and its address stay | Touches another slot, the world's data or its release | Reversible write |
-| `free-disk` | Removes container images that no running container and no kept world's release uses, and runs `evict-object-cache.sh` with every placed and kept release as `--keep` | Touches a world's data, a backup or a payload in use | Reversible write |
-| `diagnostics` | Collects the host's service journal, container states and the last lines of each container log, filesystem use and memory into one archive, uploads it, and the panel offers a download link for fifteen minutes. The objects expire after seven days | Reads `/spawnpoint/host/env/` or any other secret | Read, off MCP: the logs name players and their addresses |
+| `restart-game` | Asks the world's game to save, then restarts its container on the same slot (`compose restart`), whose stop gives the game its own grace period, up to 180 seconds. A game that hangs and does not answer the save is restarted all the same. The session and its address stay | Touches another slot, the world's data or its release | Reversible write |
+| `free-disk` | Removes container images that no container uses, a stopped one included, and none pulled in the last day; then runs `evict-object-cache.sh` with every release on the host as `--keep` | Touches a world's data, a backup or a payload in use | Reversible write |
+| `diagnostics` | Collects the host's service journal, container states and the last lines of each container log, filesystem use and memory into one archive, uploads it to the backup bucket under `diagnostics/<hostId>/`, and the panel offers a download link for fifteen minutes. The objects expire after seven days | Copies a secret: the host's runtime env is read only to redact its secret values from the logs, as the world log does (ADR-0094) | Read, off MCP: the logs name players and their addresses |
 
 ### Close a host to new worlds
 
-A host record gets `closed_since_epoch_seconds`. While it is set, placement's `accepts` refuses the host for any new
-session; the worlds on it keep running and stop as usual. **Close** and **Open** are two API calls that write the record
-with its version check. They send nothing to the host. This is not the lifecycle's `draining`, which placement may still
+A host record gets `closedSinceEpochSeconds`, beside `drainingSinceEpochSeconds` in the same stored map. While it is set, placement's `accepts` refuses the host for any new
+session; the worlds on it keep running and stop as usual. **Close** and **Open** are one API call, with `closed` true or false, that writes
+the record with its version check. A closed host also counts as no room for the fleet's headroom. They send nothing to the host. This is not the lifecycle's `draining`, which placement may still
 reuse. Both are reversible writes.
 
 ### Guards
@@ -97,5 +97,6 @@ reuse. Both are reversible writes.
 - The API role gains `ssm:SendCommand` on one more document, limited to the same hosts as the console.
 - New code: `host-action.sh` with a test per action, the document in `infra/terraform-access-api`, the routes and their
   tools, the `closed` check in `accepts` with its test, and the host page with its contract test and UI audit state.
-- To verify before building: which images a stopped warm host's kept world needs, so that `free-disk` keeps them, and
-  how long the slowest game's graceful stop takes on a restart.
+- Settled while building: a stopped session keeps its container (`compose stop`), so `free-disk` keeps a kept world's
+  image without a list; the slowest graceful stop is 180 seconds (Minecraft and Project Zomboid), so the document's
+  step may run ten minutes.

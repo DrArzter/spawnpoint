@@ -175,7 +175,37 @@ test("a card moved along its row swaps with the card it lands on, and pushes dow
   const swapped = move(base, shown, "n", 8, 0, { rules, pointer: { col: 10, row: 0.5 } });
   assert.deepEqual(at(swapped, "n"), [8, 0, 4], "Notifications takes the right of the top row");
   assert.deepEqual(at(swapped, "g"), [0, 0, 8], "Worlds by game steps left into the columns it left");
-  const lower = move(base, shown, "r", 4, 0, { rules, pointer: { col: 5, row: 0.5 } });
+  const lower = move(base, shown, "r", 4, 0, { rules, pointer: { col: 8, row: 0.5 } });
   assert.deepEqual(at(lower, "r"), [4, 0, 4]);
   assert.equal(at(lower, "g")[1], 4, "a card whose top is far below the move's row is pushed down, not aside");
+});
+
+test("a card dropped at the edge of a card in another row shares that row; in its middle it pushes the card down", () => {
+  const rules = [
+    { id: "g", x: 0, y: 0, w: 12, h: 4 },
+    { id: "r", x: 0, y: 4, w: 6, h: 4 },
+    { id: "a", x: 6, y: 4, w: 6, h: 4 },
+  ];
+  const base = defaultLayout(rules);
+  const shown = new Set(rules.map((rule) => rule.id));
+  const at = (layout: HomeLayout, id: string) => { const card = arrange(layout, shown).find((item) => item.id === id)!; return [card.x, card.y, card.w]; };
+  const shared = move(base, shown, "r", 8, 0, { rules, pointer: { col: 11, row: 1 } });
+  assert.deepEqual(at(shared, "r"), [6, 0, 6], "Running now takes the right of the top row");
+  assert.deepEqual(at(shared, "g"), [0, 0, 6], "Worlds by game keeps the left");
+  const pushed = move(base, shown, "r", 3, 0, { rules, pointer: { col: 6, row: 1 } });
+  assert.equal(at(pushed, "g")[1], 4, "dropped in the middle, it pushes the card down");
+});
+
+test("a card made narrower gives its width to the card on its right, and keeps its own width after", () => {
+  const rules = [
+    { id: "g", x: 0, y: 0, w: 8, h: 4 },
+    { id: "n", x: 8, y: 0, w: 4, h: 4 },
+  ];
+  const shown = new Set(["g", "n"]);
+  const narrower = resize(defaultLayout(rules), shown, rules, "g", 5, 4);
+  const places = arrange(narrower, shown);
+  assert.deepEqual(places.map((card) => [card.id, card.x, card.w]), [["g", 0, 5], ["n", 5, 7]]);
+  assert.equal(fill(places).get("g")?.w, 5);
+  const wider = resize(narrower, shown, rules, "g", 7, 4);
+  assert.deepEqual(arrange(wider, shown).map((card) => [card.id, card.x, card.w]), [["g", 0, 7], ["n", 7, 5]]);
 });

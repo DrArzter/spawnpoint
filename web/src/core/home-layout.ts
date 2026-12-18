@@ -12,7 +12,8 @@ export const MIN_H = 2;
 export const MAX_H = 12;
 export const LAYOUT_VERSION = 1;
 
-export type CardPlace = Readonly<{ id: string; x: number; y: number; w: number; h: number; hidden: boolean }>;
+/** `fixed`: the person set this card's width, so the grid never stretches it sideways into a hole. */
+export type CardPlace = Readonly<{ id: string; x: number; y: number; w: number; h: number; hidden: boolean; fixed?: boolean }>;
 export type HomeLayout = Readonly<{ version: 1; cards: readonly CardPlace[] }>;
 /** A card the panel knows: its default place, and the least size its content needs. */
 export type CardRule = Readonly<{ id: string; x: number; y: number; w: number; h: number; minW?: number; minH?: number }>;
@@ -67,7 +68,7 @@ export type Drawn = Readonly<{ x: number; y: number; w: number; h: number }>;
 /**
  * Where each card is drawn, so the grid shows no hole (owner rule: no empty space). First each card fills the free
  * rows under it (`fillRows`). Then a card next to a hole stretches into it: up, left or right, a whole line of free
- * cells at a time, until no card can grow. Only the drawing grows; the stored place stays as the person left it.
+ * cells at a time, until no card can grow. A card whose width the person set grows only up and down. Only the drawing grows; the stored place stays as the person left it.
  */
 export function fill(places: readonly CardPlace[]): ReadonlyMap<string, Drawn> {
   const rows = fillRows(places);
@@ -81,6 +82,7 @@ export function fill(places: readonly CardPlace[]): ReadonlyMap<string, Drawn> {
     }
     return true;
   };
+  const fixed = new Set(places.filter((card) => card.fixed).map((card) => card.id));
   // In reading order, so the same layout always fills the same way.
   const order = [...places].sort((a, b) => a.y - b.y || a.x - b.x).map((card) => card.id);
   let grew = true;
@@ -89,6 +91,7 @@ export function fill(places: readonly CardPlace[]): ReadonlyMap<string, Drawn> {
     for (const id of order) {
       const box = drawn.get(id)!;
       if (free(id, box.x, box.x + box.w, box.y - 1, box.y)) { box.y -= 1; box.h += 1; grew = true; }
+      if (fixed.has(id)) continue;
       if (free(id, box.x - 1, box.x, box.y, box.y + box.h)) { box.x -= 1; box.w += 1; grew = true; }
       if (free(id, box.x + box.w, box.x + box.w + 1, box.y, box.y + box.h)) { box.w += 1; grew = true; }
     }
@@ -103,7 +106,7 @@ function withPlaces(layout: HomeLayout, places: readonly CardPlace[]): HomeLayou
   return cards.every((card, index) => samePlace(card, layout.cards[index]!)) ? layout : { version: LAYOUT_VERSION, cards };
 }
 
-const samePlace = (a: CardPlace, b: CardPlace) => a.id === b.id && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h && a.hidden === b.hidden;
+const samePlace = (a: CardPlace, b: CardPlace) => a.id === b.id && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h && a.hidden === b.hidden && Boolean(a.fixed) === Boolean(b.fixed);
 
 /** A drag that may fit its card into a free gap: the pointer's place on the grid, in columns and rows. */
 export type Fit = Readonly<{ rules: readonly CardRule[]; pointer: Readonly<{ col: number; row: number }> }>;
@@ -129,6 +132,26 @@ export function gapAt(others: readonly CardPlace[], pointer: Fit["pointer"], wid
   let top = row;
   while (top > 0 && Array.from({ length: w }, (_, index) => start + index).every((c) => !taken(c, top - 1))) top -= 1;
   return { x: start, y: top, w };
+}
+
+/**
+ * A card dropped at the left or right third of another card shares that card's row: it takes that side, as wide as
+ * it is or as the other card can give down to its least width, and the other card keeps the rest. Null where the
+ * pointer is over no card, over a card's middle, or where the two cannot both keep their least widths.
+ */
+function splitAt(others: readonly CardPlace[], card: CardPlace, fit: Fit): ReadonlyMap<string, CardPlace> | null {
+  const { col, row } = fit.pointer;
+  const target = others.find((other) => col >= other.x && col < other.x + other.w && row >= other.y && row < other.y + other.h);
+  if (!target) return null;
+  const zone = Math.max(1, target.w / 3);
+  const side = col < target.x + zone ? "left" : col >= target.x + target.w - zone ? "right" : null;
+  if (side === null) return null;
+  const width = Math.min(card.w, target.w - leastOf(fit.rules, target.id).w);
+  if (width < leastOf(fit.rules, card.id).w) return null;
+  const rest = target.w - width;
+  const moved = { ...card, y: target.y, w: width, x: side === "left" ? target.x : target.x + rest };
+  const kept = { ...target, w: rest, x: side === "left" ? target.x + width : target.x };
+  return new Map([[card.id, moved], [target.id, kept]]);
 }
 
 const overlaps = (a: CardPlace, b: CardPlace) => sharesColumns(a, b) && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -172,11 +195,14 @@ export function move(layout: HomeLayout, shown: ReadonlySet<string>, id: string,
   if (!card) return layout;
   const gap = fit ? gapAt(places.filter((item) => item.id !== id), fit.pointer, card.w, leastOf(fit.rules, id).w) : null;
   const moved = gap ? { ...card, ...gap } : { ...card, x: clamp(Math.round(x), 0, COLUMNS - card.w), y: Math.max(0, Math.round(y)) };
-  // Along its own row a card swaps with what it lands on; from another row it pushes down.
+  // Along its own row a card swaps with what it lands on. From another row, dropped at a card's left or right third,
+  // it shares that card's row; elsewhere it pushes down.
   if (!gap && Math.abs(card.y - moved.y) <= 1) {
     const aside = sideways(places.filter((item) => item.id !== id), moved, (other) => leastOf(fit?.rules ?? [], other).w);
     if (aside) return withPlaces(layout, pack([...aside, moved], { id, key: moved.y }));
   }
+  const split = gap || !fit ? null : splitAt(places.filter((item) => item.id !== id), card, fit);
+  if (split) return withPlaces(layout, pack(places.map((item) => split.get(item.id) ?? item), { id, key: split.get(id)!.y }));
   let key = centre(moved);
   if (moved.y > card.y) key = moved.y + moved.h;
   if (moved.y < card.y) key = moved.y;
@@ -189,8 +215,20 @@ export function resize(layout: HomeLayout, shown: ReadonlySet<string>, rules: re
   const card = places.find((item) => item.id === id);
   if (!card) return layout;
   const least = leastOf(rules, id);
-  const sized = { ...card, w: clamp(Math.round(w), least.w, COLUMNS - card.x), h: clamp(Math.round(h), least.h, MAX_H) };
-  return withPlaces(layout, pack(places.map((item) => (item.id === id ? sized : item)), { id, key: sized.y }));
+  const width = clamp(Math.round(w), least.w, COLUMNS - card.x);
+  const sized = { ...card, w: width, h: clamp(Math.round(h), least.h, MAX_H), fixed: width !== card.w ? true : card.fixed };
+  const right = card.x + card.w;
+  const edge = sized.x + sized.w;
+  // The cards that stand against its right edge on its row share the width with it: they take what it gives up, and
+  // give what it takes down to their least width; past that the pack puts them under it.
+  const neighbour = (other: CardPlace) => other.id !== id && other.x === right && Math.abs(other.y - card.y) <= 1 && other.y < card.y + card.h && card.y < other.y + other.h;
+  const next = places.map((item) => {
+    if (item.id === id) return sized;
+    if (!neighbour(item) || edge === right) return item;
+    const narrowed = item.x + item.w - edge;
+    return narrowed >= leastOf(rules, item.id).w ? { ...item, x: edge, w: narrowed } : item;
+  });
+  return withPlaces(layout, pack(next, { id, key: sized.y }));
 }
 
 /** One keyboard move: a column left or right, or past the next card above or below. The same layout when it cannot. */
@@ -249,20 +287,21 @@ export function parseLayout(value: unknown, rules: readonly CardRule[]): HomeLay
   const read: CardPlace[] = [];
   for (const item of cards as unknown[]) {
     if (item === null || typeof item !== "object") return null;
-    const { id, x, y, w, h, hidden } = item as Record<string, unknown>;
+    const { id, x, y, w, h, hidden, fixed } = item as Record<string, unknown>;
     if (typeof id !== "string" || id === "" || seen.has(id) || typeof hidden !== "boolean") return null;
+    if (fixed !== undefined && typeof fixed !== "boolean") return null;
     if (!isWhole(x) || !isWhole(y) || !isWhole(w) || !isWhole(h)) return null;
     const least = leastOf(rules, id);
     if (x < 0 || y < 0 || y > 1000 || w < least.w || x + w > COLUMNS || h < least.h || h > MAX_H) return null;
     seen.add(id);
-    read.push({ id, x, y, w, h, hidden });
+    read.push(fixed ? { id, x, y, w, h, hidden, fixed } : { id, x, y, w, h, hidden });
   }
   return { version: LAYOUT_VERSION, cards: read };
 }
 
 /** A layout as its file and its stored value: JSON, version 1, camelCase. */
 export function serialiseLayout(layout: HomeLayout, space?: number): string {
-  return JSON.stringify({ version: layout.version, cards: layout.cards.map(({ id, x, y, w, h, hidden }) => ({ id, x, y, w, h, hidden })) }, null, space);
+  return JSON.stringify({ version: layout.version, cards: layout.cards.map(({ id, x, y, w, h, hidden, fixed }) => (fixed ? { id, x, y, w, h, hidden, fixed } : { id, x, y, w, h, hidden })) }, null, space);
 }
 
 /** Reads a layout from text. Null when the text is no JSON or no layout. */

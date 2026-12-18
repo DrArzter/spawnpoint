@@ -200,7 +200,12 @@ function useTight(box: Readonly<{ current: HTMLDivElement | null }>, on: boolean
         if (width >= need.current) { need.current = 0; setTight(false); }
         return;
       }
-      const cut = Array.from(element.querySelectorAll<HTMLElement>(".c-tracklist-row > .c-track:not(.c-track-stack, .c-track-span)")).some((cell) => cell.scrollWidth > cell.clientWidth + 1);
+      // A cell is cut when its content is wider than the cell; a header cell also when it wraps to a second line
+      // (a state key), since the header is one line.
+      const cells = element.querySelectorAll<HTMLElement>(".c-tracklist-row > .c-track:not(.c-track-stack, .c-track-span)");
+      const heads = element.querySelectorAll<HTMLElement>(".c-tracklist-head > *:not(.c-sr)");
+      const cut = Array.from(cells).some((cell) => cell.scrollWidth > cell.clientWidth + 1)
+        || Array.from(heads).some((cell) => cell.scrollWidth > cell.clientWidth + 1 || cell.scrollHeight > cell.clientHeight + 1);
       if (cut) { need.current = width + TIGHT_SLACK; setTight(true); }
     };
     check();

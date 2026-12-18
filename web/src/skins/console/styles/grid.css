@@ -29,8 +29,7 @@ html[data-skin="console"] .c-grid-name {
   --c-min: 200px;
 }
 
-html[data-skin="console"] .c-grid-band,
-html[data-skin="console"] .c-grid-profile {
+html[data-skin="console"] .c-grid-band {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -79,13 +78,6 @@ html[data-skin="console"] .c-span-full {
 @media (min-width: 900px) {
   html[data-skin="console"] .c-grid-metrics > * {
     flex-basis: calc((100% - var(--c-rule)) / 2);
-  }
-}
-
-/* The profile: one column, then its two cards side by side from 1600px. */
-@media (min-width: 1600px) {
-  html[data-skin="console"] .c-grid-profile {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
 

@@ -1,15 +1,10 @@
-import { useState } from "react";
-
 import type { LinkedLoginAccount } from "../../api/contract";
 import { GoogleLoginButton } from "../../components/GoogleLogin";
 import { TelegramLoginButton } from "../../components/TelegramLogin";
-import { useSnackbar } from "../../components/ui/Snackbar";
-import type { AppearanceModel, LoginAccountsModel, LookModel, ProfileModel } from "../../core/models";
+import type { LoginAccountsModel, ProfileModel } from "../../core/models";
 import { Icon, type IconName } from "../../icons";
 import { PASSWORD_MAXIMUM_LENGTH, PASSWORD_MINIMUM_LENGTH } from "../../lib/signin";
-import { DEFAULT_ACCENT, parseHex } from "../../styles/accent";
-import type { ThemePreference } from "../../telegram";
-import { Choice, Choices, Empty, Field, Indicator, Key, LoadError, Overflow, Page, Panel, SkeletonRows, TextInput, Verb, Verbs } from "./ui";
+import { Empty, Field, Indicator, LoadError, Overflow, Page, Panel, SkeletonRows, TextInput, Verb, Verbs } from "./ui";
 import { t } from "../../i18n";
 
 export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
@@ -30,74 +25,8 @@ export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
           <Verb action={model.signOut} />
         </Verbs>
       </header>
-      <Appearance language={model.language} look={model.look} model={model.appearance} />
       <LoginAccounts model={model.loginAccounts} />
     </Page>
-  );
-}
-
-const THEMES: readonly { id: ThemePreference; label: string }[] = [
-  { id: "system", label: t("profile.system") },
-  { id: "light", label: t("profile.light") },
-  { id: "dark", label: t("profile.dark") },
-];
-
-function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel; look: LookModel | null; language: LookModel }>) {
-  const notify = useSnackbar();
-  const [draft, setDraft] = useState(model.accent);
-
-  function save(next: { theme?: ThemePreference; accent?: string }) {
-    const writes: Promise<void>[] = [];
-    if (next.theme) writes.push(model.setPreference(next.theme));
-    if (next.accent) writes.push(model.setAccent(next.accent));
-    Promise.all(writes).catch((error: unknown) => {
-      notify({ tone: "error", message: error instanceof Error ? error.message : t("profile.appearanceCouldNotSaved") });
-    });
-  }
-
-  function commitAccent(value: string) {
-    setDraft(value);
-    if (parseHex(value) !== null) save({ accent: value.trim().toLowerCase() });
-  }
-
-  const valid = parseHex(draft) !== null;
-  return (
-    <Panel name={t("profile.appearance")}>
-      <div className="t-settings">
-        <div className="t-setting">
-          <span className="t-setting-label" id="t-appearance-theme">{t("profile.theme")}</span>
-          <Choices label={t("profile.theme")}>
-            {THEMES.map((option) => <Choice key={option.id} onClick={() => save({ theme: option.id })} pressed={model.preference === option.id}>{option.label}</Choice>)}
-          </Choices>
-        </div>
-        {look && (
-          <div className="t-setting">
-            <span className="t-setting-label">{t("profile.look")}</span>
-            <Choices label={t("profile.look")}>
-              {look.options.map((option) => <Choice data-action={option.choose.id} key={option.id} onClick={option.choose.run} pressed={option.id === look.current} title={option.choose.hint}>{option.name}</Choice>)}
-            </Choices>
-          </div>
-        )}
-        <div className="t-setting">
-          <span className="t-setting-label">{t("profile.language")}</span>
-          <Choices label={t("profile.language")}>
-            {language.options.map((option) => <Choice data-action={option.choose.id} key={option.id} lang={option.id} onClick={option.choose.run} pressed={option.id === language.current} title={option.choose.hint}>{option.name}</Choice>)}
-          </Choices>
-        </div>
-        <div className="t-setting">
-          <span className="t-setting-label">{t("profile.accent")}</span>
-          <div className="t-accent-row">
-            <label className="t-accent-well">
-              <input aria-label={t("profile.pickAccentColour")} onChange={(event) => commitAccent(event.target.value)} type="color" value={parseHex(draft) ? draft : model.accent} />
-            </label>
-            <Field hideLabel hint={valid ? undefined : t("profile.sixHexDigitsExample")} label={t("profile.accentColourHex")}>
-              <TextInput mono onChange={(event) => commitAccent(event.target.value)} spellCheck={false} value={draft} />
-            </Field>
-            <Key disabled={model.accent === DEFAULT_ACCENT} label={t("profile.reset")} onClick={() => { setDraft(DEFAULT_ACCENT); save({ accent: DEFAULT_ACCENT }); }} />
-          </div>
-        </div>
-      </div>
-    </Panel>
   );
 }
 

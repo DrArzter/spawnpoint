@@ -184,6 +184,11 @@ html[data-skin="console"] .c-rail-slot {
   align-items: center;
 }
 
+/* The gear (ADR-0127) takes the rail's free height above it, so it rests at the foot. */
+html[data-skin="console"] .c-rail-slot[data-foot] {
+  margin-top: auto;
+}
+
 html[data-skin="console"] .c-rail-divider {
   width: 44px;
   margin: 6px 0 12px;

@@ -8,7 +8,7 @@ import { cx } from "../../../lib/cx";
  * column; fixed kinds keep the accepted column counts. Every kind stretches
  * the cards of one row to one height (R11).
  */
-export type GridKind = "detail" | "stat" | "name" | "band" | "metrics" | "profile";
+export type GridKind = "detail" | "stat" | "name" | "band" | "metrics";
 
 /** Whether a card is drawn as a cell of a grid's ruled panel (true) or as a framed panel of its own. */
 export const InGrid = createContext(false);

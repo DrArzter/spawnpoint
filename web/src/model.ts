@@ -4,7 +4,9 @@ import type { AccessPermission, AccessRole } from "../../contract/access";
 export type { SettingDefinition, SettingValue } from "../../contract/settings";
 /** What GET /control-plane sends (contract/control-plane.ts). */
 export type { ControlPlaneSnapshot, Deployment, Game, GamePresentation, Host, Operation, Preset, ReleasePointer, SessionStopFailure, StopFailureReason, Wipe, World, WorldGameSettings, WorldSession } from "../../contract/control-plane";
-export type Page = "worlds" | "releases" | "access" | "profile";
+export type Page = "worlds" | "releases" | "access" | "profile" | "settings";
+/** A section of the Settings page (ADR-0127). */
+export type SettingsSection = "appearance" | "features";
 export type AccessTab = "users" | "roles" | "notifications";
 export type ServerState = "stopped" | "starting" | "running" | "stopping" | "moving" | "unknown";
 

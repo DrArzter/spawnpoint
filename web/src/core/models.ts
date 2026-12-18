@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import type { AccessCandidate, AccessInvitation, ApiFailureKind, AssistantModel, BackupEntry, HostMetrics, LinkedLoginAccount, MetricRange, ModSortKey, ModSource, ModSourceFilter, Spend, SubscriptionState } from "../api/contract";
 import type { ModSortDirection } from "./release-mods";
 import type { StatusDescriptor } from "./status";
-import type { AccessTab, ControlPlaneSnapshot, Game, Member, Operation, OwnerBootstrap, Page, PermissionInfo, Preset, Role, ServerState, Wipe, World, WorldTab } from "../model";
+import type { AccessTab, ControlPlaneSnapshot, Game, Member, Operation, OwnerBootstrap, Page, PermissionInfo, Preset, Role, ServerState, SettingsSection, Wipe, World, WorldTab } from "../model";
+import type { FlagChange } from "../../../contract/flags";
 import type { WorldsView } from "../routing";
 import type { SessionReason } from "../session";
 import type { Theme, ThemePreference, ViewerProfile } from "../telegram";
@@ -725,14 +726,37 @@ export type ProfileModel = Readonly<{
   role: Role | undefined;
   viewer: ViewerProfile;
   avatar: AvatarModel;
+  signOut: Action;
+  openInBrowser: Action | null;
+  loginAccounts: LoginAccountsModel;
+}>;
+
+// --- settings (ADR-0127) -------------------------------------------------------
+
+/** The Settings page: how the panel looks for this person, and the owner's feature switches. */
+export type SettingsModel = Readonly<{
+  section: SettingsSection;
   appearance: AppearanceModel;
   /** Null while only one face is switched on: there is nothing to choose. */
   look: LookModel | null;
   /** The language the console speaks, chosen per browser; the same shape as the look. */
   language: LookModel;
-  signOut: Action;
-  openInBrowser: Action | null;
-  loginAccounts: LoginAccountsModel;
+  /** Null without flags.manage: the section is not offered. */
+  features: FeaturesModel | null;
+}>;
+
+/** The feature flags as the owner switches them; the same states as the notification switches. */
+export type FeaturesModel = Readonly<{
+  state: "loading" | "ready" | "saving" | "error";
+  error: string;
+  kind: ApiFailureKind | null;
+  /** Present only while the load failed: there is nothing to retry otherwise. */
+  retry: Action | null;
+  saveStatus: string;
+  capabilities: readonly Readonly<{ id: string; off: boolean }>[];
+  changes: readonly FlagChange[];
+  /** Switches one capability on or off for every person. */
+  toggle: (id: string, label: string) => Action;
 }>;
 
 // --- dialogs and sheets ------------------------------------------------------
@@ -926,7 +950,8 @@ export type PageModel =
   | Readonly<{ page: "world"; world: WorldModel }>
   | Readonly<{ page: "releases"; releases: ReleasesModel }>
   | Readonly<{ page: "access"; access: AccessModel }>
-  | Readonly<{ page: "profile"; profile: ProfileModel }>;
+  | Readonly<{ page: "profile"; profile: ProfileModel }>
+  | Readonly<{ page: "settings"; settings: SettingsModel }>;
 
 export type ConsoleShellModel = Readonly<{
   shell: ShellModel;

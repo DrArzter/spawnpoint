@@ -4,22 +4,15 @@ import type { LinkedLoginAccount } from "../../api/contract";
 import { GoogleLoginButton } from "../../components/GoogleLogin";
 import { TelegramLoginButton } from "../../components/TelegramLogin";
 import { action, type Action } from "../../core/actions";
-import type { AppearanceModel, AvatarModel, LoginAccountsModel, LookModel, ProfileModel } from "../../core/models";
+import type { AvatarModel, LoginAccountsModel, ProfileModel } from "../../core/models";
 import { PASSWORD_MAXIMUM_LENGTH, PASSWORD_MINIMUM_LENGTH } from "../../lib/signin";
-import { DEFAULT_ACCENT, parseHex } from "../../styles/accent";
-import { PALETTES, type Palette } from "../../styles/palette";
-import type { ThemePreference } from "../../telegram";
 import type { IconName } from "../../icons";
-import { PALETTE_ACCENT } from "./ui/accent";
-import { Choice, type ChoiceOption } from "./ui/Choice";
-import { Setting, Settings } from "./ui/Setting";
 import { ActionButton } from "./ui/ActionButton";
 import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
 import { Copy } from "./ui/Copy";
 import { LoadError } from "./ui/Empty";
-import { ColourInput, Field, FieldAction, TextInput } from "./ui/Fields";
-import { Grid } from "./ui/Grid";
+import { Field, TextInput } from "./ui/Fields";
 import { Indicator } from "./ui/Indicator";
 import { MarkedText } from "./ui/MarkedText";
 import { Notice } from "./ui/Notice";
@@ -27,11 +20,11 @@ import { Overflow } from "./ui/Overflow";
 import { PageHeader } from "./ui/PageHeader";
 import { Grow, Page } from "./ui/Page";
 import { SidePanel } from "./ui/SidePanel";
-import { useToast } from "./ui/Toast";
 import { TrackList, TrackTitle, type Track } from "./ui/TrackList";
 import { t } from "../../i18n";
 
-// Profile: the name, its role and its id at the start, the verbs at the end edge; the skin's only theme control.
+// Profile: the name, its role and its id at the start, the verbs at the end edge; the person's sign-in methods below.
+// How the panel looks is on the Settings page (ADR-0127).
 export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
   const { member, role, viewer } = model;
   return (
@@ -52,12 +45,9 @@ export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
         lead={<Overflow actions={avatarActions(model.avatar)} avatar={{ name: member.name, photoUrl: viewer.photoUrl, size: "lg" }} label={t("profile.changePicture")} />}
         title={member.name}
       />
-      {/* Nothing here can grow: a still Grow ends the page, its settings at the top (R14). */}
+      {/* Nothing here can grow: a still Grow ends the page, its card at the top (R14). */}
       <Grow still>
-        <Grid kind="profile">
-          <SignInMethods model={model.loginAccounts} />
-          <Appearance language={model.language} look={model.look} model={model.appearance} />
-        </Grid>
+        <SignInMethods model={model.loginAccounts} />
       </Grow>
     </Page>
     {model.loginAccounts.form && <PasswordPanel form={model.loginAccounts.form} />}
@@ -67,88 +57,6 @@ export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
 
 function avatarActions(model: AvatarModel): readonly Action[] {
   return model.remove ? [model.change, model.remove] : [model.change];
-}
-
-const THEMES: readonly ChoiceOption<ThemePreference>[] = [
-  { value: "light", label: t("profile.light"), icon: "light_mode" },
-  { value: "dark", label: t("profile.dark"), icon: "dark_mode" },
-  { value: "system", label: t("profile.system"), icon: "contrast" },
-];
-
-const AMBIENT: readonly ChoiceOption<"on" | "off">[] = [
-  { value: "on", label: t("profile.ambientOn") },
-  { value: "off", label: t("profile.ambientOff") },
-];
-
-const PALETTE_LABEL: Readonly<Record<Palette, string>> = {
-  iris: t("profile.paletteIris"),
-  autumn: t("profile.paletteAutumn"),
-  winter: t("profile.paletteWinter"),
-  spring: t("profile.paletteSpring"),
-  summer: t("profile.paletteSummer"),
-};
-
-// The palettes come from the registry, each shown by its ground, surface and accent (tokens.css).
-const PALETTE_OPTIONS: readonly ChoiceOption<Palette>[] = PALETTES.map((palette) => ({ value: palette, label: PALETTE_LABEL[palette], palette }));
-
-/** One setting: its name at the start, its control at the end, on the rows' shared tracks (a phone stacks them). */
-function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel; look: LookModel | null; language: LookModel }>) {
-  const toast = useToast();
-  const choosePalette = (next: Palette) => {
-    model.setPalette(next).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.paletteCouldNotSaved"), "err"));
-  };
-  const chooseAmbient = (next: "on" | "off") => {
-    model.setAmbient(next === "on").catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.ambientCouldNotSaved"), "err"));
-  };
-  const choose = (next: ThemePreference) => {
-    model.setPreference(next).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.themeCouldNotSaved"), "err"));
-  };
-  // The iris is the face's own accent; a colour picked here overrides it until Reset.
-  const pick = (next: string) => {
-    if (parseHex(next) === null) return;
-    model.setAccent(next.trim().toLowerCase()).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.accentCouldNotSaved"), "err"));
-  };
-  const chosen = model.accent.toLowerCase() !== DEFAULT_ACCENT;
-  // Without a pick the well shows what the console draws: the palette's own accent.
-  const shown = chosen && parseHex(model.accent) ? model.accent : PALETTE_ACCENT[model.palette];
-  const reset = action("appearance.accent.reset", t("profile.reset"), () => pick(DEFAULT_ACCENT));
-  const chooseFrom = (options: readonly Readonly<{ id: string; choose: Action }>[]) => (id: string) => {
-    const choice = options.find((option) => option.id === id)?.choose;
-    if (choice && !choice.disabled) choice.run();
-  };
-  const optionsOf = (options: readonly Readonly<{ id: string; name: string; choose: Action }>[]) => options.map((option) => ({ value: option.id, label: option.name, action: option.choose.id }));
-  return (
-    <Card body="flush" title={t("profile.appearance")}>
-      <Settings>
-        <Setting label={t("profile.theme")}>
-          <Choice label={t("profile.theme")} name="theme" onChange={choose} options={THEMES} value={model.preference} />
-        </Setting>
-        {look && (
-          <Setting label={t("profile.look")}>
-            <Choice grows label={t("profile.look")} name="look" onChange={chooseFrom(look.options)} options={optionsOf(look.options)} value={look.current} />
-          </Setting>
-        )}
-        <Setting label={t("profile.language")}>
-          <Choice grows label={t("profile.language")} name="language" onChange={chooseFrom(language.options)} options={optionsOf(language.options)} value={language.current} />
-        </Setting>
-        <Setting label={t("profile.palette")}>
-          <Choice grows label={t("profile.palette")} name="palette" onChange={choosePalette} options={PALETTE_OPTIONS} value={model.palette} />
-        </Setting>
-        <Setting label={t("profile.ambient")}>
-          <Choice label={t("profile.ambient")} name="ambient" onChange={chooseAmbient} options={AMBIENT} value={model.ambient ? "on" : "off"} />
-        </Setting>
-        <Setting label={t("profile.accent")}>
-          {/* The well, its hex and Reset are one FieldAction row: Reset at the well's height and line. */}
-          <FieldAction className="c-profile-accent">
-            <ColourInput aria-label={t("profile.accent")} onChange={(event) => pick(event.target.value)} value={shown} />
-            <span className="c-mono">{shown.toUpperCase()}</span>
-            {/* Reset shows only while a picked colour overrides the palette's own accent. */}
-            {chosen && <ActionButton action={reset} variant="ghost" />}
-          </FieldAction>
-        </Setting>
-      </Settings>
-    </Card>
-  );
 }
 
 const providers: Readonly<Record<string, { label: string; icon: IconName }>> = {

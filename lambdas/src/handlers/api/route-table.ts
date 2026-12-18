@@ -18,6 +18,7 @@ import { consoleRoutes } from "./console-routes.ts";
 import { worldConfigRoutes } from "./world-config-routes.ts";
 import { worldLogRoutes } from "./world-log-routes.ts";
 import { assistantRoutes } from "./assistant-routes.ts";
+import { flagsRoutes } from "./flags-routes.ts";
 import { assistantConfig } from "./assistant-wiring.ts";
 import { invitationsRoutes } from "./invitations-routes.ts";
 import { oauthRoutes } from "./oauth-routes.ts";
@@ -25,7 +26,7 @@ import { mcpRoutes } from "./mcp-routes.ts";
 import { composeRoutes, withoutTools } from "./routing.ts";
 import { type CatalogueTool, toolCatalogue } from "./tool-catalogue.ts";
 import { capabilitiesForRoutes, switchedOffRoutes } from "./capabilities.ts";
-import { ALL_ON, type FeatureFlags } from "./feature-flags.ts";
+import { ALL_ON, type FeatureFlags, type FlagStore } from "./feature-flags.ts";
 import { type Route } from "./routing.ts";
 
 /** The route table as one deployment serves it, under its feature flags (ADR-0107). */
@@ -43,7 +44,7 @@ export type ApiDeployment = Readonly<{
 // session handlers. Feature modules never depend on this composition root.
 // Every route says whether it is a tool (ADR-0095); whole groups that are a
 // person's own sign-in, session or profile, or an agent's own way in, are not.
-export function apiDeployment(flags: FeatureFlags): ApiDeployment {
+export function apiDeployment(flags: FeatureFlags, flagStore: FlagStore | null = null): ApiDeployment {
   let catalogue: readonly CatalogueTool[] | null = null;
   const tools = () => {
     catalogue ??= toolCatalogue(table);
@@ -65,6 +66,7 @@ export function apiDeployment(flags: FeatureFlags): ApiDeployment {
     withoutTools("a person's own session", sessionRoutes(sessionFlags)),
     withoutTools("a person's own profile", profileRoutes),
     withoutTools("a person's own inbox", notificationsRoutes),
+    withoutTools("the owner's switches for every person", flagsRoutes(flagStore, flags, () => capabilitiesForRoutes(table))),
     accessRoutes,
     accessInvitationsRoutes,
     controlPlaneRoutes,

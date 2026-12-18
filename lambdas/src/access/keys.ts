@@ -117,3 +117,8 @@ export const assistantConversationPartition = (identityId: string): string => `$
 
 /** The last good read of the account's AWS spend (ADR-0124): one item, shared by every container of the API. */
 export const spendCacheKey: TableKey = { pk: "SPEND", sk: "THIS_MONTH" };
+
+/** The feature flag changes (ADR-0127), one partition for the deployment. */
+export const flagChangePartition = "FLAGCHANGES";
+/** One change in that partition, ordered by when it was made. */
+export const flagChangeSortKey = (at: string, changeId: string): string => `${at}#${changeId}`;

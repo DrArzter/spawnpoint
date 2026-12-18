@@ -3,6 +3,7 @@ import type { ConsoleEntry } from "../../../contract/console";
 import type { HostMetrics, MetricRange } from "../../../contract/metrics";
 import type { BackupInventory } from "../../../contract/backups";
 import type { Spend } from "../../../contract/spend";
+import type { FlagsView } from "../../../contract/flags";
 import type { ApiErrorCode } from "../../../contract/errors";
 import type { AccessCandidate, AccessIdentity, AccessInvitation, AccessInvitationCheck, AccessRole, AccessRoleDirectory, AppearancePreference, InvitationRecipient, InvitationSummary, IssuedAccessInvitation, LinkedLoginAccounts, LoginOptions, SubscriptionState, VisitorSession, ActiveSession as ServedSession } from "../../../contract/access";
 import type { OperationProgress } from "../../../contract/operations";
@@ -35,6 +36,7 @@ export type { ModChange, ModChanges, ModCollection, ModCollectionEntry, ModColle
 export type { ConfigFile, ConfigFileContent, ConfigFileList, ConfigFileSource, SavedConfigFile } from "../../../contract/config-files";
 export type { BackupInventory, ConsoleEntry, HostMetrics, MetricRange, OperationProgress, Spend };
 export type { SpendPoint, SpendService } from "../../../contract/spend";
+export type { FlagChange, FlagsView } from "../../../contract/flags";
 export type { BackupEntry } from "../../../contract/backups";
 export type { HostLogLine, OperationStep } from "../../../contract/operations";
 export type { HostMetricPoint, HostMetricSeries } from "../../../contract/metrics";
@@ -313,6 +315,10 @@ export type SpawnpointApi = Readonly<{
   loadWorldMetrics(gameId: string, worldId: string, range: MetricRange): Promise<HostMetrics | null>;
   /** This month's AWS spend for the account, up to six hours old (ADR-0124). */
   loadSpend(): Promise<Spend>;
+  /** The feature flags as the Settings page shows them, with their recent changes (ADR-0127). */
+  loadFlags(): Promise<FlagsView>;
+  /** Switches off exactly these capabilities, for every person; answers what is now off. */
+  saveFlags(off: readonly string[]): Promise<readonly string[]>;
   /** One operation of the world; null when the API does not know it. */
   loadOperationProgress(gameId: string, worldId: string, operationId: string): Promise<OperationProgress | null>;
   /** The world's recent console commands, newest first; a pending one is settled on read. */

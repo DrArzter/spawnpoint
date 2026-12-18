@@ -64,8 +64,8 @@ export const STATES = [
   // The terminal draws the password form in the page, not on a surface.
   { name: "password", route: "/?demo&latency=0#/profile", steps: [{ action: "accounts.password.change" }], skins: ["console"] },
   // Every pick-one list open: the language list and the palette list with its previews (Choice).
-  { name: "choice-language", route: "/?demo&latency=0#/profile", steps: [{ click: "[data-choice='language'] [aria-haspopup=listbox]" }], skins: ["console"] },
-  { name: "choice-palette", route: "/?demo&latency=0#/profile", steps: [{ click: "[data-choice='palette'] [aria-haspopup=listbox]" }], skins: ["console"] },
+  { name: "choice-language", route: "/?demo&latency=0#/settings/appearance", steps: [{ click: "[data-choice='language'] [aria-haspopup=listbox]" }], skins: ["console"] },
+  { name: "choice-palette", route: "/?demo&latency=0#/settings/appearance", steps: [{ click: "[data-choice='palette'] [aria-haspopup=listbox]" }], skins: ["console"] },
   { name: "shortcuts", route: "/?demo&latency=0#/worlds/minecraft", steps: [{ key: "?" }], skins: ["console"] },
   { name: "tooltip", route: WORLD, steps: [{ focus: "[data-tip]" }], skins: ["console"] },
   // A mod's source is a mark with its name in the tooltip. The mods sit below the fold: the second focus lands after the scroll that closed the first tip.

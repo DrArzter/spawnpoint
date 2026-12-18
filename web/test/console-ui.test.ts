@@ -410,8 +410,9 @@ test("Frame: Home is current on the overview and Worlds is not; Access carries t
     requests: 2,
   });
   const items = frameItems(shell);
-  assert.deepEqual(items.map((item) => [item.key, item.current]), [["home", true], ["worlds", false], ["access", false], ["profile", false]]);
+  assert.deepEqual(items.map((item) => [item.key, item.current]), [["home", true], ["worlds", false], ["access", false], ["profile", false], ["settings", false]]);
   assert.equal(items.find((item) => item.key === "access")?.badge, 2);
+  assert.equal(items.at(-1)?.foot, true, "the gear rests at the rail's foot (ADR-0127)");
   assert.equal(frameItems({ ...shell, overview: { ...shell.overview!, current: false } }).find((item) => item.key === "worlds")?.current, true);
 });
 

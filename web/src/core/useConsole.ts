@@ -260,7 +260,7 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
   const scoped = (page: Page) => routeHash({ page, accessTab: route.accessTab, gameId: game?.id ?? null, worldId: null });
   const navItems = visibleNavigation(granted, capabilities)
     .map((item) => ({ id: item.id, label: item.label, href: scoped(item.id) }));
-  const page: Page = route.page === "profile" || navItems.some((item) => item.id === route.page) ? route.page : "worlds";
+  const page: Page = route.page === "profile" || route.page === "settings" || navItems.some((item) => item.id === route.page) ? route.page : "worlds";
 
   const directory = useAccessDirectory({ session, canRead: granted.has("access.read"), canManage: granted.has("access.manage"), notify });
   const viewer = viewerOf(session);
@@ -350,7 +350,7 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
     setStoredGame(game.id);
     // A bare #/home is the root Home: it keeps no game (step 6).
     const rootHome = route.page === "worlds" && route.worldsView === "overview" && route.gameId === null;
-    if (!rootHome && route.page !== "access" && route.page !== "profile" && route.gameId !== game.id) navigate({ gameId: game.id, worldId: route.worldId }, { replace: true });
+    if (!rootHome && route.page !== "access" && route.page !== "profile" && route.page !== "settings" && route.gameId !== game.id) navigate({ gameId: game.id, worldId: route.worldId }, { replace: true });
   }, [game?.id, route.page, route.gameId]);
 
   async function runBuild(target: Game, preset: Preset) {
@@ -545,7 +545,7 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
   const inbox = useInbox(inboxRevision, gameOf);
 
   const shell: ShellModel = {
-    navigation: [...navItems, { id: "profile" as const, label: t("common.profile"), href: "#/profile" }].map((item): NavigationItem => ({ ...item, current: item.id === page })),
+    navigation: [...navItems, { id: "profile" as const, label: t("common.profile"), href: "#/profile" }, { id: "settings" as const, label: t("common.settings"), href: "#/settings/appearance" }].map((item): NavigationItem => ({ ...item, current: item.id === page })),
     page,
     scope: {
       game,

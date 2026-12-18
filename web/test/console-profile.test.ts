@@ -6,9 +6,10 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { ConfirmationModel, ConnectionFieldsModel, CreatePresetModel, PresetFieldModel, CreateWorldModel, GameSettingsModel, InvitationModel, ProfileModel, WorldSettingsModel } from "../src/core/models.ts";
+import type { ConfirmationModel, ConnectionFieldsModel, CreatePresetModel, PresetFieldModel, CreateWorldModel, GameSettingsModel, InvitationModel, FeaturesModel, ProfileModel, SettingsModel, WorldSettingsModel } from "../src/core/models.ts";
 import { ConfirmationDialog, CreatePresetSheet, CreateWorldSheet, GameSettingsSheet, InvitationSheet, WorldSettingsSheet } from "../src/skins/console/Dialogs.tsx";
 import { Profile } from "../src/skins/console/Profile.tsx";
+import { Settings } from "../src/skins/console/Settings.tsx";
 import { aGame, aMember, aPreset, aRole, aWorld, noop, spy } from "./support/fixtures.ts";
 
 const world = aWorld();
@@ -19,9 +20,6 @@ const profile: ProfileModel = {
   role: aRole({ id: "role-a", name: "Role A" }),
   viewer: { displayName: "Kai Ashby", inTelegram: false },
   avatar: { change: spy("profile.avatar.change", "Change picture"), remove: null },
-  appearance: { preference: "dark", theme: "dark", accent: "#5747e0", setPreference: async () => undefined, setAccent: async () => undefined, palette: "iris", setPalette: async () => undefined, ambient: true, setAmbient: async () => undefined },
-  look: { current: "console", options: [{ id: "terminal", name: "Terminal", choose: spy("look.terminal", "Terminal") }] },
-  language: { current: "en", options: [{ id: "en", name: "English", choose: spy("language.en", "English", { disabled: true }) }, { id: "ru", name: "Русский", choose: spy("language.ru", "Русский") }] },
   signOut: spy("profile.signout", "Sign out"),
   openInBrowser: null,
   loginAccounts: {
@@ -34,6 +32,15 @@ const profile: ProfileModel = {
     rowActions: () => [spy("accounts.password.change", "Change password"), spy("accounts.password.reset", "Send reset link")],
   },
 } as ProfileModel;
+
+// Appearance moved from Profile to Settings (ADR-0127).
+const settings: SettingsModel = {
+  section: "appearance",
+  appearance: { preference: "dark", theme: "dark", accent: "#5747e0", setPreference: async () => undefined, setAccent: async () => undefined, palette: "iris", setPalette: async () => undefined, ambient: true, setAmbient: async () => undefined },
+  look: { current: "console", options: [{ id: "terminal", name: "Terminal", choose: spy("look.terminal", "Terminal") }] },
+  language: { current: "en", options: [{ id: "en", name: "English", choose: spy("language.en", "English", { disabled: true }) }, { id: "ru", name: "Русский", choose: spy("language.ru", "Русский") }] },
+  features: null,
+};
 
 const fleet: ConnectionFieldsModel = { placement: "fleet", setPlacement: noop, fleetAvailable: true, connectivity: "raw", setConnectivity: noop, dnsAvailable: true, connections: connectionOptions("fleet", true) };
 const persistent: ConnectionFieldsModel = { ...fleet, placement: "configured", connectivity: "zerotier", connections: connectionOptions("configured", true) };
@@ -48,8 +55,8 @@ test("profile: the name is the title, the role chip follows it at the start, and
   assert.doesNotMatch(roleless, /c-chip/, "no role, no chip");
 });
 
-test("profile: Appearance is one row a setting, each a Choice; the theme a segmented row with icons, the look a list whose options carry their Actions", () => {
-  const markup = renderToStaticMarkup(createElement(Profile, { model: profile }));
+test("settings: Appearance is one row a setting, each a Choice; the theme a segmented row with icons, the look a list whose options carry their Actions", () => {
+  const markup = renderToStaticMarkup(createElement(Settings, { model: settings }));
   assert.equal(markup.match(/class="c-setting"/g)?.length, 6, "theme, look, language, palette, ambient motion and accent");
   const theme = markup.match(/data-choice="theme">.*?<\/div><\/span>/s)?.[0] ?? "";
   assert.equal(theme.match(/role="radio"/g)?.length, 3);
@@ -57,28 +64,28 @@ test("profile: Appearance is one row a setting, each a Choice; the theme a segme
   assert.match(markup, /data-choice="look"/);
   assert.match(markup, /data-action="look\.terminal"[^>]*role="option"/, "a look option carries its Action");
   assert.match(markup, /data-action="language\.ru"[^>]*role="option"/);
-  const single = renderToStaticMarkup(createElement(Profile, { model: { ...profile, look: null } }));
+  const single = renderToStaticMarkup(createElement(Settings, { model: { ...settings, look: null } }));
   assert.doesNotMatch(single, /data-choice="look"/, "with one face switched on there is no look to choose");
   assert.equal(single.match(/class="c-setting"/g)?.length, 5);
 });
 
-test("profile: the accent well, its hex in mono, and a worded ghost Reset only while a picked colour overrides the palette", () => {
-  const picked = renderToStaticMarkup(createElement(Profile, { model: profile }));
+test("settings: the accent well, its hex in mono, and a worded ghost Reset only while a picked colour overrides the palette", () => {
+  const picked = renderToStaticMarkup(createElement(Settings, { model: settings }));
   assert.match(picked, /aria-label="Accent"[^>]*type="color"[^>]*value="#5747e0"|type="color"[^>]*value="#5747e0"/);
   assert.match(picked, /<span class="c-mono">#5747E0<\/span>/);
   const reset = picked.match(/<button[^>]*data-action="appearance\.accent\.reset"[^>]*>.*?<\/button>/s)?.[0] ?? "";
   assert.match(reset, /class="c-btn c-btn-ghost"/, "Reset takes the well's height in its FieldAction row");
   assert.match(picked, /<div class="c-field-action c-profile-accent" data-layout="field-action"><input[^>]*type="color"/, "the well, its hex and Reset are one FieldAction row");
   assert.doesNotMatch(reset, /<svg|aria-disabled/, "no icon on a worded button, and never shown refused");
-  const plain = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, accent: "#1a73e8" } } }));
+  const plain = renderToStaticMarkup(createElement(Settings, { model: { ...settings, appearance: { ...settings.appearance, accent: "#1a73e8" } } }));
   assert.doesNotMatch(plain, /appearance\.accent\.reset/, "nothing to reset, no Reset");
   assert.match(plain, /type="color"[^>]*value="#5747e0"|value="#5747e0"[^>]*type="color"/, "without a pick the well shows the iris");
-  const winter = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, accent: "#1a73e8", palette: "winter" } } }));
+  const winter = renderToStaticMarkup(createElement(Settings, { model: { ...settings, appearance: { ...settings.appearance, accent: "#1a73e8", palette: "winter" } } }));
   assert.match(winter, /type="color"[^>]*value="#0a6f86"|value="#0a6f86"[^>]*type="color"/, "without a pick the well shows the palette's own accent");
 });
 
-test("profile: the palette is a list from the registry, each option with its preview, the current one selected", () => {
-  const markup = renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, palette: "autumn" } } }));
+test("settings: the palette is a list from the registry, each option with its preview, the current one selected", () => {
+  const markup = renderToStaticMarkup(createElement(Settings, { model: { ...settings, appearance: { ...settings.appearance, palette: "autumn" } } }));
   const list = markup.match(/data-choice="palette">.*?role="listbox"[^>]*>(.*?)<\/div><\/div><\/span>/s)?.[1] ?? "";
   const labels = [...list.matchAll(/class="c-choice-text">([^<]+)/g)].map((match) => match[1]);
   assert.deepEqual(labels, ["Iris", "Autumn", "Winter", "Spring", "Summer"]);
@@ -237,9 +244,45 @@ test("create preset: a list row waits, and offers Try again when its list fails"
   assert.match(failed, /The list of versions is not available\./, "the reason is Try again's tooltip");
 });
 
-test("profile: Ambient motion is an On and Off choice that shows the account's switch", () => {
-  const part = (ambient: boolean) => renderToStaticMarkup(createElement(Profile, { model: { ...profile, appearance: { ...profile.appearance, ambient } } })).match(/data-choice="ambient">.*?<\/div><\/span>/s)?.[0] ?? "";
+test("settings: Ambient motion is an On and Off choice that shows the account's switch", () => {
+  const part = (ambient: boolean) => renderToStaticMarkup(createElement(Settings, { model: { ...settings, appearance: { ...settings.appearance, ambient } } })).match(/data-choice="ambient">.*?<\/div><\/span>/s)?.[0] ?? "";
   assert.equal(part(true).match(/role="radio"/g)?.length, 2);
   assert.match(part(true), /aria-checked="true"[^>]*><span>On<\/span>/);
   assert.match(part(false), /aria-checked="true"[^>]*><span>Off<\/span>/);
+});
+
+const features: FeaturesModel = {
+  state: "ready", error: "", kind: null, retry: null, saveStatus: "",
+  capabilities: [{ id: "backups", off: false }, { id: "worldLog", off: true }],
+  changes: [{ id: "c1", at: "2026-12-16T09:20:00.000Z", identityId: "i1", displayName: null, turnedOff: ["worldLog"], turnedOn: ["backups"] }],
+  toggle: (id, label) => spy(`features.${id}`, label),
+};
+
+test("settings: the sections are a list column without a filter; Features shows only to its holder", () => {
+  const plain = renderToStaticMarkup(createElement(Settings, { model: settings }));
+  assert.match(plain, /href="#\/settings\/appearance"[^>]*>/);
+  assert.doesNotMatch(plain, /#\/settings\/features/, "without flags.manage there is no Features section");
+  assert.doesNotMatch(plain, /c-lcol-head|type="search"/, "two sections need no filter");
+  const owner = renderToStaticMarkup(createElement(Settings, { model: { ...settings, features } }));
+  assert.match(owner, /href="#\/settings\/features"/);
+  assert.match(owner, /aria-current="true"[^>]*href="#\/settings\/appearance"|href="#\/settings\/appearance"[^>]*aria-current="true"/);
+});
+
+test("settings: Features is one switch a capability, on when the flags leave it on, and the changes name who made them", () => {
+  const markup = renderToStaticMarkup(createElement(Settings, { model: { ...settings, section: "features", features } }));
+  assert.match(markup, /<h1[^>]*>Features/);
+  const on = markup.match(/<input[^>]*data-action="features\.backups"[^>]*>/)?.[0] ?? "";
+  const off = markup.match(/<input[^>]*data-action="features\.worldLog"[^>]*>/)?.[0] ?? "";
+  assert.match(on, /checked=""/, "a capability the flags leave on is checked");
+  assert.doesNotMatch(off, /checked=""/);
+  assert.match(on, /aria-label="Backups"/);
+  assert.match(markup, /Off: World log · On: Backups/);
+  assert.match(markup, /Deleted person/, "a deleted person's change keeps its row without a name");
+  assert.doesNotMatch(markup, /data-choice="theme"/, "one section at a time");
+});
+
+test("settings: a Features load that failed offers Try again in place of the switches", () => {
+  const failed = renderToStaticMarkup(createElement(Settings, { model: { ...settings, section: "features", features: { ...features, state: "error", error: "boom", kind: "failed", retry: spy("features.retry", "Try again"), capabilities: [] } } }));
+  assert.match(failed, /data-action="features\.retry"/);
+  assert.doesNotMatch(failed, /data-action="features\.backups"/);
 });

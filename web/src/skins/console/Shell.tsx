@@ -36,14 +36,14 @@ function segments(hash: string): string[] {
  */
 export function pageKey(hash: string): string {
   const [section = "", game = "", world = ""] = segments(hash);
-  if (section === "access" || section === "profile") return section;
+  if (section === "access" || section === "profile" || section === "settings") return section;
   return `${section}/${game}${section === "worlds" && world ? "/world" : ""}`;
 }
 
 /** Which pane a split page shows: the world, or the Access tab and item. */
 export function paneKey(hash: string): string {
   const [section = "", , world = ""] = segments(hash);
-  if (section === "access") return segments(hash).slice(1).join("/");
+  if (section === "access" || section === "settings") return segments(hash).slice(1).join("/");
   return section === "worlds" ? world : "";
 }
 

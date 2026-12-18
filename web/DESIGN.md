@@ -110,7 +110,7 @@ machine can check.
 | R4 | Aligned row columns | Rows of one list share column tracks (one `table`, or a grid with `subgrid`). Labels once, in a header row. One end-edge action column, one button style. |
 | R5 | Icons on the text centreline | An icon beside text sits in one `inline-flex` group with it, within 1px of the text's centre. |
 | R6 | The breadcrumb is the title | One page header. Earlier segments are quiet links; the last segment is the `h1`. No other heading repeats a segment. |
-| R7 | No theme control in the top bar | Theme is only in Profile › Appearance. |
+| R7 | No theme control in the top bar | Theme is only in Settings › Appearance. |
 | R8 | Full width used | Card grids add columns with width. No content column is capped, except text inputs and dialogs. |
 | R9 | Motion with meaning | Only what the motion inventory lists moves. |
 | R10 | No flash on a page switch | A page switch never shows an empty frame or a skeleton. A page, tab or list seen before in the session shows what it showed and reads again behind it. Notifications do not move during it. |
@@ -120,7 +120,7 @@ machine can check.
 | R14 | No empty space | Every page fills its height. Short key-value facts take width as full-width bands, each as tall as its content; only a block that can grow takes the free height. A phone stays stacked. |
 
 Decisions on top of the rules: one Refresh per page, in the top bar; the iris palette is the default, a season may be
-chosen in Profile (see Palettes), and a colour picked in Profile overrides the palette's accent.
+chosen in Settings (see Palettes), and a colour picked in Settings overrides the palette's accent.
 
 ## Colours
 
@@ -139,7 +139,7 @@ The dark block is `html[data-skin="console"][data-theme="dark"]`. Component shee
 | Flashbar | `--c-flash-busy`, `--c-flash-ok`, `--c-flash-err`, `--c-flash-ink` | Operation fills, the same in both themes |
 | Game tints | `--c-tint-teal`, `--c-tint-amber`, `--c-tint-rose`, `--c-tint-neutral`, `--c-tint-ink` | Game identity tint, never a status; a game's manifest names its tint (ADR-0090) |
 
-- **Accent.** The default accent is iris (`#5747E0`, dark `#8F84FF`). When a person picks a colour in Profile,
+- **Accent.** The default accent is iris (`#5747E0`, dark `#8F84FF`). When a person picks a colour in Settings,
   `styles/accent.ts` derives each role with its contrast checked and marks the root `data-accent="chosen"`; the
   accent roles then follow the derived tokens. Reset returns to iris.
 - **Status is never the accent.** The accent never means "ok". Status is always a drawn mark and a label, never
@@ -155,8 +155,8 @@ A palette is a whole set of colour tokens, not one accent: one accent with chara
 taken from that palette's own neutrals. Iris is the default and carries no attribute; a season is
 `data-palette="<name>"` on the root, a block of tokens in `tokens.css` after the base, with its dark block written
 `[data-palette="<name>"]:where([data-theme="dark"])` so it weighs no more than the chosen-accent rule, which comes
-last: a colour picked in Profile overrides any palette's accent in both themes. The list lives once, in
-`contract/access.ts` (`APPEARANCE_PALETTES`). A person chooses it in Profile › Appearance with a small segmented switch;
+last: a colour picked in Settings overrides any palette's accent in both themes. The list lives once, in
+`contract/access.ts` (`APPEARANCE_PALETTES`). A person chooses it in Settings › Appearance with a small segmented switch;
 it is saved with the account (`AppearancePreference.palette`, a record without one reads as Iris), kept in the browser
 and stamped by `index.html` before the first paint, and `?palette=` paints one visit in the demo. The browser and
 Telegram chrome take the palette's `--c-band` and `--c-bg`.
@@ -337,7 +337,7 @@ came from. Under `prefers-reduced-motion: reduce` every transition is instant an
 Never animated: the top bar, rail and bottom bar; the flashbar and toasts during a page switch (they float above the
 transition); content re-rendered by polling or refresh (only A7–A9 react to a real change); unchanged numbers; table
 rows on sort or filter; focus rings; skeletons on a page switch; any attention pulse on an idle element; more than one ambient sign in one card; the hero's game-tinted rule, which holds still from the first step of a start to the end of a stop (the status shows the work). Under reduced motion, or with Ambient
-motion off in Profile (`data-ambient="off"`, kept with the account's appearance), a live card's rule holds still in its
+motion off in Settings (`data-ambient="off"`, kept with the account's appearance), a live card's rule holds still in its
 tone. Skeleton bars
 pulse together, in phase, never as a sweep per bar. A hover state applies only where a pointer can hover
 (`@media (hover: hover)`), so a tap leaves nothing grey behind; keyboard focus keeps its look everywhere.
@@ -349,8 +349,8 @@ pulse together, in phase, never as a sweep per bar. A hover state applies only w
   [ADR-0096](../docs/adr/0096-the-assistant-reads-as-the-owner-and-proposes-writes.md)), the notification bell with its
   unread count (a side panel over any page, [ADR-0113](../docs/adr/0113-notifications-are-modules-topics-sources-and-channels.md)),
   the Demo chip and the account avatar. No theme control.
-- **Rail** (760px and up): Home, Worlds, Releases, a divider, Access with its request badge, Profile. On a phone the
-  same items are a bottom bar.
+- **Rail** (760px and up): Home, Worlds, Releases, a divider, Access with its request badge, Profile, and the
+  Settings gear at the rail's foot (ADR-0127). On a phone the same items are a bottom bar.
 - **Page header**: the breadcrumb is the title; status after it; actions at the end edge of the same row.
 - **Flashbar**: operations and outcomes, fixed at the end edge; it never pushes the page.
 - **Toast**: refusal reasons and short outcomes, bottom centre.
@@ -407,7 +407,7 @@ A skin is a set of views over the same models; it may not change what a page off
 ([ADR-0059](../docs/adr/0059-separate-the-console-into-bones-and-skins.md)). Two skins exist: `console`, the default,
 described above, and `terminal`. `ENABLED_SKIN_IDS` in `skins/skin.ts` says which are switched on
 ([ADR-0106](../docs/adr/0106-a-skin-can-be-switched-off.md)); only the console is on now. A person picks a skin that is
-on in Profile › Appearance › Look, or tries one with `?skin=`; with one skin on there is no Look to pick. A stored or
+on in Settings › Appearance › Look, or tries one with `?skin=`; with one skin on there is no Look to pick. A stored or
 asked-for skin that is off falls back to the console. At run time the feature flags may narrow this list further
 ([ADR-0107](../docs/adr/0107-feature-flags-in-parameter-store.md)): the session's `skins`, which must include the console.
 

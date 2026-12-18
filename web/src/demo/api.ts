@@ -4,6 +4,7 @@ import { UNREACHABLE } from "../api/error-text";
 import { clearDemoFlag, demoFailure, demoLatency, demoSignedOut, type DemoFailureCall } from "./flag";
 import * as store from "./store";
 import { demoSpend } from "./spend";
+import { demoFlags, saveDemoFlags } from "./feature-flags";
 
 /** Calls `changed` when `read` returns something other than at the last call; the first call only remembers. */
 export function changeWatcher(read: () => string, changed: () => void): () => void {
@@ -398,6 +399,16 @@ export const demoApi: SpawnpointApi = {
     await demoLatency();
     failWhenAsked("spend", "see spend");
     return demoSpend();
+  },
+
+  async loadFlags() {
+    await demoLatency();
+    return demoFlags();
+  },
+
+  async saveFlags(off: readonly string[]) {
+    await demoLatency();
+    return saveDemoFlags(off);
   },
 
   async loadOperationProgress(gameId: string, worldId: string, operationId: string) {

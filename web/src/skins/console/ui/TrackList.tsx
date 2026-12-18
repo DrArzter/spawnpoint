@@ -201,7 +201,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
    * turn or a cleared filter marks nothing.
    */
   arrivals?: boolean | ReadonlySet<string>;
-  /** The operation that holds a row, drawn as a rule along the row's bottom edge (A23); null for a row at rest. */
+  /** The operation that holds a row, drawn as a rule along the row's bottom edge (A24); null for a row at rest. */
   progress?: (row: Row) => RowWork | null;
   /**
    * A preview of a longer list in a cell (owner rule): where a Grow limits the cell, whole rows only, as many as fit,

@@ -32,7 +32,7 @@ import { Skeleton } from "./ui/Skeleton";
 import { useSkeletonRows } from "./ui/rows";
 import { Status } from "./ui/Status";
 import { nextSort, Table, type Column, type SortDirection } from "./ui/Table";
-import { ARRIVED, SETTLED, useArrivals, useSettled } from "./ui/Tick";
+import { ARRIVED, RESTED, useArrivals, useRested } from "./ui/Tick";
 import { Tile, Tiles } from "./ui/Tile";
 import { t } from "../../i18n";
 
@@ -142,8 +142,8 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
   const paged = pageOf(shown, page, size);
   // A9 over every world of the game, not the shown page: a page turn or a filter change brings no "new" rows.
   const arrived = useArrivals(rows.map((row) => row.world.id));
-  // A24: the row whose start or stop has just ended, so the eye finds it in a long list.
-  const settled = useSettled(rows.map((row) => ({ key: row.world.id, value: row.status.label, moving: MOVING.has(row.status.kind) })));
+  // A25: the row whose start or stop has just ended, so the eye finds it in a long list.
+  const rested = useRested(rows.map((row) => ({ key: row.world.id, value: row.status.label, moving: MOVING.has(row.status.kind) })));
   // Bulk Actions reach only what the person can see: a filter or a tile hides a selected world from them too.
   const selected = shown.filter((row) => chosen.has(row.world.id));
   const peek = rows.find((row) => row.world.id === peekId) ?? null;
@@ -179,7 +179,7 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
       </>}
       count={count}
       title={t("common.worlds")}
-      trail={game ? [{ label: game.displayName, href: model.views?.overview ?? "#/home", game: true }] : []}
+      trail={game ? [{ label: game.displayName, href: model.views?.overview ?? "#/home", game }] : []}
     />
   );
 
@@ -278,7 +278,7 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
             arrivals={arrived}
             progress={(row) => rowWork(row.operation)}
             rows={paged.rows}
-            settled={settled}
+            rested={rested}
             selected={(row) => chosen.has(row.world.id) || peekId === row.world.id}
             split={peek !== null}
           />
@@ -295,7 +295,7 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
               </ul>
             )}
             {!loading && (paged.rows.length === 0 ? noMatches : <ul className="c-worlds-rows">{paged.rows.map((row) => (
-              <li className={cx("c-worlds-row", (chosen.has(row.world.id) || peekId === row.world.id) && "c-worlds-row-selected", arrived.has(row.world.id) && ARRIVED, settled.has(row.world.id) && SETTLED)} key={row.world.id}>
+              <li className={cx("c-worlds-row", (chosen.has(row.world.id) || peekId === row.world.id) && "c-worlds-row-selected", arrived.has(row.world.id) && ARRIVED, rested.has(row.world.id) && RESTED)} key={row.world.id}>
                 <Checkbox checked={chosen.has(row.world.id)} label={t("world.selectWorldDisplayName", { worldDisplayName: row.world.displayName })} labelHidden onChange={(on) => toggle(row.world.id, on)} />
                 <ListItemWorld
                   address={row.address ? <Address address={row.address} /> : undefined}

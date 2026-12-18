@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { Icon } from "../../../icons";
 import { t } from "../../../i18n";
+import { GameName } from "./GameGlyph";
 
 // The controls that stand in the actions row, a labelled menu's button in place of its wrapper.
 const ROW_ITEMS = ":scope > .c-btn, :scope > .c-menu-btn > .c-btn, :scope > .c-overflow:not(.c-menu-btn)";
@@ -58,7 +59,8 @@ function PageActions({ children }: Readonly<{ children: ReactNode }>) {
   return <div className="c-page-actions" ref={row}>{children}</div>;
 }
 
-export type Crumb = Readonly<{ label: string; href: string; /** The game segment, hidden where the top bar already names the game. */ game?: boolean }>;
+/** The game segment: the game itself, drawn as its mark and its name (`GameName`). It is hidden where the top bar already names the game. */
+export type Crumb = Readonly<{ label: string; href: string; game?: Parameters<typeof GameName>[0]["game"] }>;
 
 /**
  * The page header. The breadcrumb is the title: earlier segments are quiet
@@ -88,7 +90,7 @@ export function PageHeader({ trail = [], title, count, lead, after, actions }: R
         <nav aria-label={t("ui.breadcrumb")} className="c-crumbs" data-layout="crumbs">
           {trail.map((crumb) => (
             <span className={crumb.game ? "c-crumb c-crumb-game" : "c-crumb"} key={`${crumb.href} ${crumb.label}`}>
-              <a href={crumb.href}>{crumb.label}</a>
+              {crumb.game ? <GameName game={crumb.game} href={crumb.href} /> : <a href={crumb.href}>{crumb.label}</a>}
               <span aria-hidden="true" className="c-crumb-sep">/</span>
             </span>
           ))}

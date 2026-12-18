@@ -65,6 +65,15 @@ html[data-skin="console"] .c-crumb a {
   }
 }
 
+/* The game segment is the game's mark and its name: the name keeps the trail's baseline, the mark its centre. */
+html[data-skin="console"] .c-crumb .c-game-name {
+  align-items: baseline;
+}
+
+html[data-skin="console"] .c-crumb .c-glyph {
+  align-self: center;
+}
+
 html[data-skin="console"] .c-crumb-sep {
   color: var(--c-ink-3);
 }

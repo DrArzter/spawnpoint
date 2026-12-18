@@ -79,7 +79,7 @@ export function ListItemWorld({ href, current, name, players, hosting, status, l
   /** Release and wipe: "1.2 · wipe #3". */
   line: string;
   address?: ReactNode;
-  /** The operation that holds the world, drawn as a rule along the row's bottom edge (A23). */
+  /** The operation that holds the world, drawn as a rule along the row's bottom edge (A24). */
   progress?: RowWork | null;
   standalone?: boolean;
 }>) {

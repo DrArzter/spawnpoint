@@ -25,7 +25,7 @@ import { t } from "../../i18n";
  */
 export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
   const game = model.game;
-  const header = <PageHeader actions={model.createPreset && <ActionButton action={model.createPreset} variant="primary" />} title={t("common.releases")} trail={game ? [{ label: game.displayName, href: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null, worldsView: "overview" }), game: true }] : []} />;
+  const header = <PageHeader actions={model.createPreset && <ActionButton action={model.createPreset} variant="primary" />} title={t("common.releases")} trail={game ? [{ label: game.displayName, href: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: null, worldsView: "overview" }), game }] : []} />;
   if (!game) {
     return (
       <Page>

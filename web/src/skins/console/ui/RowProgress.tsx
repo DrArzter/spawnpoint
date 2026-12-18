@@ -12,7 +12,7 @@ export function rowWork(operation: Readonly<{ type: string; startedAt: string; e
 }
 
 /**
- * A row's running operation as a rule along the row's bottom edge (A23): it fills towards the expected time, and a
+ * A row's running operation as a rule along the row's bottom edge (A24): it fills towards the expected time, and a
  * stop drains it. The row's status says the work in words, so the rule is hidden from assistive technology. `Table`,
  * `TrackList` and `ListItemWorld` draw it for the row that names it; a row never builds its own.
  */

@@ -3,7 +3,7 @@ import { useRef, type ReactNode } from "react";
 import { Icon, type IconName } from "../../../icons";
 import { cx } from "../../../lib/cx";
 import { RowProgress, type RowWork } from "./RowProgress";
-import { ARRIVED, SETTLED, useArrivals } from "./Tick";
+import { ARRIVED, RESTED, useArrivals } from "./Tick";
 import { Skeleton } from "./Skeleton";
 import { EmptyLoading } from "./Empty";
 import { rememberedRows, useColumnWidths, useFilledColumns, useSkeletonRows } from "./rows";
@@ -52,7 +52,7 @@ export type TableVariant = "default" | "fixed" | "matrix";
  * row becomes a record whose cells carry their header as a label. `matrix`
  * stays a table.
  */
-export function Table<Row>({ label, columns: all, rows, rowKey, selected, empty, loading = false, variant = "default", split = false, arrivals = false, progress, settled, className }: Readonly<{
+export function Table<Row>({ label, columns: all, rows, rowKey, selected, empty, loading = false, variant = "default", split = false, arrivals = false, progress, rested, className }: Readonly<{
   label: string;
   columns: readonly Column<Row>[];
   rows: readonly Row[];
@@ -71,10 +71,10 @@ export function Table<Row>({ label, columns: all, rows, rowKey, selected, empty,
    * turn or a cleared filter marks nothing.
    */
   arrivals?: boolean | ReadonlySet<string>;
-  /** The operation that holds a row, drawn as a rule along the row's bottom edge (A23); null for a row at rest. */
+  /** The operation that holds a row, drawn as a rule along the row's bottom edge (A24); null for a row at rest. */
   progress?: (row: Row) => RowWork | null;
-  /** The rows whose work has just ended, from `useSettled` (A24). */
-  settled?: ReadonlySet<string>;
+  /** The rows whose work has just ended, from `useRested` (A25). */
+  rested?: ReadonlySet<string>;
   className?: string;
 }>) {
   const tracked = useArrivals(arrivals === true ? rows.map(rowKey) : []);
@@ -102,7 +102,7 @@ export function Table<Row>({ label, columns: all, rows, rowKey, selected, empty,
             {rows.map((row) => {
               const work = progress?.(row) ?? null;
               return (
-                <tr className={cx(selected?.(row) && "c-row-selected", fresh.has(rowKey(row)) && ARRIVED, settled?.has(rowKey(row)) && SETTLED) || undefined} key={rowKey(row)}>
+                <tr className={cx(selected?.(row) && "c-row-selected", fresh.has(rowKey(row)) && ARRIVED, rested?.has(rowKey(row)) && RESTED) || undefined} key={rowKey(row)}>
                   {columns.map((column, index) => (
                     <td className={cx(column.kind && `c-col-${column.kind}`, column.clip && "c-col-clip", column.className)} data-col={column.kind === "act" ? "actions" : undefined} data-cut={column.kind === "lead" ? "" : undefined} data-rail={index === 0 ? "" : undefined} data-label={column.kind === "act" || column.kind === "lead" || column.kind === "check" ? undefined : column.header} key={column.id}>
                       {column.render(row)}

@@ -116,13 +116,14 @@ html[data-skin="console"] .c-arrived > td {
   animation: c-row-in var(--c-d3) var(--c-ease);
 }
 
-/* A24: a row whose work has just ended holds a neutral wash that clears; it does not travel, as it was there. */
-html[data-skin="console"] .c-settled,
-html[data-skin="console"] .c-settled > td {
+/* A25: a row whose work has just ended holds a neutral wash that clears; it does not travel, as it was there. In a
+   table the cells hold it, not the row, so the sticky action cell washes as the others do. */
+html[data-skin="console"] .c-rested:not(tr),
+html[data-skin="console"] tr.c-rested > td {
   animation: c-row-wash var(--c-d4) var(--c-ease);
 }
 
-/* A23: a row's running operation fills a rule along the row's bottom edge, and a stop drains it. The row is its
+/* A24: a row's running operation fills a rule along the row's bottom edge, and a stop drains it. The row is its
    containing block; it stands over the row's line and the sticky action cell. */
 html[data-skin="console"] .c-row-progress {
   position: absolute;

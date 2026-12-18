@@ -205,8 +205,11 @@ function useShortcuts(model: ShellModel, openPalette: () => void, openKeys: () =
   useEffect(() => {
     let leader = 0;
     let timer = 0;
+    // A held G keeps the letters on until it is let go; a tapped G waits for its letter as long as --c-leader.
+    let held = false;
     const wait = (on: boolean, at = 0) => {
       leader = at;
+      if (!on) held = false;
       window.clearTimeout(timer);
       if (on) timer = window.setTimeout(() => wait(false), MOTION["--c-leader"]);
       waiting(on);
@@ -226,7 +229,12 @@ function useShortcuts(model: ShellModel, openPalette: () => void, openKeys: () =
       if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target) || document.querySelector("dialog[open], .c-palette")) return;
       if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(event.key)) return;
       const key = event.key.toLowerCase();
-      if (leader && event.timeStamp - leader <= MOTION["--c-leader"]) {
+      // The keyboard's own repeat is not a new press: a repeated G only says that G is held.
+      if (event.repeat) {
+        if (leader && key === "g") { held = true; window.clearTimeout(timer); }
+        return;
+      }
+      if (leader && (held || event.timeStamp - leader <= MOTION["--c-leader"])) {
         wait(false);
         go(key);
         return;
@@ -240,8 +248,19 @@ function useShortcuts(model: ShellModel, openPalette: () => void, openKeys: () =
         if (game) latest.current.scope.select(game.id);
       }
     };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (held && event.key.toLowerCase() === "g") wait(false);
+    };
+    const onBlur = () => { if (held) wait(false); };
     document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("keydown", onKey); window.clearTimeout(timer); };
+    document.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      window.clearTimeout(timer);
+    };
   }, [openPalette, openKeys, waiting]);
 }
 

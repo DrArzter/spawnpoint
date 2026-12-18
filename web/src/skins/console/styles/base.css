@@ -79,6 +79,9 @@ html[data-skin="console"] .c-spin {
 @keyframes c-up { from { opacity: 0; transform: translateY(24px); } }
 @keyframes c-flash-in { from { opacity: 0; transform: translateY(-10px); } }
 @keyframes c-pop { from { scale: 0; } }
+@keyframes c-shrink { to { scale: 0; } }
+@keyframes c-run-out { to { transform: scaleX(0); } }
+@keyframes c-bell-ring { 0%, 100% { rotate: 0deg; } 20% { rotate: 14deg; } 45% { rotate: -10deg; } 70% { rotate: 5deg; } }
 @keyframes c-ring { 0% { box-shadow: 0 0 0 0 currentColor; } 100% { box-shadow: 0 0 0 7px transparent; } }
 @keyframes c-indet { from { transform: translateX(-100%); } to { transform: translateX(330%); } }
 @keyframes c-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -101,7 +104,8 @@ html[data-skin="console"] :is(.c-tick, .c-stat-value, .c-tile-count, .c-tab-coun
   font-variant-numeric: tabular-nums;
 }
 
-html[data-skin="console"] .c-tick {
+html[data-skin="console"] .c-tick,
+html[data-skin="console"] .c-changed {
   display: inline-block;
 }
 
@@ -259,6 +263,22 @@ html[data-skin="console"]::view-transition-new(c-toasts) {
 html[data-skin="console"]::view-transition-old(c-flash),
 html[data-skin="console"]::view-transition-old(c-toasts) {
   display: none;
+}
+
+/*
+ * A27: a change of the whole paint (theme, palette) is one picture that cross-fades. No part is a layer of its own
+ * then, so nothing moves and nothing fades apart from the rest.
+ */
+html[data-skin="console"][data-transition="paint"] * {
+  view-transition-name: none !important;
+}
+
+html[data-skin="console"][data-transition="paint"]::view-transition-old(root) {
+  animation: c-fade-out var(--c-d2) var(--c-ease) both;
+}
+
+html[data-skin="console"][data-transition="paint"]::view-transition-new(root) {
+  animation: c-fade var(--c-d2) var(--c-ease) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

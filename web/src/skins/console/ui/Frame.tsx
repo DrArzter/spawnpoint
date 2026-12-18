@@ -1,13 +1,15 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { NavigationItem, ShellModel } from "../../../core/models";
 import { Icon, type IconName } from "../../../icons";
 import { CONSOLE_HOME_HASH } from "../../../routing";
 import { Avatar } from "./Avatar";
+import { Badge } from "./Badge";
 import { relativeTime } from "./Ago";
 import { ActionButton } from "./ActionButton";
 import { useNow } from "./Flashbar";
 import { IconButton } from "./IconButton";
+import { MOTION } from "./motion";
 import { t } from "../../../i18n";
 
 /*
@@ -16,6 +18,9 @@ import { t } from "../../../i18n";
  */
 
 const icons: Readonly<Record<string, IconName>> = { home: "home", worlds: "public", releases: "inventory", access: "group", profile: "person", settings: "settings" };
+
+/** The letter that follows G for each destination (the shortcuts dialog lists the same). */
+export const NAV_KEYS: Readonly<Record<string, string>> = { home: "h", worlds: "w", releases: "r", access: "a", profile: "p" };
 
 export type FrameItem = Readonly<{ key: string; label: string; href: string; current: boolean; badge?: number; divider?: boolean; /** Sits at the foot of the rail, apart from the pages. */ foot?: boolean }>;
 
@@ -51,27 +56,31 @@ export function Mark() {
   );
 }
 
-function NavLink({ item, place }: Readonly<{ item: FrameItem; place: "rail" | "bottom" }>) {
+function NavLink({ item, place, keys = false }: Readonly<{ item: FrameItem; place: "rail" | "bottom"; keys?: boolean }>) {
+  const letter = NAV_KEYS[item.key];
   return (
-    <a aria-current={item.current ? "page" : undefined} className={place === "rail" ? "c-rail-item" : "c-bottom-item"} href={item.href}>
+    <a aria-current={item.current ? "page" : undefined} aria-keyshortcuts={letter ? `G ${letter.toUpperCase()}` : undefined} className={place === "rail" ? "c-rail-item" : "c-bottom-item"} href={item.href}>
       <span className="c-nav-icon">
         <span aria-hidden="true" className="c-nav-pill" data-layer="glyph" />
         {/* Its own transition layer, so the moving pill passes under it (A1n). */}
         <span className="c-nav-glyph" style={{ viewTransitionName: `c-${place}-${item.key}` }}><Icon name={icons[item.key] ?? "chevron_right"} size={20} /></span>
+        {/* A24: after G, each destination shows the letter that goes to it. */}
+        {keys && letter && <kbd aria-hidden="true" className="c-nav-key" data-layer="glyph">{letter.toUpperCase()}</kbd>}
       </span>
       <span className="c-nav-label">{item.label}</span>
-      {item.badge !== undefined && <span aria-label={t("shell.badgeRequests", { badge: item.badge })} className="c-badge" data-layer="glyph">{item.badge}</span>}
+      {item.badge !== undefined && <Badge count={item.badge} label={t("shell.badgeRequests", { badge: item.badge })} />}
     </a>
   );
 }
 
-export function Rail({ model }: Readonly<{ model: ShellModel }>) {
+/** `keys`: G was pressed, so each item shows its letter until the next key or the leader's time ends. */
+export function Rail({ model, keys = false }: Readonly<{ model: ShellModel; keys?: boolean }>) {
   return (
     <nav aria-label={t("shell.mainNavigation")} className="c-rail">
       {frameItems(model).map((item) => (
         <span className="c-rail-slot" data-foot={item.foot || undefined} key={item.key}>
           {item.divider && <hr className="c-rail-divider" />}
-          <NavLink item={item} place="rail" />
+          <NavLink item={item} keys={keys} place="rail" />
         </span>
       ))}
     </nav>
@@ -86,13 +95,47 @@ export function BottomBar({ model }: Readonly<{ model: ShellModel }>) {
   );
 }
 
-/** The one Refresh: when this browser last loaded lives in its tooltip, not on the bar. */
+/** Whether a refresh that was busy has landed: it is no longer busy and the load time moved on. */
+export function refreshLanded(was: Readonly<{ busy: boolean; at: string | undefined }>, busy: boolean, at: string | undefined): boolean {
+  return was.busy && !busy && at !== undefined && at !== was.at;
+}
+
+/**
+ * The one Refresh: when this browser last loaded lives in its tooltip, not on the bar. A refresh the person asked for
+ * that landed shows a check for a moment, as Copy does (A21), so a quick read still answers the press.
+ */
 function Refresh({ model }: Readonly<{ model: ShellModel }>) {
   const now = useNow(model.refreshedAtIso !== undefined);
   const refresh = model.refreshAction?.();
+  const busy = refresh?.busy === true;
+  const was = useRef({ busy, at: model.refreshedAtIso });
+  const [landed, setLanded] = useState(false);
+  useEffect(() => {
+    if (busy && !was.current.busy) was.current = { busy: true, at: model.refreshedAtIso };
+    if (!busy && was.current.busy) {
+      if (refreshLanded(was.current, busy, model.refreshedAtIso)) setLanded(true);
+      was.current = { busy: false, at: model.refreshedAtIso };
+    }
+  }, [busy, model.refreshedAtIso]);
+  useEffect(() => {
+    if (!landed) return;
+    const timer = window.setTimeout(() => setLanded(false), MOTION["--c-dwell-copy"]);
+    return () => window.clearTimeout(timer);
+  }, [landed]);
   if (!refresh) return null;
   const label = model.refreshedAtIso ? t("shell.refreshRefreshedAgo", { ago: relativeTime(model.refreshedAtIso, now) }) : refresh.label;
-  return <ActionButton action={{ ...refresh, label }} className="c-band-btn" iconOnly />;
+  return <ActionButton action={{ ...refresh, label, ...(landed ? { icon: "check" as const } : {}) }} className={landed ? "c-band-btn c-refresh-landed" : "c-band-btn"} iconOnly />;
+}
+
+/** The bell and its unread count (ADR-0113). A count that rises while the frame is open rings the bell once (A23). */
+function Bell({ inbox }: Readonly<{ inbox: NonNullable<ShellModel["inbox"]> }>) {
+  const [rung, setRung] = useState(false);
+  return (
+    <span className={rung ? "c-topbar-bell c-bell-rung" : "c-topbar-bell"} onAnimationEnd={(event) => { if (event.animationName === "c-bell-ring") setRung(false); }}>
+      <IconButton data-action={inbox.open.id} icon="notifications" label={inbox.open.label} onClick={inbox.open.run} tone="band" />
+      <Badge count={inbox.unread} onRise={() => setRung(true)} tone="band" />
+    </span>
+  );
 }
 
 /** The top bar: brand and game at the start; search, refreshed time, demo and the account at the end. No theme control (R7). */
@@ -115,12 +158,7 @@ export function TopBar({ model, scope, onSearch }: Readonly<{ model: ShellModel;
       {/* The Owner's assistant opens over any page (ADR-0096). */}
       {model.assistant && <IconButton data-action={model.assistant.open.id} icon="bolt" label={model.assistant.open.label} onClick={model.assistant.open.run} tone="band" />}
       {/* The notification inbox (ADR-0113): its count on the bell, its entries in a panel. */}
-      {model.inbox && (
-        <span className="c-topbar-bell">
-          <IconButton data-action={model.inbox.open.id} icon="notifications" label={model.inbox.open.label} onClick={model.inbox.open.run} tone="band" />
-          {model.inbox.unread > 0 && <span aria-hidden="true" className="c-badge" data-layer="glyph">{model.inbox.unread > 99 ? "99+" : model.inbox.unread}</span>}
-        </span>
-      )}
+      {model.inbox && <Bell inbox={model.inbox} />}
       {model.demo && <span className="c-demo">{t("shell.demo")}</span>}
       <button aria-label={model.openProfile.label} className="c-account" data-action={model.openProfile.id} data-tip={model.viewer.displayName} onClick={model.openProfile.run} type="button">
         <Avatar name={model.viewer.displayName} photoUrl={model.viewer.photoUrl} size="md" />

@@ -340,6 +340,8 @@ export function startSession(gameId: string, worldId: string): { result: "reques
     session.observedState = "ready";
     session.readyAtEpochSeconds = Math.floor(Date.now() / 1000);
     session.updatedAtEpochSeconds = Math.floor(Date.now() / 1000);
+    // As the router does: a world that came up writes an entry to the inbox (ADR-0113).
+    notify("worlds.started", "success", "notification.worldsStarted", { game: gameId, world: target.displayName, address: target.connectionAddress ?? "" }, { gameId, worldId });
     const box = current.snapshot.hosts.find((item) => item.id === (fleet ? launchedHostId(worldId) : configuredHost().id));
     if (box) {
       box.state = "running";
@@ -1548,6 +1550,12 @@ function demoInbox(): InboxEntry[] {
 }
 
 let inboxEntries: InboxEntry[] = demoInbox();
+
+/** A new, unread entry at the head of the inbox, as the notification router writes one. */
+function notify(topic: string, severity: InboxEntry["severity"], message: string, args: Record<string, string>, link: InboxEntry["link"]): void {
+  const at = iso();
+  inboxEntries = [{ id: `${at}#n${inboxEntries.length}`, topic, severity, message, args, link, at, read: false }, ...inboxEntries];
+}
 
 export function inbox(): Inbox {
   return { entries: inboxEntries, unread: inboxEntries.filter((item) => !item.read).length };

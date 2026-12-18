@@ -93,7 +93,8 @@ export function useInbox(revision: number, gameOf: (gameId: string) => Game | nu
     setRead((current) => (current.status === "ready" ? current : { status: "loading" }));
     api.loadInbox().then((inbox) => {
       if (cancelled) return;
-      setFresh(freshOf(inbox.entries));
+      // An entry that arrives while the panel is open joins what was new; nothing leaves New before the panel closes.
+      setFresh((current) => new Set([...current, ...freshOf(inbox.entries)]));
       setRead({ status: "ready", value: inbox });
       setUnread(0);
       if (inbox.unread > 0) api.markInboxRead({ all: true }).catch(() => undefined);

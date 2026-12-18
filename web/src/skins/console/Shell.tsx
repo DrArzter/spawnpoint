@@ -199,11 +199,19 @@ function shortcutHref(model: ShellModel, letter: string): string | undefined {
   return model.navigation.find((item) => item.id === SHORTCUT_PAGES[letter])?.href;
 }
 
-function useShortcuts(model: ShellModel, openPalette: () => void, openKeys: () => void) {
+/** `waiting` hears whether G waits for its letter, so the rail can show the letters (A24). */
+function useShortcuts(model: ShellModel, openPalette: () => void, openKeys: () => void, waiting: (on: boolean) => void) {
   const latest = useRef(model);
   latest.current = model;
   useEffect(() => {
     let leader = 0;
+    let timer = 0;
+    const wait = (on: boolean, at = 0) => {
+      leader = at;
+      window.clearTimeout(timer);
+      if (on) timer = window.setTimeout(() => wait(false), MOTION["--c-leader"]);
+      waiting(on);
+    };
     const go = (letter: string) => {
       const current = latest.current;
       const href = shortcutHref(current, letter);
@@ -212,6 +220,7 @@ function useShortcuts(model: ShellModel, openPalette: () => void, openKeys: () =
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        wait(false);
         openPalette();
         return;
       }
@@ -219,12 +228,12 @@ function useShortcuts(model: ShellModel, openPalette: () => void, openKeys: () =
       if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(event.key)) return;
       const key = event.key.toLowerCase();
       if (leader && event.timeStamp - leader <= MOTION["--c-leader"]) {
-        leader = 0;
+        wait(false);
         go(key);
         return;
       }
-      leader = 0;
-      if (key === "g") leader = event.timeStamp;
+      wait(false);
+      if (key === "g") wait(true, event.timeStamp);
       else if (key === "/") { event.preventDefault(); openPalette(); }
       else if (key === "?") openKeys();
       else if (/^[1-9]$/.test(key)) {
@@ -233,8 +242,8 @@ function useShortcuts(model: ShellModel, openPalette: () => void, openKeys: () =
       }
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [openPalette, openKeys]);
+    return () => { document.removeEventListener("keydown", onKey); window.clearTimeout(timer); };
+  }, [openPalette, openKeys, waiting]);
 }
 
 export function Shell({ model, children }: Readonly<{ model: ShellModel; children: ReactNode }>) {
@@ -253,7 +262,8 @@ export function Shell({ model, children }: Readonly<{ model: ShellModel; childre
   const first = useArrival(key, main);
   const openPalette = useMemo(() => () => setPalette(true), []);
   const openKeys = useMemo(() => () => setKeys(true), []);
-  useShortcuts(model, openPalette, openKeys);
+  const [leading, setLeading] = useState(false);
+  useShortcuts(model, openPalette, openKeys, setLeading);
   const queue = useSnackbarQueue();
   const parts = segments(hash);
   const worldId = parts[0] === "worlds" ? parts[2] ?? null : null;
@@ -264,7 +274,7 @@ export function Shell({ model, children }: Readonly<{ model: ShellModel; childre
         <div className="c-app">
           <TopBar model={model} onSearch={openPalette} scope={<ScopeSwitcher model={model.scope} />} />
           <div className="c-body">
-            <Rail model={model} />
+            <Rail keys={leading} model={model} />
             <main className="c-main" data-first={first || undefined} id="main" ref={main}>{children}</main>
           </div>
           <BottomBar model={model} />

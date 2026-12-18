@@ -218,6 +218,8 @@ export type WorldRow = Readonly<{
   launchedAt?: string | null;
   /** Start or stop, with the reason it may be refused (the world page's verb). */
   sessionAction?: () => Action;
+  /** The newest running operation that names this world; null when none runs. */
+  operation?: Operation | null;
 }>;
 
 /** One running operation of the game, named by the world it holds. */
@@ -479,6 +481,8 @@ export type SiblingRow = Readonly<{
   players: number | null;
   placement: WorldPlacement;
   address: AddressFacts | null;
+  /** The newest running operation that names this world; null when none runs. */
+  operation: Operation | null;
 }>;
 
 /** One world operation as the page tells it: while it runs and, once it failed, why. */

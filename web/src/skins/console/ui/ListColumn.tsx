@@ -6,8 +6,10 @@ import { IconText } from "./IconText";
 import { cx } from "../../../lib/cx";
 import { Avatar } from "./Avatar";
 import { FieldAction, SearchField } from "./Fields";
+import { RowProgress, type RowWork } from "./RowProgress";
 import { Skeleton } from "./Skeleton";
 import { Status } from "./Status";
+import { Tick } from "./Tick";
 import { t } from "../../../i18n";
 
 export type FilterChip = Readonly<{ id: string; label: string; count: number; pressed: boolean; onPress: () => void }>;
@@ -66,7 +68,7 @@ export function ListColumn({ label, filter, end, chips = [], groups, empty }: Re
  * the first line beside the hosting chip. `standalone` carries its own tracks,
  * for a list of worlds outside the list column (the phone Worlds list).
  */
-export function ListItemWorld({ href, current, name, players, hosting, status, line, address, standalone = false }: Readonly<{
+export function ListItemWorld({ href, current, name, players, hosting, status, line, address, progress = null, standalone = false }: Readonly<{
   href: string;
   current: boolean;
   name: string;
@@ -77,6 +79,8 @@ export function ListItemWorld({ href, current, name, players, hosting, status, l
   /** Release and wipe: "1.2 · wipe #3". */
   line: string;
   address?: ReactNode;
+  /** The operation that holds the world, drawn as a rule along the row's bottom edge (A23). */
+  progress?: RowWork | null;
   standalone?: boolean;
 }>) {
   // A standalone row sits inside a list item of its page; in the column it is one.
@@ -85,11 +89,12 @@ export function ListItemWorld({ href, current, name, players, hosting, status, l
     <Slot className={cx("c-listitem-slot", standalone && "c-listitem-standalone")}>
       <a aria-current={current || undefined} className="c-listitem c-listitem-world" href={href}>
         <span className="c-listitem-name" data-cut={name}>{name}</span>
-        <span className="c-listitem-players">{players === null ? "" : <IconText icon="group">{players}</IconText>}</span>
+        <span className="c-listitem-players">{players === null ? "" : <IconText icon="group"><Tick value={players} /></IconText>}</span>
         <span className="c-listitem-hosting">{hosting}</span>
         <span className="c-listitem-status"><Status status={status} /></span>
         <span className="c-listitem-line" data-cut={line}>{line}</span>
         {address && <span className="c-listitem-address">{address}</span>}
+        {progress && <RowProgress work={progress} />}
       </a>
     </Slot>
   );

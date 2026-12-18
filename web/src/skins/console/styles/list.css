@@ -97,6 +97,7 @@ html[data-skin="console"] .c-listitem-slot {
 }
 
 html[data-skin="console"] .c-listitem {
+  position: relative;
   grid-column: 1 / -1;
   padding: 12px 16px 12px 13px;
   border-bottom: 1px solid var(--c-line);

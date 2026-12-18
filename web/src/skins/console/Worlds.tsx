@@ -5,7 +5,9 @@ import type { Detail, WorldRow, WorldsModel } from "../../core/models";
 import { cx } from "../../lib/cx";
 import { eta } from "../../lib/operation-time";
 import { Home, withIcon } from "./Home";
-import { HostingChip, HostingMark, Players, hostingLabel, releaseLine, statesOf, statusRank } from "./WorldFacts";
+import type { StatusKind } from "../../core/status";
+import { HostingChip, HostingMark, Players, RunningFor, hostingLabel, releaseLine, statesOf, statusRank } from "./WorldFacts";
+import { rowWork } from "./ui/RowProgress";
 import { formatUptime } from "../../lib/format";
 import { connectionLabel } from "../../core/worlds";
 import { ActionButton, withoutRepeatedReason, LinkButton } from "./ui/ActionButton";
@@ -30,7 +32,7 @@ import { Skeleton } from "./ui/Skeleton";
 import { useSkeletonRows } from "./ui/rows";
 import { Status } from "./ui/Status";
 import { nextSort, Table, type Column, type SortDirection } from "./ui/Table";
-import { ARRIVED, useArrivals } from "./ui/Tick";
+import { ARRIVED, SETTLED, useArrivals, useSettled } from "./ui/Tick";
 import { Tile, Tiles } from "./ui/Tile";
 import { t } from "../../i18n";
 
@@ -89,6 +91,9 @@ function propertyOf(row: WorldRow, property: string): string {
   }
 }
 
+// The states of a world on its way somewhere: its row comes to rest when it leaves them.
+const MOVING: ReadonlySet<StatusKind> = new Set(["progress", "pending"]);
+
 const textOf = (row: WorldRow) => `${row.world.displayName} ${row.presetName} ${row.releaseSummary} ${row.address?.value ?? ""}`;
 
 const PROPERTIES: readonly Readonly<{ id: string; label: string }>[] = [
@@ -137,6 +142,8 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
   const paged = pageOf(shown, page, size);
   // A9 over every world of the game, not the shown page: a page turn or a filter change brings no "new" rows.
   const arrived = useArrivals(rows.map((row) => row.world.id));
+  // A24: the row whose start or stop has just ended, so the eye finds it in a long list.
+  const settled = useSettled(rows.map((row) => ({ key: row.world.id, value: row.status.label, moving: MOVING.has(row.status.kind) })));
   // Bulk Actions reach only what the person can see: a filter or a tile hides a selected world from them too.
   const selected = shown.filter((row) => chosen.has(row.world.id));
   const peek = rows.find((row) => row.world.id === peekId) ?? null;
@@ -221,6 +228,7 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
     { id: "name", header: t("common.name"), kind: "lead", ...sortable("name"), render: (row) => <span className="c-worlds-name"><a href={row.href} data-cut={row.world.displayName}>{row.world.displayName}</a><HostingMark className="c-worlds-hostmark" row={row} /></span> },
     { id: "status", header: t("common.status"), ...sortable("status"), render: (row) => <Status status={row.status} /> },
     { id: "players", header: t("common.players"), kind: "num", ...sortable("players"), render: (row) => <Players count={row.players} /> },
+    { id: "running", header: t("common.running2"), kind: "wide", render: (row) => <RunningFor row={row} /> },
     { id: "release", header: t("world.presetRelease"), clip: true, ...sortable("release"), render: (row) => <ReleaseCell row={row} /> },
     { id: "wipe", header: t("common.wipe"), kind: "num", ...sortable("wipe"), render: (row) => row.wipe ? `#${row.wipe.number}` : <span className="c-faint">{row.wipeAbsent}</span> },
     { id: "hosting", header: t("world.hosting"), className: "c-worlds-host", render: (row) => <HostingChip row={row} /> },
@@ -268,7 +276,9 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
             loading={loading}
             rowKey={(row) => row.world.id}
             arrivals={arrived}
+            progress={(row) => rowWork(row.operation)}
             rows={paged.rows}
+            settled={settled}
             selected={(row) => chosen.has(row.world.id) || peekId === row.world.id}
             split={peek !== null}
           />
@@ -285,7 +295,7 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
               </ul>
             )}
             {!loading && (paged.rows.length === 0 ? noMatches : <ul className="c-worlds-rows">{paged.rows.map((row) => (
-              <li className={cx("c-worlds-row", (chosen.has(row.world.id) || peekId === row.world.id) && "c-worlds-row-selected", arrived.has(row.world.id) && ARRIVED)} key={row.world.id}>
+              <li className={cx("c-worlds-row", (chosen.has(row.world.id) || peekId === row.world.id) && "c-worlds-row-selected", arrived.has(row.world.id) && ARRIVED, settled.has(row.world.id) && SETTLED)} key={row.world.id}>
                 <Checkbox checked={chosen.has(row.world.id)} label={t("world.selectWorldDisplayName", { worldDisplayName: row.world.displayName })} labelHidden onChange={(on) => toggle(row.world.id, on)} />
                 <ListItemWorld
                   address={row.address ? <Address address={row.address} /> : undefined}
@@ -295,6 +305,7 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
                   line={releaseLine(row)}
                   name={row.world.displayName}
                   players={row.players ?? null}
+                  progress={rowWork(row.operation)}
                   standalone
                   status={row.status}
                 />

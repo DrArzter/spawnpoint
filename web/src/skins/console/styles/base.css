@@ -93,6 +93,7 @@ html[data-skin="console"] .c-spin {
 /* A heartbeat, lub then dub, then rest (A22); a light along a rule (A23). */
 @keyframes c-beat { 0%, 45%, 100% { opacity: .2; } 8% { opacity: 1; } 16% { opacity: .35; } 24% { opacity: .85; } }
 @keyframes c-row-in { from { opacity: 0; transform: translateY(-8px); background-color: var(--c-surface-2); } }
+@keyframes c-row-wash { from, 35% { background-color: var(--c-surface-3); } }
 
 /* A8: a count that changed lifts once while it counts. */
 /* Numbers are read in Plex Mono (ADR-0115): counts, stat values, number cells. */
@@ -113,6 +114,34 @@ html[data-skin="console"] .c-tick-moving {
 html[data-skin="console"] .c-arrived,
 html[data-skin="console"] .c-arrived > td {
   animation: c-row-in var(--c-d3) var(--c-ease);
+}
+
+/* A24: a row whose work has just ended holds a neutral wash that clears; it does not travel, as it was there. */
+html[data-skin="console"] .c-settled,
+html[data-skin="console"] .c-settled > td {
+  animation: c-row-wash var(--c-d4) var(--c-ease);
+}
+
+/* A23: a row's running operation fills a rule along the row's bottom edge, and a stop drains it. The row is its
+   containing block; it stands over the row's line and the sticky action cell. */
+html[data-skin="console"] .c-row-progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 2;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html[data-skin="console"] .c-row-progress::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: var(--c-busy);
+  transform: scaleX(var(--c-row-fill, 0));
+  transform-origin: left;
+  transition: transform var(--c-d4) linear;
 }
 
 /*

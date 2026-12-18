@@ -2,8 +2,9 @@ import type { WorldRow } from "../../core/models";
 import type { StatusDescriptor, StatusKind } from "../../core/status";
 import { Icon } from "../../icons";
 import { Chip } from "./ui/Chip";
-import { useNow } from "./ui/Flashbar";
+import { RunningTime, useNow } from "./ui/Flashbar";
 import { Indicator } from "./ui/Indicator";
+import { Tick } from "./ui/Tick";
 import { formatUptime } from "../../lib/format";
 import { t } from "../../i18n";
 
@@ -59,8 +60,17 @@ export function Uptime({ since }: Readonly<{ since: string | null | undefined }>
   return text === null ? <span className="c-faint">—</span> : <span className="c-mono">{text}</span>;
 }
 
-/** Players online, "—" when unknown. */
+/** Players online, "—" when unknown. The count ticks when a player joins or leaves (A8). */
 export function Players({ count }: Readonly<{ count: number | null | undefined }>) {
   if (count === null || count === undefined) return <span className="c-faint">—</span>;
-  return <span className="c-players"><Icon name="person" size={16} /><span>{count}</span></span>;
+  return <span className="c-players"><Icon name="person" size={16} /><Tick value={count} /></span>;
+}
+
+/**
+ * How long a world's state has lasted, for a list: the running time of the operation that holds it, with its ETA,
+ * else the uptime of its session, else "—". One cell, so a start hands over to the uptime in place.
+ */
+export function RunningFor({ row }: Readonly<{ row: WorldRow }>) {
+  if (row.operation) return <RunningTime expectation={row.operation} since={row.operation.startedAt} />;
+  return <Uptime since={row.launchedAt} />;
 }

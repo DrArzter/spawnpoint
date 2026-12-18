@@ -114,7 +114,11 @@ test("MenuButton: a labelled menu is wrapped as c-menu-btn, so a header row shar
 });
 
 test("PageHeader: the breadcrumb is the title, with a back button for the phone", () => {
-  const markup = html(createElement(PageHeader, { trail: [{ label: "Minecraft", href: "#/home/minecraft", game: true }, { label: "Worlds", href: "#/worlds/minecraft" }], title: "Survival", count: 3, actions: "acts" }));
+  const game = { code: "MC", displayName: "Minecraft", presentation: { tint: "teal", scene: null } };
+  const markup = html(createElement(PageHeader, { trail: [{ label: "Minecraft", href: "#/home/minecraft", game }, { label: "Worlds", href: "#/worlds/minecraft" }], title: "Survival", count: 3, actions: "acts" }));
+  // The game's segment is the game's mark and its name on one line, the link the whole of it (GameName).
+  assert.match(markup, /<span class="c-crumb c-crumb-game"><a class="c-game-name" href="#\/home\/minecraft"><span aria-hidden="true" class="c-glyph c-glyph-sm c-glyph-tint-teal">.*?<span class="c-game-name-text">Minecraft<\/span><\/a>/);
+  assert.match(markup, /<span class="c-crumb"><a href="#\/worlds\/minecraft">Worlds<\/a>/, "a segment that is no game stays a plain link");
   assert.match(markup, /<nav aria-label="Breadcrumb"/);
   assert.match(markup, /<h1 aria-current="page" tabindex="-1" data-cut="Survival">Survival<span class="c-count">3<\/span><\/h1>/);
   assert.match(markup, /aria-label="Back to Worlds"/);

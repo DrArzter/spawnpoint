@@ -7,6 +7,7 @@ import { Address } from "../ui/Address";
 import { Chip } from "../ui/Chip";
 import { Empty } from "../ui/Empty";
 import { ListColumn, ListItemWorld } from "../ui/ListColumn";
+import { rowWork } from "../ui/RowProgress";
 import { t } from "../../../i18n";
 
 type Show = "all" | "live" | "stopped" | "other";
@@ -55,6 +56,7 @@ export function Siblings({ model, rows }: Readonly<{ model: WorldModel; rows: re
             line={row.wipe === null ? row.releaseSummary : `${row.releaseSummary} · #${row.wipe}`}
             name={row.name}
             players={row.players}
+            progress={rowWork(row.operation)}
             status={row.status}
           />
         )),

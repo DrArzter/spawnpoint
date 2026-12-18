@@ -15,6 +15,7 @@ import { Grid } from "./ui/Grid";
 import { Notices } from "./ui/Notice";
 import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
+import { rowWork } from "./ui/RowProgress";
 import { Status, StatusMark, statusTone } from "./ui/Status";
 import { Tick } from "./ui/Tick";
 import { TrackList, TrackTitle } from "./ui/TrackList";
@@ -92,6 +93,7 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
         arrivals
         empty={<Empty icon="done_all" size="sm" title={t("app.noOperationsRunning")} />}
         label={t("common.operations")}
+        progress={(row) => rowWork(row.operation)}
         rowKey={(row) => row.operation.id}
         rows={operations}
         tracks={[

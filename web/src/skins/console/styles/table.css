@@ -341,6 +341,15 @@ html[data-skin="console"] .c-table-fixed td {
     background: none;
   }
 
+  /* A29 on a record: the record holds the wash whole, its cells none, as its cells leave gaps. */
+  html[data-skin="console"] .c-table:not(.c-table-matrix) tr.c-rested {
+    animation: c-row-wash var(--c-d4) var(--c-ease);
+  }
+
+  html[data-skin="console"] .c-table:not(.c-table-matrix) tr.c-rested > td {
+    animation: none;
+  }
+
   @media (hover: hover) {
     html[data-skin="console"] .c-table:not(.c-table-matrix) tbody tr:hover td {
       background: none;

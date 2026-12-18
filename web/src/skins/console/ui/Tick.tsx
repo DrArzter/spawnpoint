@@ -94,3 +94,32 @@ export function useArrivals(keys: readonly string[]): ReadonlySet<string> {
 
 /** The class a newly arrived row wears. */
 export const ARRIVED = "c-arrived";
+
+/** A row's state for `useRested`: its key, the state's value, and whether the state is still on its way. */
+export type Resting = Readonly<{ key: string; value: string; moving: boolean }>;
+
+/**
+ * Which rows came to rest after the view's first render (A29): the value changed and the row no longer moves, as when
+ * a start ends in Online or a stop in Ready. A row that starts to move is unmarked, so its next rest plays again.
+ * On the first render nothing has come to rest.
+ */
+export function useRested(rows: readonly Resting[]): ReadonlySet<string> {
+  const seen = useRef<Map<string, string> | null>(null);
+  const [atRest, setAtRest] = useState<ReadonlySet<string>>(new Set());
+  const joined = rows.map((row) => `${row.key}\t${row.value}\t${row.moving}`).join("\n");
+  useEffect(() => {
+    if (seen.current === null) {
+      seen.current = new Map(rows.map((row) => [row.key, row.value]));
+      return;
+    }
+    const known = seen.current;
+    const rested = rows.filter((row) => !row.moving && known.has(row.key) && known.get(row.key) !== row.value).map((row) => row.key);
+    for (const row of rows) known.set(row.key, row.value);
+    setAtRest(rested.length === 0 || reducedMotion() ? new Set() : new Set(rested));
+  // The rows' text is the dependency; the array is new on every render.
+  }, [joined]);
+  return atRest;
+}
+
+/** The class a row wears when its work has just ended. */
+export const RESTED = "c-rested";

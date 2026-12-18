@@ -17,7 +17,7 @@ SERVER_SCRIPTS="${REPOSITORY_ROOT}/server/scripts"
 
 usage() {
   cat >&2 <<'EOF'
-usage: cut-release.sh <mod-list> <release> <minecraft-version> <loader-version>
+usage: cut-release.sh <mod-list> <release> <game-version> <loader-version>
 
 Environment:
   CF_API_KEY         required; never lands in any output or manifest
@@ -37,7 +37,7 @@ EOF
 
 mod_list="$1"
 release="$2"
-minecraft_version="$3"
+game_version="$3"
 loader_version="$4"
 
 export AWS_PROFILE="${AWS_PROFILE:-spawnpoint}"
@@ -88,7 +88,7 @@ downloaded="$(awk -F= '$1 == "downloaded" { print $2 }' <"${staging}/resolve.out
 RELEASE_CREATED_BY="${USER:-cut-release}" \
 RELEASE_CHANGELOG="${RELEASE_CHANGELOG:-Cut from $(basename -- "${mod_list}")}" \
   "${SERVER_SCRIPTS}/build-release-manifest.sh" \
-  "${release}" "${minecraft_version}" "${loader_version}" "${staging}/mods" "${staging}/manifest.json" >/dev/null
+  "${release}" "${game_version}" "${loader_version}" "${staging}/mods" "${staging}/manifest.json" >/dev/null
 
 "${SERVER_SCRIPTS}/upload-release.sh" "${staging}/manifest.json" >"${staging}/upload.out"
 upload_result="$(awk -F= '$1 == "result" { print $2 }' <"${staging}/upload.out")"

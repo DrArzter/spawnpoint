@@ -6,7 +6,7 @@ import { Bot } from "grammy";
 
 import { replies } from "../domain/telegram-bot.ts";
 import { requestAccessCommand } from "./commands/access.ts";
-import { addressCommand, networkCommand } from "./commands/info.ts";
+import { addressCommand, botWorldHasClientPack, networkCommand } from "./commands/info.ts";
 import { packCommand } from "./commands/pack.ts";
 import { requestStartCommand, startCommand } from "./commands/start.ts";
 import { statusCommand } from "./commands/status.ts";
@@ -77,8 +77,8 @@ export function buildBot(token: string, accessStore: AccessStore): Bot {
   });
   // Reached only when no command above matched: an authorised user typing
   // an unknown command gets the menu, not silence.
-  bot.on("message:entities:bot_command", (ctx) =>
-    render(ctx, replies.unknown(), mainMenuKeyboard(env("MINI_APP_URL"))),
+  bot.on("message:entities:bot_command", async (ctx) =>
+    render(ctx, replies.unknown(), mainMenuKeyboard(await botWorldHasClientPack(), env("MINI_APP_URL"))),
   );
 
   // Swallow and log: an unhandled error would bubble into a non-200, and

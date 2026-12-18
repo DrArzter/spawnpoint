@@ -7,11 +7,11 @@ export const presetsRoutes: Readonly<Record<string, Route>> = {
   "POST /games/{gameId}/presets": permissionRoute("preset.create", (identity, event) =>
     deployedPresets.createPreset(identity, parameter(event, "gameId"), event.body), {
     name: "create_preset", title: "Create preset", effect: "write",
-    description: "Make a preset of a game in the console: an id, a name and the game's spec (for Minecraft, a version from list_game_versions). It appears in the catalog within a minute, unbuilt; build it with build_release.",
+    description: "Make a preset of a game in the console: an id, a name and the game's spec (its versions come from list_game_versions). It appears in the catalog within a minute, unbuilt; build it with build_release.",
     input: {
       id: { type: "string", pattern: "^[a-z0-9][a-z0-9-]{0,31}$", description: "The preset's id, lowercase letters, digits and hyphens" },
       displayName: { type: "string", description: "The preset's name, 1 to 80 characters" },
-      spec: { type: "object", description: "The game's preset spec; for Minecraft, {version: <a release>}" },
+      spec: { type: "object", description: "The game's preset spec, with the fields its preset form in get_control_plane names" },
     },
     required: ["id", "displayName", "spec"],
   }),
@@ -19,7 +19,7 @@ export const presetsRoutes: Readonly<Record<string, Route>> = {
   "GET /games/{gameId}/mod-collections": permissionRoute("preset.create", (_identity, event) =>
     deployedPresets.previewCollection(parameter(event, "gameId"), event.queryStringParameters?.link), {
     name: "preview_mod_collection", title: "Preview mod collection", effect: "read",
-    description: "Read a mod collection that a preset of this game can follow (a Steam Workshop collection for Project Zomboid): its title and its items in order, each with its newest upload id and update time, and the ids the Workshop no longer gives.",
+    description: "Read a mod collection that a preset of this game can follow (a Steam Workshop collection, for a game whose presets follow one): its title and its items in order, each with its newest upload id and update time, and the ids the Workshop no longer gives.",
     input: { link: { type: "string", description: "The collection's link or id" } },
     required: ["link"],
   }),

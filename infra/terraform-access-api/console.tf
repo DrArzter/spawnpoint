@@ -55,11 +55,11 @@ resource "aws_ssm_document" "console" {
 data "aws_iam_policy_document" "access_api_console" {
   # The document and the instance are both resources of a SendCommand; this
   # statement admits Spawnpoint's own documents, the console's, the
-  # whitelist's (ADR-0066) and the world log's (ADR-0094).
+  # whitelist's (ADR-0066), the world log's (ADR-0094) and the host's (ADR-0126).
   statement {
     sid       = "SendOnlySpawnpointDocuments"
     actions   = ["ssm:SendCommand"]
-    resources = [aws_ssm_document.console.arn, aws_ssm_document.whitelist.arn, aws_ssm_document.world_log.arn]
+    resources = [aws_ssm_document.console.arn, aws_ssm_document.whitelist.arn, aws_ssm_document.world_log.arn, aws_ssm_document.host.arn]
   }
 
   # The persistent host by its Name tag (ADR-0100): the panel may have deleted it.

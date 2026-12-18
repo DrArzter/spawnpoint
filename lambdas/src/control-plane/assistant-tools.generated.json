@@ -532,6 +532,61 @@
     }
   },
   {
+    "name": "get_host",
+    "title": "Get host",
+    "description": "Read one host shown by get_control_plane: its state, the sessions placed on it, whether it is closed to new worlds, and its recent actions with their results. Name it by hostId.",
+    "effect": "read",
+    "destructive": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hostId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Host ID from get_control_plane"
+        },
+        "instanceId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The old name of hostId: give hostId instead"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_host_diagnostics_link",
+    "title": "Get host diagnostics link",
+    "description": "A fifteen-minute link to the archive a diagnostics action uploaded.",
+    "effect": "read",
+    "destructive": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hostId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Host ID from get_control_plane"
+        },
+        "instanceId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The old name of hostId: give hostId instead"
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The id of a diagnostics action, from get_host"
+        }
+      },
+      "required": [
+        "actionId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "get_host_metrics",
     "title": "Get host metrics",
     "description": "Read recent metrics for one host shown by get_control_plane. Name it by hostId.",
@@ -1428,6 +1483,49 @@
     }
   },
   {
+    "name": "run_host_action",
+    "title": "Run host action",
+    "description": "Run one fixed action on a running host, recorded with the person's and this client's names: report (disks, containers, memory), restart-game (save, then restart one world's game in place; name gameId and worldId), or free-disk (remove unused images, evict the download cache). Refused while an operation runs on the host. Read the result with get_host.",
+    "effect": "write",
+    "destructive": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hostId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Host ID from get_control_plane"
+        },
+        "instanceId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The old name of hostId: give hostId instead"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "report",
+            "restart-game",
+            "free-disk"
+          ],
+          "description": "The action to run"
+        },
+        "gameId": {
+          "type": "string",
+          "description": "For restart-game: the world's game"
+        },
+        "worldId": {
+          "type": "string",
+          "description": "For restart-game: a world running on this host"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "save_config_file",
     "title": "Save config file",
     "description": "Save the whole text of one config file as the world's own version. It applies at the world's next start.",
@@ -1522,6 +1620,36 @@
       },
       "required": [
         "defaultRoleId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_host_closed",
+    "title": "Close or open a host",
+    "description": "Close a host to new worlds, or open it again. The worlds on it keep running and stop as usual; nothing is sent to the host.",
+    "effect": "write",
+    "destructive": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hostId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Host ID from get_control_plane"
+        },
+        "instanceId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The old name of hostId: give hostId instead"
+        },
+        "closed": {
+          "type": "boolean",
+          "description": "True to close the host to new worlds, false to open it"
+        }
+      },
+      "required": [
+        "closed"
       ],
       "additionalProperties": false
     }

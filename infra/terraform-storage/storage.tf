@@ -258,6 +258,24 @@ resource "aws_s3_bucket_lifecycle_configuration" "backups" {
     }
   }
 
+  # A host's diagnostics archive (ADR-0126) is for one fault, not for keeping.
+  rule {
+    id     = "expire-host-diagnostics"
+    status = "Enabled"
+
+    filter {
+      prefix = "diagnostics/"
+    }
+
+    expiration {
+      days = 7
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 1
+    }
+  }
+
   depends_on = [aws_s3_bucket_versioning.backups]
 }
 

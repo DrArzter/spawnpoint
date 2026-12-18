@@ -74,8 +74,8 @@ export type ShellModel = Readonly<{
   openProfile: Action;
   /** The scoped game's home: the worlds page as an overview. `navigation` keeps its Worlds item current there too. */
   overview?: NavigationItem;
-  /** The snapshot's own time, for a relative "refreshed" line. */
-  observedAtIso?: string;
+  /** When this browser last loaded the control plane, for the Refresh button's tooltip. */
+  refreshedAtIso?: string;
   worlds?: readonly ShellWorld[];
   /** People waiting for access, as the Access page lists them, when they were read; null or absent while unknown. */
   requests?: number | null;

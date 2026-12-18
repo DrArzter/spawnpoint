@@ -269,6 +269,7 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
   useEffect(() => initializeTelegram(), []);
 
   const lastLoadStarted = useRef(0);
+  const [refreshedAt, setRefreshedAt] = useState<string | null>(null);
   const refresh = useCallback(async (silent = false) => {
     lastLoadStarted.current = Date.now();
     const mine: Pending = { kind: "refresh" };
@@ -277,7 +278,11 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
     const ticket = loads.current.begin();
     try {
       const next = await api.loadControlPlane();
-      if (loads.current.keep(ticket)) setControlPlane({ status: "ready", snapshot: next, error: "" });
+      if (loads.current.keep(ticket)) {
+        setControlPlane({ status: "ready", snapshot: next, error: "" });
+        // The snapshot's own time moves only when the control plane changes; a reload is this moment.
+        setRefreshedAt(new Date().toISOString());
+      }
     } catch (error) {
       if (loads.current.keep(ticket)) setControlPlane((current) => ({ status: "error", snapshot: current.snapshot, error: error instanceof Error ? error.message : t("common.controlPlaneStateCouldNot"), kind: failureKind(error) }));
     } finally {
@@ -563,7 +568,7 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
     observedAt: snapshot ? formatDateTime(snapshot.observedAt) : undefined,
     openProfile: action("shell.profile", t("profile.openMyProfile"), () => navigate({ page: "profile" }), { hint: viewer.displayName }),
     overview: { id: "worlds", label: t("shell.home"), href: CONSOLE_HOME_HASH, current: page === "worlds" && !route.worldId && route.worldsView === "overview" },
-    ...(snapshot ? { observedAtIso: snapshot.observedAt } : {}),
+    ...(refreshedAt ? { refreshedAtIso: refreshedAt } : {}),
     requests: directory.requestCount,
     assistant,
     inbox,

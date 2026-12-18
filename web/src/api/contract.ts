@@ -319,6 +319,8 @@ export type SpawnpointApi = Readonly<{
   loadFlags(): Promise<FlagsView>;
   /** Switches off exactly these capabilities, for every person; answers what is now off. */
   saveFlags(off: readonly string[]): Promise<readonly string[]>;
+  /** What the deployment offers this session now, less the features switched off; null for a visitor. */
+  loadCapabilities(): Promise<readonly string[] | null>;
   /** One operation of the world; null when the API does not know it. */
   loadOperationProgress(gameId: string, worldId: string, operationId: string): Promise<OperationProgress | null>;
   /** The world's recent console commands, newest first; a pending one is settled on read. */

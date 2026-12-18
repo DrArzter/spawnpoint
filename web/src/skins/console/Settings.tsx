@@ -1,6 +1,6 @@
 import { action, type Action } from "../../core/actions";
 import type { AppearanceModel, FeaturesModel, LookModel, SettingsModel } from "../../core/models";
-import { capabilityName } from "../../core/capabilities";
+import { capabilityAbout, capabilityName, capabilityWhenOff } from "../../core/capabilities";
 import type { FlagChange } from "../../api/contract";
 import type { SettingsSection } from "../../model";
 import { DEFAULT_ACCENT, parseHex } from "../../styles/accent";
@@ -11,12 +11,14 @@ import { PALETTE_ACCENT } from "./ui/accent";
 import { ActionButton } from "./ui/ActionButton";
 import { Ago } from "./ui/Ago";
 import { Card } from "./ui/Card";
+import { DetailList } from "./ui/DetailList";
 import { Choice, type ChoiceOption } from "./ui/Choice";
 import { Empty, LoadError } from "./ui/Empty";
 import { ColourInput, FieldAction, Toggle } from "./ui/Fields";
 import { ListColumn, ListItemIcon } from "./ui/ListColumn";
 import { Grow, Page } from "./ui/Page";
 import { PageHeader, type Crumb } from "./ui/PageHeader";
+import { SidePanel } from "./ui/SidePanel";
 import { Setting, Settings as SettingRows } from "./ui/Setting";
 import { SplitPage } from "./ui/SplitPage";
 import { useToast } from "./ui/Toast";
@@ -76,7 +78,7 @@ function FeaturesPane({ model }: Readonly<{ model: FeaturesModel }>) {
                 rowKey={(row) => row.id}
                 rows={model.capabilities}
                 tracks={[
-                  { id: "feature", header: t("settings.feature"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle title={capabilityName(row.id)} /> },
+                  { id: "feature", header: t("settings.feature"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle action={model.open(row.id, capabilityName(row.id), capabilityAbout(row.id) ?? undefined)} current={model.reading === row.id} title={capabilityName(row.id)} /> },
                   { id: "on", header: t("settings.on"), width: "auto", kind: "end", render: (row) => <Toggle action={model.toggle(row.id, capabilityName(row.id))} checked={!row.off} /> },
                 ]}
               />
@@ -100,7 +102,32 @@ function FeaturesPane({ model }: Readonly<{ model: FeaturesModel }>) {
             </Grow>
           </>
         )}
+      {model.reading && <FeaturePanel id={model.reading} model={model} />}
     </Page>
+  );
+}
+
+/** One feature opened: what it does, what switching it off takes away, and its switch. */
+function FeaturePanel({ id, model }: Readonly<{ id: string; model: FeaturesModel }>) {
+  const off = model.capabilities.find((item) => item.id === id)?.off ?? false;
+  const about = capabilityAbout(id);
+  const whenOff = capabilityWhenOff(id);
+  const last = model.changes.find((change) => change.turnedOff.includes(id) || change.turnedOn.includes(id));
+  const toggle = model.toggle(id, off ? t("settings.switchOn") : t("settings.switchOff"));
+  return (
+    <SidePanel actions={<ActionButton action={toggle} variant={off ? "primary" : "danger"} />} cancel={model.close} title={capabilityName(id)}>
+      <DetailList
+        columns="two"
+        details={[
+          { label: t("settings.state"), value: { type: "status", status: off ? { kind: "off", label: t("settings.stateOff") } : { kind: "ok", label: t("settings.stateOn") } } },
+          ...(last ? [{ label: t("settings.lastChanged"), value: { type: "text" as const, text: last.displayName ?? t("settings.deletedPerson") }, hintTime: last.at }] : []),
+          ...(about ? [{ key: "meaning" as const, label: t("settings.whatItDoes"), value: { type: "text" as const, text: about, wrap: true } }] : []),
+          ...(whenOff ? [{ key: "steps" as const, label: t("settings.whenOff"), value: { type: "text" as const, text: whenOff, wrap: true } }] : []),
+        ]}
+        label={capabilityName(id)}
+        spans={{ meaning: "full", steps: "full" }}
+      />
+    </SidePanel>
   );
 }
 

@@ -1035,12 +1035,13 @@ function saveStatusLabel(state: "loading" | "ready" | "saving" | "error"): strin
  * flags.manage. A switch saves at once, as a notification switch does, and the
  * answer's changes replace the list.
  */
-export function useFeatureFlags(enabled: boolean, notify: Notify): FeaturesModel | null {
+export function useFeatureFlags(enabled: boolean, notify: Notify, changed: () => void): FeaturesModel | null {
   const api = useApi();
   const [capabilities, setCapabilities] = useState<FeaturesModel["capabilities"]>([]);
   const [changes, setChanges] = useState<readonly FlagChange[]>([]);
   const [state, setState] = useState<FeaturesModel["state"]>("loading");
   const [error, setError] = useState<Readonly<{ message: string; kind: ApiFailureKind }> | null>(null);
+  const [reading, setReading] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     setState("loading");
@@ -1070,6 +1071,8 @@ export function useFeatureFlags(enabled: boolean, notify: Notify): FeaturesModel
       setCapabilities(view.capabilities);
       setChanges(view.changes);
       setState("ready");
+      // The console re-reads what the session may use, so the switched feature appears or goes at once.
+      changed();
     } catch (cause) {
       setCapabilities(previous);
       setState("ready");
@@ -1088,6 +1091,9 @@ export function useFeatureFlags(enabled: boolean, notify: Notify): FeaturesModel
     capabilities,
     changes,
     toggle: (id, label) => action(`features.${id}`, label, () => void toggle(id), { disabled }),
+    reading,
+    open: (id, label, hint) => action(`features.open.${id}`, label, () => setReading(id), { hint }),
+    close: action("features.close", t("common.close"), () => setReading(null)),
   };
 }
 

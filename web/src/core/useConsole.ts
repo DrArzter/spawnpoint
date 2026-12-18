@@ -248,7 +248,9 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
   }, [shownPage]);
 
   const granted = useMemo(() => new Set([...(session.role?.permissions ?? []), ...session.identity.directGrants]), [session]);
-  const capabilities = useMemo(() => new Set(session.capabilities), [session]);
+  // A Refresh re-reads them, so a feature switched on Settings shows without a reload (ADR-0127).
+  const [liveCapabilities, setLiveCapabilities] = useState<readonly string[] | null>(null);
+  const capabilities = useMemo(() => new Set(liveCapabilities ?? session.capabilities), [session, liveCapabilities]);
   const snapshot = controlPlane.snapshot;
   const games = offeredGames(snapshot?.games ?? [], granted);
   const game = games.find((item) => item.id === route.gameId) ?? games.find((item) => item.id === storedGame) ?? games[0];
@@ -276,6 +278,8 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
     if (!silent) setPending((current) => withPending(current, mine));
     setControlPlane((current) => (silent || current.snapshot ? { status: "loading", snapshot: current.snapshot, error: "" } : { status: "loading", snapshot: null, error: "" }));
     const ticket = loads.current.begin();
+    // The capabilities are read beside the control plane; a failed read keeps the ones held.
+    api.loadCapabilities().then((next) => { if (next !== null) setLiveCapabilities(next); }, () => undefined);
     try {
       const next = await api.loadControlPlane();
       if (loads.current.keep(ticket)) {

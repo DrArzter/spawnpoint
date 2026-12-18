@@ -256,6 +256,9 @@ const features: FeaturesModel = {
   capabilities: [{ id: "backups", off: false }, { id: "worldLog", off: true }],
   changes: [{ id: "c1", at: "2026-12-16T09:20:00.000Z", identityId: "i1", displayName: null, turnedOff: ["worldLog"], turnedOn: ["backups"] }],
   toggle: (id, label) => spy(`features.${id}`, label),
+  reading: null,
+  open: (id, label, hint) => spy(`features.open.${id}`, label, { hint }),
+  close: spy("features.close", "Close"),
 };
 
 test("settings: the sections are a list column without a filter; Features shows only to its holder", () => {
@@ -285,4 +288,14 @@ test("settings: a Features load that failed offers Try again in place of the swi
   const failed = renderToStaticMarkup(createElement(Settings, { model: { ...settings, section: "features", features: { ...features, state: "error", error: "boom", kind: "failed", retry: spy("features.retry", "Try again"), capabilities: [] } } }));
   assert.match(failed, /data-action="features\.retry"/);
   assert.doesNotMatch(failed, /data-action="features\.backups"/);
+});
+
+test("settings: a feature's name opens its drawer, its tooltip says what it does, and the drawer says what Off takes away", () => {
+  const list = renderToStaticMarkup(createElement(Settings, { model: { ...settings, section: "features", features } }));
+  const opener = list.match(/<button[^>]*data-action="features\.open\.backups"[^>]*>/)?.[0] ?? "";
+  assert.match(opener, /data-tip="A world&#x27;s Backups tab: its backups, and a restore from one\."/);
+  const open = renderToStaticMarkup(createElement(Settings, { model: { ...settings, section: "features", features: { ...features, reading: "worldLog" } } }));
+  assert.match(open, /data-action="features\.close"/);
+  assert.match(open, /Worlds have no Log tab\./);
+  assert.match(open, /data-action="features\.worldLog"[^>]*>.*?Switch on/s, "an Off feature's drawer offers Switch on");
 });

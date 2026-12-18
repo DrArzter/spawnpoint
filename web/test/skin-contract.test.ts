@@ -526,7 +526,7 @@ for (const skin of SKINS) {
 
   test(`${skin.name}: settings draw every look and language choice, and each feature switch for its holder`, () => {
     checkSurface("Settings", renderToStaticMarkup(createElement(skin.Settings, { model: settings })), settings);
-    const features = { state: "ready" as const, error: "", kind: null, retry: null, saveStatus: "", capabilities: [{ id: "backups", off: false }], changes: [], toggle: (id: string, label: string) => spy(`features.${id}`, label) };
+    const features = { state: "ready" as const, error: "", kind: null, retry: null, saveStatus: "", capabilities: [{ id: "backups", off: false }], changes: [], toggle: (id: string, label: string) => spy(`features.${id}`, label), reading: null, open: (id: string, label: string) => spy(`features.open.${id}`, label), close: spy("features.close", "Close") };
     const markup = renderToStaticMarkup(createElement(skin.Settings, { model: { ...settings, section: "features", features } }));
     assert.match(markup, /data-action="features\.backups"/);
   });

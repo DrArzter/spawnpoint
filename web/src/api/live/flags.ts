@@ -15,4 +15,10 @@ export const flagsApi = {
     const body = await request<{ off: readonly string[] }>("/flags", { method: "PUT", body: { off }, failure: t("settings.featuresCouldNotSave") });
     return body.off;
   },
+
+  // GET /session answers the capabilities as the flags leave them, so a Refresh shows a switch without a reload.
+  async loadCapabilities(): Promise<readonly string[] | null> {
+    const body = await request<{ capabilities?: readonly string[] }>("/session", { renew: false, failure: t("signin.spawnpointSessionExpired") });
+    return Array.isArray(body.capabilities) ? body.capabilities : null;
+  },
 } satisfies Partial<SpawnpointApi>;

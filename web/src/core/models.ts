@@ -757,6 +757,10 @@ export type FeaturesModel = Readonly<{
   changes: readonly FlagChange[];
   /** Switches one capability on or off for every person. */
   toggle: (id: string, label: string) => Action;
+  /** The capability whose drawer is open: what it does and what switching it off takes away. */
+  reading: string | null;
+  open: (id: string, label: string, hint: string | undefined) => Action;
+  close: Action;
 }>;
 
 // --- dialogs and sheets ------------------------------------------------------

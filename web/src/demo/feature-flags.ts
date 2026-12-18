@@ -12,6 +12,11 @@ export function demoFlags(): FlagsView {
   return { capabilities: demoSession.capabilities.map((id) => ({ id, off: off.includes(id) })), changes };
 }
 
+/** The demo session's capabilities, less those its flags switch off, as GET /session answers. */
+export function demoCapabilities(): readonly string[] {
+  return demoSession.capabilities.filter((id) => !off.includes(id));
+}
+
 export function saveDemoFlags(next: readonly string[]): readonly string[] {
   const known = new Set(demoSession.capabilities);
   const wanted = [...new Set(next)].filter((id) => known.has(id)).sort();

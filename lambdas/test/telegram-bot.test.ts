@@ -271,14 +271,16 @@ test("replies carry what the player actually needs", () => {
     "sudo zerotier-cli join b6079f73c6698651",
   ]);
 
-  const copiedAddresses = addressKeyboard(
-    "172.29.23.24:25565",
+  const addressButtons = addressKeyboard(
+    "Valheim",
+    "172.29.23.24:2456",
     "http://172.29.23.24:3000",
   ).inline_keyboard
     .flat()
-    .filter((button) => "copy_text" in button)
-    .map((button) => button.copy_text.text);
-  assert.deepEqual(copiedAddresses, ["172.29.23.24:25565", "http://172.29.23.24:3000"]);
+    .filter((button) => "copy_text" in button);
+  assert.deepEqual(addressButtons.map((button) => button.copy_text.text), ["172.29.23.24:2456", "http://172.29.23.24:3000"]);
+  // The button names the world's game, never a fixed one.
+  assert.equal(addressButtons[0]?.text, "Copy Valheim address");
 
   const runningStatus = statusKeyboard("172.29.23.24:25565").inline_keyboard.flat();
   assert.equal(
@@ -301,10 +303,11 @@ test("replies carry what the player actually needs", () => {
   assert.match(replies.network("b6079f73c6698651"), /sudo zerotier-cli join b6079f73c6698651/);
   assert.match(
     replies.address({
-      connectionAddress: "172.29.23.24:25565",
+      game: "Valheim",
+      connectionAddress: "172.29.23.24:2456",
       panelAddress: "http://172.29.23.24:3000",
     }),
-    /Minecraft: <code>172\.29\.23\.24:25565<\/code>/,
+    /Valheim: <code>172\.29\.23\.24:2456<\/code>/,
   );
 
   const status = replies.status({
@@ -326,9 +329,9 @@ test("replies carry what the player actually needs", () => {
 
   // A public world has no standing address: the card says so instead of
   // printing the overlay's, and the running status says what to do.
-  const perSession = replies.address({ connectionAddress: null, panelAddress: "http://172.29.23.24:3000" });
-  assert.match(perSession, /issued per session/);
-  assert.doesNotMatch(perSession, /Minecraft: <code>/);
+  const perSession = replies.address({ game: "Valheim", connectionAddress: null, panelAddress: "http://172.29.23.24:3000" });
+  assert.match(perSession, /Valheim: issued per session/);
+  assert.doesNotMatch(perSession, /Valheim: <code>/);
   const unpublished = replies.status({ instanceState: "running", desiredRelease: null, activeRelease: null, connectionAddress: null });
   assert.match(unpublished, /not published yet/);
 
@@ -362,5 +365,20 @@ test("a host command is read every 5 s and the 40 minute ceiling stays", async (
       assert.equal(Number(seconds), 5, name);
       assert.equal(Number(seconds) * Number(polls), 40 * 60, name);
     }
+  }
+});
+
+test("the bot names no game: a world's game comes from its module", async () => {
+  const { readdir, readFile } = await import("node:fs/promises");
+  const { gameModules } = await import("../src/control-plane/game-modules.ts");
+  const root = new URL("../src/", import.meta.url);
+  const files = [
+    ...(await readdir(new URL("bot/", root), { recursive: true })).filter((name) => name.endsWith(".ts")).map((name) => `bot/${name}`),
+    "domain/telegram-bot.ts",
+  ];
+  const names = gameModules.flatMap((module) => [module.id, module.displayName]);
+  for (const file of files) {
+    const text = await readFile(new URL(file, root), "utf8");
+    for (const name of names) assert.doesNotMatch(text, new RegExp(`\\b${name}\\b`, "i"), `${file} names ${name}`);
   }
 });

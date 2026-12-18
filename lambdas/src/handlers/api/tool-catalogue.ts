@@ -14,7 +14,7 @@ const text = (description: string, extra: ArgumentSchema = {}): ArgumentSchema =
 
 /** Every path parameter a tool route names, described once for every tool. */
 export const PATH_ARGUMENTS: Readonly<Record<string, ArgumentSchema>> = {
-  gameId: text("Game ID from get_control_plane, for example minecraft"),
+  gameId: text("Game ID from get_control_plane"),
   worldId: text("World ID from get_control_plane"),
   presetId: text("Preset ID from get_control_plane"),
   version: text("Release version from get_control_plane, for example 1.2", { pattern: String.raw`^\d+\.\d+$` }),

@@ -48,7 +48,8 @@ Each one is `resolvers/<resolver>.sh` in the module, and the release builder run
 `RESOLVE_GAME_VERSION`, `RESOLVE_LOADER_TYPE` and `RESOLVE_LOADER_VERSION` set. It writes `mods/` and may write
 `overrides/` and `client.zip` beside it. It reads its own credentials from the environment and fails without them only
 when it has to download. Steps the resolvers share live in `release/`; a game that takes addons (ADR-0077) has
-`release/add-addons.sh <addons.json> <profile-directory> <stage>`. The shared scripts never name a game or a resolver,
+`release/add-addons.sh <addons.json> <profile-directory> <stage>` and
+`release/extend-client-pack.sh`, which adds them to the players' pack. The shared scripts never name a game or a resolver,
 and `server/tests/aws-release-builder-test.sh` fails when a declared resolver or a release step is not in the bundle
 (`infra/terraform-releases/release-builder.tf`).
 

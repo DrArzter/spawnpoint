@@ -26,6 +26,12 @@ export function botWorldGame(record: WorldRecord | null): string {
   return findGameModule(record.gameId)?.displayName ?? record.gameId;
 }
 
+/** The world's game builds releases, so its players have a client pack; false without a record. */
+export async function botWorldHasClientPack(): Promise<boolean> {
+  const record = await readWorldRecord();
+  return record !== null && (findGameModule(record.gameId)?.buildsReleases ?? false);
+}
+
 export async function addressCommand(ctx: Context, mode: RenderMode = "reply"): Promise<void> {
   // The standing address. A public world has none to print here: its address is issued per session.
   const record = await readWorldRecord();

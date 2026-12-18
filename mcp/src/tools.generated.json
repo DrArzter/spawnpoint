@@ -12,7 +12,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "presetId": {
           "type": "string",
@@ -41,7 +41,7 @@
   {
     "name": "create_preset",
     "title": "Create preset",
-    "description": "Make a preset of a game in the console: an id, a name and the game's spec (for Minecraft, a version from list_game_versions). It appears in the catalog within a minute, unbuilt; build it with build_release.",
+    "description": "Make a preset of a game in the console: an id, a name and the game's spec (its versions come from list_game_versions). It appears in the catalog within a minute, unbuilt; build it with build_release.",
     "readOnly": false,
     "destructive": false,
     "route": "POST /games/{gameId}/presets",
@@ -51,7 +51,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "id": {
           "type": "string",
@@ -64,7 +64,7 @@
         },
         "spec": {
           "type": "object",
-          "description": "The game's preset spec; for Minecraft, {version: <a release>}"
+          "description": "The game's preset spec, with the fields its preset form in get_control_plane names"
         }
       },
       "required": [
@@ -89,7 +89,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "presetId": {
           "type": "string",
@@ -155,7 +155,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -189,7 +189,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -217,7 +217,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -303,7 +303,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "presetId": {
           "type": "string",
@@ -331,7 +331,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -379,7 +379,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "presetId": {
           "type": "string",
@@ -414,7 +414,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "presetId": {
           "type": "string",
@@ -454,7 +454,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "presetId": {
           "type": "string",
@@ -496,7 +496,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "presetId": {
           "type": "string",
@@ -554,7 +554,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -582,7 +582,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -616,7 +616,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -654,7 +654,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -682,7 +682,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -700,7 +700,7 @@
   {
     "name": "list_game_versions",
     "title": "List game versions",
-    "description": "List the versions a field of this game's preset may name, newest first, from the list its schema declares: the game version by default (Mojang's releases for Minecraft), or another list field of the game's presetForm in get_control_plane, such as a loader version.",
+    "description": "List the versions a field of this game's preset may name, newest first, from the list its schema declares: the game version by default, or another list field of the game's presetForm in get_control_plane, such as a loader version.",
     "readOnly": true,
     "destructive": false,
     "route": "GET /games/{gameId}/versions",
@@ -710,7 +710,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "field": {
           "type": "string",
@@ -757,7 +757,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -775,7 +775,7 @@
   {
     "name": "preview_mod_collection",
     "title": "Preview mod collection",
-    "description": "Read a mod collection that a preset of this game can follow (a Steam Workshop collection for Project Zomboid): its title and its items in order, each with its newest upload id and update time, and the ids the Workshop no longer gives.",
+    "description": "Read a mod collection that a preset of this game can follow (a Steam Workshop collection, for a game whose presets follow one): its title and its items in order, each with its newest upload id and update time, and the ids the Workshop no longer gives.",
     "readOnly": true,
     "destructive": false,
     "route": "GET /games/{gameId}/mod-collections",
@@ -785,7 +785,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "link": {
           "type": "string",
@@ -812,7 +812,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -846,7 +846,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -874,7 +874,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -921,7 +921,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -955,7 +955,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -992,7 +992,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -1020,7 +1020,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -1056,7 +1056,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",
@@ -1096,7 +1096,7 @@
         "gameId": {
           "type": "string",
           "minLength": 1,
-          "description": "Game ID from get_control_plane, for example minecraft"
+          "description": "Game ID from get_control_plane"
         },
         "worldId": {
           "type": "string",

@@ -228,7 +228,7 @@ test("replies carry what the player actually needs", () => {
   assert.match(replies.unknown(), /\/help or \/start/);
   assert.match(replies.confirmStart(), /billed AWS session/);
 
-  const menu = mainMenuKeyboard("https://example.com/");
+  const menu = mainMenuKeyboard(true, "https://example.com/");
   const menuCallbacks = menu.inline_keyboard
     .flat()
     .filter((button) => "callback_data" in button)
@@ -240,6 +240,11 @@ test("replies carry what the player actually needs", () => {
     callbacks.pack,
     callbacks.requestStart,
   ]);
+  // A game that builds no releases has no client pack to offer.
+  const packless = mainMenuKeyboard(false).inline_keyboard.flat()
+    .filter((button) => "callback_data" in button)
+    .map((button) => button.callback_data);
+  assert.deepEqual(packless, [callbacks.status, callbacks.address, callbacks.network, callbacks.requestStart]);
   assert.equal(
     menu.inline_keyboard.flat().some(
       (button) => "web_app" in button && button.web_app.url === "https://example.com/",

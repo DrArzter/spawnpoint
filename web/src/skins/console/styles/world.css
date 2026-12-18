@@ -48,6 +48,27 @@ html[data-skin="console"] .c-hero-rule::after {
   transition: transform var(--c-d4) var(--c-ease);
 }
 
+/* A26: the session's two moments, each once. The hero that a start brings rises in; when the start lands, one light
+   runs along the full rule and the uptime rises into the step's place (the address holds the A25 wash). */
+html[data-skin="console"] .c-hero-entered {
+  animation: c-rise var(--c-d3) var(--c-ease);
+}
+
+html[data-skin="console"] .c-hero-glint {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, var(--c-surface), transparent);
+  animation: c-glint var(--c-d4) var(--c-ease) both;
+}
+
+@keyframes c-glint { from { transform: translateX(-100%); } to { transform: translateX(334%); } }
+
+html[data-skin="console"] .c-hero-landed > dd {
+  animation: c-rise var(--c-d3) var(--c-ease);
+}
+
 /* The step a start or stop is on, in the place the uptime takes once the world runs. */
 html[data-skin="console"] .c-hero-fact .c-hero-step {
   display: grid;

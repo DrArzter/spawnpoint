@@ -5,7 +5,7 @@ import type { FlagChange } from "../../api/contract";
 import type { SettingsSection } from "../../model";
 import { DEFAULT_ACCENT, parseHex } from "../../styles/accent";
 import { PALETTES, type Palette } from "../../styles/palette";
-import type { ThemePreference } from "../../telegram";
+import { resolveTheme, type ThemePreference } from "../../telegram";
 import type { IconName } from "../../icons";
 import { PALETTE_ACCENT } from "./ui/accent";
 import { ActionButton } from "./ui/ActionButton";
@@ -23,6 +23,7 @@ import { Setting, Settings as SettingRows } from "./ui/Setting";
 import { SplitPage } from "./ui/SplitPage";
 import { useToast } from "./ui/Toast";
 import { TrackList, TrackTitle } from "./ui/TrackList";
+import { runRepaint } from "./ui/transition";
 import { t } from "../../i18n";
 
 // Settings (ADR-0127): sections on the left, the chosen one on the right, as Access is laid out.
@@ -165,13 +166,18 @@ const PALETTE_OPTIONS: readonly ChoiceOption<Palette>[] = PALETTES.map((palette)
 function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel; look: LookModel | null; language: LookModel }>) {
   const toast = useToast();
   const choosePalette = (next: Palette) => {
-    model.setPalette(next).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.paletteCouldNotSaved"), "err"));
+    // A27: a choice that changes the paint cross-fades it; one that leaves it as it is only saves.
+    const save = () => void model.setPalette(next).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.paletteCouldNotSaved"), "err"));
+    if (next === model.palette) save();
+    else runRepaint(save);
   };
   const chooseAmbient = (next: "on" | "off") => {
     model.setAmbient(next === "on").catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.ambientCouldNotSaved"), "err"));
   };
   const choose = (next: ThemePreference) => {
-    model.setPreference(next).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.themeCouldNotSaved"), "err"));
+    const save = () => void model.setPreference(next).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.themeCouldNotSaved"), "err"));
+    if (resolveTheme(next) === model.theme) save();
+    else runRepaint(save);
   };
   // The iris is the face's own accent; a colour picked here overrides it until Reset.
   const pick = (next: string) => {

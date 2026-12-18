@@ -26,6 +26,7 @@ export function Segmented<Value extends string>({ label, options, value, onChang
   className?: string;
 }>) {
   const track = useRef<HTMLDivElement>(null);
+  const thumb = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const row = track.current;
     const chosen = row?.querySelector<HTMLElement>('[aria-checked="true"]');
@@ -33,6 +34,28 @@ export function Segmented<Value extends string>({ label, options, value, onChang
     const by = scrollToShow(row, chosen);
     if (by !== 0) row.scrollLeft += by;
   }, [value]);
+  // A26: the chosen segment's fill is one thumb that glides from the old segment to the new one. Until it is
+  // measured (and where nothing is chosen) the segment draws its own fill, so the choice always shows.
+  useLayoutEffect(() => {
+    const row = track.current;
+    const mark = thumb.current;
+    const chosen = row?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (!row || !mark) return;
+    if (!chosen) { delete row.dataset.thumb; return; }
+    const place = () => {
+      mark.style.width = `${chosen.offsetWidth}px`;
+      mark.style.translate = `${chosen.offsetLeft}px 0`;
+    };
+    place();
+    row.dataset.thumb = "";
+    // The first placement does not glide; every later one does.
+    const frame = window.requestAnimationFrame(() => { mark.dataset.glide = ""; });
+    // A font that loads late or a resize changes the segment widths; the thumb follows.
+    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    resized?.observe(row);
+    resized?.observe(chosen);
+    return () => { window.cancelAnimationFrame(frame); resized?.disconnect(); };
+  }, [value, options]);
   // The arrow keys step over a refused option, so it can never be chosen by moving past it.
   const move = (step: number) => {
     const at = options.findIndex((option) => option.value === value);
@@ -43,6 +66,7 @@ export function Segmented<Value extends string>({ label, options, value, onChang
   };
   return (
     <div aria-label={label} className={cx("c-segmented", className)} data-scroll="expected" ref={track} role="radiogroup">
+      <span aria-hidden="true" className="c-segment-thumb" ref={thumb} />
       {options.map((option) => {
         const checked = option.value === value;
         const refused = option.disabled === true && !checked;

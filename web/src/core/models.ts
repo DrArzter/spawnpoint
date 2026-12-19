@@ -743,6 +743,8 @@ export type ProfileModel = Readonly<{
   signOut: Action;
   openInBrowser: Action | null;
   loginAccounts: LoginAccountsModel;
+  /** What the person may do, by area, in the catalogue's words; null or absent while the catalogue is not read. */
+  may?: readonly Readonly<{ group: string; permissions: readonly PermissionInfo[] }>[] | null;
 }>;
 
 // --- settings (ADR-0127) -------------------------------------------------------

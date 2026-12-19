@@ -24,6 +24,7 @@ import { newestRunning, progressModel, useOperationProgress } from "./operation-
 import { backupOverview } from "./world-overview";
 import { persistentHostNotice } from "./hosts";
 import { useConfirmationForm, useCreateWorldForm, useGameSettingsForm, useWorldSettingsForm } from "./forms";
+import { heldByArea } from "./roles";
 import type { AccessModel, ConsoleLine, ConsoleModel, HostLogRow, LookModel, Notice, OperationRow, ReleasesModel, ShellModel, WorldModel, WorldRow, HostRow, RootHomeModel, WorldsModel } from "./models";
 import { addressFacts, buildSessionOverview, buildWorldRow, heldReason, missingAddressLabel, operationLabel, releaseRows, releaseSummary, sessionDetails, siblingRow, withReleasePacks, worldDetails, worldLaunchedAt, worldLife, worldMoreActions, worldNotices, worldPlayers, worldSessionControl, worldTabs } from "./worlds";
 import { currentLocale, LOCALE_NAMES, LOCALES, speak, t } from "../i18n";
@@ -560,6 +561,7 @@ function ProfilePage({ console, skin }: Controlled) {
     signOut: action("profile.signout", t("common.signOut"), console.signOut, { icon: "logout" }),
     openInBrowser: open ? action("profile.browser", t("profile.openInBrowser"), open, { icon: "open_in_new" }) : null,
     loginAccounts,
+    may: heldByArea(directory.roles.permissions, console.granted),
   }} />;
 }
 

@@ -59,6 +59,19 @@ html:is([data-skin="console"], [data-door]) {
   --c-tint-rose: #A8385A;
   --c-tint-neutral: #56626F;
   --c-tint-ink: #FFFFFF;
+  /* A person's own colour, picked from their name (Avatar): who, never a status and never a game. */
+  --c-person-1: #1F6F8B;
+  --c-person-2: #7A4A9E;
+  --c-person-3: #A4522D;
+  --c-person-4: #4A5FA8;
+  --c-person-5: #9A3D6E;
+  --c-person-6: #6F6A2A;
+  --c-person-ink: #FFFFFF;
+  /* The page ground's drawn grid: one dot each step, a shade off the ground. */
+  --c-ground-dot: color-mix(in srgb, var(--c-ink) 13%, var(--c-bg));
+  --c-ground-step: 16px;
+  /* The ground itself, as one background: the grid fixed to the screen, so every box that wears it lines up. */
+  --c-ground: radial-gradient(circle at 1px 1px, var(--c-ground-dot) .8px, transparent 1.3px) 0 0 / var(--c-ground-step) var(--c-ground-step) fixed, var(--c-bg);
 
   --c-font: "IBM Plex Sans", system-ui, sans-serif;
   --c-font-mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -158,6 +171,8 @@ html:is([data-skin="console"], [data-door]) {
   --c-loop-spin-reduced: 3s;
   --c-loop-shimmer: 1.1s;
   --c-loop-beat: 2.4s;
+  /* An empty region's frame breathes out in this time, and back in the same (A32). */
+  --c-loop-breath: 2.8s;
   --c-shake: 250ms;
   --c-dwell-copy: 1.4s;
   --c-dwell-toast: 3.6s;
@@ -211,6 +226,13 @@ html:is([data-skin="console"], [data-door])[data-theme="dark"] {
   --c-tint-rose: #E06C8E;
   --c-tint-neutral: #AEB8C4;
   --c-tint-ink: #15161C;
+  --c-person-1: #7CC4DD;
+  --c-person-2: #C3A1E6;
+  --c-person-3: #E9A583;
+  --c-person-4: #9DB0F0;
+  --c-person-5: #E79CC2;
+  --c-person-6: #CFC878;
+  --c-person-ink: #15161C;
 }
 
 @media (max-width: 759px) {

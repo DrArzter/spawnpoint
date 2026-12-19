@@ -15,6 +15,8 @@ export type ChoiceOption<Value extends string> = Readonly<{
   icon?: IconName;
   /** A palette's id: the option shows that palette's ground, surface and accent in the theme in use (tokens.css). */
   palette?: string;
+  /** The theme a tile's preview is drawn in; `system` draws light and dark side by side. Without it, the theme in use. */
+  theme?: "light" | "dark" | "system";
   /** The id of the Action that choosing it runs, as the option's data-action (the skin contract). */
   action?: string;
   /** Refused: it says why (`hint`) and cannot be chosen. */
@@ -23,7 +25,7 @@ export type ChoiceOption<Value extends string> = Readonly<{
   hint?: string;
 }>;
 
-export type ChoiceKind = "segmented" | "list" | "filter";
+export type ChoiceKind = "segmented" | "list" | "filter" | "tiles";
 
 /** The longest word a segment holds before the set needs a list. */
 const SHORT = 12;
@@ -48,9 +50,12 @@ export function choiceMatches<Option extends Readonly<{ label: string }>>(option
 /**
  * Pick one of a set (Theme, Language, Palette): one primitive whose variant
  * follows the set's size (choiceKind). `grows` marks a set that will get more
- * options (languages), so it is a list from its first option.
+ * options (languages), so it is a list from its first option. `tiles` is for a
+ * choice of how the console looks: every option stands open as a tile with a
+ * small drawing of the console in that option's paint, so a person compares
+ * them before choosing; each option names its `palette`.
  */
-export function Choice<Value extends string>({ name, label, options, value, onChange, grows = false }: Readonly<{
+export function Choice<Value extends string>({ name, label, options, value, onChange, grows = false, tiles = false }: Readonly<{
   /** A stable name for the set (`data-choice`), so a test or the gate can find it. */
   name: string;
   label: string;
@@ -58,14 +63,93 @@ export function Choice<Value extends string>({ name, label, options, value, onCh
   value: Value;
   onChange: (value: Value) => void;
   grows?: boolean;
+  tiles?: boolean;
 }>) {
+  if (tiles) return <ChoiceTiles label={label} name={name} onChange={onChange} options={options} value={value} />;
   const kind = choiceKind(options, grows);
   if (kind === "segmented") return <span className="c-choice" data-choice={name}><Segmented label={label} onChange={onChange} options={options} value={value} /></span>;
   return <ChoiceList filter={kind === "filter"} label={label} name={name} onChange={onChange} options={options} value={value} />;
 }
 
 function Swatch({ palette }: Readonly<{ palette: string }>) {
-  return <span aria-hidden="true" className="c-choice-swatch" data-palette={palette}><i /><i /><i /></span>;
+  return <span aria-hidden="true" className="c-choice-swatch c-choice-preview" data-palette={palette}><i /><i /><i /></span>;
+}
+
+/** The console in small, in one palette and theme: the bar, the rail, a card with its lines and the accent. */
+function Mini({ palette, theme }: Readonly<{ palette: string; theme?: "light" | "dark" }>) {
+  return (
+    <span className="c-choice-mini c-choice-preview" data-palette={palette} data-theme={theme}>
+      <i className="c-choice-mini-bar" />
+      <i className="c-choice-mini-rail" />
+      <span className="c-choice-mini-card"><i /><i /><i /><i /></span>
+    </span>
+  );
+}
+
+/** The step of a radio group's arrow key: the next option that can be chosen, round the ends. */
+export function tileStep<Value extends string>(options: readonly ChoiceOption<Value>[], value: Value, step: 1 | -1): Value | null {
+  const at = options.findIndex((option) => option.value === value);
+  for (let offset = 1; offset < options.length; offset += 1) {
+    const next = options[(at + step * offset + options.length * options.length) % options.length];
+    if (next && !next.disabled) return next.value;
+  }
+  return null;
+}
+
+/** The tiles variant: a radio group whose every option is a preview with its name under it. */
+function ChoiceTiles<Value extends string>({ name, label, options, value, onChange }: Readonly<{
+  name: string;
+  label: string;
+  options: readonly ChoiceOption<Value>[];
+  value: Value;
+  onChange: (value: Value) => void;
+}>) {
+  const group = useRef<HTMLDivElement>(null);
+  const move = (step: 1 | -1) => {
+    const next = tileStep(options, value, step);
+    if (next === null) return;
+    onChange(next);
+    // Focus follows the choice, as in any radio group.
+    group.current?.querySelector<HTMLElement>(`[data-value="${CSS.escape(next)}"]`)?.focus();
+  };
+  return (
+    <div aria-label={label} className="c-choice-tiles" data-choice={name} ref={group} role="radiogroup">
+      {options.map((option) => {
+        const checked = option.value === value;
+        const refused = option.disabled === true && !checked;
+        return (
+          <button
+            aria-checked={checked}
+            aria-disabled={refused || undefined}
+            className="c-choice-tile"
+            data-action={option.action}
+            data-tip={option.hint}
+            data-value={option.value}
+            key={option.value}
+            onClick={() => { if (!refused) onChange(option.value); }}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowRight" || event.key === "ArrowDown") { event.preventDefault(); move(1); }
+              if (event.key === "ArrowLeft" || event.key === "ArrowUp") { event.preventDefault(); move(-1); }
+            }}
+            role="radio"
+            tabIndex={checked ? 0 : -1}
+            type="button"
+          >
+            <span aria-hidden="true" className="c-choice-tile-view">
+              {option.theme === "system"
+                ? <><Mini palette={option.palette ?? ""} theme="light" /><Mini palette={option.palette ?? ""} theme="dark" /></>
+                : <Mini palette={option.palette ?? ""} theme={option.theme} />}
+            </span>
+            <span className="c-choice-tile-name">
+              {option.icon && <Icon name={option.icon} size={16} />}
+              <span className="c-choice-text">{option.label}</span>
+              {checked && <Icon className="c-choice-tile-check" name="check" size={16} />}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 function OptionFace({ option }: Readonly<{ option: ChoiceOption<string> }>) {

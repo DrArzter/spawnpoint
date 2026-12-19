@@ -31,6 +31,9 @@ import { Grid } from "../src/skins/console/ui/Grid.tsx";
 import { Indicator } from "../src/skins/console/ui/Indicator.tsx";
 import { MarkedText } from "../src/skins/console/ui/MarkedText.tsx";
 import { menuStep, menuTip, openFocus } from "../src/skins/console/ui/Menu.tsx";
+import { Choice as TileChoice, tileStep } from "../src/skins/console/ui/Choice.tsx";
+import { Grow as WholeGrow } from "../src/skins/console/ui/Page.tsx";
+import { Setting as WideSetting, Settings as FillSettings } from "../src/skins/console/ui/Setting.tsx";
 import { MenuButton } from "../src/skins/console/ui/MenuButton.tsx";
 import { nextLeaving, stackOf } from "../src/skins/console/ui/leaving.ts";
 import { restoredTracks } from "../src/skins/console/ui/rows.ts";
@@ -360,7 +363,7 @@ test("Choice: a list shows the chosen option with its preview, and a listbox who
   const list = html(createElement(Choice<(typeof options)[number]["value"]>, { name: "palette", label: "Palette", value: "autumn", onChange: noop, options }));
   assert.match(list, /data-choice="palette"/);
   assert.match(list, /<button aria-controls="[^"]+" aria-expanded="false" aria-haspopup="listbox" aria-labelledby="[^"]+ [^"]+" class="c-choice-trigger"/);
-  assert.match(list, /class="c-choice-face"[^>]*><span aria-hidden="true" class="c-choice-swatch" data-palette="autumn"><i><\/i><i><\/i><i><\/i><\/span>/, "the trigger shows the chosen palette's preview, its colours from tokens.css");
+  assert.match(list, /class="c-choice-face"[^>]*><span aria-hidden="true" class="c-choice-swatch c-choice-preview" data-palette="autumn"><i><\/i><i><\/i><i><\/i><\/span>/, "the trigger shows the chosen palette's preview, its colours from tokens.css");
   assert.match(list, /role="listbox"/);
   assert.equal(list.match(/role="option"/g)?.length, 5);
   assert.equal(list.match(/aria-selected="true"/g)?.length, 1);
@@ -1082,4 +1085,35 @@ test("Segmented: the chosen segment's fill is one thumb, and the segment keeps i
 test("Changed: a value in words that stays does not move; it is drawn in its own box, not as a number (A8)", async () => {
   const { Changed } = await import("../src/skins/console/ui/Tick.tsx");
   assert.equal(html(createElement(Changed, { value: "1.2" }, "1.2")), '<span class="c-changed">1.2</span>');
+});
+
+test("Choice tiles: a radio group of drawings, one tab stop, a refused option dashed with its reason, arrows that step over it", () => {
+  const options = [
+    { value: "a", label: "Iris", palette: "iris" },
+    { value: "b", label: "Autumn", palette: "autumn", disabled: true, hint: "Not in this plan." },
+    { value: "c", label: "Both", palette: "winter", theme: "system" as const, action: "look.c" },
+  ];
+  const markup = renderToStaticMarkup(createElement(TileChoice, { name: "paint", label: "Paint", options, value: "a", onChange: () => {}, tiles: true }));
+  assert.match(markup, /^<div aria-label="Paint" class="c-choice-tiles" data-choice="paint" role="radiogroup">/);
+  assert.equal(markup.match(/role="radio"/g)?.length, 3);
+  assert.match(markup, /aria-checked="true" class="c-choice-tile" data-value="a" role="radio" tabindex="0" type="button"/);
+  assert.match(markup, /aria-checked="false" aria-disabled="true" class="c-choice-tile" data-tip="Not in this plan\." data-value="b" role="radio" tabindex="-1"/, "a refused tile stays in the group and says why");
+  assert.match(markup, /data-action="look\.c" data-value="c"/, "a tile carries its Action");
+  assert.match(markup, /<span aria-hidden="true" class="c-choice-tile-view"><span class="c-choice-mini c-choice-preview" data-palette="winter" data-theme="light">.*?<span class="c-choice-mini c-choice-preview" data-palette="winter" data-theme="dark">/s, "System is drawn as light and dark side by side");
+  assert.equal(markup.match(/c-choice-tile-check/g)?.length, 1, "only the chosen tile shows the check");
+  assert.equal(tileStep(options, "a", 1), "c", "an arrow steps over a refused option");
+  assert.equal(tileStep(options, "a", -1), "c");
+  assert.equal(tileStep(options, "c", 1), "a", "round the ends");
+  assert.equal(tileStep([options[0]!], "a", 1), null);
+  const choice = readFileSync(new URL("../src/skins/console/styles/choice.css", import.meta.url), "utf8");
+  assert.match(choice, /\.c-choice-mini \{[^}]*background: var\(--c-preview-ground\);/, "a drawing's colours come from tokens.css");
+  assert.match(choice, /\.c-choice-tile\[aria-checked="true"\] \{[^}]*border-color: var\(--c-accent\);/);
+});
+
+test("Setting wide and Settings fill: the name over a control that takes the row; a whole Grow never cuts its content", () => {
+  const markup = renderToStaticMarkup(createElement(FillSettings, { fill: true }, createElement(WideSetting, { label: "Theme", wide: true }, "tiles")));
+  assert.equal(markup, '<div class="c-settings c-settings-fill"><div class="c-setting c-setting-wide"><span class="c-setting-label">Theme</span><span class="c-setting-control">tiles</span></div></div>');
+  assert.equal(renderToStaticMarkup(createElement(WholeGrow, { whole: true }, "x")), '<div class="c-grow" data-layout="grow" data-whole="true">x</div>');
+  const page = readFileSync(new URL("../src/skins/console/styles/page.css", import.meta.url), "utf8");
+  assert.match(page, /\.c-grow\[data-whole\] > \.c-card > \.c-card-body \{\s*flex: 1 0 auto;\s*overflow: visible;/, "its card shows its content whole; a short screen scrolls the page");
 });

@@ -10,7 +10,7 @@ import { Button, IconButton } from "../components/ui/Button";
 import { Menu } from "../components/ui/Menu";
 import { Banner } from "../components/ui/Surfaces";
 import { useDoorStage } from "../core/door-stage";
-import { demoUrl } from "../demo";
+import { demoUrl, stageHold } from "../demo";
 import { shelfGames } from "../demo/data";
 import { STAGE_GAME, stageLinks, stageWorld } from "../demo/landing";
 import { CONSOLE_HOME_HASH } from "../routing";
@@ -72,7 +72,7 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
     return () => { active = false; };
   }, [configured, signedOut]);
 
-  const stage = useDoorStage(WORLD);
+  const stage = useDoorStage(WORLD, stageHold());
 
   if (signIn !== null && signedOut) return <SignInPage mode={signIn} onChange={onChange} onModeChange={openSignIn} />;
 

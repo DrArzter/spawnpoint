@@ -4,7 +4,6 @@ import { action, type Action } from "./actions";
 import type { AddressFacts, Detail, OperationProgressModel, WorldGlance } from "./models";
 import { hostStatus, sessionStatus, type StatusDescriptor } from "./status";
 import { operationLabel } from "./worlds";
-import { stageHold } from "../demo/flag";
 import { t } from "../i18n";
 
 /*
@@ -198,10 +197,10 @@ export type DoorStage = Readonly<{
 }>;
 
 /** The stage's clock and its controls: it plays by itself, and a person can take any step of it. */
-export function useDoorStage(world: StageWorld): DoorStage {
+/** `hold` names a chapter to stand on (the UI gate asks for one in the address); null plays. */
+export function useDoorStage(world: StageWorld, hold: string | null = null): DoorStage {
   // A person who asked for less motion, and a visit that holds the stage (the UI gate), find it standing on one chapter.
   const [held] = useState(() => {
-    const hold = stageHold();
     const chapter = STAGE_CHAPTERS.find((item) => item === hold);
     return chapter ?? (prefersReducedMotion() ? "join" : null);
   });

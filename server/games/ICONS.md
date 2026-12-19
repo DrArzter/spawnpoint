@@ -9,4 +9,6 @@ panel shows no credit line.
 |---|---|---|---|
 | factorio | cog | Lorc | https://game-icons.net/1x1/lorc/cog.html (github.com/game-icons/icons, `lorc/cog.svg`) |
 | minecraft | cube | Delapouite | https://game-icons.net/1x1/delapouite/cube.html (github.com/game-icons/icons, `delapouite/cube.svg`) |
+| palworld | paw-print | Lorc | https://game-icons.net/1x1/lorc/paw-print.html (github.com/game-icons/icons, `lorc/paw-print.svg`) |
+| valheim | viking-helmet | Delapouite | https://game-icons.net/1x1/delapouite/viking-helmet.html (github.com/game-icons/icons, `delapouite/viking-helmet.svg`) |
 | zomboid | raise-zombie | Skoll | https://game-icons.net/1x1/skoll/raise-zombie.html (github.com/game-icons/icons, `skoll/raise-zombie.svg`) |

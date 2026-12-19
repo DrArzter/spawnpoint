@@ -66,7 +66,12 @@ const wordedStep = (step, locale) => Object.fromEntries(Object.entries(step).map
 const FAILURE_BOX = { console: ".c-empty", terminal: ".t-notice" };
 
 const ROUTES = [
+  // The front door's stage stands still for the gate (`?probe`, src/demo/flag.ts): friends online here, then the
+  // other states of the session by `?stage=`.
   ["landing", "/#/"],
+  ["landing-wakes", "/?stage=wakes#/"],
+  ["landing-leaves", "/?stage=leaves#/"],
+  ["landing-sleeps", "/?stage=sleeps#/"],
   ["landing-signed-in", "/?demo&latency=0#/"],
   ["landing-signin", "/#/signin"],
   ["landing-register", "/#/register"],
@@ -682,6 +687,8 @@ async function runStateJob(tab, job, records) {
 
 async function runJob(tab, job, records) {
   try {
+    // A job starts clean: the demo flag an earlier job left in this tab would open the next route as the console.
+    await tab.forget();
     if (job.type === "page") await runPageJob(tab, job, records);
     else if (job.type === "skeleton") records.push(record(job, job.width, await runSkeleton(tab, job)));
     else if (job.type === "stride") await runStrideJob(tab, job, records);

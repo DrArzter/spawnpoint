@@ -57,6 +57,8 @@ html:is([data-skin="console"], [data-door]) {
   --c-tint-teal: #17917A;
   --c-tint-amber: #C9701C;
   --c-tint-rose: #A8385A;
+  --c-tint-sky: #2A6FB0;
+  --c-tint-leaf: #2F8A4C;
   --c-tint-neutral: #56626F;
   --c-tint-ink: #FFFFFF;
   /* A person's own colour, picked from their name (Avatar): who, never a status and never a game. */
@@ -230,6 +232,8 @@ html:is([data-skin="console"], [data-door])[data-theme="dark"] {
   --c-tint-teal: #35C3A6;
   --c-tint-amber: #F0A04B;
   --c-tint-rose: #E06C8E;
+  --c-tint-sky: #74B4F2;
+  --c-tint-leaf: #6FD08C;
   --c-tint-neutral: #AEB8C4;
   --c-tint-ink: #15161C;
   --c-person-1: #7CC4DD;

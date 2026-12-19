@@ -3,9 +3,10 @@ import { valueTip } from "../../../components/ui/Tooltip";
 import { cx } from "../../../lib/cx";
 import { Skeleton } from "./Skeleton";
 import { StatusMark, statusTone } from "./Status";
+import type { Tint } from "./GameGlyph";
 
 /** One thing that happened in a day: whose it is by tint (a game's, else neutral) and, when it warns, its state's mark. */
-export type DayMark = Readonly<{ id: string; tint: "teal" | "amber" | "rose" | "neutral"; kind: StatusKind; tip: string }>;
+export type DayMark = Readonly<{ id: string; tint: Tint | "neutral"; kind: StatusKind; tip: string }>;
 
 export type Day = Readonly<{ id: string; name: string; label: string; today: boolean; marks: readonly DayMark[] }>;
 

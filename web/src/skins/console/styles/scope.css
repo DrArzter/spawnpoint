@@ -57,6 +57,14 @@ html[data-skin="console"] .c-scope-tint-rose {
   --c-scope-tint: var(--c-tint-rose);
 }
 
+html[data-skin="console"] .c-scope-tint-sky {
+  --c-scope-tint: var(--c-tint-sky);
+}
+
+html[data-skin="console"] .c-scope-tint-leaf {
+  --c-scope-tint: var(--c-tint-leaf);
+}
+
 html[data-skin="console"] .c-scope-more {
   padding: 0 8px 0 12px;
 }

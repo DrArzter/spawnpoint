@@ -60,7 +60,7 @@ const hueGap = (a: string, b: string) => {
 
 const TEXT = [["ink", "bg"], ["ink-2", "bg"], ["ink-3", "surface"], ["accent-text", "surface"], ["accent-ink", "accent"], ["band-ink-2", "band"], ["ok", "surface"], ["warn", "surface"], ["err", "surface"], ["busy", "surface"], ["off", "surface"], ["err-ink", "err"]] as const;
 const LINE = [["accent", "surface"], ["accent", "bg"]] as const;
-const NOT_THE_ACCENT = ["ok", "warn", "err", "busy", "tint-teal", "tint-amber", "tint-rose"] as const;
+const NOT_THE_ACCENT = ["ok", "warn", "err", "busy", "tint-teal", "tint-amber", "tint-rose", "tint-sky", "tint-leaf"] as const;
 const HUE_MIN = 25;
 
 /*

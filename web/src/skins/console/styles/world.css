@@ -63,6 +63,14 @@ html[data-skin="console"] .c-hero-tint-rose {
   --c-hero-tint: var(--c-tint-rose);
 }
 
+html[data-skin="console"] .c-hero-tint-sky {
+  --c-hero-tint: var(--c-tint-sky);
+}
+
+html[data-skin="console"] .c-hero-tint-leaf {
+  --c-hero-tint: var(--c-tint-leaf);
+}
+
 html[data-skin="console"] .c-hero-rule {
   position: absolute;
   inset-inline: 0;

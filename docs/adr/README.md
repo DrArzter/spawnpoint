@@ -27,29 +27,23 @@ collected eleven before it was accepted.
 
 ## Start here — most of this is not blocking
 
-Eighty-six records is a wall, and a wall is not a plan. Read the two or three that cover what you are building now.
+There are 126 records. Read the two or three that cover what you are building now. The current choices, in one
+page, are in [docs/decisions.md](../decisions.md); what is built is in [docs/roadmap.md](../roadmap.md).
 
 | To do this | You need |
 | --- | --- |
-| ~~Session zero and M0~~ | **Done.** [docs/aws-m0-command-log.md](../aws-m0-command-log.md) records what was actually run |
-| ~~M1~~ | **Done.** [0011](0011-terraform-for-infrastructure.md), [0010](0010-world-persistence-and-backups.md), [0007](0007-ssm-instead-of-ssh.md) |
-| ~~M2~~ | **Done**, and re-based on Lifecycle V2 on 2026-09-11 — [docs/lifecycle-v2-rollout.md](../lifecycle-v2-rollout.md). The decisions: [0006](0006-on-demand-start-and-idle-shutdown.md), [0025](0025-step-functions-for-long-operations.md), [0032](0032-on-demand-single-instance.md) |
-| M3 — releases and the pipeline | [0008](0008-versioned-mod-releases.md), [0030](0030-desired-and-active-release.md), [0042](0042-preset-scoped-release-identity.md); then [0028](0028-update-proposals.md) and [0029](0029-preview-environments.md), still proposed |
-| M4 — surfaces and identity | Built on [0045](0045-provider-neutral-login-sessions.md), [0055](0055-sign-in-with-email-and-password-by-default.md), [0036](0036-observed-visitors-and-owner-approved-access.md) and [0012](0012-web-control-panel.md); [0016](0016-chat-integrations.md) stays open for Discord |
+| Start, stop and the idle watchdog | [0006](0006-on-demand-start-and-idle-shutdown.md), [0025](0025-step-functions-for-long-operations.md), [0073](0073-a-stop-succeeds-only-when-the-worlds-archive-is-verified-on-its-host.md); the cutover record is [docs/lifecycle-v2-rollout.md](../lifecycle-v2-rollout.md) |
+| Releases and promotion | [0008](0008-versioned-mod-releases.md), [0030](0030-desired-and-active-release.md), [0042](0042-preset-scoped-release-identity.md); then [0028](0028-update-proposals.md) and [0029](0029-preview-environments.md), still proposed |
+| Surfaces and identity | Built on [0045](0045-provider-neutral-login-sessions.md), [0055](0055-sign-in-with-email-and-password-by-default.md), [0036](0036-observed-visitors-and-owner-approved-access.md) and [0012](0012-web-control-panel.md); [0016](0016-chat-integrations.md) stays open for Discord |
 | Worlds, wipes, presets and games | [0040](0040-reusable-presets-and-world-wipes.md), [0097](0097-every-world-is-a-record-in-the-registry.md), [0034](0034-per-game-adapter.md), [0033](0033-connectivity-as-a-strategy.md) |
 | Fleet hosts, placement and several worlds at once | [0048](0048-one-instance-per-active-world.md), [0054](0054-place-a-session-on-a-host-with-room.md), [0062](0062-give-each-fleet-world-a-session-record-of-its-own.md), [0100](0100-delete-a-persistent-host-from-the-panel.md) |
 | Release storage by content | [0080](0080-store-release-files-by-content.md) |
 | The web console and its skins | [0059](0059-separate-the-console-into-bones-and-skins.md), [0072](0072-draw-the-console-in-the-c-a-grammar.md), [0098](0098-the-console-speaks-from-one-message-catalogue.md), [0106](0106-a-skin-can-be-switched-off.md), [0107](0107-feature-flags-in-parameter-store.md) |
 | Deploying a change to production | [0043](0043-deploy-production-from-reviewed-pull-requests.md), [0044](0044-apply-github-identities-behind-an-owner-gate.md) |
-| Everything else | Later. Read when the milestone arrives |
+| Everything else | Read when the work reaches it |
 
-M0 was built on **mode C**, not the mode A this table used to name: the security group ended up with no inbound rules
-at all, and the game is reachable only inside the overlay. Better than planned, and worth recording as the thing that
-changed rather than quietly correcting.
-
-**Freeze lifted** on 2026-08-12, when `server/compose.yaml` landed. The rule it leaves behind stands: a decision is
-written down when it is about to be implemented, not instead of implementing it. See
-[ADR-0001](0001-record-architecture-decisions.md).
+A decision is written down when it is about to be implemented, not instead of implementing it
+([ADR-0001](0001-record-architecture-decisions.md)).
 
 ## Status values
 

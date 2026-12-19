@@ -9,6 +9,7 @@ browser; the self-test proves both. A gate stopped by a signal stops its Chrome 
 |---|---|
 | `audit.mjs` | The runner: routes, widths, states, the menu walker, keys, `accepted.txt`, the report |
 | `probe.js` | The probe that runs in the page and returns the findings |
+| `cdp.mjs`, `shard.mjs` | The Chrome DevTools Protocol client; the split of the jobs across CI runners (`AUDIT_SHARD`) |
 | `states.mjs` | Every dialog, side panel, drawer, tooltip and toast the gate opens, and the skin files that draw them |
 | `fixtures/` | One page per miss of the old gate and per check that has no other proof, a clean page and a clean dialog, for `--self-test` |
 | `accepted.txt` | Findings accepted with a reason (optional) |
@@ -126,7 +127,7 @@ Fix a finding rather than accept it. `--accept` prints the keys of what this run
 key and a reason:
 
 ```text
-terminal world-wipes 680 light sideways div  # the wipes table scrolls at this one width; fixed by …
+console world-wipes 680 light sideways div  # the wipes table scrolls at this one width; fixed by …
 ```
 
 A key is `skin page width theme kind marker`. The marker is built from `data-*` markers and roles, never from a class
@@ -136,4 +137,5 @@ that no longer matches is reported so the list only shrinks. The gate also fails
 the run measured fewer pages than it planned.
 
 What the probe cannot measure, where a control sits and whether the same control looks the same twice, is read by eye
-and written down in a dated review under [`web/audits/`](../../audits/). Only the terminal skin has one so far.
+and written down in a dated review under [`web/audits/`](../../audits/). The only review there is of the terminal
+skin, which is now off.

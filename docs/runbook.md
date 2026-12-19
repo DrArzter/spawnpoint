@@ -47,7 +47,7 @@ Production runs **fleet placement** (`SPAWNPOINT_PLACEMENT=fleet`, `SPAWNPOINT_L
 
 | | Configured host | Launched (fleet) host |
 | --- | --- | --- |
-| What it is | The one EC2 instance that Terraform owns (`spawnpoint-game-host`). It has a data volume. It is stopped, never terminated. | An instance that a start launches for a session. It has only a root volume, and a drain terminates it. |
+| What it is | The one persistent EC2 instance (`spawnpoint-game-host`). Terraform no longer owns it ([ADR-0100](adr/0100-delete-a-persistent-host-from-the-panel.md)). It has a data volume. It is stopped, never terminated. | An instance that a start launches for a session. It has only a root volume, and a drain terminates it. |
 | Worlds | The catalogue worlds `world` and `vanilla` | Every world that someone created in the panel. The world lives in S3 between sessions. |
 | Normal start and stop | The panel (start and stop). The bot starts only. | The panel (start and stop). The bot starts only. |
 | Workstation scripts | `scripts/start-server.sh`, `scripts/stop-server.sh`, `scripts/status-server.sh`, `scripts/logs.sh`, `scripts/players.sh` | None. Each of these scripts finds only the instance tagged `spawnpoint-game-host`. |
@@ -259,18 +259,13 @@ in [release-storage-runbook.md](release-storage-runbook.md).
 
 ## Telegram bot
 
-The first deployment, webhook and acceptance commands are recorded in
-[`aws-bot-command-log.md`](aws-bot-command-log.md). That log is history, not the current procedure. It names an SSM
-parameter that nothing reads any more.
-
 **On the configured host, starting a world other than the running one is refused.** The host's EC2 state does not say
 which world is up, and a second game beside a running one is memory nobody has measured, so a start against a running
 configured host answers `host_already_running`. Stop the active world first. Fleet worlds are how two worlds run at
 once ([ADR-0062](adr/0062-give-each-fleet-world-a-session-record-of-its-own.md)).
 
 After a successful `Check` run on `main`, the production workflow deploys the React control panel only when its
-inputs changed. Its exact infrastructure, manual fallback upload and acceptance commands are recorded in
-[`aws-web-command-log.md`](aws-web-command-log.md). The bot offers both
+inputs changed. The manual fallback is `scripts/deploy-web.sh` ([web/README.md](../web/README.md)). The bot offers both
 `Open panel` for Telegram's embedded Mini App and `Open panel in browser` as a
 normal HTTPS link. Telegram Desktop on
 Linux requires WebKitGTK (`webkit2gtk-4.1` on CachyOS/Arch).
@@ -309,9 +304,10 @@ aws ssm put-parameter --name /spawnpoint/bot/chat-ids --type String --value '<gr
    Telegram, deliberately open a registration window with `password_registration_enabled = true`, let them create
    an email-and-password account on the front door, then set it back to `false`. Closing registration does not stop
    existing password credentials from signing in. The new account lands in the same approval queue
-   ([ADR-0055](adr/0055-sign-in-with-email-and-password-by-default.md)); nothing is sent to the address, so treat it
-   as a claim. A forgotten password has no reset path yet: delete the `CREDENTIAL#EMAIL#<address>` item from the
-   access table, briefly reopen registration, and approve the replacement as a new account.
+   ([ADR-0055](adr/0055-sign-in-with-email-and-password-by-default.md)); treat the address as a claim until it is verified. A forgotten password is reset by email
+   (`POST /auth/password/forgot`), which needs email delivery to be configured
+   ([ADR-0020](adr/0020-email-channel.md)). Without email delivery, delete the `CREDENTIAL#EMAIL#<address>` item from
+   the access table, briefly reopen registration, and approve the replacement as a new account.
 3. Build and apply: `cd lambdas && npm install && npm run build`, then review a saved plan and apply it in
    `infra/terraform-bot`.
 4. Register the webhook, pointing Telegram at the `bot_webhook_url` output with the same secret:
@@ -623,7 +619,7 @@ dropping a mod from the derived profile.
 the GitHub Action, narrow AWS OIDC role, CodeBuild project and its Standard Workflow are deployed. The infrastructure
 is idle between builds and post-apply plans are clean. Release `1.1` completed the first end-to-end acceptance run:
 GitHub OIDC → Step Functions → CodeBuild → 111 hashed JARs → manifest-last S3 publication, without starting EC2 or
-changing a world pointer. See [the M3 command log](aws-m3-command-log.md).
+changing a world pointer.
 
 Release `1.1` also completed the first promotion drill on 2026-08-26: boot reconciliation installed it, Minecraft
 passed health, the workflow committed it active, then produced a verified backup and returned the originally stopped
@@ -1028,8 +1024,7 @@ Three things keep a world when its archives do not. Each is a read first and a w
 The first 2026-08-13 S3 drill downloaded
 `worlds/world/archives/world-20260812T201024Z-e3909da890fa9a79364617bd4feb1f4c095cc519c1778918cfa6a85403252e87.tar.zst`,
 verified all three stored facts (metadata digest, S3 checksum and byte length), extracted it and found no content
-differences from the stopped source world. The first off-volume backup is therefore tested, not merely listable. See
-[the M1 command log](aws-m1-command-log.md) (history).
+differences from the stopped source world. The first off-volume backup is therefore tested, not merely listable.
 
 ## Recover from a lost instance
 
@@ -1060,12 +1055,14 @@ the archives that its stops uploaded.
 refused because of such a reservation, ask the person who owns the fleet code before you edit the lifecycle table by
 hand.
 
-**The configured host.** Its data volume is a separate Terraform resource (`aws_ebs_volume.data`) that outlives the
-instance, and the instance has termination protection (`infra/terraform/compute.tf`).
+**The configured host.** Terraform no longer creates this host or its data volume
+([ADR-0100](adr/0100-delete-a-persistent-host-from-the-panel.md); `infra/terraform/compute.tf` holds only `removed`
+blocks). No procedure in this repository rebuilds it.
 
-1. Do not apply by hand. Merge the Terraform change; the pipeline applies it (see [Apply by pipeline](#apply-by-pipeline)).
-   The pipeline refuses a delete or replacement of the host or the volume.
-2. If the volume survived, the new instance attaches it.
+1. Move each of its worlds to a launched host: change the world's hosting in the panel while it is stopped. The next
+   start restores the world's newest verified archive from S3.
+2. If a world has no archive in S3, and the data volume survived, attach the volume to an instance by hand and archive
+   the world from it. This path has not been run.
 3. If the volume is lost as well, restore the world from the newest verified archive (see
    [Restore the world](#restore-the-world)).
 4. The volume is zonal. If the Availability Zone is unavailable, a zone change means restore, not reattach.
@@ -1091,8 +1088,7 @@ what was actually done in *this* account.
 Progress as of 2026-08-13: root and IAM-user MFA, billing access, IAM user and group, budget, SNS topic, confirmed email
 subscription, budget-to-SNS delivery configuration, anomaly retune and the Availability Zone decision are done. The
 cost allocation tag still has to be activated once a tagged billable resource makes it appear in Billing. The
-read-only account checks live in [docs/aws-cli-checks.md](aws-cli-checks.md); the infrastructure execution logs are
-[M0](aws-m0-command-log.md), [M1](aws-m1-command-log.md) and [M2](aws-m2-command-log.md).
+read-only account checks live in [docs/aws-cli-checks.md](aws-cli-checks.md).
 
 Record here what was actually created:
 
@@ -1102,7 +1098,7 @@ Record here what was actually created:
 | IAM Identity Center | **Deliberately not enabled.** Deferred to M1 — enabling it expires the free tier credits immediately |
 | Account plan | **Free**, as of 2026-08-12. Keep the eligible `m7i-flex.large` while credits last; preserve an external world copy and move to Paid before expiry or a 16 GiB upgrade — see [docs/costs.md](costs.md) |
 | Budget | **$20/month, fixed, all services, unblended.** Created 2026-08-12 |
-| Budget alerts | 80% **forecasted** ($16) and 95% **actual** ($19), both publishing to `spawnpoint-alert`; verified through the Budgets API on 2026-08-13 |
+| Budget alerts | Set by hand on 2026-08-13 at 80% **forecasted** and 95% **actual**. `infra/terraform-guardrails/main.tf` now sets both at 100% of the budget, publishing to `spawnpoint-alert` |
 | Cost anomaly monitor | **Default-Services-Monitor**, created by AWS, all services |
 | Cost anomaly subscription | **Retuned** from the AWS default of `$100 AND 40%`, which could never fire on a ~$15 account. Now **$5 AND 40%**, individual alerts, delivered via SNS |
 | SNS alert topic | `arn:aws:sns:eu-central-1:<account-id>:spawnpoint-alert` — Standard, with one confirmed email subscription. The account ID and email are deliberately not written here; query them through the CLI |
@@ -1244,7 +1240,7 @@ The final bootstrap plan reported `No changes`.
 
 - The lifecycle table has `prevent_destroy` and deletion protection (`infra/terraform/lifecycle-state.tf`).
 - The storage buckets have `prevent_destroy` (`infra/terraform-storage/storage.tf`).
-- The configured host has termination protection.
+- The configured host is outside Terraform ([ADR-0100](adr/0100-delete-a-persistent-host-from-the-panel.md)); a teardown does not touch it. Delete it from the panel.
 - The pipeline refuses every delete or replacement unless the root's `destroy-allowed.txt` names the exact address.
   Only control-plane wiring may be listed (`scripts/_terraform-destroy-allow.sh`). The deployment role has no IAM
   permission to delete the host, the volume, the buckets or the tables.

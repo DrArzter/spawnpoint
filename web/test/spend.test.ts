@@ -120,7 +120,7 @@ test("ready: one band of two cards, the figures and chart beside the services; t
   assert.match(markup, /c-chart-limit/);
   assert.match(markup, /c-chart-key c-chart-key-limit">Budget \$20</);
   assert.match(markup, /\$6\.10/);
-  assert.match(markup, /data-tip="Amazon Elastic Compute Cloud - Compute"/, "a long name keeps its whole text as a tooltip");
+  assert.match(markup, /data-cut="Amazon Elastic Compute Cloud - Compute"/, "a long name keeps its whole text as a tooltip");
   assert.match(markup, /Other services/);
 });
 

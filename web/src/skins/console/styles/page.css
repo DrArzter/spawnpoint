@@ -112,6 +112,19 @@ html[data-skin="console"] :is(.c-grow:not([data-still]) > .c-card, .c-grow:not([
   overflow: auto;
 }
 
+/* A whole Grow is never shorter than its content, and its cards do not scroll inside: a set of choices is shown
+   whole, and a short screen scrolls the page. */
+html[data-skin="console"] .c-grow[data-whole],
+html[data-skin="console"] .c-grow[data-whole] > * {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
+html[data-skin="console"] .c-grow[data-whole] > .c-card > .c-card-body {
+  flex: 1 0 auto;
+  overflow: visible;
+}
+
 /* In a Grow an empty state is centred by the space it has, not by its padding, so a short cell never cuts it. */
 html[data-skin="console"] .c-grow .c-empty {
   min-height: 0;

@@ -335,7 +335,8 @@ const STEP = `(async (step) => {
   const first = (selector) => Array.from(document.querySelectorAll(selector)).find(shown) ?? null;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   if (step.click) { const el = first(step.click); if (!el) return "absent"; el.scrollIntoView({ block: "center" }); el.click(); return "ok"; }
-  if (step.focus) { const el = first(step.focus); if (!el) return "absent"; el.scrollIntoView({ block: "center" }); el.focus(); el.dispatchEvent(new PointerEvent("pointerover", { bubbles: true })); return "ok"; }
+  // A pointer's tip waits for the pointer to rest (TIP_REST_MS in TipLayer.tsx), so the step waits past it.
+  if (step.focus) { const el = first(step.focus); if (!el) return "absent"; el.scrollIntoView({ block: "center" }); el.focus(); el.dispatchEvent(new PointerEvent("pointerover", { bubbles: true })); await wait(450); return "ok"; }
   // Types into a controlled field as a person would (the value setter React watches, then input), and presses Enter there.
   if (step.type) {
     const el = first(step.type.into);

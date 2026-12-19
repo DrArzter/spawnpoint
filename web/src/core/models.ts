@@ -1,3 +1,5 @@
+// The models the bones hand to a skin (web/README.md "Structure").
+
 import type { ReactNode } from "react";
 
 import type { AccessCandidate, AccessInvitation, ApiFailureKind, AssistantModel, BackupEntry, HostMetrics, LinkedLoginAccount, MetricRange, ModSortKey, ModSource, ModSourceFilter, Spend, SubscriptionState } from "../api/contract";

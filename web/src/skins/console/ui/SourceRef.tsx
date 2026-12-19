@@ -1,4 +1,5 @@
 import type { SourceView } from "../../../core/preset-source";
+import { valueTip } from "../../../components/ui/Tooltip";
 
 /**
  * Where a preset's files come from: the repository (or the console) and the
@@ -11,5 +12,5 @@ export function SourceRef({ source, bare = false, link = true }: Readonly<{ sour
   const text = `${bare && source.kind === "github-snapshot" ? "" : source.name}@${source.short}`;
   return link && source.href
     ? <a className="c-mono c-source" href={source.href} rel="noreferrer" target="_blank" data-tip={source.title}>{text}</a>
-    : <span className="c-mono c-faint c-source" data-tip={source.title}>{text}</span>;
+    : <span className="c-mono c-faint c-source" {...valueTip(source.title)}>{text}</span>;
 }

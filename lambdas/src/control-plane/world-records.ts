@@ -1,3 +1,5 @@
+// The `WorldRecords` port (lambdas/src/handlers/api/README.md "Ports and wiring").
+
 import type { PresetObservation } from "./preset-catalog.ts";
 import type { SwitchOutcome, SwitchRequest } from "./release-switch.ts";
 import type { WorldGameSettings, WorldRecord, WorldWhitelist } from "./world-registry.ts";

@@ -1,40 +1,13 @@
-# Session and deployment operations
+# infra/terraform-operations: session and release operations
 
-This Terraform root owns composed Standard Workflows that sit above the already deployed host workflows:
+This root owns the workflows that run a session and the Lambdas around them: `spawnpoint-start-server-v2`,
+`spawnpoint-stop-server-v2`, the idle watchdog, the host drain, `spawnpoint-delete-host` and
+`spawnpoint-promote-release`; the projector that keeps the control-plane view; the fleet and session-volume sweepers;
+the release reconciler and retirement; and the Spot interruption handler.
 
-- `spawnpoint-promote-release` moves one wipe between immutable releases through Lifecycle V2 and commits
-  `active_release` only after health and watchdog registration succeed;
-- the `spawnpoint-*-v2` lifecycle trio coordinates fenced sessions through the established DynamoDB coordinator.
-  V1 is a private host adapter used only by these V2 workflows.
-
-It is deliberately separate from `../terraform`. Applying this root must not replace the EC2 instance, detach EBS,
-or modify the primitive host workflows. It discovers the current game host only to scope the watchdog's SSM
-permission; promotion invokes fixed Lifecycle V2 ARNs and never accepts workflow ARNs from its caller.
-
-The root also owns one additive policy on the established game-host role: read-only `GetObject` access to
-`worlds/*`. The host needs it to observe desired/active state during boot, but cannot write a pointer. Keeping this
-permission here avoids applying unrelated disposable-host drift merely to activate deployment reconciliation.
-
-## Order
-
-`bootstrap` → `guardrails` → `storage` → `host` → `releases` → **`operations`** → `github`.
-
-The host and immutable release candidate must exist before promotion is useful. Creating these workflows does not start EC2 or execute a promotion.
-
-## Plan and apply
-
-Copy `backend.hcl.example` to ignored `backend.hcl`, replace the account ID, then review a saved plan before applying it:
-
-```bash
-terraform init -backend-config=backend.hcl
-terraform plan -out=operations.tfplan
-terraform show operations.tfplan
-terraform apply operations.tfplan
-```
-
-The first deployment contained six additions: two IAM roles, two inline policies and two Step Functions state
-machines. Lifecycle V2 Phase 5 is a later additive plan containing exactly nine more: three roles, three inline
-policies and three state machines.
+It is separate from [`../terraform`](../terraform/README.md) so that applying it cannot replace a host or change the
+host workflows. The V2 workflows run those host workflows as child executions
+([workflows/README.md](../../workflows/README.md)). Creating a workflow starts nothing.
 
 ## Release reconciler
 
@@ -71,8 +44,7 @@ the run, and the `spawnpoint-session-volume-survived` alarm reports it.
 
 ADR-0102, step 3. `spot` is `disabled` unless the repository variable `SPAWNPOINT_SPOT` is `enabled`, and it takes
 effect only while `session_volume` is also `enabled`. When it is `enabled`, `spot.tf` creates the
-`AWSServiceRoleForEC2Spot` service-linked role, which EC2 needs to launch Spot capacity and which the account does not
-have yet (checked 2026-11-26). The start role keeps `ec2:CreateFleet` and gains no IAM rights. To switch Spot off again,
+`AWSServiceRoleForEC2Spot` service-linked role, which EC2 needs to launch Spot capacity. The start role keeps `ec2:CreateFleet` and gains no IAM rights. To switch Spot off again,
 first let every Spot host end: AWS refuses to delete the role while an instance uses it.
 
 Each fleet world can refuse Spot. Its **Pricing** choice in Hosting & connection (`market` on the settings API, stored as
@@ -89,17 +61,6 @@ FIS role and the experiment template `spawnpoint-spot-interruption`, which sends
 running host tagged both `ManagedBy=spawnpoint-fleet` and `SpawnpointFaultTarget=armed`, and stops when that alarm
 fires. Only `scripts/spot-fault-test.sh` arms a host.
 
-Production values: `SPAWNPOINT_SESSION_VOLUME`, `SPAWNPOINT_SPOT` and `SPAWNPOINT_SPOT_FAULT_TEST` are `enabled` since
-2026-11-26. The deploy applies only the roots that a commit changes, so a change to one of these variables takes effect
+The owner's deployment has had `SPAWNPOINT_SESSION_VOLUME`, `SPAWNPOINT_SPOT` and `SPAWNPOINT_SPOT_FAULT_TEST`
+`enabled` since 2026-11-26. The deploy applies only the roots that a commit changes, so a change to one of these variables takes effect
 at the next commit that changes this root.
-
-## Local verification
-
-```bash
-terraform fmt -check -diff
-terraform init -backend=false
-terraform validate
-terraform test
-```
-
-Mock tests create no AWS resources. Deploying the definitions is inert; starting an execution is a separate, explicit operation.

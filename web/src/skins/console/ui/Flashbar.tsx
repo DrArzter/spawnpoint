@@ -7,6 +7,7 @@ import { IconButton } from "./IconButton";
 import { holdHeight, useLeaving } from "./leaving";
 import { MOTION } from "./motion";
 import { t } from "../../../i18n";
+import { valueTip } from "../../../components/ui/Tooltip";
 
 export type FlashKind = "busy" | "ok" | "err";
 
@@ -51,7 +52,7 @@ export function RunningTime({ since, expectation, className }: Readonly<{ since:
   return (
     <span className={cx("c-running", className)}>
       <span className="c-mono">{time}</span>
-      {reading && <span className="c-mono c-eta" data-eta={reading.kind} data-tip={reading.tip}>{reading.text}</span>}
+      {reading && <span className="c-mono c-eta" data-eta={reading.kind} {...valueTip(reading.tip)}>{reading.text}</span>}
     </span>
   );
 }

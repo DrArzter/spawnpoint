@@ -1,3 +1,5 @@
+// A console primitive. Its contract is in web/DESIGN.md "Primitives".
+
 import { useContext, type ReactNode } from "react";
 
 import type { Loading } from "../../../core/models";
@@ -7,6 +9,7 @@ import { Icon } from "../../../icons";
 import { InGrid } from "./Grid";
 import { Skeleton } from "./Skeleton";
 import { Tick } from "./Tick";
+import { noteTip } from "../../../components/ui/Tooltip";
 
 /** `bare`: a shell that lays its own parts out (the hero, a stat), with no head and no body box. */
 export type CardBody = "pad" | "flush" | "kv" | "bare";
@@ -47,7 +50,7 @@ export function Card({ title, titleHref, meta, count, titleTip, actions, body = 
     <section aria-label={title ? undefined : label} className={cx("c-card", cell ? "c-card-cell" : "c-card-panel", className)} data-layout="rail" data-live={live} data-scope="">
       {(title || loading) && (
         <header className="c-card-head" data-layout={actions ? "spread" : undefined}>
-          <h2 data-rail="" data-tip={titleTip} tabIndex={titleTip ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>
+          <h2 data-rail="" {...noteTip(titleTip)}>
             {title && titleHref ? <a className="c-card-title-link" href={titleHref}>{title}<Icon name="chevron_right" size={16} /></a> : title || <Skeleton text width="7em" />}
             {count === null ? <span className="c-count"><Skeleton inline width="2ch" /></span> : count !== undefined && <span className="c-count"><Tick value={count} /></span>}
           </h2>

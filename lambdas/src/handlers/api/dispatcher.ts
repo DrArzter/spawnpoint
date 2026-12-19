@@ -1,3 +1,6 @@
+// The single HTTP authentication and authorisation boundary
+// (lambdas/src/handlers/api/README.md "Ownership").
+
 import { browserSessionCookieName, refreshCookieName, trustedCookieRequest } from "../../access/login-session.ts";
 import { type Event, type Response, type Caller, InvalidBodyError, requestCookie, errorResponse } from "./http.ts";
 import { type Route } from "./routing.ts";

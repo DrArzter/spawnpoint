@@ -1,3 +1,5 @@
+// A console primitive. Its contract is in web/DESIGN.md "Primitives".
+
 import { isValidElement, type ReactNode } from "react";
 
 import type { ApiFailureKind } from "../../../api/contract";

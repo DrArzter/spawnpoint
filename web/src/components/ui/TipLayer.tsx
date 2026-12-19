@@ -9,8 +9,11 @@ import { useLayer } from "./layer";
  * keyboard focus (never on the focus a dialog moves after a click), hides it on
  * a press, on scroll and on resize, and places it on the side the nearest
  * `data-tip-side` asks for (above by default), aligned by `data-tip-align`.
- * On a touch screen only an anchor marked `data-tip-tap` (a tip with no action
- * of its own) shows its tip, and a tap toggles it. Among the places where it
+ * A pointer that rests on an anchor waits TIP_REST_MS for the first tip; while
+ * a tip shows, and for TIP_WARM_MS after, the next one opens at once, so a row
+ * of controls reads in one pass. Focus and a tap never wait.
+ * On a touch screen an anchor with no action of its own (isTipOnly) shows its
+ * tip, and a tap toggles it; a control acts. Among the places where it
  * fits, the tip takes the one that covers least of the page (placeTip), so it
  * does not sit over the words or controls around its anchor. A skin gives
  * only its look.
@@ -54,6 +57,42 @@ export function throughTipAt(target: Element, x: number, y: number): HTMLElement
 /** Whether a focus shows a tip: only a keyboard focus. A drawer that opens on a click moves focus to its close button, and that focus is not visible. */
 export function focusShowsTip(focusVisible: boolean): boolean {
   return focusVisible;
+}
+
+/** What a tip waits for under a pointer that came to rest on its anchor. */
+export const TIP_REST_MS = 350;
+/** How long after a tip hides the next one still opens at once. */
+export const TIP_WARM_MS = 400;
+
+export type TipCause = "pointer" | "focus" | "touch" | "change";
+
+/**
+ * How long a tip waits before it shows. Only a pointer waits, and only for
+ * the first tip: a pointer that crosses the page opens nothing, and one that
+ * walks a row of controls reads each at once.
+ */
+export function tipDelay(cause: TipCause, warm: boolean): number {
+  return cause === "pointer" && !warm ? TIP_REST_MS : 0;
+}
+
+const CONTROL = "a[href], button, input, select, textarea, label, summary, [role=button], [role=radio], [role=option], [role=menuitem], [role=menuitemradio], [role=switch], [role=tab]";
+
+/**
+ * Whether an anchor has no action of its own: it is no control and stands in
+ * none. A tap toggles such an anchor's tip; a tap on a control does what the
+ * control does.
+ */
+export function isTipOnly(anchor: Pick<Element, "closest">): boolean {
+  return anchor.closest(CONTROL) === null;
+}
+
+/**
+ * Whether a tip adds to what its anchor is already called. A tip that only
+ * shows a hidden label (an icon button, an indicator) is the name itself, and
+ * describing the anchor with it would say the name twice.
+ */
+export function tipDescribes(text: string, name: string | null): boolean {
+  return text.trim() !== (name ?? "").trim();
 }
 
 /** What a touch press does: a tap on a tip-only anchor toggles its tip; any other touch hides it. */
@@ -153,47 +192,86 @@ export function TipLayer({ look = DEFAULT_TIP_LOOK }: Readonly<{ look?: TipLook 
   const anchor = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
+    // The tip that waits for its pointer to rest, and when the last one hid.
+    let waiting: ReturnType<typeof setTimeout> | undefined;
+    let hidAt = Number.NEGATIVE_INFINITY;
+    let waitingFor: HTMLElement | null = null;
+    let pressed: HTMLElement | null = null;
+    // The anchor this layer described; one that names its own description keeps it.
+    let described: HTMLElement | null = null;
     const hide = () => {
-      anchor.current?.removeAttribute("aria-describedby");
+      clearTimeout(waiting);
+      waiting = undefined;
+      waitingFor = null;
+      if (anchor.current) hidAt = performance.now();
+      described?.removeAttribute("aria-describedby");
+      described = null;
       anchor.current = null;
       setText(null);
     };
-    const show = (found: Found | null) => {
-      if (!found || found.element === anchor.current) return;
+    const open = (found: Found) => {
       hide();
-      if (!found.text) return;
       anchor.current = found.element;
-      found.element.setAttribute("aria-describedby", TIP_ID);
+      const name = found.element.getAttribute("aria-label") ?? found.element.textContent;
+      if (tipDescribes(found.text, name) && !found.element.hasAttribute("aria-describedby")) {
+        found.element.setAttribute("aria-describedby", TIP_ID);
+        described = found.element;
+      }
       setText(found.text);
+    };
+    const show = (found: Found | null, cause: TipCause) => {
+      if (!found || found.element === anchor.current || found.element === waitingFor) return;
+      if (!found.text) return hide();
+      const warm = anchor.current !== null || performance.now() - hidAt < TIP_WARM_MS;
+      const wait = tipDelay(cause, warm);
+      if (wait === 0) return open(found);
+      hide();
+      waitingFor = found.element;
+      waiting = setTimeout(() => { if (found.element.isConnected) open(found); }, wait);
     };
     const at = (target: EventTarget | null) => (target instanceof Element ? tipOf(target) : null);
     // A pointer that holds a button is dragging something: no tip opens until it is let go.
-    const over = (event: PointerEvent) => { if (event.pointerType !== "touch" && event.buttons === 0) show(at(event.target)); };
+    const over = (event: PointerEvent) => { if (event.pointerType !== "touch" && event.buttons === 0) show(at(event.target), "pointer"); };
     // Under a row link's overlay the pointer never enters a pass-through mark, so the move is read against the point.
     const move = (event: PointerEvent) => {
       if (!(event.target instanceof Element) || event.pointerType !== "mouse" || event.buttons !== 0) return;
       const through = throughTipAt(event.target, event.clientX, event.clientY);
-      if (through) show({ element: through, text: through.dataset.tip ?? "" });
+      if (through) show({ element: through, text: through.dataset.tip ?? "" }, "pointer");
       else if (anchor.current?.hasAttribute("data-through") && !anchor.current.contains(event.target)) hide();
     };
     const out = (event: PointerEvent | FocusEvent) => {
       if (event instanceof PointerEvent && event.pointerType === "touch") return;
       const next = event.relatedTarget;
       if (anchor.current && next instanceof Node && anchor.current.contains(next)) return;
-      if (anchor.current && event.target instanceof Node && anchor.current.contains(event.target)) hide();
+      if (anchor.current && event.target instanceof Node && anchor.current.contains(event.target)) return hide();
+      // The pointer left before its tip came.
+      if (waitingFor && event.target instanceof Node && waitingFor.contains(event.target)) hide();
     };
     const focus = (event: FocusEvent) => {
-      if (event.target instanceof Element && focusShowsTip(event.target.matches(":focus-visible"))) show(at(event.target));
+      if (event.target instanceof Element && focusShowsTip(event.target.matches(":focus-visible"))) show(at(event.target), "focus");
     };
     // A press acts on the control: the tip under it, or under a drawer it opens, would only cover the result.
     const press = (event: PointerEvent) => {
-      if (event.pointerType !== "touch") return hide();
       const found = at(event.target);
-      const tapAnchor = found?.element.dataset.tipTap !== undefined;
-      if (touchOutcome(tapAnchor, found?.element === anchor.current) === "show") show(found);
+      pressed = found?.element ?? null;
+      if (event.pointerType !== "touch") return hide();
+      const tapAnchor = found !== null && isTipOnly(found.element);
+      if (touchOutcome(tapAnchor, found?.element === anchor.current) === "show") show(found, "touch");
       else hide();
     };
     const key = (event: KeyboardEvent) => { if (event.key === "Escape") hide(); };
+    // A control whose press changes its own tip (Copy to Copied) says the new words at once, in place.
+    const changed = typeof MutationObserver === "undefined" ? null : new MutationObserver((records) => {
+      for (const record of records) {
+        const element = record.target;
+        if (!(element instanceof HTMLElement) || (element !== pressed && element !== anchor.current)) continue;
+        const next = element.dataset.tip ?? "";
+        const here = element === anchor.current;
+        if (here) hide();
+        if (next && (here || element.matches(":hover, :focus-visible"))) show({ element, text: next }, "change");
+      }
+    });
+    changed?.observe(document.body, { attributes: true, attributeFilter: ["data-tip"], subtree: true });
     document.addEventListener("pointerover", over);
     document.addEventListener("pointermove", move);
     document.addEventListener("pointerout", out);
@@ -205,6 +283,8 @@ export function TipLayer({ look = DEFAULT_TIP_LOOK }: Readonly<{ look?: TipLook 
     window.addEventListener("scroll", hide, true);
     window.addEventListener("resize", hide);
     return () => {
+      clearTimeout(waiting);
+      changed?.disconnect();
       document.removeEventListener("pointerover", over);
       document.removeEventListener("pointermove", move);
       document.removeEventListener("pointerout", out);

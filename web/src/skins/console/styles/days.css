@@ -1,0 +1,87 @@
+/* DayStrip: days on one baseline, today last; a bar for each thing that happened, in its owner's tint. */
+
+html[data-skin="console"] .c-days {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0 8px;
+  margin: 0;
+  padding: var(--c-card-y) var(--c-card-x);
+  list-style: none;
+}
+
+html[data-skin="console"] .c-day {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The stack grows up from the day's baseline; its box holds the cap and the count above it, so every strip has one height. */
+html[data-skin="console"] .c-day-marks {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 3px;
+  height: 68px;
+  padding-bottom: 4px;
+  border-bottom: var(--c-rule) solid var(--c-line-2);
+}
+
+html[data-skin="console"] .c-day-mark {
+  flex: none;
+  height: 10px;
+  border-radius: var(--c-r-mark);
+  background: var(--c-tint-neutral);
+}
+
+html[data-skin="console"] .c-day-mark-teal {
+  background: var(--c-tint-teal);
+}
+
+html[data-skin="console"] .c-day-mark-amber {
+  background: var(--c-tint-amber);
+}
+
+html[data-skin="console"] .c-day-mark-rose {
+  background: var(--c-tint-rose);
+}
+
+/* A warning or an error: its state's mark at the start, then a line in its tone. */
+html[data-skin="console"] .c-day-mark-flag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+}
+
+html[data-skin="console"] .c-day-mark-flag::after {
+  flex: 1 1 auto;
+  height: var(--c-mark-bar);
+  background: currentColor;
+  content: "";
+}
+
+html[data-skin="console"] .c-day-more {
+  color: var(--c-ink-3);
+  font: var(--c-fs-xs) / 1 var(--c-font-mono);
+}
+
+html[data-skin="console"] .c-day-name {
+  overflow: hidden;
+  color: var(--c-ink-3);
+  font-size: var(--c-fs-xs);
+  font-weight: var(--c-fw-strong);
+  letter-spacing: var(--c-track-label);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+html[data-skin="console"] .c-day[aria-current] .c-day-name {
+  color: var(--c-ink);
+  font-weight: var(--c-fw-title);
+}
+
+html[data-skin="console"] .c-day[aria-current] .c-day-marks {
+  border-bottom-color: var(--c-ink);
+}

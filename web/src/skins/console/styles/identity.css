@@ -29,6 +29,36 @@ html[data-skin="console"] .c-avatar-lg {
   font-size: var(--c-fs-body);
 }
 
+html[data-skin="console"] .c-avatar[data-hue="1"] {
+  background: var(--c-person-1);
+  color: var(--c-person-ink);
+}
+
+html[data-skin="console"] .c-avatar[data-hue="2"] {
+  background: var(--c-person-2);
+  color: var(--c-person-ink);
+}
+
+html[data-skin="console"] .c-avatar[data-hue="3"] {
+  background: var(--c-person-3);
+  color: var(--c-person-ink);
+}
+
+html[data-skin="console"] .c-avatar[data-hue="4"] {
+  background: var(--c-person-4);
+  color: var(--c-person-ink);
+}
+
+html[data-skin="console"] .c-avatar[data-hue="5"] {
+  background: var(--c-person-5);
+  color: var(--c-person-ink);
+}
+
+html[data-skin="console"] .c-avatar[data-hue="6"] {
+  background: var(--c-person-6);
+  color: var(--c-person-ink);
+}
+
 html[data-skin="console"] .c-avatar-request {
   background: var(--c-off);
 }

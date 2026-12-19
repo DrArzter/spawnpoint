@@ -185,6 +185,7 @@ A decision is written down when it is about to be implemented, not instead of im
 | [0125](0125-mcp-offers-every-tool-a-person-may-call-by-its-consequence.md) | MCP offers every tool a person may call, by its consequence | Accepted | M6 |
 | [0126](0126-operate-a-host-from-the-panel-through-fixed-actions.md) | Operate a host from the panel through fixed actions | Accepted | M6 |
 | [0127](0127-a-settings-page-holds-appearance-and-the-feature-flags.md) | A Settings page holds appearance and the feature flags | Accepted | M6 |
+| [0128](0128-a-person-arranges-the-home-cards.md) | A person arranges the Home cards on a tiling | Accepted | M6 |
 
 ## Decisions still to record
 

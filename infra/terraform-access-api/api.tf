@@ -358,6 +358,14 @@ data "aws_iam_policy_document" "access_api" {
     resources = [local.feature_flags_parameter_arn]
   }
 
+  # The owner switches features on the Settings page (ADR-0127): this one
+  # parameter only, behind the reserved flags.manage permission.
+  statement {
+    sid       = "WriteFeatureFlags"
+    actions   = ["ssm:PutParameter"]
+    resources = [local.feature_flags_parameter_arn]
+  }
+
   dynamic "statement" {
     for_each = var.email_delivery_provider == "resend" ? [1] : []
     content {
@@ -548,6 +556,8 @@ locals {
     "GET /games/{gameId}/worlds/{worldId}/console/{commandId}",
     "GET /hosts/{instanceId}/metrics",
     "GET /spend",
+    "GET /flags",
+    "PUT /flags",
     "DELETE /hosts/{instanceId}",
     "GET /hosts/{instanceId}",
     "POST /hosts/{instanceId}/actions",

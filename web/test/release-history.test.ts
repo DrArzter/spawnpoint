@@ -53,7 +53,7 @@ function world(preset: Preset, activeRelease: string): World {
     release: { state: "available", generationId: `gen-${"c".repeat(32)}`, desiredRelease: activeRelease, activeRelease }, session: null,
   };
 }
-const gameOf = (preset: Preset, target: World): Game => ({ id: "minecraft", code: "MC", displayName: "Minecraft", lifecycle: null, presets: [preset], worlds: [target] });
+const gameOf = (preset: Preset, target: World): Game => ({ id: "minecraft", code: "MC", displayName: "Minecraft", presentation: { tint: null, scene: null }, lifecycle: null, presets: [preset], worlds: [target] });
 const OWNER = new Set(["release.promote", "world.manage", "connection.read"]);
 const callbacks: WorldCallbacks = { onWorldAction: () => {}, onInvite: () => {}, onDownloadPack: () => {}, onPromote: () => {} };
 

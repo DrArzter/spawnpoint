@@ -25,6 +25,7 @@ export const permissions = [
   "host.operate",
   "host.manage",
   "cost.read",
+  "flags.manage",
   "access.read",
   "access.manage",
   "access.invite",
@@ -37,9 +38,10 @@ export type Permission = typeof permissions[number];
  * Held only through the Owner role, never as a direct grant or by another
  * role. The last-owner rule counts Owner identities, so a direct holder of
  * access.owner.grant would escape it; the assistant spends the
- * deployment's money, which only an owner decides (ADR-0094, ADR-0096).
+ * deployment's money, which only an owner decides (ADR-0094, ADR-0096); the
+ * feature flags change the panel for every person (ADR-0127).
  */
-export const reservedPermissions: readonly Permission[] = ["access.owner.grant", "assistant.use"];
+export const reservedPermissions: readonly Permission[] = ["access.owner.grant", "assistant.use", "flags.manage"];
 export type BuiltInRoleId = "viewer" | "player" | "operator" | "owner";
 
 export type PermissionEntry = Readonly<{ group: string; label: string; description: string }>;
@@ -59,6 +61,7 @@ const permissionEntries: Readonly<Record<Permission, PermissionEntry>> = {
   "host.operate": { group: "Hosts", label: "Operate hosts", description: "Restart a game, free disk space, collect diagnostics and close a host to new worlds; each action is recorded." },
   "host.manage": { group: "Hosts", label: "Delete hosts", description: "Delete a persistent host once no world is placed on it." },
   "cost.read": { group: "Deployment", label: "See spend", description: "See this month's AWS spend for the whole account." },
+  "flags.manage": { group: "Deployment", label: "Switch features", description: "Switch the panel's features off and on for every person; each change is recorded." },
   "session.start": { group: "Sessions", label: "Start", description: "Start a session on the shared host." },
   "session.stop": { group: "Sessions", label: "Stop", description: "Stop a session, which saves the world and backs it up first." },
   "session.stop.force": { group: "Sessions", label: "Stop with players online", description: "Stop a session while players are online, which disconnects them." },

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
-import { ApiError, failureKind, type AccessCandidate, type AccessInvitation, type ApiFailureKind, type BackupEntry, type BackupInventory, type GameVersionList, type ConfigFile, type ConfigFileContent, type ConfigFileList, type ConsoleEntry, type HostMetrics, type Spend, type InvitationRecipient, type InvitationSummary, type LinkedLoginAccounts, type MetricRange, type ReleaseDiff, type ReleaseMod, type ReleaseModPage, type SavedWhitelist, type SubscriptionState, type WorldLogRead, type WorldWhitelist, type SpawnpointApi } from "../api/contract";
+import { ApiError, failureKind, type AccessCandidate, type AccessInvitation, type ApiFailureKind, type BackupEntry, type BackupInventory, type FlagChange, type GameVersionList, type ConfigFile, type ConfigFileContent, type ConfigFileList, type ConsoleEntry, type HostMetrics, type Spend, type InvitationRecipient, type InvitationSummary, type LinkedLoginAccounts, type MetricRange, type ReleaseDiff, type ReleaseMod, type ReleaseModPage, type SavedWhitelist, type SubscriptionState, type WorldLogRead, type WorldWhitelist, type SpawnpointApi } from "../api/contract";
 import { useApi, useSignInConfig } from "../api/context";
 import type { StatusKind } from "./status";
 import { formatBytes, formatDateTime } from "../lib/format";
@@ -8,7 +8,7 @@ import { GOOGLE_CLIENT_ID } from "../lib/signin";
 import type { Game, Member, OwnerBootstrap, Role, World } from "../model";
 import { action, type Action } from "./actions";
 import type { Notify } from "./notify";
-import type { AssistantChoice, BackupsModel, CandidateRow, CreatePresetModel, PresetFieldModel, HostLogRow, WorldLogModel, ConfigEditorModel, ConfigFileRow, ConfigFilesModel, ConfirmationModel, InvitationModel, InvitationsModel, Loading, LoginAccountsModel, MetricsModel, ModsModel, ModsPage, NotificationsModel, ReleaseChangesModel, RequestSummary, RoleEditorModel, RolesModel, UsersModel, WhitelistModel } from "./models";
+import type { AssistantChoice, FeaturesModel, BackupsModel, CandidateRow, CreatePresetModel, PresetFieldModel, HostLogRow, WorldLogModel, ConfigEditorModel, ConfigFileRow, ConfigFilesModel, ConfirmationModel, InvitationModel, InvitationsModel, Loading, LoginAccountsModel, MetricsModel, ModsModel, ModsPage, NotificationsModel, ReleaseChangesModel, RequestSummary, RoleEditorModel, RolesModel, UsersModel, WhitelistModel } from "./models";
 import { releaseChangeRows } from "./release-diff";
 import { PRESET_ID_PATTERN, presetIdFor } from "./presets";
 import { useCollectionReads } from "./mod-collections";
@@ -1028,6 +1028,73 @@ export function useRoles(opts: Readonly<{ directory: AccessDirectory; granted: R
 function saveStatusLabel(state: "loading" | "ready" | "saving" | "error"): string {
   if (state === "saving") return t("access.saving");
   return state === "ready" ? t("access.savedIdentity") : "";
+}
+
+/**
+ * The owner's feature switches on the Settings page (ADR-0127); null without
+ * flags.manage. A switch saves at once, as a notification switch does, and the
+ * answer's changes replace the list.
+ */
+export function useFeatureFlags(enabled: boolean, notify: Notify, changed: () => void): FeaturesModel | null {
+  const api = useApi();
+  const [capabilities, setCapabilities] = useState<FeaturesModel["capabilities"]>([]);
+  const [changes, setChanges] = useState<readonly FlagChange[]>([]);
+  const [state, setState] = useState<FeaturesModel["state"]>("loading");
+  const [error, setError] = useState<Readonly<{ message: string; kind: ApiFailureKind }> | null>(null);
+  const [reading, setReading] = useState<string | null>(null);
+
+  const reload = useCallback(async () => {
+    setState("loading");
+    setError(null);
+    try {
+      const view = await api.loadFlags();
+      setCapabilities(view.capabilities);
+      setChanges(view.changes);
+      setState("ready");
+    } catch (cause) {
+      setError({ message: cause instanceof Error ? cause.message : t("settings.featuresCouldNotLoad"), kind: failureKind(cause) });
+      setState("error");
+    }
+  }, []);
+
+  useEffect(() => { if (enabled) void reload(); }, [enabled, reload]);
+
+  async function toggle(id: string) {
+    if (state !== "ready") return;
+    const previous = capabilities;
+    const next = capabilities.map((item) => (item.id === id ? { ...item, off: !item.off } : item));
+    setCapabilities(next);
+    setState("saving");
+    try {
+      await api.saveFlags(next.filter((item) => item.off).map((item) => item.id));
+      const view = await api.loadFlags();
+      setCapabilities(view.capabilities);
+      setChanges(view.changes);
+      setState("ready");
+      // The console re-reads what the session may use, so the switched feature appears or goes at once.
+      changed();
+    } catch (cause) {
+      setCapabilities(previous);
+      setState("ready");
+      notify({ tone: "error", message: cause instanceof Error ? cause.message : t("settings.featuresCouldNotSave") });
+    }
+  }
+
+  if (!enabled) return null;
+  const disabled = state !== "ready";
+  return {
+    state,
+    error: error?.message ?? "",
+    kind: error?.kind ?? null,
+    retry: state === "error" ? action("features.retry", t("common.tryAgain"), () => void reload()) : null,
+    saveStatus: saveStatusLabel(state),
+    capabilities,
+    changes,
+    toggle: (id, label) => action(`features.${id}`, label, () => void toggle(id), { disabled }),
+    reading,
+    open: (id, label, hint) => action(`features.open.${id}`, label, () => setReading(id), { hint }),
+    close: action("features.close", t("common.close"), () => setReading(null)),
+  };
 }
 
 export function useNotifications(games: readonly Game[], notify: Notify): NotificationsModel {

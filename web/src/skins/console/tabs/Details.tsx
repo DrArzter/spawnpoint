@@ -8,6 +8,7 @@ import { useShownRows } from "../ui/rows";
 import { TrackList, TrackTitle } from "../ui/TrackList";
 import { RunningTime } from "../ui/Flashbar";
 import { Grow } from "../ui/Page";
+import { rowWork } from "../ui/RowProgress";
 import { OperationProgress } from "../OperationProgress";
 import { t } from "../../../i18n";
 
@@ -47,6 +48,7 @@ export function DetailsTab({ model }: Readonly<{ model: WorldModel }>) {
         {model.operations.length === 0 ? <Empty icon="history" size="sm" title={t("app.noOperationsRunning")} /> : (
           <TrackList
             label={t("common.operations")}
+            progress={(row) => rowWork(row.operation)}
             rowKey={(row) => row.operation.id}
             rows={model.operations}
             tracks={[

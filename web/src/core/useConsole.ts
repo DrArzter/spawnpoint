@@ -248,7 +248,9 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
   }, [shownPage]);
 
   const granted = useMemo(() => new Set([...(session.role?.permissions ?? []), ...session.identity.directGrants]), [session]);
-  const capabilities = useMemo(() => new Set(session.capabilities), [session]);
+  // A Refresh re-reads them, so a feature switched on Settings shows without a reload (ADR-0127).
+  const [liveCapabilities, setLiveCapabilities] = useState<readonly string[] | null>(null);
+  const capabilities = useMemo(() => new Set(liveCapabilities ?? session.capabilities), [session, liveCapabilities]);
   const snapshot = controlPlane.snapshot;
   const games = offeredGames(snapshot?.games ?? [], granted);
   const game = games.find((item) => item.id === route.gameId) ?? games.find((item) => item.id === storedGame) ?? games[0];
@@ -260,7 +262,7 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
   const scoped = (page: Page) => routeHash({ page, accessTab: route.accessTab, gameId: game?.id ?? null, worldId: null });
   const navItems = visibleNavigation(granted, capabilities)
     .map((item) => ({ id: item.id, label: item.label, href: scoped(item.id) }));
-  const page: Page = route.page === "profile" || navItems.some((item) => item.id === route.page) ? route.page : "worlds";
+  const page: Page = route.page === "profile" || route.page === "settings" || navItems.some((item) => item.id === route.page) ? route.page : "worlds";
 
   const directory = useAccessDirectory({ session, canRead: granted.has("access.read"), canManage: granted.has("access.manage"), notify });
   const viewer = viewerOf(session);
@@ -276,6 +278,8 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
     if (!silent) setPending((current) => withPending(current, mine));
     setControlPlane((current) => (silent || current.snapshot ? { status: "loading", snapshot: current.snapshot, error: "" } : { status: "loading", snapshot: null, error: "" }));
     const ticket = loads.current.begin();
+    // The capabilities are read beside the control plane; a failed read keeps the ones held.
+    api.loadCapabilities().then((next) => { if (next !== null) setLiveCapabilities(next); }, () => undefined);
     try {
       const next = await api.loadControlPlane();
       if (loads.current.keep(ticket)) {
@@ -355,7 +359,7 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
     setStoredGame(game.id);
     // A bare #/home is the root Home: it keeps no game (step 6).
     const rootHome = route.page === "worlds" && route.worldsView === "overview" && route.gameId === null;
-    if (!rootHome && route.page !== "access" && route.page !== "profile" && route.gameId !== game.id) navigate({ gameId: game.id, worldId: route.worldId }, { replace: true });
+    if (!rootHome && route.page !== "access" && route.page !== "profile" && route.page !== "settings" && route.gameId !== game.id) navigate({ gameId: game.id, worldId: route.worldId }, { replace: true });
   }, [game?.id, route.page, route.gameId]);
 
   async function runBuild(target: Game, preset: Preset) {
@@ -550,7 +554,7 @@ export function useConsole(signedIn: ActiveSession, notify: Notify): ConsoleCont
   const inbox = useInbox(inboxRevision, gameOf);
 
   const shell: ShellModel = {
-    navigation: [...navItems, { id: "profile" as const, label: t("common.profile"), href: "#/profile" }].map((item): NavigationItem => ({ ...item, current: item.id === page })),
+    navigation: [...navItems, { id: "profile" as const, label: t("common.profile"), href: "#/profile" }, { id: "settings" as const, label: t("common.settings"), href: "#/settings/appearance" }].map((item): NavigationItem => ({ ...item, current: item.id === page })),
     page,
     scope: {
       game,

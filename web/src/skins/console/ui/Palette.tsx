@@ -5,6 +5,10 @@ import type { ShellModel } from "../../../core/models";
 import type { StatusDescriptor } from "../../../core/status";
 import { Icon, type IconName } from "../../../icons";
 import { cx } from "../../../lib/cx";
+import type { Game } from "../../../model";
+import { Empty } from "./Empty";
+import { NAV_KEYS } from "./Frame";
+import { GameGlyph } from "./GameGlyph";
 import { Status } from "./Status";
 import { t } from "../../../i18n";
 
@@ -20,6 +24,10 @@ type Option = Readonly<{
   href?: string;
   action?: Action;
   status?: StatusDescriptor;
+  /** A world's game: its mark stands in the icon's place, as in every list across games. */
+  game?: Game;
+  /** The letter that goes here after G, shown as key caps. */
+  keys?: string;
 }>;
 
 const pageIcons: Readonly<Record<string, IconName>> = { worlds: "public", releases: "inventory", access: "group" };
@@ -28,10 +36,10 @@ const pageIcons: Readonly<Record<string, IconName>> = { worlds: "public", releas
 // are asked for only while it is open, so a closed palette holds no Action.
 export function paletteOptions(model: ShellModel): Option[] {
   const go: Option[] = [];
-  if (model.overview) go.push({ key: "go.home", group: "go", label: t("shell.home"), icon: "home", href: model.overview.href });
+  if (model.overview) go.push({ key: "go.home", group: "go", label: t("shell.home"), icon: "home", href: model.overview.href, keys: NAV_KEYS.home });
   for (const item of model.navigation) {
-    if (item.id === "profile") continue;
-    go.push({ key: `go.${item.id}`, group: "go", label: item.label, icon: pageIcons[item.id] ?? "chevron_right", href: item.href });
+    if (item.id === "profile" || item.id === "settings") continue;
+    go.push({ key: `go.${item.id}`, group: "go", label: item.label, icon: pageIcons[item.id] ?? "chevron_right", href: item.href, keys: NAV_KEYS[item.id] });
     if (item.id === "access") {
       go.push(
         { key: "go.access.roles", group: "go", label: t("shell.accessRoles"), icon: "admin_panel_settings", href: "#/access/roles" },
@@ -39,11 +47,14 @@ export function paletteOptions(model: ShellModel): Option[] {
       );
     }
   }
-  go.push({ key: "go.profile", group: "go", label: t("common.profile"), icon: "person", href: "#/profile" });
+  go.push(
+    { key: "go.profile", group: "go", label: t("common.profile"), icon: "person", href: "#/profile", keys: NAV_KEYS.profile },
+    { key: "go.settings", group: "go", label: t("common.settings"), icon: "settings", href: "#/settings/appearance" },
+  );
   const refresh = model.refreshAction?.();
   if (refresh) go.push({ key: "go.refresh", group: "go", label: refresh.label, icon: "refresh", action: refresh });
   const worlds = model.worlds ?? [];
-  const places: Option[] = worlds.map((world) => ({ key: `world.${world.id}`, group: "worlds", label: world.name, icon: "public", href: world.href, status: world.status }));
+  const places: Option[] = worlds.map((world) => ({ key: `world.${world.id}`, group: "worlds", label: world.name, icon: "public", href: world.href, status: world.status, game: model.scope.game }));
   const verbs: Option[] = worlds.flatMap((world) => {
     const actions = model.worldActions?.(world.id);
     if (!actions) return [];
@@ -54,10 +65,27 @@ export function paletteOptions(model: ShellModel): Option[] {
   return [...go, ...places, ...verbs];
 }
 
+const wordsOf = (query: string): string[] => query.toLowerCase().split(/\s+/).filter(Boolean);
+
 function matches(option: Option, query: string): boolean {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const text = `${option.label} ${GROUP_LABELS[option.group]()}`.toLowerCase();
-  return words.every((word) => text.includes(word));
+  return wordsOf(query).every((word) => text.includes(word));
+}
+
+/** `label` cut into runs, each marked when it holds a word of the query, so a row shows why it matched. */
+export function hitRuns(label: string, query: string): readonly Readonly<{ text: string; hit: boolean }>[] {
+  const lower = label.toLowerCase();
+  const marked = new Array<boolean>(label.length).fill(false);
+  for (const word of wordsOf(query)) {
+    for (let at = lower.indexOf(word); at !== -1; at = lower.indexOf(word, at + word.length)) marked.fill(true, at, at + word.length);
+  }
+  const runs: { text: string; hit: boolean }[] = [];
+  for (let index = 0; index < label.length; index += 1) {
+    const last = runs.at(-1);
+    if (last && last.hit === marked[index]) last.text += label[index];
+    else runs.push({ text: label[index]!, hit: marked[index]! });
+  }
+  return runs;
 }
 
 // A refused verb ranks below the ones that can run.
@@ -138,7 +166,7 @@ export function Palette({ model, onClose }: Readonly<{ model: ShellModel; onClos
         </div>
         <div aria-label={t("shell.results")} className="c-palette-list" id={listId} role="listbox">
           {groups.map(({ group, options }) => (
-            <div aria-label={GROUP_LABELS[group]()} key={group} role="group">
+            <div aria-label={GROUP_LABELS[group]()} className="c-palette-set" key={group} role="group">
               <div aria-hidden="true" className="c-palette-group">{GROUP_LABELS[group]()}</div>
               {options.map((option) => {
                 index += 1;
@@ -156,18 +184,19 @@ export function Palette({ model, onClose }: Readonly<{ model: ShellModel; onClos
                     onMouseMove={() => setActive(mine)}
                     role="option"
                   >
-                    <span className="c-palette-icon">{disabled ? <Icon name="lock" size={18} /> : <Icon name={option.icon} size={18} />}</span>
-                    <span className="c-palette-label">{option.label}</span>
+                    <span className="c-palette-icon">{disabled ? <Icon name="lock" size={18} /> : option.game ? <GameGlyph game={option.game} size="sm" /> : <Icon name={option.icon} size={18} />}</span>
+                    <span className="c-palette-label">{hitRuns(option.label, query).map((run, order) => run.hit ? <mark className="c-palette-hit" key={order}>{run.text}</mark> : run.text)}</span>
                     <span className="c-palette-end">
                       {disabled && <span className="c-palette-why">{option.action?.hint}</span>}
                       {option.status && <Status status={option.status} />}
+                      {option.keys && <span aria-hidden="true" className="c-palette-keys"><kbd>G</kbd><kbd>{option.keys.toUpperCase()}</kbd></span>}
                     </span>
                   </div>
                 );
               })}
             </div>
           ))}
-          {flat.length === 0 && <div className="c-palette-none">{t("common.noMatches")}</div>}
+          {flat.length === 0 && <Empty icon="search" size="sm" title={t("common.noMatches")} />}
         </div>
         <div aria-live="assertive" className="c-sr">{refused?.hint}</div>
       </div>

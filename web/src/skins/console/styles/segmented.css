@@ -1,6 +1,7 @@
 /* Segmented: one value out of a few, on a pill track. */
 
 html[data-skin="console"] .c-segmented {
+  position: relative;
   display: inline-flex;
   flex-wrap: nowrap;
   gap: 2px;
@@ -14,6 +15,8 @@ html[data-skin="console"] .c-segmented {
 }
 
 html[data-skin="console"] .c-segment {
+  /* Above the thumb, which is drawn first. */
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -37,9 +40,28 @@ html[data-skin="console"] .c-segment {
 }
 
 html[data-skin="console"] .c-segment[aria-checked="true"] {
-  background: var(--c-accent-soft);
   color: var(--c-accent-text);
+}
+
+/* The chosen segment's fill: its own until the thumb is measured, then the thumb's (A26). */
+html[data-skin="console"] .c-segmented:not([data-thumb]) > .c-segment[aria-checked="true"],
+html[data-skin="console"] .c-segmented[data-thumb] > .c-segment-thumb {
+  background: var(--c-accent-soft);
   box-shadow: inset 0 0 0 1px var(--c-accent-line);
+}
+
+html[data-skin="console"] .c-segment-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  width: 0;
+  border-radius: var(--c-r-sm);
+  pointer-events: none;
+}
+
+html[data-skin="console"] .c-segment-thumb[data-glide] {
+  transition: translate var(--c-d2) var(--c-ease), width var(--c-d2) var(--c-ease);
 }
 
 /* A refused option, as a refused button: faint ink and a dashed line; its reason is its tooltip. */

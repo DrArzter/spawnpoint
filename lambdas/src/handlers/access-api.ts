@@ -10,12 +10,13 @@ import { panelUrl, legacyPanelUrl } from "./api/origins.ts";
 import { apiDeployment } from "./api/route-table.ts";
 import { CAPABILITY_NAMES } from "./api/capabilities.ts";
 import { ssm } from "./api/aws-clients.ts";
-import { ssmFeatureFlags } from "./api/ssm-feature-flags.ts";
+import { ssmFeatureFlags, ssmFlagStore } from "./api/ssm-feature-flags.ts";
 
 // The deployed Lambda entry stays stable. Functional modules own their routes;
 // this composition root wires the one HTTP authentication/authorization gate,
-// under the feature flags the owner keeps in SSM (ADR-0107).
-const deployment = apiDeployment(ssmFeatureFlags(ssm, CAPABILITY_NAMES));
+// under the feature flags the owner keeps in SSM (ADR-0107) and changes on the
+// Settings page (ADR-0127).
+const deployment = apiDeployment(ssmFeatureFlags(ssm, CAPABILITY_NAMES), ssmFlagStore(ssm));
 
 export const routes = deployment.routes;
 export const deployedCapabilities = deployment.capabilities;

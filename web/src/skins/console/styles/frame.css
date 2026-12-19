@@ -1,7 +1,9 @@
 /* The frame: top bar, rail (760px and up), bottom bar (under 760px), page area. */
 
+/* A25: the frame fades in once, when the boot card hands over to it. */
 html[data-skin="console"] .c-app {
   background: var(--c-bg);
+  animation: c-fade var(--c-d2) var(--c-ease);
 }
 
 /* Its own transition layer, like the bottom bar (A1n). */
@@ -171,6 +173,11 @@ html[data-skin="console"] .c-rail-slot {
   align-items: center;
 }
 
+/* The gear (ADR-0127) takes the rail's free height above it, so it rests at the foot. */
+html[data-skin="console"] .c-rail-slot[data-foot] {
+  margin-top: auto;
+}
+
 html[data-skin="console"] .c-rail-divider {
   width: 44px;
   margin: 6px 0 12px;
@@ -264,14 +271,6 @@ html[data-skin="console"] .c-topbar-bell {
   display: inline-flex;
 }
 
-html[data-skin="console"] .c-topbar-bell .c-badge {
-  top: -2px;
-  background: var(--c-band-ink);
-  color: var(--c-band);
-  left: calc(50% + 4px);
-  pointer-events: none;
-}
-
 html[data-skin="console"] .c-badge {
   position: absolute;
   top: 0;
@@ -288,6 +287,46 @@ html[data-skin="console"] .c-badge {
   font-size: var(--c-fs-xs);
   font-weight: var(--c-fw-title);
   line-height: 1;
+}
+
+/* The bell's badge, on the ink band. */
+html[data-skin="console"] .c-badge-band {
+  top: -2px;
+  left: calc(50% + 4px);
+  background: var(--c-band-ink);
+  color: var(--c-band);
+  pointer-events: none;
+}
+
+/* A23: a count that changed lands again; one that reached zero shrinks away. */
+html[data-skin="console"] .c-badge-changed {
+  animation: c-pop var(--c-d2) var(--c-ease);
+}
+
+html[data-skin="console"] .c-badge-leaving {
+  animation: c-shrink var(--c-d2) var(--c-ease) both;
+}
+
+/* A23: the bell swings once when its count rises, from the point it hangs on. */
+html[data-skin="console"] .c-bell-rung svg {
+  transform-origin: 50% 15%;
+  animation: c-bell-ring var(--c-d4) var(--c-ease);
+}
+
+/* A21: the check a landed refresh shows scales in, as a status mark does. */
+html[data-skin="console"] .c-refresh-landed svg {
+  animation: c-pop var(--c-d2) var(--c-ease);
+}
+
+/* A24: the letter that goes to a destination, on its glyph's start corner while G waits for it. */
+html[data-skin="console"] .c-nav-key {
+  position: absolute;
+  top: -5px;
+  left: 0;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  animation: c-pop var(--c-d1) var(--c-ease);
 }
 
 html[data-skin="console"] .c-bottom {

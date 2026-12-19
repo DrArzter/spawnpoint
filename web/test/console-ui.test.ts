@@ -114,7 +114,11 @@ test("MenuButton: a labelled menu is wrapped as c-menu-btn, so a header row shar
 });
 
 test("PageHeader: the breadcrumb is the title, with a back button for the phone", () => {
-  const markup = html(createElement(PageHeader, { trail: [{ label: "Minecraft", href: "#/home/minecraft", game: true }, { label: "Worlds", href: "#/worlds/minecraft" }], title: "Survival", count: 3, actions: "acts" }));
+  const game = { code: "MC", displayName: "Minecraft", presentation: { tint: "teal", scene: null } };
+  const markup = html(createElement(PageHeader, { trail: [{ label: "Minecraft", href: "#/home/minecraft", game }, { label: "Worlds", href: "#/worlds/minecraft" }], title: "Survival", count: 3, actions: "acts" }));
+  // The game's segment is the game's mark and its name on one line, the link the whole of it (GameName).
+  assert.match(markup, /<span class="c-crumb c-crumb-game"><a class="c-game-name" href="#\/home\/minecraft"><span aria-hidden="true" class="c-glyph c-glyph-sm c-glyph-tint-teal">.*?<span class="c-game-name-text">Minecraft<\/span><\/a>/);
+  assert.match(markup, /<span class="c-crumb"><a href="#\/worlds\/minecraft">Worlds<\/a>/, "a segment that is no game stays a plain link");
   assert.match(markup, /<nav aria-label="Breadcrumb"/);
   assert.match(markup, /<h1 aria-current="page" tabindex="-1" data-cut="Survival">Survival<span class="c-count">3<\/span><\/h1>/);
   assert.match(markup, /aria-label="Back to Worlds"/);
@@ -410,8 +414,9 @@ test("Frame: Home is current on the overview and Worlds is not; Access carries t
     requests: 2,
   });
   const items = frameItems(shell);
-  assert.deepEqual(items.map((item) => [item.key, item.current]), [["home", true], ["worlds", false], ["access", false], ["profile", false]]);
+  assert.deepEqual(items.map((item) => [item.key, item.current]), [["home", true], ["worlds", false], ["access", false], ["profile", false], ["settings", false]]);
   assert.equal(items.find((item) => item.key === "access")?.badge, 2);
+  assert.equal(items.at(-1)?.foot, true, "the gear rests at the rail's foot (ADR-0127)");
   assert.equal(frameItems({ ...shell, overview: { ...shell.overview!, current: false } }).find((item) => item.key === "worlds")?.current, true);
 });
 
@@ -509,7 +514,7 @@ test("a row's primary link is a real anchor whose hit area is the row, and inner
   const tracks = readFileSync(new URL("../src/skins/console/styles/tracklist.css", import.meta.url), "utf8");
   // A track title is the row's link or, opening its row in place, its button (ADR-0096).
   assert.match(tracks, /\.c-tracklist-row :is\(a, button\)\.c-track-title::after \{\s*position: absolute;\s*inset: 0;/);
-  assert.match(tracks, /\.c-tracklist-row :is\(button:not\(\.c-track-title\), \.c-select, label, input, \[data-tip\]:not\(\[data-through\]\), \.c-copy, a\.c-btn, a:not\(\.c-track-title\)\) \{\s*position: relative;\s*z-index: 1;/);
+  assert.match(tracks, /\.c-tracklist-row :is\(button:not\(\.c-track-title\), \.c-select, label, input, \[data-tip\]:not\(\[data-through\], \.c-track-title\), \.c-copy, a\.c-btn, a:not\(\.c-track-title\)\) \{\s*position: relative;\s*z-index: 1;/);
   // The address glyph only names its network, so a press on it opens the row; its copy button keeps its own action.
   assert.match(html(createElement(Address, { address: { value: "1.2.3.4:25565", connectivity: "zerotier", network: "ZeroTier network." }, copy: true })), /class="c-address-glyph" data-through=""/);
 });
@@ -977,7 +982,7 @@ test("ProgressBar: an operation's bar takes the busy colour; the first load's ta
   assert.match(busy, /aria-label="Starting"/);
   assert.doesNotMatch(busy, /c-progress-accent/);
   const boot = renderToStaticMarkup(createElement(Boot, { model: { title: "Loading" } as never }));
-  assert.match(boot, /class="c-progress c-progress-accent"/);
+  assert.match(boot, /class="c-progress c-progress-accent c-boot-step"/);
   const sheet = readFileSync(new URL("../src/skins/console/styles/skeleton.css", import.meta.url), "utf8");
   assert.match(sheet, /\.c-progress-accent \.c-progress-run \{\s*background: var\(--c-accent\);/);
 });
@@ -1005,7 +1010,8 @@ test("a timer in the console measures time, never stands in for an event: motion
   const root = new URL("../src/skins/console/", import.meta.url);
   const files = (dir: URL): URL[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(new URL(`${entry.name}/`, dir)) : /\.tsx?$/.test(entry.name) ? [new URL(entry.name, dir)] : []));
   // Each of these waits out a span a person reads by: a dwell, a clock, the front door's own loop.
-  const allowed = new Set(["ui/Copy.tsx", "ui/Toast.tsx", "ui/Flashbar.tsx", "DoorExample.tsx"]);
+  // The frame's two: the check a landed refresh shows dwells as Copy's does, and G waits its leader time for a letter.
+  const allowed = new Set(["ui/Copy.tsx", "ui/Toast.tsx", "ui/Flashbar.tsx", "DoorExample.tsx", "ui/Frame.tsx", "Shell.tsx"]);
   const timed = files(root).filter((file) => /set(Timeout|Interval)\(/.test(readFileSync(file, "utf8"))).map((file) => file.pathname.slice(root.pathname.length));
   assert.deepEqual(timed.filter((file) => !allowed.has(file)), []);
   const hooks = readFileSync(new URL("../src/shell/hooks.ts", import.meta.url), "utf8");
@@ -1022,4 +1028,58 @@ test("Hero: a working session keeps its game-tinted rule as it is; the work is s
   assert.match(working, /class="c-card c-card-panel c-hero c-hero-tint-neutral"/);
   assert.match(working, /<span class="c-sr" role="status">Restarting<\/span>/);
   assert.doesNotMatch(working, /role="progressbar"/);
+});
+
+test("Badge: a frame count shows only above zero, is capped, and says how a change moves (A23)", async () => {
+  const { Badge, badgeMotion, badgeText } = await import("../src/skins/console/ui/Badge.tsx");
+  assert.equal(html(createElement(Badge, { count: 0 })), "");
+  assert.equal(html(createElement(Badge, { count: 3, label: "3 requests" })), '<span aria-label="3 requests" class="c-badge" data-layer="glyph">3</span>');
+  // On the bell the button says the count, so the badge is decoration.
+  assert.equal(html(createElement(Badge, { count: 120, tone: "band" })), '<span aria-hidden="true" class="c-badge c-badge-band" data-layer="glyph">99+</span>');
+  assert.equal(badgeText(99), "99");
+  assert.equal(badgeMotion(3, 3), "none");
+  assert.equal(badgeMotion(3, 4), "changed");
+  assert.equal(badgeMotion(3, 2), "changed");
+  assert.equal(badgeMotion(1, 0), "leaving");
+  const frame = readFileSync(new URL("../src/skins/console/ui/Frame.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(frame, /className="c-badge"/, "the rail and the bell draw their count with Badge, not by hand");
+});
+
+test("Boot: the way in is drawn as steps; a done step is filled and the one in work is the travelling bar (A25)", async () => {
+  const { bootSteps } = await import("../src/skins/console/Boot.tsx");
+  assert.deepEqual(bootSteps({ title: "Loading" }), ["now"]);
+  assert.deepEqual(bootSteps({ title: "Loading", step: 1, steps: 2 }), ["now", "next"]);
+  assert.deepEqual(bootSteps({ title: "Loading", step: 2, steps: 2 }), ["done", "now"]);
+  assert.deepEqual(bootSteps({ title: "Loading", step: 9, steps: 2 }), ["done", "now"]);
+  const first = renderToStaticMarkup(createElement(Boot, { model: { title: "Checking", step: 1, steps: 2 } }));
+  assert.match(first, /class="c-boot-card c-boot-first"/, "the mark is put together on the first step only");
+  assert.equal(first.match(/role="progressbar"/g)?.length, 1);
+  const second = renderToStaticMarkup(createElement(Boot, { model: { title: "Preparing", step: 2, steps: 2 } }));
+  assert.match(second, /class="c-boot-card"/);
+  assert.match(second, /<span aria-hidden="true" class="c-boot-step c-boot-step-done"><\/span><span aria-label="Preparing" class="c-progress c-progress-accent c-boot-step" role="progressbar">/);
+});
+
+test("Palette: a row shows why it matched, and a refresh says when it landed (A21)", async () => {
+  const { hitRuns } = await import("../src/skins/console/ui/Palette.tsx");
+  const { refreshLanded } = await import("../src/skins/console/ui/Frame.tsx");
+  assert.deepEqual(hitRuns("Survival", ""), [{ text: "Survival", hit: false }]);
+  assert.deepEqual(hitRuns("Stop Survival", "su"), [{ text: "Stop ", hit: false }, { text: "Su", hit: true }, { text: "rvival", hit: false }]);
+  assert.deepEqual(hitRuns("Access", "acc ess"), [{ text: "Access", hit: true }]);
+  assert.equal(refreshLanded({ busy: true, at: "a" }, false, "b"), true);
+  assert.equal(refreshLanded({ busy: true, at: "a" }, false, "a"), false, "a refresh that failed read nothing new, so it shows no check");
+  assert.equal(refreshLanded({ busy: false, at: "a" }, false, "b"), false, "a read nobody asked for shows no check");
+  assert.equal(refreshLanded({ busy: true, at: "a" }, true, "b"), false);
+});
+
+test("Segmented: the chosen segment's fill is one thumb, and the segment keeps its own fill until the thumb is measured (A26)", () => {
+  const seg = html(createElement(Segmented<"a" | "b">, { label: "Theme", options: [{ value: "a", label: "A" }, { value: "b", label: "B" }], value: "a", onChange: noop }));
+  assert.match(seg, /role="radiogroup"><span aria-hidden="true" class="c-segment-thumb" data-layer="glyph"><\/span><button aria-checked="true"/);
+  assert.doesNotMatch(seg, /data-thumb/, "unmeasured, the track is not marked, so the chosen segment draws its fill");
+  const sheet = readFileSync(new URL("../src/skins/console/styles/segmented.css", import.meta.url), "utf8");
+  assert.match(sheet, /\.c-segmented:not\(\[data-thumb\]\) > \.c-segment\[aria-checked="true"\],\s*html\[data-skin="console"\] \.c-segmented\[data-thumb\] > \.c-segment-thumb \{/);
+});
+
+test("Changed: a value in words that stays does not move; it is drawn in its own box, not as a number (A8)", async () => {
+  const { Changed } = await import("../src/skins/console/ui/Tick.tsx");
+  assert.equal(html(createElement(Changed, { value: "1.2" }, "1.2")), '<span class="c-changed">1.2</span>');
 });

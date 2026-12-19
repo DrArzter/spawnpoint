@@ -111,6 +111,8 @@ const ROUTES = [
   ["access-roles", "/?demo&latency=0#/access/roles"],
   ["access-notifications", "/?demo&latency=0#/access/notifications"],
   ["profile", "/?demo&latency=0#/profile"],
+  ["settings-appearance", "/?demo&latency=0#/settings/appearance"],
+  ["settings-features", "/?demo&latency=0#/settings/features"],
 ];
 
 // Both sides of the steps where the frame, tables and dialogs change: the
@@ -304,7 +306,8 @@ const SETTLE = `(async (quiet) => {
   const observer = new MutationObserver(() => { changed = performance.now(); });
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
   const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
-  const running = () => document.getAnimations().filter((a) => a.playState === "running" && a.effect && a.effect.getTiming().iterations !== Infinity);
+  // A toast's dwell line (c-run-out) runs as long as the toast stays and moves nothing else: waiting for it would wait the toast away.
+  const running = () => document.getAnimations().filter((a) => a.playState === "running" && a.effect && a.effect.getTiming().iterations !== Infinity && a.animationName !== "c-run-out");
   while (performance.now() < until) {
     const busy = running();
     if (busy.length > 0) {

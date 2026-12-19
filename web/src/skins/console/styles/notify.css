@@ -102,6 +102,9 @@ html[data-skin="console"] .c-toasts {
 }
 
 html[data-skin="console"] .c-toast {
+  position: relative;
+  overflow: hidden;
+  pointer-events: auto;
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -113,6 +116,30 @@ html[data-skin="console"] .c-toast {
   font-weight: var(--c-fw-strong);
   box-shadow: var(--c-shadow-pop);
   animation: c-up var(--c-d2) var(--c-ease);
+}
+
+/* A16: a line under the words runs out as the dwell does; a pointer over the toast holds both. */
+html[data-skin="console"] .c-toast::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: currentColor;
+  opacity: .4;
+  transform-origin: left;
+  content: "";
+  animation: c-run-out var(--c-dwell-toast) linear both;
+}
+
+html[data-skin="console"] .c-toast-held::after {
+  animation: none;
+}
+
+/* A10: an outcome's mark scales in after its item, as a status mark does (A7). */
+html[data-skin="console"] .c-flash-ok > svg,
+html[data-skin="console"] .c-flash-err > svg {
+  animation: c-pop var(--c-d3) var(--c-ease) var(--c-d1) both;
 }
 
 /* The icon sits on the first line's centre, so a message that wraps keeps its mark beside its opening words. */

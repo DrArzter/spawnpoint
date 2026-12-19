@@ -176,8 +176,8 @@ html[data-skin="console"] .c-tracklist-row :is(a, button).c-track-title:focus-vi
 
 /* Controls, copy, tooltips and other links in a row keep their own target above the row link; a mark that only
    names itself (data-through) lets a press through to the row. A select is lifted with its wrapper, so its chevron
-   stays above it. */
-html[data-skin="console"] .c-tracklist-row :is(button:not(.c-track-title), .c-select, label, input, [data-tip]:not([data-through]), .c-copy, a.c-btn, a:not(.c-track-title)) {
+   stays above it. The row's own title is never lifted, even with a tooltip, so its hit area stays the whole row. */
+html[data-skin="console"] .c-tracklist-row :is(button:not(.c-track-title), .c-select, label, input, [data-tip]:not([data-through], .c-track-title), .c-copy, a.c-btn, a:not(.c-track-title)) {
   position: relative;
   z-index: 1;
 }

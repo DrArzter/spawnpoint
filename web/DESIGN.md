@@ -110,7 +110,7 @@ machine can check.
 | R4 | Aligned row columns | Rows of one list share column tracks (one `table`, or a grid with `subgrid`). Labels once, in a header row. One end-edge action column, one button style. |
 | R5 | Icons on the text centreline | An icon beside text sits in one `inline-flex` group with it, within 1px of the text's centre. |
 | R6 | The breadcrumb is the title | One page header. Earlier segments are quiet links; the last segment is the `h1`. No other heading repeats a segment. |
-| R7 | No theme control in the top bar | Theme is only in Profile › Appearance. |
+| R7 | No theme control in the top bar | Theme is only in Settings › Appearance. |
 | R8 | Full width used | Card grids add columns with width. No content column is capped, except text inputs and dialogs. |
 | R9 | Motion with meaning | Only what the motion inventory lists moves. |
 | R10 | No flash on a page switch | A page switch never shows an empty frame or a skeleton. A page, tab or list seen before in the session shows what it showed and reads again behind it. Notifications do not move during it. |
@@ -120,7 +120,7 @@ machine can check.
 | R14 | No empty space | Every page fills its height. Short key-value facts take width as full-width bands, each as tall as its content; only a block that can grow takes the free height. A phone stays stacked. |
 
 Decisions on top of the rules: one Refresh per page, in the top bar; the iris palette is the default, a season may be
-chosen in Profile (see Palettes), and a colour picked in Profile overrides the palette's accent.
+chosen in Settings (see Palettes), and a colour picked in Settings overrides the palette's accent.
 
 ## Colours
 
@@ -139,7 +139,7 @@ The dark block is `html[data-skin="console"][data-theme="dark"]`. Component shee
 | Flashbar | `--c-flash-busy`, `--c-flash-ok`, `--c-flash-err`, `--c-flash-ink` | Operation fills, the same in both themes |
 | Game tints | `--c-tint-teal`, `--c-tint-amber`, `--c-tint-rose`, `--c-tint-neutral`, `--c-tint-ink` | Game identity tint, never a status; a game's manifest names its tint (ADR-0090) |
 
-- **Accent.** The default accent is iris (`#5747E0`, dark `#8F84FF`). When a person picks a colour in Profile,
+- **Accent.** The default accent is iris (`#5747E0`, dark `#8F84FF`). When a person picks a colour in Settings,
   `styles/accent.ts` derives each role with its contrast checked and marks the root `data-accent="chosen"`; the
   accent roles then follow the derived tokens. Reset returns to iris.
 - **Status is never the accent.** The accent never means "ok". Status is always a drawn mark and a label, never
@@ -155,8 +155,8 @@ A palette is a whole set of colour tokens, not one accent: one accent with chara
 taken from that palette's own neutrals. Iris is the default and carries no attribute; a season is
 `data-palette="<name>"` on the root, a block of tokens in `tokens.css` after the base, with its dark block written
 `[data-palette="<name>"]:where([data-theme="dark"])` so it weighs no more than the chosen-accent rule, which comes
-last: a colour picked in Profile overrides any palette's accent in both themes. The list lives once, in
-`contract/access.ts` (`APPEARANCE_PALETTES`). A person chooses it in Profile › Appearance with a small segmented switch;
+last: a colour picked in Settings overrides any palette's accent in both themes. The list lives once, in
+`contract/access.ts` (`APPEARANCE_PALETTES`). A person chooses it in Settings › Appearance with a small segmented switch;
 it is saved with the account (`AppearancePreference.palette`, a record without one reads as Iris), kept in the browser
 and stamped by `index.html` before the first paint, and `?palette=` paints one visit in the demo. The browser and
 Telegram chrome take the palette's `--c-band` and `--c-bg`.
@@ -327,18 +327,26 @@ came from. Under `prefers-reduced-motion: reduce` every transition is instant an
 | A5 | Chart draw-in | First view of Metrics; a range change | Reveal from the left |
 | A6 | Strip and worlds-by-state bar | First view; a count change | Reveal; segments move |
 | A7 | Status change | A world's status value changed | The mark scales in from 0 to 1 in `--c-d2` on `--c-ease`, then one ring in `--c-d4`; no overshoot, no fade |
-| A8 | Number tick | A count changed | Counts to the new value with a small lift |
+| A8 | Number tick | A count changed; a value in words changed (`Changed`: a preset's latest release, a world's release) | Counts to the new value with a small lift; words take only the lift |
 | A9 | Row arrival | A new row key while the page is open | Fades in on a neutral `--c-surface-2` wash that clears |
 | A10–A12 | Flashbar, busy bar, spinner | An operation starts, changes or ends | Item springs in and collapses out in `--c-d2` from the height it held (`useLeaving`, also for toasts), so the stack closes up rather than jumping; indeterminate bar; spinner |
-| A13–A17 | Quick look, dialog, menu and palette, toast, tooltip | Open | Slide or fade at their anchor. Each surface enters from where it stands: a centred dialog rises a little, a phone sheet from the bottom edge, a side panel from the end edge |
-| A18–A21 | Hover and press, toggle, refused-action shake, copy check | Pointer, change, refusal, copy | Colour, a small press, a two-pass shake, a check icon |
+| A13–A17 | Quick look, dialog, menu and palette, toast, tooltip | Open | Slide or fade at their anchor. Each surface enters from where it stands: a centred dialog rises a little, a phone sheet from the bottom edge, a side panel from the end edge; the palette comes down from the top bar, where its field stands. A toast draws its dwell as a line that runs out under its words; a pointer over the toast holds both, and the dwell starts again when it leaves. An outcome's mark in the flashbar scales in after its item, as a status mark does (A7) |
+| A18–A21 | Hover and press, toggle, refused-action shake, copy check | Pointer, change, refusal, copy, a refresh the person asked for that landed | Colour, a small press, a two-pass shake, a check icon (on Refresh too, for `--c-dwell-copy`; a read nobody asked for shows none) |
 | A22 | Heartbeat | A world's session card while the world runs (`Card live="beat"`) | The rule under the card's head beats in the ok tone, lub then dub then rest, every `--c-loop-beat`; it stops when the world stops |
-| A23 | Dashboard card | A person moves, resizes, hides or shows a card | The card in the hand follows the pointer above the grid with a dashed slot where it will land; every card whose place changes glides there in `--c-d2`; the handle and corner fade in `--c-d1` |
+| A23 | Frame count | The rail's request count or the bell's unread count changed while the frame is open | The `Badge` scales in again in `--c-d2`; a count that reached zero shrinks away. When the bell's count rises the bell swings once in `--c-d4` from the point it hangs on |
+| A24 | Rail keys | G pressed outside a field | Each rail item shows the letter that goes to it as a key cap on its glyph, until the next key or the end of `--c-leader` |
+| A25 | Boot hand-over | The first step of the way in; the first frame after it | On the first step the boot card fades in and the mark's top face settles on its base, once. The steps are one line of segments: a done step filled, the one in work the travelling bar (A11). The frame fades in once in `--c-d2` |
+| A26 | Segment thumb | Another segment of a `Segmented` chosen | The chosen segment's fill is one thumb that glides to the new segment in `--c-d2`; the first placement and a resize do not glide |
+| A27 | Repaint | A theme or palette chosen in Settings › Appearance that changes the paint | The whole screen cross-fades as one picture in `--c-d2`; nothing moves. A choice that leaves the paint as it is only saves |
+| A28 | Row progress | A running operation names the row's world (`RowProgress`, drawn by `Table`, `TrackList` and `ListItemWorld` from `progress`) | A 2px rule in the busy tone along the row's bottom edge fills towards the expected time, as the hero's rule does, and a stop drains it; it goes when the operation ends |
+| A29 | Row rest | A row's state changed and the row no longer moves: a start ended in Online, a stop in Ready (`useRested`) | The row holds a neutral `--c-surface-3` wash that clears in `--c-d4`; it does not travel, as the row was there |
+| A30 | Session moments | A start was asked while the world's page is open; the start ended and the world runs | Each once: the hero rises in as a card does (A4); when the start lands, one light runs along the full rule in `--c-d4`, the uptime rises into the step's place and the address holds the A25 wash |
+| A31 | Dashboard card | A person moves, resizes, hides or shows a card | The card in the hand follows the pointer above the grid with a dashed slot where it will land; every card whose place changes glides there in `--c-d2`; the handle and corner fade in `--c-d1` |
 
-Never animated: the top bar, rail and bottom bar; the flashbar and toasts during a page switch (they float above the
+Never animated: the top bar, rail and bottom bar as surfaces (only A21, A23 and A24 act on a control of theirs); the flashbar and toasts during a page switch (they float above the
 transition); content re-rendered by polling or refresh (only A7–A9 react to a real change); unchanged numbers; table
-rows on sort or filter; focus rings; skeletons on a page switch; any attention pulse on an idle element; more than one ambient sign in one card; the hero's game-tinted rule, which holds still from the first step of a start to the end of a stop (the status shows the work). Under reduced motion, or with Ambient
-motion off in Profile (`data-ambient="off"`, kept with the account's appearance), a live card's rule holds still in its
+rows on sort or filter; focus rings; skeletons on a page switch; any attention pulse on an idle element; more than one ambient sign in one card; the hero's game-tinted rule, which holds still from the first step of a start to the end of a stop (the status shows the work), but for the one light of A30 when a start lands. Under reduced motion, or with Ambient
+motion off in Settings (`data-ambient="off"`, kept with the account's appearance), a live card's rule holds still in its
 tone. Skeleton bars
 pulse together, in phase, never as a sweep per bar. A hover state applies only where a pointer can hover
 (`@media (hover: hover)`), so a tap leaves nothing grey behind; keyboard focus keeps its look everywhere.
@@ -350,9 +358,10 @@ pulse together, in phase, never as a sweep per bar. A hover state applies only w
   [ADR-0096](../docs/adr/0096-the-assistant-reads-as-the-owner-and-proposes-writes.md)), the notification bell with its
   unread count (a side panel over any page, [ADR-0113](../docs/adr/0113-notifications-are-modules-topics-sources-and-channels.md)),
   the Demo chip and the account avatar. No theme control.
-- **Rail** (760px and up): Home, Worlds, Releases, a divider, Access with its request badge, Profile. On a phone the
-  same items are a bottom bar.
-- **Page header**: the breadcrumb is the title; status after it; actions at the end edge of the same row.
+- **Rail** (760px and up): Home, Worlds, Releases, a divider, Access with its request badge, Profile, and the
+  Settings gear at the rail's foot (ADR-0127). On a phone the same items are a bottom bar.
+- **Page header**: the breadcrumb is the title; status after it; actions at the end edge of the same row. The game's
+  segment is the game's mark and its name (`GameName`), as in the top bar.
 - **Flashbar**: operations and outcomes, fixed at the end edge; it never pushes the page.
 - **Toast**: refusal reasons and short outcomes, bottom centre.
 
@@ -372,7 +381,8 @@ stays focusable and shows the hint) and `aria-busy` while busy. Contract tests: 
 | `Dashboard` (`useDashboard`) | A page of cards a person arranges (ADR-0128, a prototype): from 1200px a 12-column grid of 80px rows with no gap, drawn as one ruled panel. A card moves by a drag from its handle and resizes from its corner; both show on hover and on focus in the card, and the handle moves its card with the arrow keys (Shift resizes). One line step (`--c-dash-line`, 40px) sets every card head, list header and list row, so row lines meet across cards (the gate's `rowLines`). The page header gets one menu: show and hide cards, Reset, Export, Import. The layout is kept in the browser for each identity. Under 1200px the cards stack and nothing moves |
 | `PageHeader`, `Tabs` | Page structure. A tab strip that fits only without its icons drops them (`data-compact`); one that overflows anyway keeps them and scrolls |
 | `Table`, `TrackList`, `DetailList` | Rows on shared tracks; key-value sections in equal columns. `TrackList preview` is a list in a cell that shows part of a longer list (Notifications, Running now, Online now, Hosts): always limited, to 6 slots and, in a `Grow`, to the whole rows its cell holds (the tallest row sets the slot); when rows are left out, the last slot is an "N more" row on the row's tracks that opens the full list (the inbox panel, Access, Worlds) from across the row. No row is cut and none scrolls; the gate's `cutRow` and `previewMore` check it. `TrackList preview={{ whole: true }}` is only for an illustration's list (the front door's example): the whole rows its box holds, with no cap and no more-row, as its left-out rows are no data a person needs. With `fold` it is also a list whose rows add up (spend by service): the left-out rows become one row of the list's own tracks in the last slot, so the total holds; in a `Grid fit` band (from 1200px) its cell takes the height its sibling cell sets and shows the whole rows that fit, stacked it stops at the cap. `DetailList columns="figures"` is four facts in one row (the last wider), two by two on a phone. A full list on its own page scrolls inside its `Grow` |
-| `Status`, `Indicator`, `Chip`, `Tile`, `Tick` | State: icon and label; icon with the label in the tooltip (`inControl` inside a button: no tab stop of its own); facts; status count tiles; ticking counts |
+| `Status`, `Indicator`, `Chip`, `Tile`, `Tick`, `Changed`, `Badge` | State: icon and label; icon with the label in the tooltip (`inControl` inside a button: no tab stop of its own); facts; status count tiles; ticking counts; a value in words that lifts when it changes; the count on a frame glyph (the rail's requests, the bell's unread), shown only above zero |
+| `RowProgress` | A row's running operation as a rule along the row's bottom edge (A28). A list never builds its own: `Table`, `TrackList` and `ListItemWorld` take `progress` and draw it. The row's status says the work in words, so the rule is hidden from assistive technology |
 | `Meter` | A share of a whole and its value, a host's CPU or memory: a bar, or with `trend` a 6-hour sparkline on a baseline drawn at once (empty when the host reported nothing, so a column keeps one variant). One mono value at a fixed width, the warn tone and mark from 85%, the 6-hour peak in the tooltip |
 | `GameName`, `WorldName` | A game's mark and name on one line (a game's row, the top bar). In a list across games a world, or another record of one game, is `WorldName`: the game's mark before its name, the game's name only in the mark's tooltip and spoken text, and no Game column (owner rule). The row is one line high: nothing under the name (no hosting, game or time line; the hosting kind lives on the world's page and in the world list), and a long name is cut with an ellipsis, its full text the tooltip; the gate's `worldLine` checks it. It is the row's one leading mark; a row about no game takes its own icon in the same box (the shared host, the access requests, a notification's topic), and the row's state is said in words, by tone (`wordTone`), never by a second mark |
 | `Settings`, `Setting` | Settings, one row a setting on shared tracks: its name at the start, its control (a `Choice`, a field) at the end edge, ruled edge to edge; a phone stacks each row. Appearance uses it. A refused `Choice` option is focusable, faint and dashed, and says why in its tooltip. A form that makes or changes a preset or a world (Create preset, Create world, Hosting & connection, Game settings) is a `SidePanel` of `Field`s, each label above its control (owner decision, 2026-12-15); a `Choice` in a `Field` takes `group`, so its caption is not a `<label>`. A form (`form`) shows Cancel only while it has something to discard, and its Save is refused, saying why, while nothing has changed |
@@ -390,7 +400,8 @@ A primitive that promises a layout emits its marker (`data-layout`, `data-rail`,
 
 ## States
 
-- **Boot**: a centred card with the mark, one title and an indeterminate bar.
+- **Boot**: a centred card with the mark, one title and the way in as steps on one line (the session, then the first
+  read): a done step is filled, the one in work is the indeterminate bar.
 - **Loading**: the region's skeleton at its final geometry; the header, tabs and card heads draw at once. A skeleton is
   built from the shell of the thing it stands for, never from a fixed height: `Table` and `TrackList` take `loading`
   and draw placeholder rows with the loaded row's cells, classes, labels and tracks; `Card loading`, `StatSkeleton`,
@@ -409,7 +420,7 @@ A skin is a set of views over the same models; it may not change what a page off
 ([ADR-0059](../docs/adr/0059-separate-the-console-into-bones-and-skins.md)). Two skins exist: `console`, the default,
 described above, and `terminal`. `ENABLED_SKIN_IDS` in `skins/skin.ts` says which are switched on
 ([ADR-0106](../docs/adr/0106-a-skin-can-be-switched-off.md)); only the console is on now. A person picks a skin that is
-on in Profile › Appearance › Look, or tries one with `?skin=`; with one skin on there is no Look to pick. A stored or
+on in Settings › Appearance › Look, or tries one with `?skin=`; with one skin on there is no Look to pick. A stored or
 asked-for skin that is off falls back to the console. At run time the feature flags may narrow this list further
 ([ADR-0107](../docs/adr/0107-feature-flags-in-parameter-store.md)): the session's `skins`, which must include the console.
 

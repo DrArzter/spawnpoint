@@ -16,7 +16,7 @@ import { AVATAR_ACCEPT } from "./avatar-image";
 import { chooseFile } from "./choose-file";
 import { useConsole, type ConsoleController } from "./useConsole";
 import { attentionRows, attentionShown } from "./attention";
-import { type HostLoad, useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useCreatePreset, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics, useSpend } from "./data";
+import { type HostLoad, useHostMeters, accessRequests, useBackups, useConsoleGateway, type ConsoleGateway, useCreatePreset, useInvitation, useLoginAccounts, useNotifications, useConfigFiles, useWorldLog, useReleaseChanges, useReleaseMods, useRoles, useUsers, useWhitelist, useWorldMetrics, useSpend, useFeatureFlags } from "./data";
 import { useModChanges } from "./mod-collections";
 import { newestRunning, progressModel, useOperationProgress } from "./operation-progress";
 import { backupOverview } from "./world-overview";
@@ -37,7 +37,7 @@ export type LookChoices = Readonly<{ current: string; options: readonly Readonly
 export function ConsoleRoot({ session, skin, looks }: Readonly<{ session: ActiveSession; skin: Skin; looks: LookChoices }>) {
   const notify = useSnackbar();
   const console = useConsole(session, notify);
-  if (!console.booted) return <skin.Boot model={{ title: t("app.preparingConsole") }} />;
+  if (!console.booted) return <skin.Boot model={{ title: t("app.preparingConsole"), step: 2, steps: 2 }} />;
   return (
     <skin.Shell model={shellModel(console)}>
       <CurrentPage console={console} looks={looks} skin={skin} />
@@ -62,7 +62,8 @@ function CurrentPage({ console, skin, looks }: Controlled & Readonly<{ looks: Lo
   if (page === "worlds") return <WorldsPage console={console} skin={skin} />;
   if (page === "releases") return <skin.Releases model={releasesModel(console)} />;
   if (page === "access") return <AccessPage console={console} skin={skin} />;
-  return <ProfilePage console={console} looks={looks} skin={skin} />;
+  if (page === "settings") return <SettingsPage console={console} looks={looks} skin={skin} />;
+  return <ProfilePage console={console} skin={skin} />;
 }
 
 function refreshAction(console: ConsoleController): Action {
@@ -540,11 +541,29 @@ function AccessPage({ console, skin }: Controlled) {
   return <skin.Access model={model} />;
 }
 
-function ProfilePage({ console, skin, looks }: Controlled & Readonly<{ looks: LookChoices }>) {
-  const { directory, session, viewer, appearance, avatar, notify } = console;
+function ProfilePage({ console, skin }: Controlled) {
+  const { directory, session, viewer, avatar, notify } = console;
   const member = directory.members.find((item) => item.id === session.identity.id) ?? directory.members[0]!;
   const loginAccounts = useLoginAccounts(member.name, notify);
   const open = console.openInBrowser;
+  return <skin.Profile model={{
+    member,
+    role: directory.roles.roles.find((role) => role.id === member.roleId),
+    viewer,
+    avatar: {
+      change: action("profile.avatar.change", t("profile.changePictureAction"), () => chooseFile(AVATAR_ACCEPT, avatar.change), { icon: "person", busy: avatar.busy, disabled: avatar.busy }),
+      remove: viewer.photoUrl ? action("profile.avatar.remove", t("profile.removePicture"), avatar.remove, { icon: "delete_forever", disabled: avatar.busy }) : null,
+    },
+    signOut: action("profile.signout", t("common.signOut"), console.signOut, { icon: "logout" }),
+    openInBrowser: open ? action("profile.browser", t("profile.openInBrowser"), open, { icon: "open_in_new" }) : null,
+    loginAccounts,
+  }} />;
+}
+
+// Settings (ADR-0127): how the panel looks for this person, and, for the owner, which features are on.
+function SettingsPage({ console, skin, looks }: Controlled & Readonly<{ looks: LookChoices }>) {
+  const { appearance, granted, notify, route } = console;
+  const features = useFeatureFlags(granted.has("flags.manage"), notify, () => void console.refresh(true));
   const look: LookModel | null = looks.options.length > 1 ? {
     current: looks.current,
     options: looks.options.map((option) => ({ ...option, choose: action(`look.${option.id}`, option.name, () => looks.wear(option.id), { disabled: option.id === looks.current, hint: option.id === looks.current ? t("profile.faceWornNow") : t("profile.wearNameFace", { name: option.name }) }) })),
@@ -554,21 +573,9 @@ function ProfilePage({ console, skin, looks }: Controlled & Readonly<{ looks: Lo
     current: locale,
     options: LOCALES.map((id) => ({ id, name: LOCALE_NAMES[id], choose: action(`language.${id}`, LOCALE_NAMES[id], () => speak(id), { disabled: id === locale, hint: id === locale ? t("profile.languageInUse") : undefined }) })),
   };
-  return <skin.Profile model={{
-    member,
-    role: directory.roles.roles.find((role) => role.id === member.roleId),
-    viewer,
-    avatar: {
-      change: action("profile.avatar.change", t("profile.changePictureAction"), () => chooseFile(AVATAR_ACCEPT, avatar.change), { icon: "person", busy: avatar.busy, disabled: avatar.busy }),
-      remove: viewer.photoUrl ? action("profile.avatar.remove", t("profile.removePicture"), avatar.remove, { icon: "delete_forever", disabled: avatar.busy }) : null,
-    },
-    appearance,
-    look,
-    language,
-    signOut: action("profile.signout", t("common.signOut"), console.signOut, { icon: "logout" }),
-    openInBrowser: open ? action("profile.browser", t("profile.openInBrowser"), open, { icon: "open_in_new" }) : null,
-    loginAccounts,
-  }} />;
+  // A section the person may not use is not offered; its address shows Appearance.
+  const section = route.settingsSection === "features" && features ? "features" : "appearance";
+  return <skin.Settings model={{ section, appearance, look, language, features }} />;
 }
 
 function ConfirmationController({ console, skin }: Controlled) {

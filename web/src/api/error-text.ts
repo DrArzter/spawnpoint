@@ -129,6 +129,9 @@ export const API_ERROR_TEXT: Readonly<Record<ApiErrorCode, string>> = {
   missing_game_secrets: t("error.missing_game_secrets"),
   metrics_unavailable: t("error.metrics_unavailable"),
   spend_unavailable: t("error.spend_unavailable"),
+  // The Settings page (ADR-0127)
+  flags_unavailable: t("error.flags_unavailable"),
+  unknown_capability: t("error.unknown_capability"),
   invalid_range: t("error.invalid_range"),
   invalid_start_after: t("error.invalid_start_after"),
   invalid_instance_id: t("error.invalid_instance_id"),

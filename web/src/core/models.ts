@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import type { AccessCandidate, AccessInvitation, ApiFailureKind, AssistantModel, BackupEntry, HostMetrics, LinkedLoginAccount, MetricRange, ModSortKey, ModSource, ModSourceFilter, Spend, SubscriptionState } from "../api/contract";
 import type { ModSortDirection } from "./release-mods";
 import type { StatusDescriptor } from "./status";
-import type { AccessTab, ControlPlaneSnapshot, Game, Member, Operation, OwnerBootstrap, Page, PermissionInfo, Preset, Role, ServerState, Wipe, World, WorldTab } from "../model";
+import type { AccessTab, ControlPlaneSnapshot, Game, Member, Operation, OwnerBootstrap, Page, PermissionInfo, Preset, Role, ServerState, SettingsSection, Wipe, World, WorldTab } from "../model";
+import type { FlagChange } from "../../../contract/flags";
 import type { WorldsView } from "../routing";
 import type { SessionReason } from "../session";
 import type { Theme, ThemePreference, ViewerProfile } from "../telegram";
@@ -218,6 +219,8 @@ export type WorldRow = Readonly<{
   launchedAt?: string | null;
   /** Start or stop, with the reason it may be refused (the world page's verb). */
   sessionAction?: () => Action;
+  /** The newest running operation that names this world; null when none runs. */
+  operation?: Operation | null;
 }>;
 
 /** One running operation of the game, named by the world it holds. */
@@ -479,6 +482,8 @@ export type SiblingRow = Readonly<{
   players: number | null;
   placement: WorldPlacement;
   address: AddressFacts | null;
+  /** The newest running operation that names this world; null when none runs. */
+  operation: Operation | null;
 }>;
 
 /** One world operation as the page tells it: while it runs and, once it failed, why. */
@@ -725,14 +730,41 @@ export type ProfileModel = Readonly<{
   role: Role | undefined;
   viewer: ViewerProfile;
   avatar: AvatarModel;
+  signOut: Action;
+  openInBrowser: Action | null;
+  loginAccounts: LoginAccountsModel;
+}>;
+
+// --- settings (ADR-0127) -------------------------------------------------------
+
+/** The Settings page: how the panel looks for this person, and the owner's feature switches. */
+export type SettingsModel = Readonly<{
+  section: SettingsSection;
   appearance: AppearanceModel;
   /** Null while only one face is switched on: there is nothing to choose. */
   look: LookModel | null;
   /** The language the console speaks, chosen per browser; the same shape as the look. */
   language: LookModel;
-  signOut: Action;
-  openInBrowser: Action | null;
-  loginAccounts: LoginAccountsModel;
+  /** Null without flags.manage: the section is not offered. */
+  features: FeaturesModel | null;
+}>;
+
+/** The feature flags as the owner switches them; the same states as the notification switches. */
+export type FeaturesModel = Readonly<{
+  state: "loading" | "ready" | "saving" | "error";
+  error: string;
+  kind: ApiFailureKind | null;
+  /** Present only while the load failed: there is nothing to retry otherwise. */
+  retry: Action | null;
+  saveStatus: string;
+  capabilities: readonly Readonly<{ id: string; off: boolean }>[];
+  changes: readonly FlagChange[];
+  /** Switches one capability on or off for every person. */
+  toggle: (id: string, label: string) => Action;
+  /** The capability whose drawer is open: what it does and what switching it off takes away. */
+  reading: string | null;
+  open: (id: string, label: string, hint: string | undefined) => Action;
+  close: Action;
 }>;
 
 // --- dialogs and sheets ------------------------------------------------------
@@ -926,7 +958,8 @@ export type PageModel =
   | Readonly<{ page: "world"; world: WorldModel }>
   | Readonly<{ page: "releases"; releases: ReleasesModel }>
   | Readonly<{ page: "access"; access: AccessModel }>
-  | Readonly<{ page: "profile"; profile: ProfileModel }>;
+  | Readonly<{ page: "profile"; profile: ProfileModel }>
+  | Readonly<{ page: "settings"; settings: SettingsModel }>;
 
 export type ConsoleShellModel = Readonly<{
   shell: ShellModel;
@@ -935,7 +968,8 @@ export type ConsoleShellModel = Readonly<{
   snapshot: ControlPlaneSnapshot | null;
 }>;
 
-export type BootModel = Readonly<{ title: string; description?: string }>;
+/** `step` of `steps`: which part of the way in this is (the session, then the first read), for a skin that draws it. */
+export type BootModel = Readonly<{ title: string; description?: string; step?: number; steps?: number }>;
 
 export type Rendered = ReactNode;
 

@@ -712,6 +712,7 @@ export const en = {
   "landing.beatSleeps": "It saves and sleeps",
   "landing.costStorage": "Storage only",
   "landing.costServer": "Server on",
+  "landing.gamesMore": "Room for the next one",
   "landing.gamesTitle": "Five games on the shelf.",
   "landing.waysTitle": "Ask from anywhere.",
   "landing.wayPanel": "In the panel",

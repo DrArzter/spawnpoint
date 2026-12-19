@@ -15,9 +15,12 @@ import { t } from "../i18n";
 const BOT_COMMAND = "/server_start";
 const AGENT_TOOL = "start_world";
 
-type WorldLook = "asleep" | "waking" | "awake";
+type WorldLook = "asleep" | "waking" | "awake" | "built";
 
-/** The world of the evening: one block, dark while it sleeps, its top face lit as it wakes, all of it lit while it runs. */
+/**
+ * The world of the evening: one block, dark while it sleeps, its top face lit as it wakes, all of it lit while it runs.
+ * On the paper the same block, `built`, is a release or a backup: a thing made once and kept.
+ */
 function WorldBlock({ look, sign }: Readonly<{ look: WorldLook; sign?: "rays" | "moon" }>) {
   return (
     <svg aria-hidden="true" className={cx("landing-world", `landing-world-${look}`)} focusable="false" viewBox="0 0 64 72">
@@ -32,7 +35,7 @@ function WorldBlock({ look, sign }: Readonly<{ look: WorldLook; sign?: "rays" | 
 
 /** The friends at the world: one square each in a game tint; a friend who has left is an outline. */
 function Friends({ here, gone = 0 }: Readonly<{ here: number; gone?: number }>) {
-  const tints = ["teal", "amber", "rose", "neutral"] as const;
+  const tints = FRIEND_TINTS;
   return (
     <span aria-hidden="true" className="landing-friends">
       {tints.slice(0, here + gone).map((tint, index) => <i className={cx("landing-friend", `landing-tint-${tint}`, index >= here && "landing-friend-gone")} key={tint} />)}
@@ -88,67 +91,90 @@ function ShelfTile({ game }: Readonly<{ game: ShelfGame }>) {
           ? <svg fill="currentColor" focusable="false" viewBox={mark.viewBox}><path d={mark.d} /></svg>
           : <span className="landing-game-letter">{game.code.slice(0, 1)}</span>}
       </span>
-      <span className="landing-game-words">
-        <strong className="landing-game-name">{game.displayName}</strong>
-        <span aria-hidden="true" className="landing-game-code">{game.code}</span>
-      </span>
+      <strong className="landing-game-name">{game.displayName}</strong>
     </li>
   );
 }
 
+/** The shelf: every game, then the open place a new game module takes. */
 export function Shelf({ games, labelledBy }: Readonly<{ games: readonly ShelfGame[]; labelledBy: string }>) {
-  return <ul aria-labelledby={labelledBy} className="landing-shelf">{games.map((game) => <ShelfTile game={game} key={game.id} />)}</ul>;
+  return (
+    <ul aria-labelledby={labelledBy} className="landing-shelf">
+      {games.map((game) => <ShelfTile game={game} key={game.id} />)}
+      <li className="landing-game landing-game-next landing-tint-neutral">
+        <span aria-hidden="true" className="landing-game-art"><svg className="landing-slot" focusable="false" viewBox="0 0 64 72"><path d="M32 22 56 35 32 48 8 35ZM8 35v22l24 13 24-13V35M32 48v22" /><path d="M32 2v12M26 8h12" /></svg></span>
+        <strong className="landing-game-name">{t("landing.gamesMore")}</strong>
+      </li>
+    </ul>
+  );
 }
+
+/** One of a section's three cells: what it is, and under it its thing, drawn. */
+type Cell = Readonly<{ id: string; icon: IconName; name: string; art: ReactNode }>;
+
+function Trio({ cells, labelledBy, ordered = false, kind }: Readonly<{ cells: readonly Cell[]; labelledBy: string; ordered?: boolean; kind: string }>) {
+  const List = ordered ? "ol" : "ul";
+  return (
+    <List aria-labelledby={labelledBy} className={cx("landing-trio", `landing-trio-${kind}`)}>
+      {cells.map((cell) => (
+        <li className="landing-cell" data-cell={cell.id} key={cell.id}>
+          <span className="landing-cell-name"><Icon name={cell.icon} size={20} /><span>{cell.name}</span></span>
+          <span aria-hidden={cell.id === "panel" ? undefined : true} className="landing-cell-art">{cell.art}</span>
+        </li>
+      ))}
+    </List>
+  );
+}
+
+/** Small squares in a row: the parts of a preset, the players who hold a pack, the people of a group. */
+function Squares({ tints, look }: Readonly<{ tints: readonly string[]; look?: (index: number) => string | false }>) {
+  return <span className="landing-squares">{tints.map((tint, index) => <i className={cx("landing-friend", `landing-tint-${tint}`, look?.(index))} key={`${tint}-${index}`} />)}</span>;
+}
+
+const FRIEND_TINTS = ["teal", "amber", "rose", "sky"] as const;
 
 /** The three ways to ask for a world, each with what a person presses or sends there. */
 export function Ways({ labelledBy }: Readonly<{ labelledBy: string }>) {
-  const ways: readonly Readonly<{ id: string; icon: IconName; name: string; say: ReactNode }>[] = [
-    { id: "panel", icon: "public", name: t("landing.wayPanel"), say: <><Icon name="play_arrow" size={16} />{t("common.start")}</> },
-    { id: "telegram", icon: "send", name: t("landing.wayTelegram"), say: BOT_COMMAND },
-    { id: "agent", icon: "hub", name: t("landing.wayAgent"), say: AGENT_TOOL },
-  ];
   return (
-    <ul aria-labelledby={labelledBy} className="landing-ways">
-      {ways.map((way) => (
-        <li className="landing-way" data-way={way.id} key={way.id}>
-          <span className="landing-way-name"><Icon name={way.icon} size={20} />{way.name}</span>
-          <span className={cx("landing-say", way.id === "panel" && "landing-say-press")}>{way.say}</span>
-        </li>
-      ))}
-    </ul>
+    <Trio
+      cells={[
+        { id: "panel", icon: "public", name: t("landing.wayPanel"), art: <span className="landing-say landing-say-press"><Icon name="play_arrow" size={16} />{t("common.start")}</span> },
+        { id: "telegram", icon: "send", name: t("landing.wayTelegram"), art: <span className="landing-say">{BOT_COMMAND}</span> },
+        { id: "agent", icon: "hub", name: t("landing.wayAgent"), art: <span className="landing-say">{AGENT_TOOL}</span> },
+      ]}
+      kind="ways"
+      labelledBy={labelledBy}
+    />
   );
 }
 
-/** A preset becomes a release, and the release gives every player its client pack: three steps on one line. */
+/** A preset's parts become one release, and every player holds the same pack of it: three steps in order. */
 export function BuildChain({ labelledBy }: Readonly<{ labelledBy: string }>) {
-  const steps: readonly Readonly<{ id: string; icon: IconName; name: string }>[] = [
-    { id: "preset", icon: "tune", name: t("common.preset") },
-    { id: "release", icon: "deployed_code", name: t("common.release") },
-    { id: "pack", icon: "download", name: t("releases.clientPack") },
-  ];
   return (
-    <ol aria-labelledby={labelledBy} className="landing-chain">
-      {steps.map((step, index) => (
-        <li className="landing-step" data-step={step.id} key={step.id}>
-          {index > 0 && <Icon className="landing-step-arrow" name="chevron_right" size={16} />}
-          <span aria-hidden="true" className="landing-step-mark"><Icon name={step.icon} size={20} /></span>
-          <strong className="landing-step-name">{step.name}</strong>
-        </li>
-      ))}
-    </ol>
+    <Trio
+      cells={[
+        { id: "preset", icon: "tune", name: t("common.preset"), art: <Squares look={() => "landing-friend-gone"} tints={["neutral", "neutral", "neutral", "neutral", "neutral"]} /> },
+        { id: "release", icon: "deployed_code", name: t("common.release"), art: <WorldBlock look="built" /> },
+        { id: "pack", icon: "download", name: t("releases.clientPack"), art: <span className="landing-packs">{FRIEND_TINTS.map((tint) => <span className="landing-pack" key={tint}><WorldBlock look="built" /><i className={cx("landing-friend", `landing-tint-${tint}`)} /></span>)}</span> },
+      ]}
+      kind="build"
+      labelledBy={labelledBy}
+      ordered
+    />
   );
 }
 
-/** What the group decides for itself, one line each. */
+/** What the group decides for itself, one line each, with its thing drawn under it. */
 export function Rules({ labelledBy }: Readonly<{ labelledBy: string }>) {
-  const rules: readonly Readonly<{ id: string; icon: IconName; line: string }>[] = [
-    { id: "roles", icon: "admin_panel_settings", line: t("landing.ruleRoles") },
-    { id: "invite", icon: "person_add", line: t("landing.ruleInvite") },
-    { id: "backup", icon: "backup", line: t("landing.ruleBackup") },
-  ];
   return (
-    <ul aria-labelledby={labelledBy} className="landing-rules">
-      {rules.map((rule) => <li className="landing-rule" key={rule.id}><Icon name={rule.icon} size={20} /><span>{rule.line}</span></li>)}
-    </ul>
+    <Trio
+      cells={[
+        { id: "roles", icon: "admin_panel_settings", name: t("landing.ruleRoles"), art: <Squares look={(index) => index === 0 && "landing-friend-lead"} tints={FRIEND_TINTS} /> },
+        { id: "invite", icon: "person_add", name: t("landing.ruleInvite"), art: <Squares look={(index) => index === 3 && "landing-friend-gone"} tints={FRIEND_TINTS} /> },
+        { id: "backup", icon: "backup", name: t("landing.ruleBackup"), art: <span className="landing-backups"><WorldBlock look="asleep" /><WorldBlock look="built" /><WorldBlock look="built" /><WorldBlock look="built" /></span> },
+      ]}
+      kind="rules"
+      labelledBy={labelledBy}
+    />
   );
 }

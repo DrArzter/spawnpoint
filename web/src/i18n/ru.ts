@@ -713,6 +713,7 @@ export const ru: Catalogue = {
   "landing.beatSleeps": "Мир сохраняется и засыпает",
   "landing.costStorage": "Только хранение",
   "landing.costServer": "Сервер включён",
+  "landing.gamesMore": "Место для следующей",
   "landing.gamesTitle": "Пять игр на полке.",
   "landing.waysTitle": "Зовите откуда угодно.",
   "landing.wayPanel": "В панели",

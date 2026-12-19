@@ -14,11 +14,15 @@ import { noteTip, valueTip } from "../../../components/ui/Tooltip";
  * the neutral one.
  */
 
-const tints: ReadonlySet<string> = new Set(["teal", "amber", "rose"]);
+/** The game tints the console knows, by name. */
+export const TINTS = ["teal", "amber", "rose", "sky", "leaf"] as const;
+export type Tint = (typeof TINTS)[number];
+
+const tints: ReadonlySet<string> = new Set(TINTS);
 
 /** A game's tint by name: one the console knows, else the neutral one. Identity, never a status. */
-export function gameTint(tint: string | null): "teal" | "amber" | "rose" | "neutral" {
-  return tint !== null && tints.has(tint) ? tint as "teal" | "amber" | "rose" : "neutral";
+export function gameTint(tint: string | null): Tint | "neutral" {
+  return tint !== null && tints.has(tint) ? tint as Tint : "neutral";
 }
 
 type GlyphGame = Readonly<{ code: string; presentation: GamePresentation }>;

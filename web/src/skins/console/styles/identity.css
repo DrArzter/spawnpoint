@@ -83,6 +83,14 @@ html[data-skin="console"] .c-glyph-tint-rose {
   background: var(--c-tint-rose);
 }
 
+html[data-skin="console"] .c-glyph-tint-sky {
+  background: var(--c-tint-sky);
+}
+
+html[data-skin="console"] .c-glyph-tint-leaf {
+  background: var(--c-tint-leaf);
+}
+
 html[data-skin="console"] .c-glyph-letter {
   font-size: .6em;
   font-weight: var(--c-fw-title);

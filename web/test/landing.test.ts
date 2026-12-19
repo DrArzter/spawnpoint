@@ -8,9 +8,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { shelfGames } from "../src/demo/data.ts";
 import { en } from "../src/i18n/en.ts";
-import { BuildChain, Evening, Rules, Shelf, Ways } from "../src/screens/LandingParts.tsx";
+import { BuildChain, Rules, Shelf } from "../src/screens/LandingParts.tsx";
 
-// The front door's landing: a place for games with friends. Its pictures say only what is true today.
+// The front door's landing: a place for games with friends. Its pictures say only what is true today. The rail, the
+// hero's world, the stage and the ways in are held by door-stage.test.ts.
 
 const modules = new URL("../../server/games/", import.meta.url);
 const shipped = readdirSync(modules).filter((name) => existsSync(new URL(`${name}/game.json`, modules)));
@@ -34,25 +35,6 @@ test("the shelf shows every game module Spawnpoint ships, by its own name, tint 
   for (const game of shelf) assert.doesNotMatch(markup, new RegExp(`>${game.code}<`), `${game.id}: no short code`);
 });
 
-test("the evening is one ordered list of five beats on a rail that is lit only while the server runs", () => {
-  const markup = renderToStaticMarkup(createElement(Evening));
-  assert.match(markup, /^<ol aria-label="One evening" class="landing-evening">/);
-  assert.deepEqual([...markup.matchAll(/data-beat="(\w+)"/g)].map((match) => match[1]), ["asks", "wakes", "join", "leaves", "sleeps"]);
-  assert.deepEqual([...markup.matchAll(/<li class="landing-beat( landing-beat-lit)?"/g)].map((match) => match[1] !== undefined), [false, true, true, true, false]);
-  assert.deepEqual([...markup.matchAll(/class="landing-beat-cost">([^<]+)</g)].map((match) => match[1]), ["Storage only", "Server on", "Storage only"]);
-  assert.doesNotMatch(markup, /<button|<a /, "a picture holds no control");
-  assert.doesNotMatch(markup.replace(/<svg.*?<\/svg>/gs, ""), /\d|[$€£]/, "no invented figure");
-});
-
-test("the ways to ask name the bot's command and the agent's tool as the code does", () => {
-  const markup = renderToStaticMarkup(createElement(Ways, { labelledBy: "ways" }));
-  assert.deepEqual([...markup.matchAll(/data-cell="(\w+)"/g)].map((match) => match[1]), ["panel", "telegram", "agent"]);
-  assert.match(readFileSync(new URL("../../lambdas/src/bot/bot.ts", import.meta.url), "utf8"), /bot\.command\("server_start"/);
-  assert.match(markup, />\/server_start</);
-  assert.match(markup, />start_world</);
-  assert.doesNotMatch(markup, /<button|<a /, "what a person presses is drawn, never a control");
-});
-
 test("each lower section is one list of three cells named by its headline: what it is, and its thing drawn under it", () => {
   const chain = renderToStaticMarkup(createElement(BuildChain, { labelledBy: "build" }));
   assert.match(chain, /^<ol aria-labelledby="build" class="landing-trio landing-trio-build">/, "the build's steps are in order");
@@ -69,6 +51,7 @@ test("the landing keeps both ways in, and its sheet moves only where motion is w
   const screen = readFileSync(new URL("../src/screens/LandingScreen.tsx", import.meta.url), "utf8");
   assert.match(screen, /openSignIn\("sign-in"\)/, "Sign in stays in the bar");
   assert.equal(screen.match(/href=\{demoUrl\(\)\}/g)?.length, 3, "the demo link in the hero (either session state) and at the close");
+  assert.doesNotMatch(screen, /<p(?! className="landing-lead")[ >]/, "no paragraph but the one line of lead under a headline");
   assert.equal(screen.match(/<h1>/g)?.length, 1);
   const sheet = readFileSync(new URL("../src/styles/landing.css", import.meta.url), "utf8");
   const still = sheet.slice(0, sheet.indexOf("@media (prefers-reduced-motion: no-preference)"));

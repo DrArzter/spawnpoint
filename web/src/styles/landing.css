@@ -4,9 +4,9 @@
  * The base rule of each part is the whole still picture: motion only plays over it, and only where motion is welcome.
  */
 .landing-shell {
-  /* The evening's loop: five beats, one long beat each. */
+  /* One beat of the drawn cells' telling; the evening itself runs on the stage's clock, a tick a second. */
   --landing-beat: var(--c-loop-beat);
-  --landing-loop: calc(var(--c-loop-beat) * 5);
+  --landing-tick: var(--c-clock);
   --landing-light: var(--c-band-focus);
   display: flex;
   flex-direction: column;
@@ -95,7 +95,7 @@
 
 .landing-hero > .landing-wrap {
   display: grid;
-  gap: clamp(32px, 5vw, 64px);
+  gap: clamp(28px, 3.4vw, 48px);
 }
 
 .landing-top {
@@ -235,15 +235,25 @@
   color: var(--c-band-ink);
 }
 
-.landing-say-press {
-  border-color: var(--c-accent);
-  background: var(--c-accent);
-  color: var(--c-accent-ink);
-  font-family: var(--c-font);
-  font-weight: 500;
+/* One evening: five beats on one rail. */
+.landing-evening-box {
+  position: relative;
 }
 
-/* One evening: five beats on one rail. */
+/* The loop's one control stands at the end of the rail's row, above it. */
+.landing-night .landing-evening-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  color: var(--c-band-ink-2);
+}
+
+.landing-night .landing-evening-toggle:hover {
+  background: var(--c-band-2);
+  color: var(--c-band-ink);
+}
+
 .landing-evening {
   position: relative;
   display: grid;
@@ -253,10 +263,50 @@
   list-style: none;
 }
 
+.landing-beat-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+/* A beat is a control: it shows its part of the session on the stage. */
 .landing-beat {
   display: grid;
   grid-template-rows: 156px auto auto;
   min-width: 0;
+  padding: 0 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.landing-beat:focus-visible {
+  outline-offset: -2px;
+}
+
+.landing-beat-art,
+.landing-beat-words {
+  transition: opacity var(--c-d3) var(--c-ease);
+}
+
+/* While the loop plays, the beats it is not telling stand back; a pointed or focused beat comes forward. */
+.landing-evening[data-playing] .landing-beat:not([aria-current], :hover, :focus-visible) > :is(.landing-beat-art, .landing-beat-words) {
+  opacity: .58;
+}
+
+/* The hour: one mark on the rail, where the stage's clock stands. */
+.landing-hour {
+  position: absolute;
+  top: 146px;
+  left: calc(var(--landing-hour) * 100%);
+  width: 2px;
+  height: 26px;
+  background: var(--c-band-ink);
+  pointer-events: none;
+  transition: left var(--landing-tick) linear, top var(--landing-tick) linear;
 }
 
 .landing-beat-art {
@@ -279,8 +329,10 @@
   gap: 12px;
 }
 
+/* A notch parts each beat's piece of the rail from the next. */
 .landing-beat-rail {
   height: 6px;
+  margin-inline-end: 1px;
   background: repeating-linear-gradient(to right, var(--c-band-ink-2) 0 4px, transparent 4px 10px) center / 100% 1px no-repeat;
 }
 
@@ -320,6 +372,10 @@
   flex: none;
   width: 72px;
   height: 81px;
+}
+
+.landing-world path {
+  transition: fill var(--c-d3) var(--c-ease), stroke var(--c-d3) var(--c-ease);
 }
 
 .landing-world-top {
@@ -396,6 +452,13 @@
   width: 14px;
   height: 14px;
   background: var(--landing-tint);
+  transition: background var(--c-d2) var(--c-ease), opacity var(--c-d2) var(--c-ease);
+}
+
+/* Nobody is at a world that does not run; the squares keep their place. */
+.landing-friends-away {
+  opacity: 0;
+  transition: opacity var(--c-d3) var(--c-ease);
 }
 
 .landing-friend-gone {
@@ -433,6 +496,64 @@
 
 .landing-tint-neutral {
   --landing-tint: var(--c-tint-neutral);
+}
+
+/* The stage: the console's own page of the evening's world, a lit window in the night. It keeps one height in every
+   state, so nothing under it moves: a stopped world rests where the session's hero stands. */
+.landing-stage {
+  --landing-hero-h: 94px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--c-band-3);
+  background: var(--c-bg);
+  color: var(--c-ink);
+}
+
+.landing-stage > .c-page {
+  --c-sec: 20px;
+}
+
+/* The session's place: the hero while the world lives (it is a little taller while it works), the rest otherwise. */
+.landing-stage .c-hero,
+.landing-stage-rest {
+  box-sizing: border-box;
+  min-height: var(--landing-hero-h);
+}
+
+.landing-stage-rest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  border: 1px solid var(--c-band-3);
+  background: var(--c-band);
+}
+
+.landing-stage-rest .landing-world {
+  width: 48px;
+  height: 54px;
+}
+
+/* A section inside the night: the same two columns, its headline in the band's ink. */
+.landing-hero .landing-section-night {
+  padding: 0;
+  border-top: 0;
+}
+
+.landing-way-row {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  color: var(--c-ink);
+}
+
+/* A way's control and state take a second line where the cell is narrow, so its row is as tall as they need. */
+.landing-trio-ways .landing-cell {
+  grid-template-rows: minmax(44px, auto) auto;
+}
+
+/* The way that asked for this session: its cell's top rule is lit. */
+.landing-cell-asking {
+  box-shadow: inset 0 var(--c-tint-rule) 0 var(--c-accent);
 }
 
 /* The paper between the nights: ruled sections, the headline at the start and its picture beside it. */
@@ -579,6 +700,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--c-line);
   background: var(--c-surface);
+  color: var(--c-ink);
 }
 
 .landing-cell {
@@ -736,6 +858,23 @@
     grid-template-columns: 6px 152px minmax(0, 1fr);
     grid-template-rows: auto;
     align-items: stretch;
+    padding: 0;
+  }
+
+  .landing-hour {
+    top: calc(var(--landing-hour) * 100%);
+    left: -5px;
+    width: 16px;
+    height: 2px;
+  }
+
+  .landing-night .landing-evening-toggle {
+    top: -52px;
+  }
+
+  .landing-stage {
+    --landing-hero-h: 181px;
+    padding: 12px;
   }
 
   .landing-beat-art {
@@ -752,6 +891,8 @@
     grid-column: 1;
     grid-row: 1;
     height: auto;
+    margin-inline-end: 0;
+    margin-block-end: 1px;
     background: repeating-linear-gradient(to bottom, var(--c-band-ink-2) 0 4px, transparent 4px 10px) center / 1px 100% no-repeat;
   }
 
@@ -822,8 +963,10 @@
     border-left: 0;
   }
 
-  .landing-cell-name {
-    align-items: center;
+  /* A way's control and state stand under its name: the three states start on one edge. */
+  .landing-trio-ways .landing-cell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
 
   .landing-trio-build .landing-cell + .landing-cell::before {
@@ -861,75 +1004,20 @@
     animation: landing-twinkle calc(var(--landing-beat) * 2) ease-in-out infinite alternate;
   }
 
-  /* Each beat is told in its turn; a negative delay starts every beat inside the loop, so none waits lit. */
-  .landing-beat-art,
-  .landing-beat-words {
-    animation: landing-told var(--landing-loop) var(--c-ease) infinite;
-  }
-
-  .landing-beat:nth-child(2) > :is(.landing-beat-art, .landing-beat-words) {
-    animation-delay: calc(var(--landing-beat) * -4);
-  }
-
-  .landing-beat:nth-child(3) > :is(.landing-beat-art, .landing-beat-words) {
-    animation-delay: calc(var(--landing-beat) * -3);
-  }
-
-  .landing-beat:nth-child(4) > :is(.landing-beat-art, .landing-beat-words) {
-    animation-delay: calc(var(--landing-beat) * -2);
-  }
-
-  .landing-beat:nth-child(5) > :is(.landing-beat-art, .landing-beat-words) {
-    animation-delay: calc(var(--landing-beat) * -1);
-  }
-
-  /* The hour: one mark that walks the rail in step with the telling. */
-  .landing-evening::after {
-    content: "";
-    position: absolute;
-    top: 146px;
-    left: 0;
-    width: 2px;
-    height: 26px;
-    background: var(--c-band-ink);
-    animation: landing-hour var(--landing-loop) linear infinite;
-  }
-
   .landing-world-waking .landing-world-sign {
     animation: landing-twinkle var(--landing-beat) ease-in-out infinite alternate;
   }
 
-  /* The hero's world lives the same evening, on the rail's clock: dark, its top lit, all of it lit, dark again. */
-  .landing-hero-world .landing-world-top {
-    animation: landing-hero-top var(--landing-loop) var(--c-ease) infinite;
-  }
-
-  .landing-hero-world :is(.landing-world-left, .landing-world-right) {
-    animation: landing-hero-side var(--landing-loop) var(--c-ease) infinite;
-  }
-
-  .landing-hero-world .landing-world-sign {
-    animation: landing-hero-rays var(--landing-loop) var(--c-ease) infinite;
-  }
-
-  .landing-hero-world .landing-friend {
-    animation: landing-hero-leaver var(--landing-loop) var(--c-ease) infinite;
-  }
-
-  .landing-hero-world .landing-friend:first-child {
-    animation-name: landing-hero-last;
-  }
-
   /* A trio is told from its start to its end, a beat a cell. */
-  .landing-cell-art {
+  :is(.landing-trio-build, .landing-trio-rules) .landing-cell-art {
     animation: landing-told-trio calc(var(--landing-beat) * 3) var(--c-ease) infinite;
   }
 
-  .landing-cell:nth-child(2) .landing-cell-art {
+  :is(.landing-trio-build, .landing-trio-rules) .landing-cell:nth-child(2) .landing-cell-art {
     animation-delay: calc(var(--landing-beat) * -2);
   }
 
-  .landing-cell:nth-child(3) .landing-cell-art {
+  :is(.landing-trio-build, .landing-trio-rules) .landing-cell:nth-child(3) .landing-cell-art {
     animation-delay: calc(var(--landing-beat) * -1);
   }
 
@@ -946,16 +1034,6 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) and (max-width: 759px) {
-  .landing-evening::after {
-    top: 0;
-    left: -5px;
-    width: 16px;
-    height: 2px;
-    animation-name: landing-hour-down;
-  }
-}
-
 @keyframes landing-rise {
   from {
     opacity: 0;
@@ -966,30 +1044,6 @@
 @keyframes landing-twinkle {
   from {
     opacity: .25;
-  }
-}
-
-@keyframes landing-told {
-  0%,
-  18% {
-    opacity: 1;
-  }
-
-  24%,
-  96% {
-    opacity: .62;
-  }
-}
-
-@keyframes landing-hour {
-  to {
-    left: 100%;
-  }
-}
-
-@keyframes landing-hour-down {
-  to {
-    top: 100%;
   }
 }
 
@@ -1157,75 +1211,5 @@
   38%,
   94% {
     opacity: .4;
-  }
-}
-
-@keyframes landing-hero-top {
-  0%,
-  18%,
-  84%,
-  100% {
-    fill: var(--c-band-3);
-  }
-
-  22%,
-  80% {
-    fill: var(--landing-light);
-  }
-}
-
-@keyframes landing-hero-side {
-  0%,
-  38%,
-  84%,
-  100% {
-    fill: var(--c-band-2);
-  }
-}
-
-@keyframes landing-hero-rays {
-  0%,
-  18%,
-  42%,
-  100% {
-    opacity: 0;
-  }
-
-  22%,
-  38% {
-    opacity: 1;
-  }
-}
-
-@keyframes landing-hero-last {
-  0%,
-  40%,
-  84%,
-  100% {
-    opacity: 0;
-  }
-
-  44%,
-  80% {
-    opacity: 1;
-  }
-}
-
-@keyframes landing-hero-leaver {
-  0%,
-  40%,
-  84%,
-  100% {
-    opacity: 0;
-  }
-
-  44%,
-  60% {
-    opacity: 1;
-  }
-
-  64%,
-  80% {
-    opacity: .18;
   }
 }

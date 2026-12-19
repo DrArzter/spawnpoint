@@ -57,8 +57,18 @@ export function demoFailure(call: DemoFailureCall): "forbidden" | "unavailable" 
   return target === call && (kind === "forbidden" || kind === "unavailable") ? kind : null;
 }
 
-export function demoUrl(): string {
-  return `${window.location.pathname}?demo${CONSOLE_HOME_HASH}`;
+/**
+ * `?stage=<chapter>` holds the front door's stage still on one chapter, and the UI gate's `?probe` on every visit
+ * holds it on the running session: the gate reads a still page, as it reads a still demo.
+ */
+export function stageHold(): string | null {
+  const query = new URLSearchParams(window.location.search);
+  return query.get("stage") ?? (query.has("probe") ? "play" : null);
+}
+
+/** The demo's address; `hash` names the page it opens at, the console's home when left out. */
+export function demoUrl(hash: string = CONSOLE_HOME_HASH): string {
+  return `${window.location.pathname}?demo${hash}`;
 }
 
 export function clearDemoFlag(): void {

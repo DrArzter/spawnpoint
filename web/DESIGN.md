@@ -97,24 +97,43 @@ sheets in `web/src/styles` (`tokens.css`, `base.css`, `shell.css`, `components.c
 dialog or drawer never covers one. A layer carries no z-index of its own; `components.css` holds the one base rule that
 strips the user agent's popover box. Never place a tip, menu or toast as an ordinary page element.
 
-The landing (`screens/LandingScreen.tsx`, its drawings in `screens/LandingParts.tsx`, `styles/landing.css`) is a place
-for games with friends, not a picture of the console; the console's example stays on the sign-in pages (`DoorPage`).
+The landing (`screens/LandingScreen.tsx`, its parts in `screens/LandingParts.tsx`, `styles/landing.css`) is a place
+for games with friends. The sign-in pages keep the console's example in their band (`DoorPage`, `DoorExample`).
 
+- **One clock.** `useDoorStage` (`core/door-stage.ts`) plays one session of one world, a tick a second, in five beats:
+  asks, wakes, join, leaves, sleeps. The rail, the hero's world, the stage and the three ways in read its one frame,
+  so they always agree. `?stage=<beat>` holds it on a beat, and so does the gate's `?probe` (on `join`); a person who
+  asked for less motion finds it standing on `join`, and one control stops and starts the loop.
 - **Two night bands.** The hero and the closing demo band use the ink band's tokens (`--c-band*`), so they are dark in
   both themes; `--c-band-focus` is the light of a running world. Between them the page is ruled paper on the theme's
   tokens. The sheet holds no raw colour and no image file: stars, the horizon and every picture are CSS and inline SVG.
-- **One evening.** `Evening` is an ordered list of five beats on one rail: a dashed hairline while the server is off,
-  a lit bar while it runs, with `Storage only` and `Server on` under it. It is a row from 760px and a column on a
-  phone. The world is one block (`WorldBlock`: asleep, waking, awake); friends are squares in the game tints.
-- **The shelf.** `Shelf` shows every game module the repository ships (`shelfGames()` in `demo/data.ts`,
-  held to `server/games/*/game.json` by `test/landing.test.ts`), each under its tint with its own mark at poster size;
-  a game with no mark shows its letter under the neutral tint. The headline's count is that list's length.
-- **Pictures hold no control.** What a person presses or sends (`Start`, `/server_start`, `start_world`) is a
-  `landing-say` chip, never a button. The page's controls are Sign in in the bar (the one accent button), the night's
-  own button `landing-go` (the band's ink as its fill) for the demo or the console, and the quiet link beside it.
-- **Motion plays over a still picture.** Each part's base rule is the whole picture. Every animation sits under
-  `prefers-reduced-motion: no-preference`: the copy rises once, the stars breathe, and the evening is told beat by beat
-  with one mark that walks the rail. Its times come from `--c-loop-beat` and the `--c-d*` tokens.
+- **The rail.** `Evening` is an ordered list of five beats on one rail: a dashed hairline while the server is off, a
+  lit bar while it runs, with `Storage only` and `Server on` under it. Each beat is a button that shows its part of
+  the session on the stage; the beat that plays carries `aria-current="step"`, and one mark, the hour, walks the rail.
+  It is a row from 760px and a column on a phone. The world is one block (`WorldBlock`: asleep, waking, awake; on
+  paper `built`, a release or a backup); friends are squares in the game tints. `HeroWorld` is the same block, large,
+  in the stage's state, with a square for each player online.
+- **The stage.** `DoorStage` (`skins/console/DoorStage.tsx`) is the world's own page drawn with console parts:
+  `PageHeader` at `level={2}` with the state and a working Start or Stop, the session's `Hero`, and the facts (host,
+  release, latest backup). It has no list. It stands in a framed window in the night and keeps one height in every
+  state: while the world is stopped, `StageRest` (the block asleep and `Storage only`) stands in the hero's place.
+- **Three ways in.** `Ways` is one panel of three cells under the stage: the panel's button, the bot's
+  `/server_start`, the agent's `start_world` and `stop_world`, each a control of the stage beside the same `Status`.
+  The bot has no stop command, so its control is refused while the world is up. The way that asked is marked.
+- **The shelf.** `Shelf` shows every game module the repository ships (`shelfGames()` in `demo/data.ts`, held to
+  `server/games/*/game.json` by `test/landing.test.ts`), each under its tint with its own mark at poster size and its
+  name, then one open place in outline for the next module. The headline's count is the number of games. A pointed
+  tile lights its own rail. A game's tint is one of `TINTS` in `ui/GameGlyph.tsx` (teal, amber, rose, sky, leaf).
+- **Drawn cells.** The build and the rules are each a headline beside one panel of three cells (`Trio`): what it is,
+  and under it its thing drawn with the same blocks and squares. The headline and the panel share one centre line,
+  and every panel starts on the same column.
+- **Controls.** Sign in in the bar is the one accent button of the front door. The night's own button `landing-go`
+  (the band's ink as its fill) leads to the demo or the console. A drawing is never a control and is hidden from
+  assistive technology; the stage's and the ways' controls are console `ActionButton`s.
+- **Motion plays over a still picture.** Each part's base rule is the whole picture. The clock drives the rail, the
+  hero's world and the stage through state, with transitions; the CSS loops (the stars, the drawn cells told from
+  start to end) sit under `prefers-reduced-motion: no-preference`. Times come from `--c-loop-beat`, `--c-clock` and
+  the `--c-d*` tokens.
 - **Copy.** Headlines only, one line of lead; every claim is a thing the code does today, and no figure is invented.
 
 ## Owner rules

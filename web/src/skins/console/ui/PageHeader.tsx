@@ -69,15 +69,18 @@ export type Crumb = Readonly<{ label: string; href: string; game?: Parameters<ty
  * line, and the title truncates to make room. On a phone the trail becomes one
  * back button and the actions take a row of their own.
  */
-export function PageHeader({ trail = [], title, count, lead, after, actions }: Readonly<{
+export function PageHeader({ trail = [], title, count, lead, after, actions, level = 1 }: Readonly<{
   trail?: readonly Crumb[];
   title: string;
+  /** The title's heading level: 2 only for a page shown inside another page (the front door's stage), which keeps the one h1. */
+  level?: 1 | 2;
   count?: number;
   lead?: ReactNode;
   after?: ReactNode;
   actions?: ReactNode;
 }>) {
   const back = trail.at(-1);
+  const Title = level === 1 ? "h1" : "h2";
   return (
     <header className="c-page-header" data-from="760" data-layout="one-line spread" data-tip-side="bottom">
       <div className="c-page-title">
@@ -94,10 +97,10 @@ export function PageHeader({ trail = [], title, count, lead, after, actions }: R
               <span aria-hidden="true" className="c-crumb-sep">/</span>
             </span>
           ))}
-          <h1 aria-current="page" tabIndex={-1} data-cut={title}>
+          <Title aria-current="page" tabIndex={-1} data-cut={title}>
             {title}
             {count !== undefined && <span className="c-count">{count}</span>}
-          </h1>
+          </Title>
         </nav>
         {after}
       </div>

@@ -13,7 +13,7 @@ const tabs = readdirSync(join(root, "tabs")).filter((name) => name.endsWith(".ts
 
 test("a view that draws a page header draws it inside Page, and nothing else builds the page column", () => {
   for (const { name, text } of views) {
-    if (text.includes("<PageHeader")) assert.match(text, /<Page>/, `${name} renders through Page`);
+    if (text.includes("<PageHeader")) assert.match(text, /<Page[ >]/, `${name} renders through Page`);
     assert.doesNotMatch(text, /className="c-page"/, `${name} builds no page column by hand`);
   }
 });

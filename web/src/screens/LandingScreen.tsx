@@ -5,25 +5,31 @@ import type { AuthState } from "../api/contract";
 import { endSession } from "../api/end-session";
 import { SignInMode, SignInPanel } from "../components/SignIn";
 import { DoorPage } from "./DoorPage";
-import { BuildChain, Evening, HeroWorld, Rules, Shelf, Ways } from "./LandingParts";
+import { BuildChain, Evening, HeroWorld, Rules, Shelf, StageRest, Ways } from "./LandingParts";
 import { Button, IconButton } from "../components/ui/Button";
 import { Menu } from "../components/ui/Menu";
 import { Banner } from "../components/ui/Surfaces";
+import { useDoorStage } from "../core/door-stage";
 import { demoUrl } from "../demo";
 import { shelfGames } from "../demo/data";
+import { STAGE_GAME, stageLinks, stageWorld } from "../demo/landing";
 import { CONSOLE_HOME_HASH } from "../routing";
 import { Icon } from "../icons";
 import { DemoBadge, SpawnpointMark } from "../shell/AppBar";
 import { useAppearance } from "../shell/hooks";
+import { DoorStage } from "../skins/console/DoorStage";
 import { t } from "../i18n";
 
 const CONSOLE_HASH = CONSOLE_HOME_HASH;
 
-// The games Spawnpoint ships, for the shelf.
+// The games Spawnpoint ships, for the shelf, and the world the stage plays.
 const SHELF_GAMES = shelfGames();
+const WORLD = stageWorld();
 
-// The front door: a place for games with friends. The night band says the promise and draws one evening of a world;
-// under it the games, the ways to ask, the build everyone shares and the group's own rules; the demo closes it.
+// The front door: a place for games with friends. The night band says the promise and plays one evening of a world on
+// one clock (core/door-stage.ts): the rail's beats, the hero's world, the world's own page from the console and the
+// three ways to ask all read its frame. Under it the games, the build everyone shares and the group's own rules; the
+// demo closes it.
 // Signing in lives in the app bar; a signed-in person sees their avatar there.
 // One place names the three modes; each page titles itself from it.
 // Sign-in, registration and the password reset are full pages of their own, each at its own address (step 7).
@@ -65,6 +71,8 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
     });
     return () => { active = false; };
   }, [configured, signedOut]);
+
+  const stage = useDoorStage(WORLD);
 
   if (signIn !== null && signedOut) return <SignInPage mode={signIn} onChange={onChange} onModeChange={openSignIn} />;
 
@@ -128,9 +136,15 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
                 {signedOut && configured && passwordRegistrationOffered && <button className="landing-quiet" onClick={() => openSignIn("register")} type="button">{t("common.createAccount")}<Icon name="chevron_right" size={18} /></button>}
               </div>
             </div>
-            <HeroWorld />
+            <HeroWorld frame={stage.frame} />
             </div>
-            <Evening />
+            <Evening stage={stage} />
+            {/* The console's own page of that world, playing the session the rail tells. */}
+            <div className="landing-stage"><DoorStage game={STAGE_GAME} links={stageLinks()} rest={<StageRest />} stage={stage} world={WORLD.world} /></div>
+            <section aria-labelledby="landing-ways" className="landing-section landing-section-night">
+              <h2 id="landing-ways">{t("landing.waysTitle")}</h2>
+              <Ways labelledBy="landing-ways" stage={stage} />
+            </section>
           </div>
         </section>
 
@@ -138,10 +152,6 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
           <section aria-labelledby="landing-games" className="landing-section landing-section-wide">
             <h2 id="landing-games">{t("landing.gamesTitle")}</h2>
             <Shelf games={SHELF_GAMES} labelledBy="landing-games" />
-          </section>
-          <section aria-labelledby="landing-ways" className="landing-section">
-            <h2 id="landing-ways">{t("landing.waysTitle")}</h2>
-            <Ways labelledBy="landing-ways" />
           </section>
           <section aria-labelledby="landing-build" className="landing-section">
             <h2 id="landing-build">{t("landing.buildTitle")}</h2>

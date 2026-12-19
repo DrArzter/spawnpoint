@@ -1,19 +1,22 @@
-import type { ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 
+import { IconButton } from "../components/ui/Button";
+import { action, type Action } from "../core/actions";
+import { STAGE_CHAPTERS, STAGE_WAYS, type DoorStage as Stage, type StageChapter, type StageFrame, type StageWay } from "../core/door-stage";
 import type { ShelfGame } from "../demo/data";
+import { WAY_VERBS } from "../demo/landing";
 import { Icon, type IconName } from "../icons";
 import { cx } from "../lib/cx";
+import { ActionButton } from "../skins/console/ui/ActionButton";
 import { gameTint } from "../skins/console/ui/GameGlyph";
+import { Status } from "../skins/console/ui/Status";
 import { t } from "../i18n";
 
 /*
- * The front door's own drawings: one evening of a world, the shelf of games, the three ways to ask. They are pictures,
- * not console parts, so nothing in them is a control; every word beside them comes from the catalogue.
+ * The front door's own parts: one evening of a world on a rail, the hero's world, the three ways to ask, the shelf
+ * of games and the drawn cells under it. The rail, the hero's world and the ways read the stage's one frame
+ * (core/door-stage.ts), so they tell one story with the world's page; every word comes from the catalogue.
  */
-
-/** What a person sends to start a world: the bot's command and the agent's tool, as the code names them. */
-const BOT_COMMAND = "/server_start";
-const AGENT_TOOL = "start_world";
 
 type WorldLook = "asleep" | "waking" | "awake" | "built";
 
@@ -34,27 +37,52 @@ function WorldBlock({ look, sign }: Readonly<{ look: WorldLook; sign?: "rays" | 
 }
 
 /** The friends at the world: one square each in a game tint; a friend who has left is an outline. */
-function Friends({ here, gone = 0 }: Readonly<{ here: number; gone?: number }>) {
-  const tints = FRIEND_TINTS;
+function Friends({ here, gone = 0, away = false }: Readonly<{ here: number; gone?: number; away?: boolean }>) {
   return (
-    <span aria-hidden="true" className="landing-friends">
-      {tints.slice(0, here + gone).map((tint, index) => <i className={cx("landing-friend", `landing-tint-${tint}`, index >= here && "landing-friend-gone")} key={tint} />)}
+    <span aria-hidden="true" className={cx("landing-friends", away && "landing-friends-away")}>
+      {FRIEND_TINTS.slice(0, here + gone).map((tint, index) => <i className={cx("landing-friend", `landing-tint-${tint}`, index >= here && "landing-friend-gone")} key={tint} />)}
     </span>
   );
 }
 
-/** The hero's picture: the world awake, large, with the friends beside it. Shown where the row has room for it. */
-export function HeroWorld() {
-  return <span aria-hidden="true" className="landing-hero-world"><WorldBlock look="awake" sign="rays" /><Friends here={4} /></span>;
+const WORLD_LOOK: Readonly<Record<StageFrame["state"], WorldLook>> = { stopped: "asleep", starting: "waking", running: "awake", stopping: "waking" };
+
+/**
+ * The hero's picture: the world of the stage, large, living the same evening as the rail under it. It is dark while
+ * the world is stopped, its top lights as it starts, all of it is lit while it runs, and a square stands beside it
+ * for each friend online.
+ */
+export function HeroWorld({ frame }: Readonly<{ frame: StageFrame }>) {
+  const players = frame.glance.players ?? 0;
+  const sign = frame.state === "starting" ? "rays" : frame.chapter === "sleeps" ? "moon" : undefined;
+  return (
+    <span aria-hidden="true" className="landing-hero-world">
+      <WorldBlock look={WORLD_LOOK[frame.state]} sign={sign} />
+      <Friends away={frame.state !== "running"} gone={FRIEND_TINTS.length - players} here={players} />
+    </span>
+  );
 }
 
-type Beat = Readonly<{ id: string; name: string; lit: boolean; cost?: string; say?: boolean; world: ReactNode; friends?: ReactNode }>;
+/** What the stage shows in the hero's place while the world is stopped: the world asleep, and what it costs then. */
+export function StageRest() {
+  return (
+    <div className="landing-stage-rest">
+      <WorldBlock look="asleep" sign="moon" />
+      <span className="landing-beat-cost">{t("landing.costStorage")}</span>
+    </div>
+  );
+}
+
+type Beat = Readonly<{ id: StageChapter; name: string; lit: boolean; cost?: string; say?: boolean; world: ReactNode; friends?: ReactNode }>;
 
 /**
  * One evening, in five beats on one rail: the rail is a dashed hairline while the server is off and a lit bar while it
- * runs, so the picture says what the group pays for. A row on a desktop, a column on a phone.
+ * runs, so the picture says what the group pays for. A row on a desktop, a column on a phone. Each beat is a control
+ * that shows its part of the session on the stage; the beat the stage plays is marked, and one mark walks the rail
+ * with the stage's clock. One control stops the loop.
  */
-export function Evening() {
+export function Evening({ stage }: Readonly<{ stage: Stage }>) {
+  const { frame } = stage;
   const beats: readonly Beat[] = [
     { id: "asks", name: t("landing.beatAsks"), lit: false, cost: t("landing.costStorage"), say: true, world: <WorldBlock look="asleep" /> },
     { id: "wakes", name: t("landing.beatWakes"), lit: true, cost: t("landing.costServer"), world: <WorldBlock look="waking" sign="rays" /> },
@@ -62,22 +90,33 @@ export function Evening() {
     { id: "leaves", name: t("landing.beatLeaves"), lit: true, world: <WorldBlock look="awake" />, friends: <Friends gone={3} here={1} /> },
     { id: "sleeps", name: t("landing.beatSleeps"), lit: false, cost: t("landing.costStorage"), world: <WorldBlock look="asleep" sign="moon" /> },
   ];
+  // Where the hour stands on the rail, 0 to 1. When the loop begins again the mark is drawn anew, so it never walks back.
+  const hour = (STAGE_CHAPTERS.indexOf(frame.chapter) + frame.chapterShare) / STAGE_CHAPTERS.length;
+  const walk = useRef({ hour, lap: 0 });
+  if (hour < walk.current.hour) walk.current.lap += 1;
+  walk.current.hour = hour;
   return (
-    <ol aria-label={t("landing.evening")} className="landing-evening">
-      {beats.map((beat) => (
-        <li className={cx("landing-beat", beat.lit && "landing-beat-lit")} data-beat={beat.id} key={beat.id}>
-          <span className="landing-beat-art">
-            {beat.say === true && <span aria-hidden="true" className="landing-say landing-say-night">{BOT_COMMAND}</span>}
-            <span className="landing-beat-ground">{beat.world}{beat.friends}</span>
-          </span>
-          <span aria-hidden="true" className="landing-beat-rail" />
-          <span className="landing-beat-words">
-            <strong className="landing-beat-name">{beat.name}</strong>
-            {beat.cost !== undefined && <span className="landing-beat-cost">{beat.cost}</span>}
-          </span>
-        </li>
-      ))}
-    </ol>
+    <div className="landing-evening-box">
+      <IconButton aria-pressed={!stage.playing} className="landing-evening-toggle" icon={stage.toggle.icon!} label={stage.toggle.label} onClick={stage.toggle.run} />
+      <ol aria-label={t("landing.evening")} className="landing-evening" data-playing={stage.playing ? "" : undefined} style={{ "--landing-hour": hour } as CSSProperties}>
+        {beats.map((beat) => (
+          <li className="landing-beat-item" key={beat.id}>
+            <button aria-current={frame.chapter === beat.id ? "step" : undefined} className={cx("landing-beat", beat.lit && "landing-beat-lit")} data-beat={beat.id} onClick={() => stage.show(beat.id)} type="button">
+              <span aria-hidden="true" className="landing-beat-art">
+                {beat.say === true && <span className="landing-say landing-say-night">{WAY_VERBS.telegram.start}</span>}
+                <span className="landing-beat-ground">{beat.world}{beat.friends}</span>
+              </span>
+              <span aria-hidden="true" className="landing-beat-rail" />
+              <span className="landing-beat-words">
+                <strong className="landing-beat-name">{beat.name}</strong>
+                {beat.cost !== undefined && <span className="landing-beat-cost">{beat.cost}</span>}
+              </span>
+            </button>
+          </li>
+        ))}
+        <li aria-hidden="true" className="landing-hour" key={`hour-${walk.current.lap}`} />
+      </ol>
+    </div>
   );
 }
 
@@ -119,7 +158,7 @@ function Trio({ cells, labelledBy, ordered = false, kind }: Readonly<{ cells: re
       {cells.map((cell) => (
         <li className="landing-cell" data-cell={cell.id} key={cell.id}>
           <span className="landing-cell-name"><Icon name={cell.icon} size={20} /><span>{cell.name}</span></span>
-          <span aria-hidden={cell.id === "panel" ? undefined : true} className="landing-cell-art">{cell.art}</span>
+          <span aria-hidden="true" className="landing-cell-art">{cell.art}</span>
         </li>
       ))}
     </List>
@@ -133,18 +172,41 @@ function Squares({ tints, look }: Readonly<{ tints: readonly string[]; look?: (i
 
 const FRIEND_TINTS = ["teal", "amber", "rose", "sky"] as const;
 
-/** The three ways to ask for a world, each with what a person presses or sends there. */
-export function Ways({ labelledBy }: Readonly<{ labelledBy: string }>) {
+const WAY_LOOK: Readonly<Record<StageWay, Readonly<{ icon: IconName; name: () => string }>>> = {
+  panel: { icon: "public", name: () => t("landing.wayPanel") },
+  telegram: { icon: "send", name: () => t("landing.wayTelegram") },
+  agent: { icon: "hub", name: () => t("landing.wayAgent") },
+};
+
+/** What one way in offers now: the panel its button, the bot its start command, an agent its start and stop tools. */
+function wayAction(way: StageWay, stage: Stage): Action {
+  const { session, frame } = stage;
+  if (way === "panel") return { ...session, id: "way.panel" };
+  if (way === "agent") {
+    const stops = frame.state === "running" || frame.state === "stopping";
+    return { ...session, id: "way.agent", label: stops ? WAY_VERBS.agent.stop ?? WAY_VERBS.agent.start : WAY_VERBS.agent.start, run: stops ? session.run : () => stage.ask("agent") };
+  }
+  // The bot has no stop command, so its control is refused while the world is up.
+  return action("way.telegram", WAY_VERBS.telegram.start, () => stage.ask("telegram"), frame.state === "stopped" ? {} : { disabled: true, hint: t("landing.wayRefused") });
+}
+
+/**
+ * The three ways to ask for a world, each with its verb as a control of the stage and the world's state as that way
+ * reads it: one world, the same state everywhere. The way that asked for this session is marked.
+ */
+export function Ways({ stage, labelledBy }: Readonly<{ stage: Stage; labelledBy: string }>) {
   return (
-    <Trio
-      cells={[
-        { id: "panel", icon: "public", name: t("landing.wayPanel"), art: <span className="landing-say landing-say-press"><Icon name="play_arrow" size={16} />{t("common.start")}</span> },
-        { id: "telegram", icon: "send", name: t("landing.wayTelegram"), art: <span className="landing-say">{BOT_COMMAND}</span> },
-        { id: "agent", icon: "hub", name: t("landing.wayAgent"), art: <span className="landing-say">{AGENT_TOOL}</span> },
-      ]}
-      kind="ways"
-      labelledBy={labelledBy}
-    />
+    <ul aria-labelledby={labelledBy} className="landing-trio landing-trio-ways">
+      {STAGE_WAYS.map((way) => (
+        <li className={cx("landing-cell", stage.frame.asked && stage.frame.way === way && "landing-cell-asking")} data-cell={way} key={way}>
+          <span className="landing-cell-name"><Icon name={WAY_LOOK[way].icon} size={20} /><span>{WAY_LOOK[way].name()}</span></span>
+          <span className="landing-cell-art landing-way-row">
+            <ActionButton action={wayAction(way, stage)} className={way === "panel" ? undefined : "c-mono"} size="sm" variant={way === "panel" && stage.session.id === "session.start" ? "primary" : "default"} />
+            <Status status={stage.frame.status} />
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

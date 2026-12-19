@@ -1,3 +1,5 @@
+// Holds the `ControlPlaneSources` port (lambdas/src/handlers/api/README.md "Ports and wiring").
+
 import { PLAYER_READING_FRESH_SECONDS } from "../domain/watchdog-timing.ts";
 import type { LifecycleRecord } from "../domain/lifecycle.ts";
 import type { ReleaseStateReader } from "./release-usable.ts";

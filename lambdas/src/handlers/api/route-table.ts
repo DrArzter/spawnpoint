@@ -1,3 +1,6 @@
+// Composes every feature's route group into the one table
+// (lambdas/src/handlers/api/README.md "Ownership").
+
 import { authRoutes } from "./auth-routes.ts";
 import { sessionRoutes } from "./session-routes.ts";
 import { profileRoutes } from "./profile-routes.ts";

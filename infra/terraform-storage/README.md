@@ -1,6 +1,7 @@
 # Persistent object storage
 
-This Terraform root owns the world-backup and immutable-release buckets plus `spawnpoint-control-plane-view`, the
+This Terraform root owns the world-backup and immutable-release buckets, the avatar bucket, the access-log bucket and
+`spawnpoint-control-plane-view`, the
 bounded event history and rebuildable current view described by
 [ADR-0049](../../docs/adr/0049-project-control-plane-events-into-dynamodb.md). It has a separate S3 state key because
 these records outlive disposable game hosts and ordinary compute teardown.
@@ -25,6 +26,4 @@ deletion-protected and has point-in-time recovery. Apply this root before the ro
 The control-plane table is encrypted, deletion-protected and on-demand. Event records expire through TTL; projection
 records do not.
 
-Copy `backend.hcl.example` to ignored `backend.hcl`, use the real state bucket name, then run `terraform init
--backend-config=backend.hcl`. Apply this root before planning the compute root, which reads the resulting buckets but
-does not own their lifecycle.
+Apply this root before the roots that read its buckets ([order](../../docs/README.md#infrastructure)).

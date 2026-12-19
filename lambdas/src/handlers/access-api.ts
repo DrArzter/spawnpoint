@@ -1,3 +1,6 @@
+// The API Lambda's entry and composition root; no feature logic lives here
+// (lambdas/src/handlers/api/README.md "Ownership").
+
 import { type AssistantToolRequest } from "../../../contract/assistant.ts";
 import { type ChatRequest } from "../../../contract/chat.ts";
 import { answerAssistantRead, isAssistantToolRequest } from "./api/assistant-reads.ts";

@@ -1,3 +1,5 @@
+// A console primitive. Its contract is in web/DESIGN.md "Primitives".
+
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { Icon } from "../../../icons";

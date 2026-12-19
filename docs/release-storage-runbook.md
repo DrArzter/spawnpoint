@@ -75,6 +75,9 @@ swept in that run. Check `/aws/lambda/spawnpoint-release-reconciler`.
 
 ## 5. Turn on the writer
 
+The owner's deployment set `objects-v1` on 2026-11-26 (comment in `infra/terraform-releases/variables.tf`). A new
+deployment starts on `legacy` and follows these steps.
+
 1. Confirm section 2 is done and the reconciler report has no dangerous class.
 2. Set the repository variable `SPAWNPOINT_RELEASE_STORAGE_LAYOUT` to `objects-v1` and run the production deploy. It reaches `release_storage_layout` in `infra/terraform-releases`; unset means `legacy`.
 3. Build one release of a small preset. Read the build log lines: `layout=objects-v1`, `objects_total`,
@@ -163,7 +166,7 @@ These lines exist so that the numbers in the design can be checked. Record each 
 
 ## 11. Still to verify with AWS
 
-No AWS call was made while this was built. Verify before you rely on it:
+These points were open when the storage was built, and this repository records no result for them:
 
 - S3 conditional writes (`If-None-Match: *`) on `PutObject`, and the explicit `ChecksumSHA256` header for a stream body.
 - Whether `CopyObject` accepts `If-None-Match`. The writer falls back to uploading the local file.

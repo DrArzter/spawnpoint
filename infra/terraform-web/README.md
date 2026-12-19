@@ -24,8 +24,10 @@ full-distribution invalidation.
 
 CloudFront requires its ACM viewer certificate in `us-east-1`; the aliased
 provider is deliberately fixed to that AWS edge-service region while the S3
-origin stays in `aws_region`. The hostname itself has no default and comes from
-the caller. DNS validation renews automatically while its Terraform-managed
+origin stays in `aws_region`. With an empty `domain_name` the panel is served at
+CloudFront's own address and no certificate or DNS record is created; `api_origin_host`
+then puts the API behind the same address (the CloudShell install,
+[ADR-0112](../../docs/adr/0112-install-from-aws-cloudshell-with-nothing-but-an-aws-account.md)). DNS validation renews automatically while its Terraform-managed
 CNAME remains in the delegated zone.
 
 The response headers preserve the existing security policy and explicitly set

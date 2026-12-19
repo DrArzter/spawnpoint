@@ -11,6 +11,7 @@ import { Meter } from "./Meter";
 import { Skeleton } from "./Skeleton";
 import { Status } from "./Status";
 import { intlLocale, t } from "../../../i18n";
+import { noteTip } from "../../../components/ui/Tooltip";
 
 const dayTime = new Intl.DateTimeFormat(intlLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -82,7 +83,7 @@ export function DetailList({ details, columns = "four", omit = [], spans = {}, l
           <div className={cx("c-detail-item", span && `c-span-${span}`)} data-layout="pair" key={detail.key ?? detail.label}>
             <dt>
               <span>{detail.label}</span>
-              {detail.explain && <span aria-label={detail.explain} className="c-detail-explain" data-tip={detail.explain} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}><Icon name="info" size={16} /></span>}
+              {detail.explain && <span aria-label={detail.explain} className="c-detail-explain" role="img" {...noteTip(detail.explain)}><Icon name="info" size={16} /></span>}
             </dt>
             <dd>
               <span className="c-detail-value">
@@ -90,7 +91,7 @@ export function DetailList({ details, columns = "four", omit = [], spans = {}, l
                 {detail.copy && <Copy value={detail.copy} what={detail.label} />}
               </span>
               {(detail.hint || (detail.hintTime !== undefined && detail.hintTime !== null)) && (
-                <span className={cx("c-detail-hint", detail.hintAttention && "c-tone-warn")} data-tip={detail.hint} tabIndex={detail.hint ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>
+                <span className={cx("c-detail-hint", detail.hintAttention && "c-tone-warn")} {...noteTip(detail.hint)}>
                   {detail.hintAttention && <Icon name="warning" size={16} />}
                   <span className="c-detail-hint-text">
                     {detail.hint}

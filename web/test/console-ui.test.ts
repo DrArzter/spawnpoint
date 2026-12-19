@@ -635,7 +635,7 @@ test("Address, Copy, Person and Indicator: one line, names for every icon", () =
   const person = html(createElement(Person, { name: "Jordan Example", detail: "@jordan", detailIcon: "send" }));
   assert.match(person, /<span aria-hidden="true" class="c-avatar c-avatar-sm">JE<\/span>/);
   assert.match(person, /c-person-detail/);
-  assert.match(html(createElement(Indicator, { status: { kind: "ok", label: "Granted" } })), /aria-label="Granted" class="c-indicator c-tone-ok" data-status="ok" data-tip="Granted" role="img"/);
+  assert.match(html(createElement(Indicator, { status: { kind: "ok", label: "Granted" } })), /aria-label="Granted" class="c-indicator c-tone-ok" data-status="ok" role="img" data-tip="Granted" tabindex="0"/);
 });
 
 test("Segmented: a choice's meaning is its tooltip", () => {
@@ -777,7 +777,7 @@ test("SplitPage, list items with icons and the compact-only track line", () => {
 
 test("Notice detail as a tooltip, the dialog footer start, a card's meta, an icon indicator and a tick", () => {
   const notice = html(createElement(Notice, { notice: { id: "port", tone: "warning", title: "The game port is public.", description: "Set a password." }, detail: "tooltip" }));
-  assert.match(notice, /aria-label="Set a password." class="c-notice-more" data-tip="Set a password."/);
+  assert.match(notice, /aria-label="Set a password." class="c-notice-more" role="img" data-tip="Set a password." tabindex="0"/);
   assert.doesNotMatch(notice, /c-notice-detail/);
   const panel = html(createElement(SidePanel, { title: "Game settings", cancel: action("sheet.close", "Cancel", noop), start: createElement(ActionButton, { action: action("game-settings.defaults", "Restore defaults", noop) }) }));
   assert.ok(panel.indexOf("c-dialog-start") < panel.indexOf('data-action="sheet.close"'), "the start slot comes before Cancel");

@@ -34,6 +34,7 @@ import { Table, type Column } from "./ui/Table";
 import { TrackList, TrackTitle } from "./ui/TrackList";
 import { accessItemHash } from "../../routing";
 import { t } from "../../i18n";
+import { noteTip } from "../../components/ui/Tooltip";
 
 /*
  * Access (spec §6.5). The tab is core's route; which request, person or
@@ -300,7 +301,7 @@ function PermissionList({ role, catalogue }: Readonly<{ role: Role; catalogue: r
 
 /** The catalogue's label, with its sentence in the tooltip; the id stays the accessible fallback for a permission the catalogue lacks. */
 function PermissionName({ permission }: Readonly<{ permission: PermissionInfo }>) {
-  return <span data-tip={permission.description || undefined} tabIndex={permission.description ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>{permission.label}</span>;
+  return <span {...noteTip(permission.description)}>{permission.label}</span>;
 }
 
 function RequestPane({ row, roles, catalogue }: Readonly<{ row: CandidateRow; roles: readonly Role[]; catalogue: readonly PermissionInfo[] }>) {

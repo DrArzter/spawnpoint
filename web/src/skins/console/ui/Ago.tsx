@@ -1,6 +1,7 @@
 import { formatDateTime, type Instant } from "../../../lib/format";
 import { useNow } from "./Flashbar";
 import { t } from "../../../i18n";
+import { valueTip } from "../../../components/ui/Tooltip";
 
 /** Milliseconds since the epoch for a time given as milliseconds or an ISO string; NaN when unknown. */
 export function instantMs(at: Instant): number {
@@ -30,5 +31,5 @@ export function Ago({ at, prefix }: Readonly<{ at: Instant; prefix?: string }>) 
   const text = relativeTime(at, now);
   if (!text) return <span className="c-faint">—</span>;
   const iso = new Date(typeof at === "number" ? at : Date.parse(at as string)).toISOString();
-  return <time data-tip={formatDateTime(at)} dateTime={iso}>{prefix ? `${prefix} ${text}` : text}</time>;
+  return <time dateTime={iso} {...valueTip(formatDateTime(at))}>{prefix ? `${prefix} ${text}` : text}</time>;
 }

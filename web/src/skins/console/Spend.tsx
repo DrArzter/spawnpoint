@@ -11,6 +11,7 @@ import { SkeletonGroup } from "./ui/Skeleton";
 import { ChartSkeleton, TimeSeriesChart } from "./ui/TimeSeriesChart";
 import { TrackList, TrackTitle } from "./ui/TrackList";
 import { t } from "../../i18n";
+import { noteTip } from "../../components/ui/Tooltip";
 
 // The charts draw in on the first view in a session (A5), not again when Home is visited a second time.
 let drawn = false;
@@ -35,7 +36,7 @@ export function ThisMonth({ spend }: Readonly<{ spend: Loading<Spend> }>) {
   const value = spend.status === "ready" ? spend.value : null;
   return (
     <Grid fit kind="band">
-      <Card body="kv" meta={value?.asOf && <span data-tip={t("spend.asOfTip")} tabIndex={0 /* NOSONAR focusable tooltip trigger */}>{t("spend.asOf", { date: spendDay(value.asOf) })}</span>} title={t("home.thisMonth")}>
+      <Card body="kv" meta={value?.asOf && <span {...noteTip(t("spend.asOfTip"))}>{t("spend.asOf", { date: spendDay(value.asOf) })}</span>} title={t("home.thisMonth")}>
         {value ? <Figures spend={value} /> : <FiguresSkeleton />}
       </Card>
       <Card body="flush" title={t("spend.byService")}>
@@ -98,7 +99,7 @@ function Services({ spend, loading }: Readonly<{ spend: Spend | null; loading: b
       rows={rows}
       tracks={[
         // A long service name is cut to one line; its whole name is the tooltip.
-        { id: "service", header: t("spend.service"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row: SpendRow) => <TrackTitle title={<span data-tip={row.name} tabIndex={0 /* NOSONAR focusable tooltip trigger */}>{row.name}</span>} /> },
+        { id: "service", header: t("spend.service"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row: SpendRow) => <TrackTitle title={<span data-cut={row.name}>{row.name}</span>} /> },
         { id: "amount", header: t("spend.amount"), width: "auto", kind: "num", render: (row: SpendRow) => <span className="c-mono">{money(row.amount, currency)}</span> },
       ]}
     />

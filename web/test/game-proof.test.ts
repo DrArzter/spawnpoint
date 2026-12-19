@@ -27,7 +27,7 @@ test("an Owner is offered every game; any other role only those that have run he
 test("an Indicator inside a control takes no tab stop of its own and keeps its name and tooltip", () => {
   const html = renderToStaticMarkup(createElement(Indicator, { icon: "help", label: "Not yet", inControl: true }));
   assert.doesNotMatch(html, /tabindex/);
-  assert.match(html, /aria-label="Not yet"[^>]*data-tip="Not yet"[^>]*role="img"/);
+  assert.match(html, /aria-label="Not yet"[^>]*role="img"[^>]*data-tip="Not yet"/);
   assert.match(renderToStaticMarkup(createElement(Indicator, { icon: "help", label: "Not yet" })), /tabindex="0"/);
 });
 

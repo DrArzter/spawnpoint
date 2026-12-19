@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 
 import type { StatusDescriptor, StatusKind } from "../../../core/status";
 import { cx } from "../../../lib/cx";
+import { noteTip } from "../../../components/ui/Tooltip";
 
 export type StatusTone = "ok" | "warn" | "err" | "busy" | "off";
 
@@ -63,7 +64,7 @@ export function Status({ status, className, reasonId }: Readonly<{ status: Statu
   const changed = useChanged(status);
   const tone = statusTone(status.kind);
   return (
-    <span className={cx("c-status", `c-tone-${tone}`, className)} data-status={status.kind} data-tip={status.reason} tabIndex={status.reason ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>
+    <span className={cx("c-status", `c-tone-${tone}`, className)} data-status={status.kind} {...noteTip(status.reason)}>
       <span className={cx("c-status-mark", changed && "c-status-changed")} key={`${status.kind}:${status.label}`}>
         <StatusMark kind={status.kind} />
         <span className="c-status-label">{status.label}</span>

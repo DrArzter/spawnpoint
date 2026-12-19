@@ -1020,14 +1020,44 @@ test("a timer in the console measures time, never stands in for an event: motion
 
 test("Hero: a working session keeps its game-tinted rule as it is; the work is said, not drawn over the rule", async () => {
   const { Hero } = await import("../src/skins/console/tabs/Hero.tsx");
+  const game = { code: "mc", presentation: { tint: null, scene: null } };
   const glance = { live: true, players: 2, address: null, launchedAt: null, busy: false };
-  const idle = html(createElement(Hero, { glance, label: "Restarting", tint: null }));
-  assert.match(idle, /class="c-card c-card-panel c-hero c-hero-tint-neutral"/);
+  const idle = html(createElement(Hero, { glance, label: "Restarting", game }));
+  assert.match(idle, /class="c-card c-card-panel c-hero c-hero-tint-neutral c-hero-live"/);
   assert.doesNotMatch(idle, /role="status"|role="progressbar"/);
-  const working = html(createElement(Hero, { glance: { ...glance, busy: true }, label: "Restarting", tint: null }));
-  assert.match(working, /class="c-card c-card-panel c-hero c-hero-tint-neutral"/);
+  const working = html(createElement(Hero, { glance: { ...glance, busy: true }, label: "Restarting", game }));
+  assert.match(working, /class="c-card c-card-panel c-hero c-hero-tint-neutral c-hero-live"/);
   assert.match(working, /<span class="c-sr" role="status">Restarting<\/span>/);
   assert.doesNotMatch(working, /role="progressbar"/);
+});
+
+test("Hero: the banner always stands, with the game's mark as its picture and the world's day", async () => {
+  const { Hero } = await import("../src/skins/console/tabs/Hero.tsx");
+  const { dayNumber } = await import("../src/lib/format.ts");
+  const day = 86_400_000;
+  assert.equal(dayNumber("2026-01-01T00:00:00.000Z", Date.parse("2026-01-01T00:00:01.000Z")), 1, "the first day is day 1");
+  assert.equal(dayNumber("2026-01-01T00:00:00.000Z", Date.parse("2026-01-01T00:00:00.000Z") + 41 * day), 42);
+  assert.equal(dayNumber(null, 0), null);
+  const mark = { viewBox: "0 0 512 512", d: "M0 0h512v512H0z" };
+  const game = { code: "mc", presentation: { tint: "teal", scene: null, mark } };
+  const since = new Date(Date.now() - 2 * day - 60_000).toISOString();
+  // A world with no session: the banner stands with its day and the words for its address; no session figure.
+  const off = html(createElement(Hero, { glance: { live: false, players: null, address: null, launchedAt: null, busy: false, life: { number: 2, since }, addressAbsent: "Assigned while online" }, label: "", game }));
+  assert.match(off, /class="c-card c-card-panel c-hero c-hero-tint-teal"/);
+  assert.match(off, /--c-hero-fill:0/, "the rule of a world that is off is only its track");
+  assert.match(off, /<span aria-hidden="true" class="c-hero-mark" data-layer="glyph"><svg fill="currentColor" viewBox="0 0 512 512">/, "the mark is decoration, marked as laid under the facts on purpose");
+  assert.match(off, /<dt>Wipe #2, day<\/dt><dd class="c-hero-big">.*?3.*?<\/dd>/);
+  assert.match(off, /<dt>Address<\/dt><dd><span class="c-faint">Assigned while online<\/span><\/dd>/);
+  assert.doesNotMatch(off, /Uptime|Players online/);
+  assert.equal(off.match(/<dt>/g)?.length, 2);
+  // A running world adds the session's two figures between the day and the address.
+  const on = html(createElement(Hero, { glance: { live: true, players: 3, address: null, launchedAt: null, busy: false, life: { number: 2, since } }, label: "", game }));
+  assert.deepEqual([...on.matchAll(/<dt>(.*?)<\/dt>/g)].map((found) => found[1]), ["Wipe #2, day", "Uptime", "Players online", "Address"]);
+  assert.doesNotMatch(on, /--c-hero-fill/, "a running world's rule is full");
+  // A world with no wipe says so in words, and a game with no mark draws no picture.
+  const bare = html(createElement(Hero, { glance: { live: false, players: null, address: null, launchedAt: null, busy: false, life: null }, label: "", game: { code: "mc", presentation: { tint: null, scene: null } } }));
+  assert.match(bare, /<dt>Wipe<\/dt><dd><span class="c-faint">No wipes yet<\/span><\/dd>/);
+  assert.doesNotMatch(bare, /c-hero-mark/);
 });
 
 test("Badge: a frame count shows only above zero, is capped, and says how a change moves (A23)", async () => {
@@ -1082,4 +1112,47 @@ test("Segmented: the chosen segment's fill is one thumb, and the segment keeps i
 test("Changed: a value in words that stays does not move; it is drawn in its own box, not as a number (A8)", async () => {
   const { Changed } = await import("../src/skins/console/ui/Tick.tsx");
   assert.equal(html(createElement(Changed, { value: "1.2" }, "1.2")), '<span class="c-changed">1.2</span>');
+});
+
+test("ReleaseLine: releases by name, oldest first, with a tick for each world; the words say the same", async () => {
+  const { ReleaseLine } = await import("../src/skins/console/ui/ReleaseLine.tsx");
+  const { presetLine, releasesBehind, worldLine, RELEASE_LINE_STOPS } = await import("../src/core/release-line.ts");
+  const worlds = [{ name: "Survival", release: "1.2" }, { name: "Creative", release: "1.2" }, { name: "Old", release: "0.9" }, { name: "New", release: null }];
+  // Oldest first whatever the order given; a world on a release the preset does not list stands nowhere.
+  assert.deepEqual(presetLine(["1.3", "1.1", "1.2", "1.2"], worlds), [
+    { release: "1.1", worlds: [] },
+    { release: "1.2", worlds: ["Survival", "Creative"] },
+    { release: "1.3", worlds: [] },
+  ]);
+  // A long history keeps its newest releases and counts the rest; a long name leaves room for fewer.
+  const many = presetLine(["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.10"], []);
+  assert.deepEqual(many[0], { skipped: 7 - RELEASE_LINE_STOPS });
+  assert.deepEqual(many.slice(1).map((stop) => "release" in stop && stop.release), ["1.3", "1.4", "1.5", "1.10"]);
+  assert.deepEqual(presetLine(["39127124115.1", "45023300711.1"], []), [{ skipped: 1 }, { release: "45023300711.1", worlds: [] }]);
+  assert.deepEqual(presetLine([], worlds), []);
+  // A world's line starts where it stands and ends at the latest release.
+  assert.deepEqual(worldLine(["1.1", "1.2", "1.3"], { name: "Survival", release: "1.2" }), [{ release: "1.2", worlds: ["Survival"] }, { release: "1.3", worlds: [] }]);
+  assert.deepEqual(worldLine(["1.1", "1.2"], { name: "Survival", release: "1.2" }), [{ release: "1.2", worlds: ["Survival"] }]);
+  assert.deepEqual(worldLine(["1.0", "1.1", "1.2", "1.3", "1.4", "1.5"], { name: "Survival", release: "1.0" }), [{ release: "1.0", worlds: ["Survival"] }, { skipped: 2 }, { release: "1.3", worlds: [] }, { release: "1.4", worlds: [] }, { release: "1.5", worlds: [] }]);
+  assert.deepEqual(worldLine(["1.1"], { name: "Survival", release: "0.9" }), []);
+  assert.equal(releasesBehind(["1.1", "1.2", "1.3"], "1.2"), 1);
+  assert.equal(releasesBehind(["1.1", "1.2", "1.3"], "1.3"), 0);
+  assert.equal(releasesBehind(["1.1"], "0.9"), null);
+  assert.equal(releasesBehind(["1.1"], null), null);
+
+  const line = html(createElement(ReleaseLine, { label: "3 releases · 1.2: Survival, Creative", stops: [{ skipped: 2 }, ...presetLine(["1.1", "1.2", "1.3"], worlds)] }));
+  // One picture with its words as the name and the tooltip; a keyboard reaches the tooltip.
+  assert.match(line, /^<span aria-label="3 releases · 1\.2: Survival, Creative" class="c-rline" data-tip="3 releases · 1\.2: Survival, Creative" role="img" tabindex="0">/);
+  assert.match(line, /<span aria-hidden="true" class="c-rline-stop c-rline-skip">\+2<\/span>/);
+  assert.match(line, /<span aria-hidden="true" class="c-rline-stop" data-release="1\.1">1\.1<\/span>/);
+  assert.match(line, /<span aria-hidden="true" class="c-rline-stop c-rline-held" data-release="1\.2">1\.2<span class="c-rline-ticks"><i><\/i><i><\/i><\/span><\/span>/, "one tick a world");
+  assert.match(line, /<span aria-hidden="true" class="c-rline-stop c-rline-latest" data-release="1\.3">1\.3<\/span><\/span>$/, "the line ends at the latest release");
+  assert.equal(html(createElement(ReleaseLine, { label: "x", stops: [] })), "");
+  const crowd = html(createElement(ReleaseLine, { label: "x", stops: [{ release: "1.0", worlds: ["a", "b", "c", "d", "e", "f", "g", "h"] }] }));
+  assert.equal(crowd.match(/<i>/g)?.length, 6, "a crowded release draws six ticks; the words name every world");
+  // Releases draws both of its lists with it, and no second column says the latest release.
+  const releases = readFileSync(new URL("../src/skins/console/Releases.tsx", import.meta.url), "utf8");
+  assert.match(releases, /<ReleaseLine label=\{\[t\("releases\.releaseCount"/);
+  assert.match(releases, /stops=\{worldLine\(/);
+  assert.doesNotMatch(releases, /id: "latest"/);
 });

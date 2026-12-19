@@ -207,7 +207,8 @@ export type WorldRow = Readonly<{
   status: StatusDescriptor;
   presetName: string;
   releaseSummary: string;
-  wipe: Readonly<{ number: number }> | null;
+  /** The current wipe and when it began. */
+  wipe: WorldLife | null;
   /** What stands where a wipe would: "Legacy world", "No wipes yet". */
   wipeAbsent: string;
   address: AddressFacts | null;
@@ -515,7 +516,14 @@ export type OperationProgressModel = Readonly<{
 export type HostLogRow = Readonly<{ id: string; at: string | null; text: string; tone: "plain" | "warning" | "error" }>;
 
 /** This world's session in a few facts; `busy` while an operation holds it. */
-export type WorldGlance = Readonly<{ live: boolean; players: number | null; address: AddressFacts | null; launchedAt: string | null; busy: boolean; stopping?: boolean }>;
+/**
+ * `life`: the current wipe and when it began, so a skin can say the world's day; null for a world with no wipe.
+ * `addressAbsent`: what stands where the address would, as the world list words it.
+ */
+export type WorldGlance = Readonly<{ live: boolean; players: number | null; address: AddressFacts | null; launchedAt: string | null; busy: boolean; stopping?: boolean; life?: WorldLife | null; addressAbsent?: string }>;
+
+/** A world's current wipe: its number and when it began. */
+export type WorldLife = Readonly<{ number: number; since: string }>;
 
 // --- other console pages -----------------------------------------------------
 

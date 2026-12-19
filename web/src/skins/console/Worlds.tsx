@@ -6,7 +6,7 @@ import { cx } from "../../lib/cx";
 import { eta } from "../../lib/operation-time";
 import { Home, withIcon } from "./Home";
 import type { StatusKind } from "../../core/status";
-import { HostingChip, HostingMark, Players, RunningFor, hostingLabel, releaseLine, statesOf, statusRank } from "./WorldFacts";
+import { HostingChip, HostingMark, Players, RunningFor, WipeDay, hostingLabel, releaseLine, statesOf, statusRank } from "./WorldFacts";
 import { rowWork } from "./ui/RowProgress";
 import { formatUptime } from "../../lib/format";
 import { connectionLabel } from "../../core/worlds";
@@ -230,7 +230,7 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
     { id: "players", header: t("common.players"), kind: "num", ...sortable("players"), render: (row) => <Players count={row.players} /> },
     { id: "running", header: t("common.running2"), className: "c-worlds-time", render: (row) => <RunningFor row={row} /> },
     { id: "release", header: t("world.presetRelease"), clip: true, ...sortable("release"), render: (row) => <ReleaseCell row={row} /> },
-    { id: "wipe", header: t("common.wipe"), kind: "num", ...sortable("wipe"), render: (row) => row.wipe ? `#${row.wipe.number}` : <span className="c-faint">{row.wipeAbsent}</span> },
+    { id: "wipe", header: t("common.wipe"), kind: "num", ...sortable("wipe"), render: (row) => <WipeDay row={row} /> },
     { id: "hosting", header: t("world.hosting"), className: "c-worlds-host", render: (row) => <HostingChip row={row} /> },
     { id: "address", header: t("common.address"), kind: "optional", render: (row) => row.address ? <Address address={row.address} copy /> : <span className="c-faint">{row.addressAbsent}</span> },
     {

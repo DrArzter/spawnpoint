@@ -23,7 +23,7 @@ import { backupOverview } from "./world-overview";
 import { persistentHostNotice } from "./hosts";
 import { useConfirmationForm, useCreateWorldForm, useGameSettingsForm, useWorldSettingsForm } from "./forms";
 import type { AccessModel, ConsoleLine, ConsoleModel, HostLogRow, LookModel, Notice, OperationRow, ReleasesModel, ShellModel, WorldModel, WorldRow, HostRow, RootHomeModel, WorldsModel } from "./models";
-import { addressFacts, buildSessionOverview, buildWorldRow, heldReason, operationLabel, releaseRows, releaseSummary, sessionDetails, siblingRow, withReleasePacks, worldDetails, worldLaunchedAt, worldMoreActions, worldNotices, worldPlayers, worldSessionControl, worldTabs } from "./worlds";
+import { addressFacts, buildSessionOverview, buildWorldRow, heldReason, missingAddressLabel, operationLabel, releaseRows, releaseSummary, sessionDetails, siblingRow, withReleasePacks, worldDetails, worldLaunchedAt, worldLife, worldMoreActions, worldNotices, worldPlayers, worldSessionControl, worldTabs } from "./worlds";
 import { currentLocale, LOCALE_NAMES, LOCALES, speak, t } from "../i18n";
 
 /*
@@ -379,6 +379,8 @@ function WorldPage({ console, skin, game, world }: Controlled & Readonly<{ game:
       launchedAt: worldLaunchedAt(game, world, sharedSession, snapshot),
       busy: busy || operations.length > 0,
       stopping: state === "stopping",
+      life: worldLife(world),
+      addressAbsent: missingAddressLabel(world, state),
     },
   };
   return <skin.World model={model} />;

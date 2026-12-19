@@ -113,6 +113,11 @@ html:is([data-skin="console"], [data-door]) {
   --c-spark-w: 120px;
   --c-spark-h: 24px;
   --c-spark-line: 1.5px;
+  /* A release line: a world's tick, the gap inside a stop and the rule that joins two releases. */
+  --c-rline-h: 12px;
+  --c-rline-tick: 3px;
+  --c-rline-gap: 6px;
+  --c-rline-join: 14px;
   /* How far an icon drops to sit on Plex's text centreline, which lies below its line box's centre. */
   --c-icon-drop: 1px;
   --c-sel-edge: 3px;

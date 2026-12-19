@@ -636,7 +636,7 @@ test("Address, Copy, Person and Indicator: one line, names for every icon", () =
   assert.match(address, /aria-label="Copy address"/);
   assert.match(html(createElement(Copy, { value: "x", what: "world ID" })), /data-tip="Copy"/);
   const person = html(createElement(Person, { name: "Jordan Example", detail: "@jordan", detailIcon: "send" }));
-  assert.match(person, /<span aria-hidden="true" class="c-avatar c-avatar-sm">JE<\/span>/);
+  assert.match(person, /<span aria-hidden="true" class="c-avatar c-avatar-sm" data-hue="[1-6]">JE<\/span>/);
   assert.match(person, /c-person-detail/);
   assert.match(html(createElement(Indicator, { status: { kind: "ok", label: "Granted" } })), /aria-label="Granted" class="c-indicator c-tone-ok" data-status="ok" role="img" data-tip="Granted" tabindex="0"/);
 });
@@ -1085,6 +1085,63 @@ test("Segmented: the chosen segment's fill is one thumb, and the segment keeps i
 test("Changed: a value in words that stays does not move; it is drawn in its own box, not as a number (A8)", async () => {
   const { Changed } = await import("../src/skins/console/ui/Tick.tsx");
   assert.equal(html(createElement(Changed, { value: "1.2" }, "1.2")), '<span class="c-changed">1.2</span>');
+});
+
+test("Avatar: a person wears one of six colours by name, the same every time; a request, a thing and a photo wear none", async () => {
+  const { Avatar, hueOf, PERSON_HUES } = await import("../src/skins/console/ui/Avatar.tsx");
+  assert.equal(PERSON_HUES, 6);
+  for (const name of ["Demo owner", "Alex", "Taylor", "Casey", "Ёж", ""]) {
+    assert.ok(hueOf(name) >= 1 && hueOf(name) <= PERSON_HUES, name);
+    assert.equal(hueOf(name), hueOf(`  ${name.toUpperCase()} `), "case and outer spaces do not change the colour");
+  }
+  assert.ok(new Set(["Demo owner", "Alex", "Taylor", "Casey", "Sam", "Jordan", "Riley", "Morgan"].map(hueOf)).size >= 4, "a small group spreads over the colours");
+  assert.match(html(createElement(Avatar, { name: "Alex" })), new RegExp(`class="c-avatar c-avatar-md" data-hue="${hueOf("Alex")}"`));
+  assert.doesNotMatch(html(createElement(Avatar, { name: "Alex", tone: "request" })), /data-hue/, "someone who only asks is not one of the group yet");
+  assert.doesNotMatch(html(createElement(Avatar, { name: "Some mod", tone: "quiet" })), /data-hue/);
+  assert.doesNotMatch(html(createElement(Avatar, { name: "Alex", photoUrl: "https://example.test/a.png" })), /data-hue/);
+  const sheet = readFileSync(new URL("../src/skins/console/styles/identity.css", import.meta.url), "utf8");
+  for (let hue = 1; hue <= PERSON_HUES; hue += 1) assert.match(sheet, new RegExp(`\\.c-avatar\\[data-hue="${hue}"\\] \\{\\s+background: var\\(--c-person-${hue}\\);\\s+color: var\\(--c-person-ink\\);`), `hue ${hue} is drawn`);
+});
+
+test("DayStrip: days in order with today marked, a bar a thing in its owner's tint, a warning by its state's mark, and one count over the cap", async () => {
+  const { DayStrip, DAY_CAP } = await import("../src/skins/console/ui/DayStrip.tsx");
+  const mark = (id: string, extra: object = {}) => ({ id, tint: "teal" as const, kind: "ok" as const, tip: `Entry ${id}`, ...extra });
+  const days = [
+    { id: "d1", name: "Fri", label: "Friday 18 December: 0 notifications", today: false, marks: [] },
+    { id: "d2", name: "Sat", label: "Saturday 19 December: 6 notifications", today: true, marks: [mark("a"), mark("b", { tint: "neutral" }), mark("c", { kind: "error" }), mark("d", { kind: "warning" }), mark("e", { tint: "rose" }), mark("f", { tint: "amber" })] },
+  ];
+  const strip = html(createElement(DayStrip, { days, label: "Last 7 days" }));
+  assert.match(strip, /^<ol aria-label="Last 7 days" class="c-days" data-layout="days">/);
+  assert.equal(strip.match(/<li /g)?.length, 2);
+  assert.match(strip, /<li class="c-day"><span class="c-sr">Friday 18 December: 0 notifications<\/span><span aria-hidden="true" class="c-day-marks"><\/span><span aria-hidden="true" class="c-day-name">Fri<\/span><\/li>/, "a quiet day keeps its column and its name");
+  assert.match(strip, /<li aria-current="date" class="c-day">/, "today is said, not only drawn");
+  assert.equal(strip.match(/class="c-day-mark /g)?.length, DAY_CAP, "no more bars than the cap");
+  assert.match(strip, /<span class="c-day-more">\+2<\/span>/, "the rest are one count");
+  assert.doesNotMatch(strip, /Entry a|Entry b/, "the oldest give way");
+  assert.match(strip, /class="c-day-mark c-day-mark-flag c-tone-err" data-tip="Entry c"><span aria-hidden="true" class="c-mark c-mark-gem">/, "an error is its state's mark, never colour alone");
+  assert.match(strip, /class="c-day-mark c-day-mark-flag c-tone-warn" data-tip="Entry d"><span aria-hidden="true" class="c-mark c-mark-triangle">/);
+  assert.match(strip, /class="c-day-mark c-day-mark-rose" data-tip="Entry e"/);
+  assert.match(strip, /class="c-day-mark c-day-mark-amber" data-tip="Entry f"/);
+  const loading = html(createElement(DayStrip, { days, label: "Last 7 days", loading: true }));
+  assert.match(loading, /aria-busy="true"/);
+  assert.equal(loading.match(/<li /g)?.length, 2, "the days stand while their entries load, so the strip keeps its height");
+  assert.equal(loading.match(/c-skeleton/g)?.length, 2);
+  assert.doesNotMatch(loading, /c-day-mark |notifications/);
+});
+
+test("Empty: the frame around its icon is drawn in CSS alone, breathes only as ambient motion, and is still on a failure and a skeleton (A32)", () => {
+  const sheet = readFileSync(new URL("../src/skins/console/styles/empty.css", import.meta.url), "utf8");
+  assert.match(sheet, /\.c-empty-icon::before \{[^}]*animation: c-breath var\(--c-loop-breath\) var\(--c-ease\) infinite alternate;/);
+  assert.match(sheet, /\[data-ambient="off"\] \.c-empty-icon::before,\s*html\[data-skin="console"\] \.c-empty-icon:has\(> \.c-skeleton\)::before \{\s*animation: none;/);
+  assert.match(sheet, /\.c-empty-error \.c-empty-icon::before \{[^}]*animation: none;/);
+  assert.equal(html(createElement(Empty, { icon: "bedtime", title: "Nothing online", size: "sm" })).match(/<span|<strong/g)?.length, 2, "the markup gains nothing: an icon box and a title");
+});
+
+test("the assistant with no conversation open says so in the thread's place, centred, instead of a blank pane", async () => {
+  const { AssistantPanel } = await import("../src/skins/console/AssistantPanel.tsx");
+  const act = (id: string, label: string) => action(id, label, () => undefined);
+  const panel = html(createElement(AssistantPanel, { model: { open: act("assistant.show", "Assistant"), close: act("assistant.hide", "Close"), shown: true, conversations: { status: "ready", value: [] }, startNew: act("assistant.new", "New conversation"), thread: null, draft: "", setDraft: () => undefined, model: "haiku", setModel: () => undefined, choices: [], send: act("assistant.send", "Send") } as never }));
+  assert.match(panel, /<div class="c-assistant-entries"><div class="c-empty" data-layout="centred">.*?<strong class="c-empty-title">New conversation<\/strong><\/div><\/div>/);
 });
 
 test("Choice tiles: a radio group of drawings, one tab stop, a refused option dashed with its reason, arrows that step over it", () => {

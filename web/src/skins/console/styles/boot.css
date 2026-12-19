@@ -5,7 +5,7 @@ html[data-skin="console"] .c-boot {
   place-items: center;
   min-height: 100vh;
   padding: var(--c-pad);
-  background: var(--c-bg);
+  background: var(--c-ground);
 }
 
 html[data-skin="console"] .c-boot-card {

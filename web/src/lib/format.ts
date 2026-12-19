@@ -27,6 +27,14 @@ export function formatDate(value: Instant, fallback = t("ui.unknownDate")): stri
   return parsed ? date.format(parsed) : fallback;
 }
 
+const weekday = new Intl.DateTimeFormat(intlLocale(), { weekday: "short" });
+const dayInFull = new Intl.DateTimeFormat(intlLocale(), { weekday: "long", day: "numeric", month: "long" });
+
+/** A calendar day from its local midnight in milliseconds: "Sat" for a column, "Saturday 19 December" for speech. */
+export function formatDay(start: number): Readonly<{ name: string; full: string }> {
+  return { name: weekday.format(start), full: dayInFull.format(start) };
+}
+
 const dateNoYear = new Intl.DateTimeFormat(intlLocale(), { month: "short", day: "numeric" });
 
 // A timestamp read in a column is two things that must each stay whole: the day

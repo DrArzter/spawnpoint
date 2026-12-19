@@ -113,3 +113,14 @@ export function rolePermissions(catalogue: readonly PermissionInfo[], role: Role
   const order = new Map(permissionRows(catalogue, [role]).map((entry, index) => [entry.id, index]));
   return role.permissions.map((id) => permissionInfo(catalogue, id)).sort((a, b) => order.get(a.id)! - order.get(b.id)!);
 }
+
+/** What a person may do, as the catalogue words it: one row an area in catalogue order, each with the permissions held there. Null while the catalogue is not read. */
+export function heldByArea(catalogue: readonly PermissionInfo[], held: ReadonlySet<string>): readonly Readonly<{ group: string; permissions: readonly PermissionInfo[] }>[] | null {
+  if (catalogue.length === 0) return null;
+  const groups = new Map<string, PermissionInfo[]>();
+  for (const entry of catalogue) {
+    if (!held.has(entry.id)) continue;
+    groups.set(entry.group, [...(groups.get(entry.group) ?? []), entry]);
+  }
+  return [...groups].map(([group, permissions]) => ({ group, permissions }));
+}

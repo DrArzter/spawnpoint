@@ -1,3 +1,4 @@
+import { action } from "../../core/actions";
 import type { AttentionRow, HostRow, InboxRow, RootHomeModel } from "../../core/models";
 import { weekOf } from "../../core/week";
 import { formatDay } from "../../lib/format";
@@ -12,29 +13,34 @@ import { DayStrip, type Day } from "./ui/DayStrip";
 import { Empty, LoadError } from "./ui/Empty";
 import { GameName, WorldName, gameTint } from "./ui/GameGlyph";
 import { Meter, MeterSkeleton } from "./ui/Meter";
-import { Grid } from "./ui/Grid";
-import { Grow, Page } from "./ui/Page";
+import { useDashboard } from "./ui/Dashboard";
+import { Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
 import { Status, wordTone } from "./ui/Status";
 import { ThisMonth } from "./Spend";
-import { Tick } from "./ui/Tick";
+import { Tick, useArrivals } from "./ui/Tick";
 import { TrackList, TrackTitle } from "./ui/TrackList";
 import { t } from "../../i18n";
 
 /**
- * The root Home (step 6): every game at once, in one ruled panel of bands, each as tall as its content;
- * Notifications, the one list that can grow, takes the free height up to its preview's content. Hosts, one row a running host with its 6-hour sparklines, show
- * only while a host runs: Running now already says when nothing does. This month, the account's spend, ends the
- * page as a still band. A card shows only with its permission.
+ * The root Home (step 6): every game at once, as a `Dashboard` of cards a person arranges (ADR-0128). Hosts, one row
+ * a running host with its 6-hour sparklines, show only while a host runs. A card shows only with its permission.
  */
 export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
   const loading = model.status === "loading";
+  // A row arrives (A9) when it is new to the data, not when a taller card shows more of the same list: each list
+  // works its arrivals out over every row the model holds.
+  const freshRunning = useArrivals((model.running ?? []).map((row) => row.world.id), model.status === "ready");
+  const freshHosts = useArrivals(model.hosts?.status === "ready" ? model.hosts.value.map((row) => row.id) : [], model.hosts?.status === "ready");
+  const freshNotes = useArrivals(model.notifications.status === "ready" ? model.notifications.value.map((row) => row.id) : [], model.notifications.status === "ready");
   const players = (model.running ?? []).reduce((sum, row) => sum + (row.players ?? 0), 0);
   const running = model.running && (
-    <Card body="flush" count={model.running.length} meta={players > 0 && <><Tick value={players} /> {t("common.playersWord", { count: players })}</>} title={t("home.runningNow")}>
+    // The card is live while a world runs: its head's rule beats (A22), and holds still when nothing runs.
+    <Card body="flush" count={model.running.length} live={model.running.length > 0 ? "beat" : undefined} meta={players > 0 && <><Tick value={players} /> {t("common.playersWord", { count: players })}</>} title={t("home.runningNow")}>
       <TrackList
-        arrivals
-        empty={<Empty icon="bedtime" size="sm" title={t("app.nothingOnline")} />}
+        arrivals={freshRunning}
+        // Nothing runs: the one action is the way to the worlds, where a world starts.
+        empty={<Empty action={action("home.openWorlds", t("common.worlds"), () => { window.location.hash = "#/worlds"; })} icon="bedtime" size="sm" title={t("app.nothingOnline")} />}
         label={t("home.runningNow")}
         loading={loading}
         preview={{ href: "#/worlds" }}
@@ -58,6 +64,7 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
         ? <LoadError error={model.hosts.error} kind={model.hosts.kind} retry={model.hosts.retry} size="sm" title={t("home.hosts")} verb={t("home.hosts")} />
         : (
           <TrackList
+            arrivals={freshHosts}
             empty={<Empty icon="dns" size="sm" title={t("app.nothingOnline")} />}
             label={t("home.hosts")}
             expected={model.hostCount}
@@ -85,42 +92,50 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
     <Card body="flush" count={countOf(model.notifications, (rows) => rows.length)} title={t("inbox.title")}>
       {model.notifications.status === "error"
         ? <LoadError error={model.notifications.error} kind={model.notifications.kind} retry={model.notifications.retry} size="sm" title={t("inbox.couldNotLoad")} verb={t("inbox.title")} />
-        : <TrackList empty={<Empty icon="notifications" size="sm" title={t("inbox.empty")} />} header={false} label={t("inbox.title")} loading={model.notifications.status === "loading"} preview={model.openInbox ? { action: model.openInbox } : undefined} rowKey={(row) => row.id} rows={model.notifications.status === "ready" ? model.notifications.value : []} tracks={inboxTracks} />}
+        : <TrackList arrivals={freshNotes} empty={<Empty icon="notifications" size="sm" title={t("inbox.empty")} />} header={false} label={t("inbox.title")} loading={model.notifications.status === "loading"} preview={model.openInbox ? { action: model.openInbox } : undefined} rowKey={(row) => row.id} rows={model.notifications.status === "ready" ? model.notifications.value : []} tracks={inboxTracks} />}
+    </Card>
+  );
+  const games = model.games && (
+    <Card body="flush" count={model.games.length} title={t("home.worldsByGame")}>
+      <TrackList
+        label={t("home.worldsByGame")}
+        loading={loading}
+        preview={{ href: "#/worlds" }}
+        rowKey={(row) => row.game.id}
+        rows={model.games}
+        tracks={[
+          // The whole row opens the game's home (owner rule: a row that leads somewhere is clickable across it).
+          { id: "game", header: t("common.game"), width: "minmax(160px, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle href={row.href} title={<GameName game={row.game} />} /> },
+          // The state names are said once, as the column's key; each row shows marks and counts.
+          { id: "states", header: t("common.state"), headerCell: <ByStateKey rows={model.games.flatMap((row) => row.rows)} />, width: "minmax(0, 2fr)", kind: "optional", render: (row) => <ByState compact rows={row.rows} /> },
+          { id: "count", header: t("common.worlds"), width: "80px", compactWidth: "auto", kind: "num", render: (row) => <Tick value={row.rows.length} /> },
+        ]}
+      />
     </Card>
   );
   // The week reads the same inbox as Notifications, so it shows while that list does and leaves with its failure.
   const week = model.notifications.status !== "error" && <LastDays loading={model.notifications.status === "loading"} rows={model.notifications.status === "ready" ? model.notifications.value : []} />;
+  // The default layout (ADR-0128) reads in the order the bands had: Running now and Needs attention, the week across,
+  // Notifications beside Worlds by game and Hosts, This month across the foot. Notifications, the one list that can grow, takes the
+  // free height where the cards stack. Hosts show only while a host runs: Running now already says when nothing does.
+  const dashboard = useDashboard({
+    identityId: model.identityId ?? "",
+    label: t("shell.home"),
+    cards: [
+      { id: "running", title: t("home.runningNow"), node: running, place: { x: 0, y: 0, w: 7, h: 4 } },
+      { id: "attention", title: t("home.needsAttention"), node: attention, place: { x: 7, y: 0, w: 5, h: 4 } },
+      { id: "week", title: t("home.lastDays", { count: WEEK_DAYS }), node: week || null, place: { x: 0, y: 4, w: 12, h: 2 } },
+      { id: "notifications", title: t("inbox.title"), node: notifications, place: { x: 0, y: 6, w: 4, h: 7 }, grows: true },
+      { id: "games", title: t("home.worldsByGame"), node: games, place: { x: 4, y: 6, w: 8, h: 3 } },
+      { id: "hosts", title: t("home.hosts"), node: hosts && model.hostCount > 0 ? hosts : null, place: { x: 4, y: 9, w: 8, h: 4 } },
+      // The figures and their chart need the width of two cells and the height of the chart.
+      { id: "thisMonth", title: t("home.thisMonth"), node: model.thisMonth ? <ThisMonth spend={model.thisMonth} /> : null, place: { x: 0, y: 13, w: 12, h: 6 }, minW: 8, minH: 5, block: true },
+    ],
+  });
   return (
     <Page>
-      <PageHeader title={t("shell.home")} />
-      {running && <Grid kind="band">{running}</Grid>}
-      {/* Needs attention is a still list, a band at its content; Notifications can grow, so it alone is the Grow. */}
-      {attention && <Grid kind="band">{attention}</Grid>}
-      {week && <Grid kind="band">{week}</Grid>}
-      <Grow><Grid kind="band">{notifications}</Grid></Grow>
-      {model.games && (
-        <Grid kind="band">
-          <Card body="flush" count={model.games.length} title={t("home.worldsByGame")}>
-            <TrackList
-              label={t("home.worldsByGame")}
-              loading={loading}
-              rowKey={(row) => row.game.id}
-              rows={model.games}
-              tracks={[
-                // The whole row opens the game's home (owner rule: a row that leads somewhere is clickable across it).
-                { id: "game", header: t("common.game"), width: "minmax(160px, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle href={row.href} title={<GameName game={row.game} />} /> },
-                // The state names are said once, as the column's key; each row shows marks and counts.
-                { id: "states", header: t("common.state"), headerCell: <ByStateKey rows={model.games.flatMap((row) => row.rows)} />, width: "minmax(0, 2fr)", kind: "optional", render: (row) => <ByState compact rows={row.rows} /> },
-                { id: "count", header: t("common.worlds"), width: "80px", compactWidth: "auto", kind: "num", render: (row) => <Tick value={row.rows.length} /> },
-              ]}
-            />
-          </Card>
-        </Grid>
-      )}
-      {/* Hosts take a band of their own: beside Running now a host's name and its sparklines do not fit at 1200px. */}
-      {hosts && model.hostCount > 0 && <Grid kind="band">{hosts}</Grid>}
-      {/* The account's spend is a still band at its content, last: only Notifications grows. */}
-      {model.thisMonth && <ThisMonth spend={model.thisMonth} />}
+      <PageHeader actions={dashboard.actions} title={t("shell.home")} />
+      {dashboard.body}
     </Page>
   );
 }

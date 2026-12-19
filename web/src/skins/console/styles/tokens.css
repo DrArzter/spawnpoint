@@ -131,6 +131,12 @@ html:is([data-skin="console"], [data-door]) {
   --c-sel-edge: 3px;
   /* The ruled panel's line, and the game tint's rules: 3px on the world hero, 2px under the current game. */
   --c-rule: 1px;
+  /* A dashboard (ADR-0128): its line step, which every card head, list header and list row in it takes; its grid
+     row, two steps; the foot line of its last band; and the stroke that marks a line a person moves. */
+  --c-dash-line: 40px;
+  --c-dash-row: 80px;
+  --c-dash-edge: 8px;
+  --c-dash-stroke: 2px;
   --c-tint-rule: 3px;
   --c-tint-line: 2px;
   --c-bar: 52px;
@@ -250,6 +256,9 @@ html:is([data-skin="console"], [data-door])[data-theme="dark"] {
     --c-ctl-sm: 44px;
     --c-field: 44px;
     --c-icon-btn: 44px;
+    /* A dashboard row holds a touch target, so its line step and its grid row are taller. */
+    --c-dash-line: 48px;
+    --c-dash-row: 96px;
   }
 }
 

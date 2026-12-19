@@ -1,0 +1,225 @@
+/*
+ * Dashboard (ui/Dashboard.tsx, ADR-0128): from 1200px a page's cards on a 12-column grid of 80px rows, each placed
+ * by a transform from the tiling (core/home-tiles.ts). Each card is a framed panel, and cards stand one line step
+ * apart, which on a desktop is the page's own gap between bands (--c-sec). A gap of whole line steps keeps the row
+ * lines of cards side by side on one level even where the cards start on different rows.
+ * One line step (--c-dash-line, half a row) sets every card head, list header and list row in it, so the row lines
+ * of cards side by side continue each other across the page (owner rule). Its height in a page is page.css's.
+ */
+html[data-skin="console"] .c-dash-box {
+  position: relative;
+  min-width: 0;
+}
+
+html[data-skin="console"] .c-dash {
+  position: relative;
+  transition: height var(--c-d2) var(--c-ease);
+}
+
+/* A cell: its card takes the height the layout gives it, and the card's body holds what does not fit. */
+html[data-skin="console"] .c-dash-item {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+  border-radius: var(--c-r);
+  background: var(--c-surface);
+  transition: transform var(--c-d2) var(--c-ease), width var(--c-d2) var(--c-ease), height var(--c-d2) var(--c-ease);
+}
+
+/* The card's frame is drawn over its edge pixels, not beside them, so a card is whole line steps tall and its last
+   row's rule is the frame. */
+html[data-skin="console"] .c-dash-item::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: var(--c-rule) solid var(--c-line);
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+}
+
+html[data-skin="console"] .c-dash-item > :is(.c-card, .c-grid) {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* A block of cells in a cell (This month) is ruled inside the cell's own line, and its cells take the cell's height. */
+html[data-skin="console"] .c-dash-item > .c-grid {
+  grid-auto-rows: minmax(0, 1fr);
+  border: 0;
+  border-radius: 0;
+}
+
+html[data-skin="console"] .c-dash-item .c-card > .c-card-body {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* One line step: a card head, a list header and every list row are exactly one step tall, their rule included. */
+html[data-skin="console"] .c-dash .c-card-head,
+html[data-skin="console"] .c-dash .c-dash-item .c-tracklist-head,
+html[data-skin="console"] .c-dash .c-dash-item .c-tracklist-box .c-tracklist-row {
+  box-sizing: border-box;
+  height: var(--c-dash-line);
+  min-height: 0;
+  padding-block: 0;
+}
+
+/* A row is one line: its words give way with an ellipsis, never with a second line. */
+html[data-skin="console"] .c-dash .c-tracklist-row > .c-track {
+  flex-wrap: nowrap;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  white-space: nowrap;
+}
+
+/* No second line in a narrow card either: what an optional track said waits for a wider card. */
+html[data-skin="console"] .c-dash .c-dash-item .c-track-compact {
+  display: none;
+}
+
+html[data-skin="console"] .c-dash .c-track > .c-track-words {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The handle stands in the head's start inset. It shows while the pointer is over its card, while focus is in it, and
+   while it is in the hand; a device that cannot hover always shows it. */
+html[data-skin="console"] .c-dash-grip {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--c-card-x);
+  height: var(--c-dash-line);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-ink-3);
+  cursor: grab;
+  opacity: 0;
+  touch-action: none;
+  transition: opacity var(--c-d1) var(--c-ease);
+}
+
+html[data-skin="console"] .c-dash-grip:focus-visible {
+  outline-offset: -2px;
+}
+
+html[data-skin="console"] .c-dash-item:is(:focus-within, [data-lifted]) > .c-dash-grip {
+  opacity: 1;
+}
+
+/* A line two neighbours share, which a person moves to size them: the gap after a card's column, or the gap under a
+   card. Its mark is a short stroke in the middle of the gap, shown while the pointer is on the line or moves it. */
+html[data-skin="console"] .c-dash-line {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+html[data-skin="console"] .c-dash-line[data-axis="down"] {
+  cursor: ns-resize;
+}
+
+html[data-skin="console"] .c-dash-line::after {
+  width: var(--c-dash-stroke);
+  height: 100%;
+  border-radius: var(--c-dash-stroke);
+  background: var(--c-accent);
+  content: "";
+  opacity: 0;
+  transition: opacity var(--c-d1) var(--c-ease);
+}
+
+html[data-skin="console"] .c-dash-line[data-axis="down"]::after {
+  width: 100%;
+  height: var(--c-dash-stroke);
+}
+
+html[data-skin="console"] .c-dash-line[data-active]::after {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  html[data-skin="console"] .c-dash-item:hover > .c-dash-grip {
+    opacity: 1;
+  }
+
+  html[data-skin="console"] .c-dash-grip:hover {
+    color: var(--c-ink);
+  }
+
+  html[data-skin="console"] .c-dash-line:hover::after {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  html[data-skin="console"] .c-dash-item > .c-dash-grip {
+    opacity: 1;
+  }
+}
+
+/* A card in the hand: lifted above the grid, under the pointer, at its own size. Its place to be is a dashed slot. */
+html[data-skin="console"] .c-dash-item[data-lifted="move"] {
+  z-index: 3;
+  transition: none;
+  outline: var(--c-rule) solid var(--c-line-2);
+  box-shadow: var(--c-shadow-pop);
+}
+
+html[data-skin="console"] .c-dash-slot {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  pointer-events: none;
+  border-radius: var(--c-r);
+  transition: transform var(--c-d1) var(--c-ease), width var(--c-d1) var(--c-ease), height var(--c-d1) var(--c-ease);
+  outline: var(--c-rule) dashed var(--c-line-2);
+  outline-offset: -1px;
+  background: var(--c-surface-3);
+}
+
+html[data-skin="console"] .c-dash-box[data-dragging] {
+  user-select: none;
+}
+
+/* During a gesture the cards move under a still pointer: they take no hover, so no row lights and no tip opens. The
+   handle or the line that began the gesture holds the pointer. */
+html[data-skin="console"] .c-dash-box[data-dragging] .c-dash-item {
+  pointer-events: none;
+}
+
+html[data-skin="console"] .c-dash-box[data-dragging="move"],
+html[data-skin="console"] .c-dash-box[data-dragging="move"] .c-dash-grip {
+  cursor: grabbing;
+}
+
+/* While a line moves, the pointer keeps the line's cursor wherever it is. */
+html[data-skin="console"] .c-dash-box[data-dragging="across"] {
+  cursor: ew-resize;
+}
+
+html[data-skin="console"] .c-dash-box[data-dragging="down"] {
+  cursor: ns-resize;
+}

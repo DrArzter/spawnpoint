@@ -4,9 +4,23 @@ Amazon States Language definitions for operations that take minutes and can fail
 Functions workflows. TypeScript implements synchronous handlers and domain decisions; it does not hide orchestration
 loops inside Lambda.
 
+| Workflow | Does | Deployed by |
+| --- | --- | --- |
+| `start-server-v2`, `stop-server-v2` | A session's start and stop: lease, session record, placement, then the host step as a child | `infra/terraform-operations` |
+| `start-server`, `stop-server` | The host step of a start and of a stop ([ADR-0082](../docs/adr/0082-host-steps-run-through-ssm-documents.md)) | `infra/terraform` |
+| `idle-watchdog-v2` | One execution per session; stops a session that stays empty | `infra/terraform-operations` |
+| `drain-host-v2` | Terminates a launched host that has no session left | `infra/terraform-operations` |
+| `delete-host` | Deletes the persistent host from the panel ([ADR-0100](../docs/adr/0100-delete-a-persistent-host-from-the-panel.md)) | `infra/terraform-operations` |
+| `promote-release` | Moves a wipe to another release, with rollback | `infra/terraform-operations` |
+| `world-lifecycle` | Archive, new wipe, restore into a new wipe, purge ([ADR-0040](../docs/adr/0040-reusable-presets-and-world-wipes.md)) | `infra/terraform-access-api` |
+| `build-release`, `publish-preset-catalog` | Build a release; publish which presets are ready | `infra/terraform-releases` |
+
+How the flows fit together is in [docs/architecture.md](../docs/architecture.md). This file is the contract of each
+workflow.
+
 ## The operation record
 
-Every operation workflow (start, stop, promotion, world lifecycle, host deletion, and the host start and host stop)
+Every operation workflow (start, stop, promotion, world lifecycle, host deletion, and the two host steps)
 writes one record of its own run to `spawnpoint-control-plane-view`
 ([ADR-0105](../docs/adr/0105-every-operation-writes-its-own-record.md)). The panel reads only that record. The states that write it are named `Report …` and are the workflows' only JSONata
 states: `Report Accepted` first, a step write on each edge into a step the panel shows, `Report Caught Before …` on a
@@ -33,7 +47,7 @@ promotion.
 ## Start server
 
 `start-server.asl.json` is the host step of a session start: Start server V2 runs it as a child, and nothing else
-starts it in production. The name stays from the first M2 slice ([ADR-0082](../docs/adr/0082-host-steps-run-through-ssm-documents.md)).
+starts it in production ([ADR-0082](../docs/adr/0082-host-steps-run-through-ssm-documents.md)).
 
 1. inspect the configured EC2 instance and start it only when stopped;
 2. wait for EC2 `running` without occupying a Lambda;
@@ -56,13 +70,6 @@ every world used the overlay: a public address does not exist before the instanc
 Callers therefore send no address at all, and every surface that shows one — the panel, the bot, the notifier —
 either reads this output or composes it from the live host the same way the host does.
 
-The SSM command interpolates two execution inputs with `States.Format`: `worldId` and `slot`. ZeroTier network identity and expected address
-come from the root-owned, mode-`0600` host `.env`. Two guards limit the risk of shell syntax. The access API checks the shape of the world id before it starts a machine (no `slot` check was found there) (`lambdas/src/control-plane/aws.ts`). The host checks the world id again in `load_world` (`server/scripts/_worlds.sh`), but only after the shell has read the line. A caller that starts a machine directly, such as an operator with IAM access, passes no API guard. Moving the host step to SSM documents with an allowed pattern is planned work.
-
-The definition currently stops visibly on failure. Automatic EC2 compensation after a failed start is the next slice:
-it must first distinguish an instance that this execution started from one that was already running, otherwise a
-failed health check could stop somebody else's active session.
-
 ## Start server V2
 
 `start-server-v2.asl.json.tftpl` is the public Lifecycle V2 composition. V1 remains the private host operation that
@@ -79,8 +86,7 @@ session-level facts around that operation:
 
 If start/watchdog launch and compensation both fail, the record deliberately remains `stopping` and the execution fails as
 `Spawnpoint.V2StartCompensationFailed`; claiming `stopped` without a verified backup and EC2 stop would corrupt the
-control plane's evidence. The definition is deployed from `infra/terraform-operations` and has carried production
-traffic since the 2026-09-11 cutover ([docs/lifecycle-v2-rollout.md](../docs/lifecycle-v2-rollout.md)). Its input
+control plane's evidence. Its input
 requires distinct `operationId` and `sessionId` values; operation history and session identity are related, but not
 interchangeable.
 
@@ -189,8 +195,7 @@ running, probe `check-session-activity.sh` over SSM, and record the reading.
 - A host stopped by anything else ends the watchdog as a success, not an error.
 
 All intervals and limits arrive in the input, so an acceptance drill can run with a two-minute threshold while
-production uses fifteen. The running-hours CloudWatch alarm is the backstop behind the whole mechanism. The V1
-watchdog (`idle-watchdog.asl.json`) had no caller after the 2026-09-11 cutover and is removed.
+production uses fifteen. The budget alert is the backstop behind the whole mechanism.
 
 `idle-watchdog-v2.asl.json.tftpl` moves coordination facts out of execution-local counters. The execution registers
 itself against one exact `sessionId`; every structured player observation is written through the coordinator with the
@@ -204,7 +209,7 @@ failure ends loudly. A stale watchdog fails its coordinator mutation before it c
 `promote-release.asl.json` implements [ADR-0030](../docs/adr/0030-desired-and-active-release.md) by composing Lifecycle
 V2 instead of duplicating it. The insight that makes it small: **boot-time reconciliation turned the wipe's release
 pointer into the single control surface**, so promotion is pointer writes around a fenced, verified stop and start, and
-rollback is the same mechanism in reverse. Since 2026-09-11 the pointer writes are one Lambda, `spawnpoint-release-state`,
+rollback is the same mechanism in reverse. The pointer writes are one Lambda, `spawnpoint-release-state`,
 whose transitions — prepare, protect, commit, restore, rollback — are pure TypeScript in
 `lambdas/src/control-plane/release-state-transitions.ts`, written with optimistic concurrency on the S3 object's ETag.
 The machine never builds a pointer document itself.
@@ -234,37 +239,13 @@ pass them on, so the session is placed as a panel start places it. A caller that
    was stopped before its update again, as earlier versions always did.
 
 Every bad ending is a distinct `Spawnpoint.*` error, because "failed" without "where" is midnight archaeology. Nested
-execution inputs are passed as objects to `states:startExecution.sync:2`, which serialises them. The interleaving gap
-this section used to record — a promotion racing a watchdog stop — is serialised by the fenced lease: both hold the
-server's lease while they mutate lifecycle state, and a stale session cannot ([docs/lifecycle-v2-rollout.md](../docs/lifecycle-v2-rollout.md),
-invariants 1–3 and 8). The production acceptance of 2026-09-11 is recorded there.
+execution inputs are passed as objects to `states:startExecution.sync:2`, which serialises them. A promotion
+and a watchdog stop cannot interleave: both hold the server's lease while they change lifecycle state, and a stale
+session cannot take it ([docs/lifecycle-v2-rollout.md](../docs/lifecycle-v2-rollout.md), invariants 1–3 and 8).
 
-## The probe contract — resolved 2026-08-27
+## The probe contract
 
-**Done before cutover**, in the shape this note asked for: `check-session-activity.sh` offers `PROBE_FORMAT=json`, and
-the V2 watchdog reads `States.StringToJson(...).playersOnline` from the whole of stdout, so there is no position and no
-order to depend on ([docs/lifecycle-v2-rollout.md](../docs/lifecycle-v2-rollout.md)). The note stays as written, because
-the trap it describes is the general one.
-
-`check-session-activity.sh` speaks `key=value` lines, and the V2 watchdog extracts `players_online` with string
-intrinsics **by line position** — `ArrayGetItem(StringSplit(stdout, '\n'), 3)`, the fourth line.
-
-Audited on 2026-08-27, when the adapter landed and a second game entered the catalog. The parse is **not** broken by
-the game axis: the probe prints the same four single-line keys for every game, because the count comes from
-`game_parse_player_count` rather than from a game's own wording. What it is fragile to is line *order* — adding or
-reordering a key in that script silently changes which value the machine reads, and nothing in the repository fails
-when it does.
-
-The same audit fixed two things the axis really had missed — readiness in `start.sh` and the control-path check in
-`status.sh`, both of which called Minecraft's in-container `rcon` CLI and could never have started a Factorio
-session — and moved the raw player-query text in `players.sh`/`status.sh` to a single line, because Factorio's answer
-spans several and a multi-line value in a `key=value` stream is the next version of this same trap.
-
-The fix at cutover is not a smarter split: it is for the probe to offer a JSON document and for the machine to use
-`States.StringToJson` on the whole of stdout, so there is no position and no order to depend on. Recorded here, with
-the tftest and the node test that assert the current expression, so the implementer inherits the warning rather than
-the incident.
-
-The start machine already works this way: `SESSION_FORMAT=json` makes the session summary the only thing on the host
-script's stdout — everything else moves to stderr — and `Read Session Summary` parses it whole. The same shape is
-waiting for the probe.
+`check-session-activity.sh` offers `PROBE_FORMAT=json`, and the watchdog reads
+`States.StringToJson(...).playersOnline` from the whole of standard output. The start workflow reads the session
+summary the same way (`SESSION_FORMAT=json`). A workflow never picks a value by line position: adding or reordering a
+key in a host script would then change which value the machine reads, and nothing would fail.

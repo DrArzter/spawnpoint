@@ -21,10 +21,12 @@ import { PageHeader, type Crumb } from "./ui/PageHeader";
 import { SidePanel } from "./ui/SidePanel";
 import { Setting, Settings as SettingRows } from "./ui/Setting";
 import { SplitPage } from "./ui/SplitPage";
+import { Status } from "./ui/Status";
 import { useToast } from "./ui/Toast";
 import { TrackList, TrackTitle } from "./ui/TrackList";
 import { runRepaint } from "./ui/transition";
 import { t } from "../../i18n";
+import { useState } from "react";
 
 // Settings (ADR-0127): sections on the left, the chosen one on the right, as Access is laid out.
 // Appearance is everyone's; Features is offered only to a holder of flags.manage.
@@ -56,55 +58,81 @@ function AppearancePane({ model, look, language }: Readonly<{ model: AppearanceM
   return (
     <Page>
       <PageHeader title={t("profile.appearance")} trail={[SETTINGS]} />
-      {/* Nothing here can grow: a still Grow ends the page, its settings at the top (R14). */}
-      <Grow still>
-        <Appearance language={language} look={look} model={model} />
-      </Grow>
+      <Appearance language={language} look={look} model={model} />
     </Page>
   );
 }
 
 function FeaturesPane({ model }: Readonly<{ model: FeaturesModel }>) {
+  const [log, setLog] = useState(false);
+  const off = model.capabilities.filter((capability) => capability.off).length;
+  const failed = model.retry !== null && model.kind !== null;
+  // The newest change that names a capability: who switched it last, and when.
+  const last = (id: string) => model.changes.find((change) => change.turnedOff.includes(id) || change.turnedOn.includes(id));
+  const openLog = action("features.changes", t("settings.recentChanges"), () => setLog(true));
+  const closeLog = action("features.changes.close", t("common.close"), () => setLog(false));
   return (
     <Page>
-      <PageHeader title={t("settings.features")} trail={[SETTINGS]} />
-      {model.retry && model.kind
-        ? <Grow><Card body="flush" label={t("settings.features")}><LoadError error={model.error} kind={model.kind} retry={model.retry} title={t("settings.featuresCouldNotLoad")} verb={t("settings.featuresVerb")} /></Card></Grow>
-        : (
-          <>
-            <Card body="flush" label={t("settings.features")}>
-              <TrackList
-                label={t("settings.features")}
-                loading={model.state === "loading"}
-                rowKey={(row) => row.id}
-                rows={model.capabilities}
-                tracks={[
-                  { id: "feature", header: t("settings.feature"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle action={model.open(row.id, capabilityName(row.id), capabilityAbout(row.id) ?? undefined)} current={model.reading === row.id} title={capabilityName(row.id)} /> },
-                  { id: "on", header: t("settings.on"), width: "auto", kind: "end", render: (row) => <Toggle action={model.toggle(row.id, capabilityName(row.id))} checked={!row.off} /> },
-                ]}
-              />
-              <output aria-live="polite" className="c-sr">{model.saveStatus}</output>
-            </Card>
-            <Grow>
-              <Card body="flush" title={t("settings.recentChanges")}>
+      {/* The header says how many features there are and how many are off; the log of changes opens from it. */}
+      <PageHeader
+        actions={!failed && <ActionButton action={openLog} />}
+        after={off > 0 ? <Status status={{ kind: "off", label: t("settings.offCount", { count: off }) }} /> : undefined}
+        count={model.state === "loading" || failed ? undefined : model.capabilities.length}
+        title={t("settings.features")}
+        trail={[SETTINGS]}
+      />
+      {/* One list takes the page's height and scrolls in its card. A row says who switched it last, so the log is a
+          second look, not a second list under twenty rows of switches. */}
+      <Grow>
+        <Card body="flush" label={t("settings.features")}>
+          {model.retry && model.kind
+            ? <LoadError error={model.error} kind={model.kind} retry={model.retry} title={t("settings.featuresCouldNotLoad")} verb={t("settings.featuresVerb")} />
+            : (
+              <>
                 <TrackList
-                  empty={<Empty icon="history" size="sm" title={t("settings.noChanges")} />}
-                  label={t("settings.recentChanges")}
+                  label={t("settings.features")}
                   loading={model.state === "loading"}
                   rowKey={(row) => row.id}
-                  rows={model.changes}
+                  rows={model.capabilities}
                   tracks={[
-                    { id: "change", header: t("settings.change"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle title={changeText(row)} /> },
-                    { id: "who", header: t("settings.who"), width: "minmax(0, 12rem)", kind: "stack", lines: 1, render: (row) => <TrackTitle title={row.displayName ?? t("settings.deletedPerson")} /> },
-                    { id: "when", header: t("settings.when"), width: "auto", kind: "end", render: (row) => <Ago at={row.at} /> },
+                    { id: "feature", header: t("settings.feature"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle action={model.open(row.id, capabilityName(row.id), capabilityAbout(row.id) ?? undefined)} current={model.reading === row.id} title={capabilityName(row.id)} /> },
+                    { id: "changed", header: t("settings.lastChanged"), width: "minmax(0, 1fr)", kind: "optional", blank: (row) => last(row.id) === undefined, render: (row) => <LastChange change={last(row.id)} /> },
+                    { id: "on", header: t("settings.on"), width: "auto", kind: "end", render: (row) => <Toggle action={model.toggle(row.id, capabilityName(row.id))} checked={!row.off} /> },
                   ]}
                 />
-              </Card>
-            </Grow>
-          </>
-        )}
+                <output aria-live="polite" className="c-sr">{model.saveStatus}</output>
+              </>
+            )}
+        </Card>
+      </Grow>
       {model.reading && <FeaturePanel id={model.reading} model={model} />}
+      {log && <ChangesPanel changes={model.changes} close={closeLog} />}
     </Page>
+  );
+}
+
+/** Who switched a feature last, and when; nothing for one nobody has switched. */
+function LastChange({ change }: Readonly<{ change: FlagChange | undefined }>) {
+  if (!change) return null;
+  return <span className="c-feature-changed"><span data-cut={change.displayName ?? t("settings.deletedPerson")}>{change.displayName ?? t("settings.deletedPerson")}</span><Ago at={change.at} /></span>;
+}
+
+/** The last changes of the switches, newest first: what went off and on, who did it and when. */
+function ChangesPanel({ changes, close }: Readonly<{ changes: readonly FlagChange[]; close: Action }>) {
+  return (
+    <SidePanel cancel={close} title={t("settings.recentChanges")}>
+      <TrackList
+        empty={<Empty icon="history" size="sm" title={t("settings.noChanges")} />}
+        header={false}
+        label={t("settings.recentChanges")}
+        rowKey={(row) => row.id}
+        rows={changes}
+        tracks={[
+          { id: "change", header: t("settings.change"), width: "minmax(0, 1fr)", kind: "stack", render: (row) => <TrackTitle line={row.displayName ?? t("settings.deletedPerson")} title={changeText(row)} /> },
+          { id: "when", header: t("settings.lastChanged"), width: "auto", kind: "end", render: (row) => <Ago at={row.at} /> },
+        ]}
+      />
+    </SidePanel>
   );
 }
 
@@ -140,15 +168,12 @@ function changeText(change: FlagChange): string {
   ].filter((part): part is string => part !== null).join(" · ");
 }
 
-const THEMES: readonly ChoiceOption<ThemePreference>[] = [
-  { value: "light", label: t("profile.light"), icon: "light_mode" },
-  { value: "dark", label: t("profile.dark"), icon: "dark_mode" },
-  { value: "system", label: t("profile.system"), icon: "contrast" },
-];
-
-const AMBIENT: readonly ChoiceOption<"on" | "off">[] = [
-  { value: "on", label: t("profile.ambientOn") },
-  { value: "off", label: t("profile.ambientOff") },
+// Each theme is shown in the palette in use: Light and Dark as they will look, System as both. The drawing is the
+// option's picture, so a tile carries no icon.
+const themes = (palette: Palette): readonly ChoiceOption<ThemePreference>[] => [
+  { value: "light", label: t("profile.light"), palette, theme: "light" },
+  { value: "dark", label: t("profile.dark"), palette, theme: "dark" },
+  { value: "system", label: t("profile.system"), palette, theme: "system" },
 ];
 
 const PALETTE_LABEL: Readonly<Record<Palette, string>> = {
@@ -162,7 +187,10 @@ const PALETTE_LABEL: Readonly<Record<Palette, string>> = {
 // The palettes come from the registry, each shown by its ground, surface and accent (tokens.css).
 const PALETTE_OPTIONS: readonly ChoiceOption<Palette>[] = PALETTES.map((palette) => ({ value: palette, label: PALETTE_LABEL[palette], palette }));
 
-/** One setting: its name at the start, its control at the end, on the rows' shared tracks (a phone stacks them). */
+/**
+ * Appearance in two bands. What paints the console (Theme, Palette) stands open as tiles that draw the console in
+ * each option's paint, and takes the page's free height. The rest is one row a setting, its control at the end.
+ */
 function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel; look: LookModel | null; language: LookModel }>) {
   const toast = useToast();
   const choosePalette = (next: Palette) => {
@@ -171,9 +199,10 @@ function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel
     if (next === model.palette) save();
     else runRepaint(save);
   };
-  const chooseAmbient = (next: "on" | "off") => {
-    model.setAmbient(next === "on").catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.ambientCouldNotSaved"), "err"));
-  };
+  // A switch, as every other on-or-off of the console (Features, a notification).
+  const ambient = action("appearance.ambient", t("profile.ambient"), () => {
+    model.setAmbient(!model.ambient).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.ambientCouldNotSaved"), "err"));
+  });
   const choose = (next: ThemePreference) => {
     const save = () => void model.setPreference(next).catch((error: unknown) => toast(error instanceof Error ? error.message : t("profile.themeCouldNotSaved"), "err"));
     if (resolveTheme(next) === model.theme) save();
@@ -194,35 +223,43 @@ function Appearance({ model, look, language }: Readonly<{ model: AppearanceModel
   };
   const optionsOf = (options: readonly Readonly<{ id: string; name: string; choose: Action }>[]) => options.map((option) => ({ value: option.id, label: option.name, action: option.choose.id }));
   return (
-    <Card body="flush" label={t("profile.appearance")}>
-      <SettingRows>
-        <Setting label={t("profile.theme")}>
-          <Choice label={t("profile.theme")} name="theme" onChange={choose} options={THEMES} value={model.preference} />
-        </Setting>
-        {look && (
-          <Setting label={t("profile.look")}>
-            <Choice grows label={t("profile.look")} name="look" onChange={chooseFrom(look.options)} options={optionsOf(look.options)} value={look.current} />
+    <>
+      <Grow whole>
+        <Card body="flush" label={t("profile.appearance")}>
+          <SettingRows fill>
+            <Setting label={t("profile.theme")} wide>
+              <Choice label={t("profile.theme")} name="theme" onChange={choose} options={themes(model.palette)} tiles value={model.preference} />
+            </Setting>
+            <Setting label={t("profile.palette")} wide>
+              <Choice label={t("profile.palette")} name="palette" onChange={choosePalette} options={PALETTE_OPTIONS} tiles value={model.palette} />
+            </Setting>
+          </SettingRows>
+        </Card>
+      </Grow>
+      <Card body="flush" label={t("common.settings")}>
+        <SettingRows>
+          <Setting label={t("profile.accent")}>
+            {/* The well, its hex and Reset are one FieldAction row: Reset at the well's height and line. */}
+            <FieldAction className="c-profile-accent">
+              {/* Reset shows only while a picked colour overrides the palette's own accent. */}
+              {chosen && <ActionButton action={reset} variant="ghost" />}
+              <span className="c-mono">{shown.toUpperCase()}</span>
+              <ColourInput aria-label={t("profile.accent")} onChange={(event) => pick(event.target.value)} value={shown} />
+            </FieldAction>
           </Setting>
-        )}
-        <Setting label={t("profile.language")}>
-          <Choice grows label={t("profile.language")} name="language" onChange={chooseFrom(language.options)} options={optionsOf(language.options)} value={language.current} />
-        </Setting>
-        <Setting label={t("profile.palette")}>
-          <Choice grows label={t("profile.palette")} name="palette" onChange={choosePalette} options={PALETTE_OPTIONS} value={model.palette} />
-        </Setting>
-        <Setting label={t("profile.ambient")}>
-          <Choice label={t("profile.ambient")} name="ambient" onChange={chooseAmbient} options={AMBIENT} value={model.ambient ? "on" : "off"} />
-        </Setting>
-        <Setting label={t("profile.accent")}>
-          {/* The well, its hex and Reset are one FieldAction row: Reset at the well's height and line. */}
-          <FieldAction className="c-profile-accent">
-            <ColourInput aria-label={t("profile.accent")} onChange={(event) => pick(event.target.value)} value={shown} />
-            <span className="c-mono">{shown.toUpperCase()}</span>
-            {/* Reset shows only while a picked colour overrides the palette's own accent. */}
-            {chosen && <ActionButton action={reset} variant="ghost" />}
-          </FieldAction>
-        </Setting>
-      </SettingRows>
-    </Card>
+          <Setting label={t("profile.ambient")}>
+            <Toggle action={ambient} checked={model.ambient} />
+          </Setting>
+          <Setting label={t("profile.language")}>
+            <Choice grows label={t("profile.language")} name="language" onChange={chooseFrom(language.options)} options={optionsOf(language.options)} value={language.current} />
+          </Setting>
+          {look && (
+            <Setting label={t("profile.look")}>
+              <Choice grows label={t("profile.look")} name="look" onChange={chooseFrom(look.options)} options={optionsOf(look.options)} value={look.current} />
+            </Setting>
+          )}
+        </SettingRows>
+      </Card>
+    </>
   );
 }

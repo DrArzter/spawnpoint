@@ -25,7 +25,7 @@ html[data-skin="console"] .c-empty-icon {
 }
 
 /* The frame: four corner marks around the icon's box, as on a viewfinder with nothing in it. They take no room
-   and stay inside the gap to the title. A31: they breathe out and back, slowly, while ambient motion is on. */
+   and stay inside the gap to the title. A32: they breathe out and back, slowly, while ambient motion is on. */
 html[data-skin="console"] .c-empty-icon::before {
   --c-corner: 7px;
   --c-corner-line: linear-gradient(var(--c-line-2), var(--c-line-2));

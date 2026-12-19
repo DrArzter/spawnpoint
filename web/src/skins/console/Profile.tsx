@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { noteTip } from "../../components/ui/Tooltip";
 import type { LinkedLoginAccount } from "../../api/contract";
 import { GoogleLoginButton } from "../../components/GoogleLogin";
 import { TelegramLoginButton } from "../../components/TelegramLogin";
@@ -71,7 +72,7 @@ const mayTracks: readonly Track<MayRow>[] = [
 function MayWords({ row }: Readonly<{ row: MayRow }>) {
   return (
     <span className="c-may">
-      {row.permissions.map((permission) => <span className="c-may-word" data-tip={permission.description || undefined} key={permission.id}>{permission.label}</span>)}
+      {row.permissions.map((permission) => <span className="c-may-word" key={permission.id} {...noteTip(permission.description)}>{permission.label}</span>)}
     </span>
   );
 }

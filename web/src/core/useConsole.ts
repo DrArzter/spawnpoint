@@ -1,3 +1,5 @@
+// Bones: the console's state and actions, which every controller reads (web/README.md "Structure").
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { gameProofNote, offeredGames } from "./game-proof";
 

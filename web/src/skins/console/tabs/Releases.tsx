@@ -22,6 +22,7 @@ import { nextSort, Table, type Column } from "../ui/Table";
 import { TrackList, TrackTitle } from "../ui/TrackList";
 import { Grow } from "../ui/Page";
 import { t } from "../../../i18n";
+import { valueTip } from "../../../components/ui/Tooltip";
 
 const pointerStates = { unconfigured: t("releases.unconfigured"), unavailable: t("common.unavailable") } as const;
 
@@ -182,7 +183,7 @@ function Mods({ mods }: Readonly<{ mods: ModsModel }>) {
     { id: "mod", header: t("releases.mod"), kind: "lead", clip: true, ...sortable("name"), render: (row) => <strong data-cut={row.file}>{row.file}</strong> },
     { id: "source", header: t("common.source"), ...sortable("source"), render: (row) => <SourceMark row={row} /> },
     { id: "size", header: t("common.size"), kind: "num", ...sortable("size"), render: (row) => formatBytes(row.bytes) },
-    { id: "sha", header: "SHA-256", kind: "wide", render: (row) => <span className="c-sum"><span className="c-mono" data-tip={row.sha256}>{row.sha256.slice(0, 12)}</span><Copy value={row.sha256} what="SHA-256" /></span> },
+    { id: "sha", header: "SHA-256", kind: "wide", render: (row) => <span className="c-sum"><span className="c-mono" {...valueTip(row.sha256)}>{row.sha256.slice(0, 12)}</span><Copy value={row.sha256} what="SHA-256" /></span> },
     { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <ActionButton action={row.download} size="sm" /> },
   ];
   return (

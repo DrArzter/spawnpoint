@@ -3,10 +3,9 @@
 Owner and deployment helpers. Interactive commands run from a laptop; the idempotent deployment helpers are shared
 with GitHub Actions so production does not maintain a second implementation.
 
-Available:
-
 | Script | Purpose |
 | --- | --- |
+| `install.sh` | Install or update Spawnpoint in one AWS account, from CloudShell or a laptop. See [docs/onboarding.md](../docs/onboarding.md) |
 | `audit-aws-bootstrap.sh` | Read-only verification of browser credentials, IAM MFA and keys, budget alerts, recipients and SNS subscriptions. See [the command reference](../docs/aws-cli-checks.md) |
 | `spot-fault-test.sh` | Interrupt the Spot host of one test world through AWS FIS (ADR-0102, step 7). Read-only by default; `--run` asks for `yes`, arms that one host and starts the experiment |
 | `backups.sh` | List recent immutable world backups from S3: every world, or one with `--world <id>` |
@@ -38,13 +37,10 @@ Available:
 | `migrate-world-state.sh` | Adopt a legacy world-scoped release pointer into the world and wipe model; dry-run by default |
 | `migrate-preset-catalog.sh`, `migrate-release-layout.sh` | One-time migrations to the preset-scoped catalog and release layout of [ADR-0042](../docs/adr/0042-preset-scoped-release-identity.md) |
 | `aws-release-builder.sh`, `aws-preset-catalog-builder.sh`, `_config-source.sh`, `config-sources/` | What CodeBuild runs: a selected adapter verifies and materializes a preset snapshot; shared builders resolve, hash and publish it. Only `github-snapshot` is enabled today ([ADR-0047](../docs/adr/0047-normalize-preset-sources-before-building.md)) |
+| `check-fleet-readiness.sh` | Fails a deploy before Terraform runs when a parameter that a launched host needs is missing. Prints names only, never values |
+| `release-files.sh`, `_hold-release.sh`, `_release-holders.sh` | List a release's files in either storage layout (read-only), and the helper an owner script sources to hold a release before it writes a pointer. See [docs/release-storage-runbook.md](../docs/release-storage-runbook.md) |
+| `tests/` | Tests of the deployment and install scripts |
 | `check.sh`, `check-links.py`, `check-workflows.py` | The local evidence ladder and its hygiene checks; CI runs its named shards in parallel and keeps one aggregate gate |
-
-Planned:
-
-| Script | Purpose |
-| --- | --- |
-| `cost.sh` | Month-to-date cost by service, for the monthly check in the [runbook](../docs/runbook.md#monthly-cost-check) |
 
 ## Allowing a destroy
 
@@ -63,9 +59,9 @@ entry the plan no longer destroys is reported as `stale` and should be removed i
 Only control-plane wiring may be listed — API routes and integrations, Lambda permissions, `spawnpoint-*` roles and
 policies, log groups, alarms, event rules and targets, state machines, the CodeBuild project, SNS subscriptions. The
 list lives in `_terraform-destroy-allow.sh`, and the deploy identity in `infra/terraform-github` holds exactly those
-delete actions. The host, its volume, the buckets, the tables, the OIDC trust, the CloudFront distribution, the bot's
-Function URL and the guardrails can be listed by nobody and deleted by no pipeline run; destroying one of those is an
-owner apply from a workstation, recorded in a command log.
+delete actions. The buckets, the tables, the OIDC trust, the CloudFront distribution, the bot's Function URL and the
+guardrails can be listed by nobody and deleted by no pipeline run; destroying one of those is an owner apply from a
+workstation.
 
 Rules:
 
@@ -77,18 +73,6 @@ Rules:
 This directory is also the fallback path when the panel or the bots are unavailable. It must keep working
 without them.
 
-`start-server.sh` and `stop-server.sh` use the authenticated local AWS profile only to call the control plane. They do
-not reproduce the EC2/SSM sequence: that remains in Step Functions. Use `--no-follow` to return immediately after
-receiving the execution ARN; without it, the script follows the durable AWS execution until its terminal result.
-Stopping asks for confirmation; automation must opt in explicitly with `--yes`.
-
-`status-server.sh` makes no state-changing calls. When EC2 is running it also probes Minecraft and Grafana through
-their private ZeroTier addresses; an unreachable probe does not change or restart anything.
-
-`logs.sh` and `players.sh` submit bounded, read-only Run Command jobs to an already-running EC2 host. They never start
-the instance. `backups.sh` and `operations.sh` read AWS APIs directly. Run `session.sh` without arguments for a menu,
-or use it as a dispatcher, for example `session.sh logs --lines 200`.
-
-**Status:** owner start, stop, status and promotion, world import and the migration tools, the builders CodeBuild
-runs, and the deployment helpers GitHub Actions shares all exist. Restoring a world is `server/scripts/restore-world.sh`
-from an owner workstation ([runbook](../docs/runbook.md#restore-the-world)); `cost.sh` is the one planned script left.
+`start-server.sh`, `stop-server.sh` and `promote-release.sh` use the local AWS profile to start the same Step
+Functions workflows that the API starts. They do not reproduce the host steps. Each script states its options in
+its header comment.

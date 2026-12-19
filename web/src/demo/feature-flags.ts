@@ -5,7 +5,10 @@ import { demoSession } from "./data";
 // advertises, one already switched off, and the change that did it.
 let off: readonly string[] = ["worldLog"];
 let changes: readonly FlagChange[] = [
-  { id: "change-1", at: "2026-12-16T09:20:00.000Z", identityId: "identity-owner", displayName: "Demo owner", turnedOff: ["worldLog"], turnedOn: [] },
+  { id: "change-4", at: "2026-12-16T09:20:00.000Z", identityId: "identity-owner", displayName: "Demo owner", turnedOff: ["worldLog"], turnedOn: [] },
+  { id: "change-3", at: "2026-12-11T18:05:00.000Z", identityId: "identity-owner", displayName: "Demo owner", turnedOff: [], turnedOn: ["consoleGateway", "clientPacks"] },
+  { id: "change-2", at: "2026-12-04T21:40:00.000Z", identityId: "identity-owner", displayName: "Demo owner", turnedOff: ["clientPacks"], turnedOn: [] },
+  { id: "change-1", at: "2026-11-28T12:00:00.000Z", identityId: "identity-owner", displayName: "Demo owner", turnedOff: ["consoleGateway"], turnedOn: [] },
 ];
 
 export function demoFlags(): FlagsView {

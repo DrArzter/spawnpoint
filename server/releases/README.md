@@ -2,13 +2,14 @@
 
 **This directory holds the contract, not the artefacts.** A release lives in the release bucket, versioned, and the
 world's pointer says which one is desired ([ADR-0030](../../docs/adr/0030-desired-and-active-release.md)); the same
-path on a host is the download cache `start-session.sh` reconciles from. Release 1.0's manifest was tracked here
-while it was being published by hand — its S3 object and VersionId are recorded in
-[docs/aws-m1-command-log.md](../../docs/aws-m1-command-log.md), which is where that provenance belongs. Nothing here
-is a source of truth for a deployed release.
+path on a host is the download cache `start-session.sh` reconciles from. Nothing here is a source of truth for a
+deployed release.
 
-Each immutable release is stored as `releases/<game>/<preset>/<version>/manifest.json`. Its payload has the same root
-and contains the mod files under `mods/` when staged on a server or published to the release bucket.
+Each immutable release is stored as `releases/<game>/<preset>/<version>/manifest.json`. In the `legacy` layout its
+files are under the same root, with the mod files under `mods/`. In the `objects-v1` layout the manifest has
+`storage.layout` and names each file by its SHA-256 under `objects/sha256/`, so a file that several releases share is
+stored once ([ADR-0080](../../docs/adr/0080-store-release-files-by-content.md),
+[docs/release-storage-runbook.md](../../docs/release-storage-runbook.md)).
 
 The builder writes manifest schema 2 ([ADR-0116](../../docs/adr/0116-a-preset-is-a-shared-envelope-and-a-game-spec.md)).
 Every reader also accepts schema 1, which releases built before it keep. Read a manifest through the readers,
@@ -94,8 +95,7 @@ The CodeBuild builder compares with the preset's `latest_release` in `presets/<g
 overrides it, and `none` makes a first release. `upload-release.sh` writes the plan to
 `releases/<game>/<preset>/<release>/plan.json` after the payload and just before the manifest, when the caller sets
 `RELEASE_PLAN`. The plan is descriptive and outside the immutability gate. A plan that fails or does not upload never
-stops a release. A release that is published already keeps its plan. The plan has no storage delta yet: that needs
-content-addressed storage, which does not exist yet.
+stops a release. A release that is published already keeps its plan. The plan has no storage delta.
 
 The API diffs releases with the same model (`GET /games/{game}/presets/{preset}/releases/{release}/diff?from=`). It
 reads `plan.json` for the pair the build compared, and diffs the two manifests for any other pair. Both are held to
@@ -133,10 +133,9 @@ host later consumes uploaded hashes and bytes; it does not need a CurseForge API
 This is not the production release path. A release starts in GitHub Actions, which assumes a narrow AWS role through
 OIDC and signals the AWS workflow. An ephemeral AWS builder resolves and downloads CurseForge files, freezes their
 hashes and publishes the immutable release. Neither a developer workstation nor the game host is a production builder.
-The AWS builder, its Step Functions wrapper, the OIDC identity and the Action now exist in code; they remain inert until
-their Terraform roots are applied and the two output ARNs are configured as GitHub repository variables. Until that
-acceptance run succeeds, `scripts/cut-release.sh` remains a manual bootstrap/diagnostic tool rather than the supported
-automation contract.
+The builder, its workflow and the OIDC identity are in [`infra/terraform-releases`](../../infra/terraform-releases/README.md)
+and [`infra/terraform-github`](../../infra/terraform-github/README.md). `scripts/cut-release.sh` is a manual diagnostic
+tool, not the supported path.
 
 For `vanilla-forge`, pass an existing empty mods directory. A profile declaring a mod source refuses an empty resolved
 directory, and an empty-mod profile refuses supplied JARs. Uncommitted changes below the profile directory are refused,

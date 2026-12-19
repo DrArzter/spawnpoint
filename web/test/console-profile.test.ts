@@ -60,7 +60,7 @@ test("profile: what the person may do is one row an area in the catalogue's word
   const may = [{ group: "Worlds", permissions: [permission("status.read", "Worlds", "See status"), permission("console.use", "Worlds", "Use the console")] }, { group: "Sessions", permissions: [permission("session.start", "Sessions", "Start")] }];
   const markup = renderToStaticMarkup(createElement(Profile, { model: { ...profile, may } }));
   assert.match(markup, /<h2[^>]*>Permissions<span class="c-count">.*?3.*?<\/span><\/h2>/);
-  assert.match(markup, /<span class="c-may-word" data-tip="Use the console, explained\.">Use the console<\/span>/);
+  assert.match(markup, /<span class="c-may-word" data-tip="Use the console, explained\." tabindex="0">Use the console<\/span>/);
   assert.ok(markup.indexOf("Sign-in methods") < markup.indexOf(">Permissions<"), "the methods a person acts on come first");
   assert.equal(markup.match(/data-layout="grow"/g)?.length, 1, "one Grow ends the page");
   for (const none of [undefined, null, []]) {
@@ -78,18 +78,25 @@ test("heldByArea: only what is held, in catalogue order, by area; null until the
   assert.deepEqual(heldByArea(catalogue, new Set(["c", "b", "a", "unknown"]))?.map((row) => [row.group, row.permissions.map((item) => item.id)]), [["One", ["a", "c"]], ["Two", ["b"]]]);
 });
 
-test("settings: Appearance is one row a setting, each a Choice; the theme a segmented row with icons, the look a list whose options carry their Actions", () => {
+test("settings: Appearance is two bands; what paints the console stands open as tiles, the rest is one row a setting", () => {
   const markup = renderToStaticMarkup(createElement(Settings, { model: settings }));
-  assert.equal(markup.match(/class="c-setting"/g)?.length, 6, "theme, look, language, palette, ambient motion and accent");
-  const theme = markup.match(/data-choice="theme">.*?<\/div><\/span>/s)?.[0] ?? "";
+  assert.equal(markup.match(/data-layout="grow"/g)?.length, 1, "one Grow");
+  assert.match(markup, /data-layout="grow" data-whole="true"><section[^>]*><div class="c-card-body[^"]*"><div class="c-settings c-settings-fill"><div class="c-setting c-setting-wide"><span class="c-setting-label">Theme<\/span>/, "the tiles take the page's free height and are never cut");
+  assert.equal(markup.match(/class="c-setting c-setting-wide"/g)?.length, 2, "theme and palette");
+  assert.equal(markup.match(/class="c-setting"/g)?.length, 4, "accent, ambient motion, language and look");
+  const theme = markup.match(/data-choice="theme".*?<\/div><\/span><\/div>/s)?.[0] ?? "";
+  assert.match(theme, /^data-choice="theme" role="radiogroup"/);
   assert.equal(theme.match(/role="radio"/g)?.length, 3);
-  assert.match(theme, /aria-checked="true"[^>]*><svg[^>]*>.*?<\/svg><span>Dark<\/span>/s, "the current theme is checked and shows its icon");
+  assert.match(theme, /aria-checked="true"[^>]*data-value="dark"/, "the current theme is checked");
+  assert.equal(theme.match(/class="c-choice-mini c-choice-preview" data-palette="iris" data-theme="light"/g)?.length, 2, "Light, and half of System");
+  assert.equal(theme.match(/class="c-choice-mini c-choice-preview" data-palette="iris" data-theme="dark"/g)?.length, 2, "Dark, and half of System");
+  assert.doesNotMatch(theme, /<svg(?![^>]*c-choice-tile-check)/, "the drawing is the option's picture: a tile carries no icon but its check");
   assert.match(markup, /data-choice="look"/);
   assert.match(markup, /data-action="look\.terminal"[^>]*role="option"/, "a look option carries its Action");
   assert.match(markup, /data-action="language\.ru"[^>]*role="option"/);
   const single = renderToStaticMarkup(createElement(Settings, { model: { ...settings, look: null } }));
   assert.doesNotMatch(single, /data-choice="look"/, "with one face switched on there is no look to choose");
-  assert.equal(single.match(/class="c-setting"/g)?.length, 5);
+  assert.equal(single.match(/class="c-setting"/g)?.length, 3);
 });
 
 test("settings: the accent well, its hex in mono, and a worded ghost Reset only while a picked colour overrides the palette", () => {
@@ -98,7 +105,7 @@ test("settings: the accent well, its hex in mono, and a worded ghost Reset only 
   assert.match(picked, /<span class="c-mono">#5747E0<\/span>/);
   const reset = picked.match(/<button[^>]*data-action="appearance\.accent\.reset"[^>]*>.*?<\/button>/s)?.[0] ?? "";
   assert.match(reset, /class="c-btn c-btn-ghost"/, "Reset takes the well's height in its FieldAction row");
-  assert.match(picked, /<div class="c-field-action c-profile-accent" data-layout="field-action"><input[^>]*type="color"/, "the well, its hex and Reset are one FieldAction row");
+  assert.match(picked, /<div class="c-field-action c-profile-accent" data-layout="field-action"><button[^>]*appearance\.accent\.reset.*?<\/button><span class="c-mono">#5747E0<\/span><input[^>]*type="color"/s, "Reset, the hex and the well are one FieldAction row, the well at the end edge where every control stands");
   assert.doesNotMatch(reset, /<svg|aria-disabled/, "no icon on a worded button, and never shown refused");
   const plain = renderToStaticMarkup(createElement(Settings, { model: { ...settings, appearance: { ...settings.appearance, accent: "#1a73e8" } } }));
   assert.doesNotMatch(plain, /appearance\.accent\.reset/, "nothing to reset, no Reset");
@@ -107,14 +114,16 @@ test("settings: the accent well, its hex in mono, and a worded ghost Reset only 
   assert.match(winter, /type="color"[^>]*value="#0a6f86"|value="#0a6f86"[^>]*type="color"/, "without a pick the well shows the palette's own accent");
 });
 
-test("settings: the palette is a list from the registry, each option with its preview, the current one selected", () => {
+test("settings: the palettes stand open as tiles from the registry, each drawn in its own paint, the current one checked", () => {
   const markup = renderToStaticMarkup(createElement(Settings, { model: { ...settings, appearance: { ...settings.appearance, palette: "autumn" } } }));
-  const list = markup.match(/data-choice="palette">.*?role="listbox"[^>]*>(.*?)<\/div><\/div><\/span>/s)?.[1] ?? "";
-  const labels = [...list.matchAll(/class="c-choice-text">([^<]+)/g)].map((match) => match[1]);
+  const tiles = markup.match(/data-choice="palette".*?<\/div><\/span><\/div>/s)?.[0] ?? "";
+  const labels = [...tiles.matchAll(/class="c-choice-text">([^<]+)/g)].map((match) => match[1]);
   assert.deepEqual(labels, ["Iris", "Autumn", "Winter", "Spring", "Summer"]);
-  assert.equal(list.match(/class="c-choice-swatch"/g)?.length, 5, "each palette shows its ground, surface and accent");
-  assert.match(list, /aria-selected="true"[^>]*>.*?Autumn/s);
-  assert.equal(list.match(/aria-selected="true"/g)?.length, 1);
+  assert.deepEqual([...tiles.matchAll(/class="c-choice-mini c-choice-preview" data-palette="(\w+)"/g)].map((match) => match[1]), ["iris", "autumn", "winter", "spring", "summer"], "each palette is drawn in its own ground, surface and accent, in the theme in use");
+  assert.match(tiles, /aria-checked="true"[^>]*data-value="autumn"[^>]*tabindex="0"/, "the chosen tile is the group's one tab stop");
+  assert.equal(tiles.match(/aria-checked="true"/g)?.length, 1);
+  assert.equal(tiles.match(/tabindex="-1"/g)?.length, 4);
+  assert.doesNotMatch(markup, /data-choice="palette"[^>]*>\s*<button[^>]*aria-haspopup/, "no list hides the palettes");
 });
 
 test("profile: sign-in methods share one track list with one action column", () => {
@@ -267,11 +276,11 @@ test("create preset: a list row waits, and offers Try again when its list fails"
   assert.match(failed, /The list of versions is not available\./, "the reason is Try again's tooltip");
 });
 
-test("settings: Ambient motion is an On and Off choice that shows the account's switch", () => {
-  const part = (ambient: boolean) => renderToStaticMarkup(createElement(Settings, { model: { ...settings, appearance: { ...settings.appearance, ambient } } })).match(/data-choice="ambient">.*?<\/div><\/span>/s)?.[0] ?? "";
-  assert.equal(part(true).match(/role="radio"/g)?.length, 2);
-  assert.match(part(true), /aria-checked="true"[^>]*><span>On<\/span>/);
-  assert.match(part(false), /aria-checked="true"[^>]*><span>Off<\/span>/);
+test("settings: Ambient motion is a switch, as every on-or-off of the console, and shows the account's choice", () => {
+  const part = (ambient: boolean) => renderToStaticMarkup(createElement(Settings, { model: { ...settings, appearance: { ...settings.appearance, ambient } } })).match(/<input[^>]*data-action="appearance\.ambient"[^>]*>/)?.[0] ?? "";
+  assert.match(part(true), /aria-label="Ambient motion"[^>]*role="switch"[^>]*checked=""/);
+  assert.match(part(false), /role="switch"/);
+  assert.doesNotMatch(part(false), /checked=""/);
 });
 
 const features: FeaturesModel = {
@@ -302,9 +311,15 @@ test("settings: Features is one switch a capability, on when the flags leave it 
   assert.match(on, /checked=""/, "a capability the flags leave on is checked");
   assert.doesNotMatch(off, /checked=""/);
   assert.match(on, /aria-label="Backups"/);
-  assert.match(markup, /Off: World log · On: Backups/);
-  assert.match(markup, /Deleted person/, "a deleted person's change keeps its row without a name");
   assert.doesNotMatch(markup, /data-choice="theme"/, "one section at a time");
+  assert.match(markup, /<h1[^>]*>Features<span class="c-count">2<\/span><\/h1>.*?data-status="off"[^>]*>.*?1 off/s, "the header counts the features and says how many are off");
+  assert.equal(markup.match(/data-layout="grow"/g)?.length, 1);
+  assert.match(markup, /data-layout="grow"><section aria-label="Features"/, "one list takes the page's height");
+  assert.doesNotMatch(markup, /<h2/, "no card title repeats the page's");
+  assert.match(markup, /class="c-feature-changed"><span data-cut="Deleted person">Deleted person<\/span><time/, "a row says who switched it last and when; a deleted person's change keeps its row without a name");
+  assert.equal(markup.match(/class="c-feature-changed"/g)?.length, 2, "both capabilities were in the change");
+  assert.match(markup, /data-action="features\.changes"[^>]*>.*?Recent changes/s, "the log opens from the header");
+  assert.doesNotMatch(markup, /Off: World log/, "the log is closed until asked for");
 });
 
 test("settings: a Features load that failed offers Try again in place of the switches", () => {

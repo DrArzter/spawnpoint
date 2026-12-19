@@ -10,6 +10,7 @@ import { Segmented } from "../ui/Segmented";
 import { Table, type Column } from "../ui/Table";
 import { Grow } from "../ui/Page";
 import { t } from "../../../i18n";
+import { valueTip } from "../../../components/ui/Tooltip";
 
 const ALL = "all";
 
@@ -50,7 +51,7 @@ function Body({ model }: Readonly<{ model: BackupsModel }>) {
     { id: "size", header: t("common.size"), kind: "num", render: (entry) => formatBytes(entry.sizeBytes) },
     { id: "checksum", header: t("backups.checksum"), kind: "wide", render: (entry) => (
       <span className="c-sum">
-        <span className="c-mono" data-tip={entry.checksum}>{entry.checksum.slice(0, 12)}</span>
+        <span className="c-mono" {...valueTip(entry.checksum)}>{entry.checksum.slice(0, 12)}</span>
         <Copy value={entry.checksum} what={t("backups.checksum2")} />
       </span>
     ) },

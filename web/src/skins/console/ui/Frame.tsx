@@ -141,7 +141,7 @@ function Bell({ inbox }: Readonly<{ inbox: NonNullable<ShellModel["inbox"]> }>) 
 /** The top bar: brand and game at the start; search, refreshed time, demo and the account at the end. No theme control (R7). */
 export function TopBar({ model, scope, onSearch }: Readonly<{ model: ShellModel; scope: ReactNode; onSearch: () => void }>) {
   return (
-    <header className="c-topbar" data-covers-top>
+    <header className="c-topbar" data-covers-top data-tip-side="bottom">
       <a className="c-brand" href={model.overview?.href ?? CONSOLE_HOME_HASH}>
         <Mark />
         <span className="c-brand-name">Spawnpoint</span>

@@ -1,4 +1,5 @@
 import type { StatusKind } from "../../../core/status";
+import { valueTip } from "../../../components/ui/Tooltip";
 import { cx } from "../../../lib/cx";
 import { Skeleton } from "./Skeleton";
 import { StatusMark, statusTone } from "./Status";
@@ -31,8 +32,8 @@ export function DayStrip({ days, label, loading = false }: Readonly<{ days: read
               {!loading && shown.map((mark) => {
                 const tone = statusTone(mark.kind);
                 return tone === "warn" || tone === "err"
-                  ? <span className={cx("c-day-mark", "c-day-mark-flag", `c-tone-${tone}`)} data-tip={mark.tip} key={mark.id}><StatusMark kind={mark.kind} /></span>
-                  : <span className={cx("c-day-mark", `c-day-mark-${mark.tint}`)} data-tip={mark.tip} key={mark.id} />;
+                  ? <span className={cx("c-day-mark", "c-day-mark-flag", `c-tone-${tone}`)} key={mark.id} {...valueTip(mark.tip)}><StatusMark kind={mark.kind} /></span>
+                  : <span className={cx("c-day-mark", `c-day-mark-${mark.tint}`)} key={mark.id} {...valueTip(mark.tip)} />;
               })}
               {!loading && more > 0 && <span className="c-day-more">+{more}</span>}
             </span>

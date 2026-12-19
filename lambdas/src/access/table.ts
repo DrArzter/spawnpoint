@@ -1,3 +1,4 @@
+// The port rule is in AGENTS.md "Backend: dependency direction".
 // The access table's port (ADR-0091): reads and writes in the shape DynamoDB's
 // document client takes them, so the access code builds them without the SDK
 // and an adapter (handlers/api/access-store.ts) sends them.

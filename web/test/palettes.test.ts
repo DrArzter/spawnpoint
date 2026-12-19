@@ -118,7 +118,7 @@ test("each season has a light and a dark block; the Profile well shows each pale
   for (const palette of PALETTES) {
     for (const theme of ["light", "dark"] as const) {
       const own = tokens(palette, theme);
-      const preview = block(`${BASE}${theme === "dark" ? '[data-theme="dark"]' : ""} .c-choice-swatch[data-palette="${palette}"]`);
+      const preview = block(`${BASE} .c-choice-preview${theme === "dark" ? '[data-theme="dark"]' : ""}[data-palette="${palette}"]`);
       assert.deepEqual([preview["preview-ground"], preview["preview-surface"], preview["preview-accent"]], [own.bg, own.surface, own.accent], `${palette} ${theme} preview`);
     }
   }

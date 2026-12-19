@@ -8,8 +8,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { SnackbarProvider } from "../src/components/ui/Snackbar.tsx";
-import { OWN_LINE_WEIGHT, TipLayer, fittedWidth, focusShowsTip, pointCost, samplePoints, touchOutcome, whenStill } from "../src/components/ui/TipLayer.tsx";
-import { Tooltip } from "../src/components/ui/Tooltip.tsx";
+import { OWN_LINE_WEIGHT, TIP_REST_MS, TIP_WARM_MS, TipLayer, fittedWidth, focusShowsTip, isTipOnly, pointCost, samplePoints, tipDelay, tipDescribes, touchOutcome, whenStill } from "../src/components/ui/TipLayer.tsx";
+import { Tooltip, noteTip, valueTip } from "../src/components/ui/Tooltip.tsx";
 import { Menu } from "../src/skins/console/ui/Menu.tsx";
 import { ToastProvider } from "../src/skins/console/ui/Toast.tsx";
 import { skinEnabled } from "./support/skins.ts";
@@ -121,6 +121,34 @@ test("on a touch screen a tap toggles only a tip-only anchor's tip", () => {
   assert.equal(touchOutcome(false, false), "hide");
 });
 
+test("a tip-only anchor is one that is no control and stands in none; the layer reads it, no anchor declares it", () => {
+  const anchor = (control: boolean) => ({ closest: (selector: string) => (control && /button/.test(selector) ? ({} as Element) : null) });
+  assert.equal(isTipOnly(anchor(false)), true);
+  assert.equal(isTipOnly(anchor(true)), false);
+  const sources = files(root).map((path) => readFileSync(path, "utf8")).join("\n");
+  assert.doesNotMatch(sources, /data-tip-tap|tipTap/, "an anchor never says whether a tap shows its tip");
+});
+
+test("only a pointer waits for a tip, and only for the first one", () => {
+  assert.equal(tipDelay("pointer", false), TIP_REST_MS);
+  assert.equal(tipDelay("pointer", true), 0, "the next tip of a row opens at once");
+  for (const cause of ["focus", "touch", "change"] as const) assert.equal(tipDelay(cause, false), 0, cause);
+  assert.ok(TIP_REST_MS >= 250 && TIP_REST_MS <= 500, "long enough that a crossing pointer opens nothing, short enough to feel direct");
+  assert.ok(TIP_WARM_MS > 0);
+});
+
+test("a tip that only shows its anchor's name does not describe the anchor with it again", () => {
+  assert.equal(tipDescribes("Refresh", "Refresh"), false);
+  assert.equal(tipDescribes("Refresh ", " Refresh"), false);
+  assert.equal(tipDescribes("Your role cannot wipe.", "Wipe"), true);
+  assert.equal(tipDescribes("Copy", null), true);
+});
+
+test("the tip layer shows a tip that changes under the pointer, so Copy says Copied in place", () => {
+  const source = readFileSync(new URL("../src/components/ui/TipLayer.tsx", import.meta.url), "utf8");
+  assert.match(source, /attributeFilter: \["data-tip"\]/);
+});
+
 test("one tooltip layer serves every surface, and a skin gives only its look", () => {
   const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
   assert.match(app, /<TipLayer look=\{tipLook\(skin\.id, consoleSurface\)\} \/>/);
@@ -129,7 +157,7 @@ test("one tooltip layer serves every surface, and a skin gives only its look", (
   assert.match(renderToStaticMarkup(createElement(TipLayer, { look: { className: "c-tip c-popover" } })), /class="c-tip c-popover" data-layer="tip" id="tip"/);
   // The wrapper is only an anchor now: no tip of its own, no behaviour of its own.
   const wrapped = renderToStaticMarkup(createElement(Tooltip, { text: "Why", side: "bottom" }, "x"));
-  assert.match(wrapped, /<span class="tip-anchor" data-tip="Why" data-tip-side="bottom" data-tip-tap="" tabindex="0">x<\/span>/);
+  assert.match(wrapped, /<span class="tip-anchor" data-tip="Why" data-tip-side="bottom" tabindex="0">x<\/span>/);
 });
 
 test("a tip reads the page under it on a fixed grid inside its place", () => {
@@ -186,4 +214,41 @@ test("a tip whose words wrap hugs its widest line; one that fits keeps its width
   assert.equal(fittedWidth(300, 289, [240, 262]), 273);
   assert.equal(fittedWidth(300, 289, [289]), 300);
   assert.equal(fittedWidth(300, 289, []), 300);
+});
+
+// The tooltip rule set (components/ui/Tooltip.tsx). A control carries its own tip; anything else takes its anchor
+// from a helper, so whether it is a tab stop is decided once and not by each screen.
+test("a note's anchor is a tab stop unless a control holds it; a value's anchor never is; no words, no anchor", () => {
+  assert.deepEqual(noteTip("Granted"), { "data-tip": "Granted", tabIndex: 0 });
+  assert.deepEqual(noteTip("Granted", true), { "data-tip": "Granted" });
+  assert.deepEqual(valueTip("2026-01-01 10:00"), { "data-tip": "2026-01-01 10:00" });
+  for (const none of [undefined, null, ""]) {
+    assert.deepEqual(noteTip(none), {});
+    assert.deepEqual(valueTip(none), {});
+  }
+});
+
+test("in the console only a control writes data-tip itself, and no screen hand-builds a tooltip's tab stop", () => {
+  const CONTROLS = new Set(["button", "a", "label", "input", "TextInput"]);
+  const broken: string[] = [];
+  for (const { name, text } of sources.filter((source) => source.name.startsWith("skins/console/"))) {
+    for (const match of text.matchAll(/data-tip=/g)) {
+      const tag = text.slice(text.lastIndexOf("<", match.index), match.index);
+      const element = /^<(\w+)/.exec(tag)?.[1] ?? "";
+      // The panel grip is the ARIA window splitter, a focusable separator with keys of its own; a list option is chosen by its list.
+      if (!CONTROLS.has(element) && !tag.includes("aria-orientation") && !tag.includes("role=\"option\"")) broken.push(`${name}: <${element} data-tip>`);
+    }
+    if (/focusable tooltip trigger/.test(text)) broken.push(`${name}: a hand-built tab stop for a tip`);
+  }
+  assert.deepEqual(broken, [], "use noteTip (a definition, a reason, a mark's label) or valueTip (the whole of a short value)");
+});
+
+test("a tip opens above its anchor, below in the bars at the top, and beside an item of a menu or a list", () => {
+  const read = (path: string) => readFileSync(new URL(`../src/skins/console/ui/${path}`, import.meta.url), "utf8");
+  assert.match(read("PageHeader.tsx"), /className="c-page-header"[^>]*data-tip-side="bottom"/);
+  assert.match(read("Frame.tsx"), /className="c-topbar"[^>]*data-tip-side="bottom"/);
+  assert.match(read("Menu.tsx"), /className="c-menu c-popover"[^>]*data-tip-side="left"/);
+  assert.match(read("Choice.tsx"), /className="c-choice-pop c-popover"[^>]*data-tip-side="left"/);
+  const sides = sources.filter((source) => source.name.startsWith("skins/console/") && /data-tip-side=/.test(source.text)).map((source) => source.name);
+  assert.deepEqual(sides.sort(), ["skins/console/ui/Choice.tsx", "skins/console/ui/Frame.tsx", "skins/console/ui/Menu.tsx", "skins/console/ui/PageHeader.tsx"], "a screen never picks a side of its own");
 });

@@ -14,19 +14,20 @@ You need only an AWS account. No domain, no chat account, no GitHub account and 
    ./spawnpoint/install.sh
    ```
 
-3. Give an address for cost alerts when it asks, and answer `y` to each step. The first install takes about 20 minutes.
+3. Give an address for cost alerts when it asks, and answer `y` to each step.
 4. At the end it prints the panel address and a one-time Owner link. Open the panel, create an account with your email
    and a password, then open the link. You are now the Owner. The link works once and expires in seven days.
 5. Confirm the email AWS sends to the alert address, so cost alerts arrive.
 
-Run `./spawnpoint/install.sh --dry-run` first to see what it would do; it changes nothing.
+Run `./spawnpoint/install.sh --dry-run` first to see what it would do; it changes nothing in AWS.
 
 The installer:
 
 - downloads Terraform and Node.js into temporary space when the shell does not have them, checked against their
   published checksums;
 - creates the Terraform state bucket and generates every secret into SSM Parameter Store, never printed;
-- applies every Terraform root, and stops on a plan that would delete or replace anything;
+- applies the Terraform roots an install needs (not the bot or the GitHub identities), and stops on a plan that
+  would delete or replace anything;
 - serves the panel and its API at one CloudFront address, `https://<id>.cloudfront.net`;
 - publishes the panel and prints the Owner link.
 
@@ -46,7 +47,8 @@ certificate is issued once they resolve.
 
 ## On a laptop
 
-The same command works on a computer that has `aws` (v2), `git`, `jq`, `curl`, `python3`, `zip` and `unzip`. Sign in
+The same command works on a computer that has `aws` (v2), `git`, `jq`, `curl`, `openssl`, `python3`, `zip`, `unzip`
+and `tar`. Sign in
 with `aws login`; set `AWS_PROFILE` to use a named profile.
 
 ## With a GitHub pipeline

@@ -31,6 +31,9 @@ import { Grid } from "../src/skins/console/ui/Grid.tsx";
 import { Indicator } from "../src/skins/console/ui/Indicator.tsx";
 import { MarkedText } from "../src/skins/console/ui/MarkedText.tsx";
 import { menuStep, menuTip, openFocus } from "../src/skins/console/ui/Menu.tsx";
+import { Choice as TileChoice, tileStep } from "../src/skins/console/ui/Choice.tsx";
+import { Grow as WholeGrow } from "../src/skins/console/ui/Page.tsx";
+import { Setting as WideSetting, Settings as FillSettings } from "../src/skins/console/ui/Setting.tsx";
 import { MenuButton } from "../src/skins/console/ui/MenuButton.tsx";
 import { nextLeaving, stackOf } from "../src/skins/console/ui/leaving.ts";
 import { restoredTracks } from "../src/skins/console/ui/rows.ts";
@@ -360,7 +363,7 @@ test("Choice: a list shows the chosen option with its preview, and a listbox who
   const list = html(createElement(Choice<(typeof options)[number]["value"]>, { name: "palette", label: "Palette", value: "autumn", onChange: noop, options }));
   assert.match(list, /data-choice="palette"/);
   assert.match(list, /<button aria-controls="[^"]+" aria-expanded="false" aria-haspopup="listbox" aria-labelledby="[^"]+ [^"]+" class="c-choice-trigger"/);
-  assert.match(list, /class="c-choice-face"[^>]*><span aria-hidden="true" class="c-choice-swatch" data-palette="autumn"><i><\/i><i><\/i><i><\/i><\/span>/, "the trigger shows the chosen palette's preview, its colours from tokens.css");
+  assert.match(list, /class="c-choice-face"[^>]*><span aria-hidden="true" class="c-choice-swatch c-choice-preview" data-palette="autumn"><i><\/i><i><\/i><i><\/i><\/span>/, "the trigger shows the chosen palette's preview, its colours from tokens.css");
   assert.match(list, /role="listbox"/);
   assert.equal(list.match(/role="option"/g)?.length, 5);
   assert.equal(list.match(/aria-selected="true"/g)?.length, 1);
@@ -635,7 +638,7 @@ test("Address, Copy, Person and Indicator: one line, names for every icon", () =
   const person = html(createElement(Person, { name: "Jordan Example", detail: "@jordan", detailIcon: "send" }));
   assert.match(person, /<span aria-hidden="true" class="c-avatar c-avatar-sm">JE<\/span>/);
   assert.match(person, /c-person-detail/);
-  assert.match(html(createElement(Indicator, { status: { kind: "ok", label: "Granted" } })), /aria-label="Granted" class="c-indicator c-tone-ok" data-status="ok" data-tip="Granted" role="img"/);
+  assert.match(html(createElement(Indicator, { status: { kind: "ok", label: "Granted" } })), /aria-label="Granted" class="c-indicator c-tone-ok" data-status="ok" role="img" data-tip="Granted" tabindex="0"/);
 });
 
 test("Segmented: a choice's meaning is its tooltip", () => {
@@ -777,7 +780,7 @@ test("SplitPage, list items with icons and the compact-only track line", () => {
 
 test("Notice detail as a tooltip, the dialog footer start, a card's meta, an icon indicator and a tick", () => {
   const notice = html(createElement(Notice, { notice: { id: "port", tone: "warning", title: "The game port is public.", description: "Set a password." }, detail: "tooltip" }));
-  assert.match(notice, /aria-label="Set a password." class="c-notice-more" data-tip="Set a password."/);
+  assert.match(notice, /aria-label="Set a password." class="c-notice-more" role="img" data-tip="Set a password." tabindex="0"/);
   assert.doesNotMatch(notice, /c-notice-detail/);
   const panel = html(createElement(SidePanel, { title: "Game settings", cancel: action("sheet.close", "Cancel", noop), start: createElement(ActionButton, { action: action("game-settings.defaults", "Restore defaults", noop) }) }));
   assert.ok(panel.indexOf("c-dialog-start") < panel.indexOf('data-action="sheet.close"'), "the start slot comes before Cancel");
@@ -1142,7 +1145,8 @@ test("ReleaseLine: releases by name, oldest first, with a tick for each world; t
 
   const line = html(createElement(ReleaseLine, { label: "3 releases · 1.2: Survival, Creative", stops: [{ skipped: 2 }, ...presetLine(["1.1", "1.2", "1.3"], worlds)] }));
   // One picture with its words as the name and the tooltip; a keyboard reaches the tooltip.
-  assert.match(line, /^<span aria-label="3 releases · 1\.2: Survival, Creative" class="c-rline" data-tip="3 releases · 1\.2: Survival, Creative" role="img" tabindex="0">/);
+  const opening = line.slice(0, line.indexOf(">") + 1);
+  for (const attribute of ['aria-label="3 releases · 1.2: Survival, Creative"', 'class="c-rline"', 'data-tip="3 releases · 1.2: Survival, Creative"', 'role="img"', 'tabindex="0"']) assert.ok(opening.includes(attribute), attribute);
   assert.match(line, /<span aria-hidden="true" class="c-rline-stop c-rline-skip">\+2<\/span>/);
   assert.match(line, /<span aria-hidden="true" class="c-rline-stop" data-release="1\.1">1\.1<\/span>/);
   assert.match(line, /<span aria-hidden="true" class="c-rline-stop c-rline-held" data-release="1\.2">1\.2<span class="c-rline-ticks"><i><\/i><i><\/i><\/span><\/span>/, "one tick a world");
@@ -1155,4 +1159,35 @@ test("ReleaseLine: releases by name, oldest first, with a tick for each world; t
   assert.match(releases, /<ReleaseLine label=\{\[t\("releases\.releaseCount"/);
   assert.match(releases, /stops=\{worldLine\(/);
   assert.doesNotMatch(releases, /id: "latest"/);
+});
+
+test("Choice tiles: a radio group of drawings, one tab stop, a refused option dashed with its reason, arrows that step over it", () => {
+  const options = [
+    { value: "a", label: "Iris", palette: "iris" },
+    { value: "b", label: "Autumn", palette: "autumn", disabled: true, hint: "Not in this plan." },
+    { value: "c", label: "Both", palette: "winter", theme: "system" as const, action: "look.c" },
+  ];
+  const markup = renderToStaticMarkup(createElement(TileChoice, { name: "paint", label: "Paint", options, value: "a", onChange: () => {}, tiles: true }));
+  assert.match(markup, /^<div aria-label="Paint" class="c-choice-tiles" data-choice="paint" role="radiogroup">/);
+  assert.equal(markup.match(/role="radio"/g)?.length, 3);
+  assert.match(markup, /aria-checked="true" class="c-choice-tile" data-value="a" role="radio" tabindex="0" type="button"/);
+  assert.match(markup, /aria-checked="false" aria-disabled="true" class="c-choice-tile" data-tip="Not in this plan\." data-value="b" role="radio" tabindex="-1"/, "a refused tile stays in the group and says why");
+  assert.match(markup, /data-action="look\.c" data-value="c"/, "a tile carries its Action");
+  assert.match(markup, /<span aria-hidden="true" class="c-choice-tile-view"><span class="c-choice-mini c-choice-preview" data-palette="winter" data-theme="light">.*?<span class="c-choice-mini c-choice-preview" data-palette="winter" data-theme="dark">/s, "System is drawn as light and dark side by side");
+  assert.equal(markup.match(/c-choice-tile-check/g)?.length, 1, "only the chosen tile shows the check");
+  assert.equal(tileStep(options, "a", 1), "c", "an arrow steps over a refused option");
+  assert.equal(tileStep(options, "a", -1), "c");
+  assert.equal(tileStep(options, "c", 1), "a", "round the ends");
+  assert.equal(tileStep([options[0]!], "a", 1), null);
+  const choice = readFileSync(new URL("../src/skins/console/styles/choice.css", import.meta.url), "utf8");
+  assert.match(choice, /\.c-choice-mini \{[^}]*background: var\(--c-preview-ground\);/, "a drawing's colours come from tokens.css");
+  assert.match(choice, /\.c-choice-tile\[aria-checked="true"\] \{[^}]*border-color: var\(--c-accent\);/);
+});
+
+test("Setting wide and Settings fill: the name over a control that takes the row; a whole Grow never cuts its content", () => {
+  const markup = renderToStaticMarkup(createElement(FillSettings, { fill: true }, createElement(WideSetting, { label: "Theme", wide: true }, "tiles")));
+  assert.equal(markup, '<div class="c-settings c-settings-fill"><div class="c-setting c-setting-wide"><span class="c-setting-label">Theme</span><span class="c-setting-control">tiles</span></div></div>');
+  assert.equal(renderToStaticMarkup(createElement(WholeGrow, { whole: true }, "x")), '<div class="c-grow" data-layout="grow" data-whole="true">x</div>');
+  const page = readFileSync(new URL("../src/skins/console/styles/page.css", import.meta.url), "utf8");
+  assert.match(page, /\.c-grow\[data-whole\] > \.c-card > \.c-card-body \{\s*flex: 1 0 auto;\s*overflow: visible;/, "its card shows its content whole; a short screen scrolls the page");
 });

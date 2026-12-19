@@ -7,14 +7,11 @@ for feature logic. This split does not introduce new Lambdas, URLs, or services.
 
 Each `*-routes.ts` owns one functional area's HTTP paths and declares authority
 with `publicRoute`, `sessionRoute`, `identityRoute`, or `permissionRoute`.
-Its neighboring feature module implements the requests. Authentication,
-session, profile, access administration, access invitations, control plane,
-worlds, operations, metrics, spend, releases, backups, release promotion, console,
-world config files, world log, assistant conversations, player invitations, OAuth, and
-MCP have separate route groups: twenty, in the order `route-table.ts`
-composes them.
+Its neighboring feature module implements the requests. Each functional
+area (authentication, worlds, releases, hosts and so on) has one route group.
 
-`route-table.ts` composes those groups and rejects duplicate route keys.
+`route-table.ts` composes those groups and rejects duplicate route keys. It
+is the list of route groups; do not repeat it in prose.
 
 Each route also declares its tool beside it (ADR-0095): the facts an agent
 needs to call it, or why it is no tool. `tool-catalogue.ts` derives the tools

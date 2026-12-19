@@ -1,5 +1,34 @@
 # Cost model
 
+## Summary
+
+**About $12.45 a month at list price** for 2 to 3 hours of play most nights (75 running hours), of which about $3 is
+fixed storage. An AWS account on the Free Plan pays less while its credits last. The default budget alert is $20 a
+month (`monthly_budget_usd` in `infra/terraform-guardrails`).
+
+One decision moves the bill more than any other: **stop when nobody plays.** The same host left on all month is about
+$90.86. That is why a stop that fails is treated as an incident.
+
+The panel's home page shows this month's spend to a holder of `cost.read`
+([ADR-0124](adr/0124-the-root-home-shows-this-months-spend-to-holders-of-cost-read.md)).
+
+## What this model covers
+
+The figures below were measured in August 2026 for **one persistent host** with a data volume, reached over ZeroTier.
+Later changes are not in the worked example:
+
+| Change | Effect on the model | Decision |
+| --- | --- | --- |
+| A host launched for each session | No data volume and no root volume between sessions; the world is restored from S3. The fixed EBS lines fall away. See [With several worlds](#with-several-worlds) | [ADR-0054](adr/0054-place-a-session-on-a-host-with-room.md) |
+| Spot for launched hosts, behind a switch | A lower hourly rate, plus a session volume while a session runs. The record gives about $0.05 an hour for `m7i-flex.large` against about $0.115 on-demand | [ADR-0102](adr/0102-spot-for-cold-launched-hosts-with-a-session-volume.md) |
+| A domain for the panel and world names | One Route 53 hosted zone, a fixed monthly charge. An install without a domain has none | [ADR-0112](adr/0112-install-from-aws-cloudshell-with-nothing-but-an-aws-account.md) |
+| Release files stored by content | A file shared by several releases is stored once | [ADR-0080](adr/0080-store-release-files-by-content.md) |
+
+The total for a deployment that uses only launched hosts has not been measured. Until it is, read the worked example
+as the upper bound for one host.
+
+## Rates
+
 Current rates verified for `eu-central-1`: Free-Plan-eligible `m7i-flex.large` at **$0.11471 per hour**,
 `r8i-flex.large` at **$0.15920 per hour**, and gp3 at **$0.0952 per GB-month**, read from AWS APIs on 2026-08-13;
 public IPv4 is **$0.005 per hour**, verified against [Amazon VPC pricing](https://aws.amazon.com/vpc/pricing/). S3 and
@@ -36,9 +65,9 @@ monthly cost =
   about $90.86 at the current list rate, before Free Plan credits. See
   [ADR-0006](adr/0006-on-demand-start-and-idle-shutdown.md).
 
-There used to be a second, and it multiplied with the first: Spot instead of on-demand. It is deferred, and worth about
-$8 a month against a large amount of machinery. See [ADR-0032](adr/0032-on-demand-single-instance.md) and
-[ADR-0027](adr/0027-spot-request-shape.md).
+A second decision multiplies with the first: Spot instead of on-demand. The worked example below does not use it. It
+is built for launched hosts, behind a switch
+([ADR-0102](adr/0102-spot-for-cold-launched-hosts-with-a-session-volume.md)).
 
 ## Drivers
 
@@ -378,7 +407,8 @@ are the public pack and the self-triggering pipeline, and both are cheap to clos
 In order of when they go in.
 
 1. **AWS Budgets alarm before the first long-running resource exists.** Not after the first surprising bill.
-   Notify by chat and email. **Done 2026-08-12:** $20 monthly, alerts at 80% forecasted and 95% actual. Two caveats
+   Notify by chat and email. **Done:** $20 monthly by default, with alerts at 100% forecasted and 100% actual
+   (`infra/terraform-guardrails/main.tf`). Two caveats
    recorded in [the runbook](runbook.md#account-bootstrap): the forecast alert cannot fire until AWS has history for the
    account, and while credits cover the bill on the Free plan the budget may read zero — verify it reports real usage
    once something has run, and filter the charge type if it does not.
@@ -443,9 +473,9 @@ boot — which is the part with the most transferable engineering in it.
 
 ### How often Spot actually interrupts
 
-**Retained for the day Spot is reconsidered, not live.**
-[ADR-0032](adr/0032-on-demand-single-instance.md) runs on-demand, so nothing in this section is currently in force.
-It is kept because re-finding the data costs more than keeping it.
+This section was written while Spot was deferred. Spot is now built for launched hosts
+([ADR-0102](adr/0102-spot-for-cold-launched-hosts-with-a-session-volume.md)); a measured interruption and move is in
+[measurements.md](measurements.md).
 
 AWS's Spot Instance Advisor reports interruption frequency in bands — under 5%, 5–10%, 10–15%, 15–20%, over 20% — measured
 as the rate at which capacity was reclaimed over the trailing month. The historical average across regions and instance
@@ -493,7 +523,7 @@ also happens to be the server your friends play on.** It does not need a discoun
 
 ## To verify
 
-- [x] Region choice: `eu-central-1`; Spot is deferred, so its price history is not an M0 input.
+- [x] Region choice: `eu-central-1`.
 - [x] Current public IPv4 hourly rate: $0.005, verified 2026-08-13.
 - [x] gp3 rate in the chosen region: $0.0952/GB-month; measured data fits the chosen 20 GB volume.
 - [ ] Free-tier allowances currently applying to this account for Lambda, CloudFront and data transfer.

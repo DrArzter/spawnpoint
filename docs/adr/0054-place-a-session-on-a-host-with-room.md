@@ -29,7 +29,7 @@ of them is a whole machine with a whole public address, so three small worlds on
 hosts are billed only while somebody plays, which keeps the fixed cost at nothing, but three of them cost roughly what
 one machine with room for all three would.
 
-**Where this goes if it is ever handed to more people.** The [README](../../README.md#non-goals) says this is not a
+**Where this goes if it is ever handed to more people.** The [architecture](../architecture.md#principles) says this is not a
 hosting product, and that stays true. But the shape that would make it one is a fleet of workers packed with many small
 servers, and a fleet that terminates itself when the last one leaves. Recording the seam now, while the panel has
 three games and one group, is cheaper than discovering it under load.

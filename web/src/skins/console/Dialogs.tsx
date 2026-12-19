@@ -23,6 +23,7 @@ import { Status } from "./ui/Status";
 import { TrackList, TrackTitle, type Track } from "./ui/TrackList";
 import { Skeleton } from "./ui/Skeleton";
 import { t } from "../../i18n";
+import { noteTip } from "../../components/ui/Tooltip";
 
 // Dialogs and side panels (spec §6.7). The scope dialog lives in Scope.tsx.
 
@@ -272,7 +273,7 @@ function GameSettingInput({ field }: Readonly<{ field: GameSettingField }>) {
     case "toggle":
       return (
         <div className="c-sheet-switch">
-          <span className="c-field-label" data-tip={field.hint} tabIndex={field.hint ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>{field.label}</span>
+          <span className="c-field-label" {...noteTip(field.hint)}>{field.label}</span>
           <Toggle action={field.toggle} checked={field.checked} label={field.label} />
         </div>
       );

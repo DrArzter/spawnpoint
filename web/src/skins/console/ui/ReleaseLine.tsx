@@ -1,4 +1,5 @@
 import type { ReleaseStop } from "../../../core/release-line";
+import { noteTip } from "../../../components/ui/Tooltip";
 import { cx } from "../../../lib/cx";
 
 /** The most ticks a stop draws; the line's words name every world. */
@@ -15,7 +16,7 @@ export function ReleaseLine({ stops, label, className }: Readonly<{ stops: reado
   if (stops.length === 0) return null;
   const last = stops.length - 1;
   return (
-    <span aria-label={label} className={cx("c-rline", className)} data-tip={label} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}>
+    <span aria-label={label} className={cx("c-rline", className)} {...noteTip(label)} role="img">
       {stops.map((stop, index) => "skipped" in stop
         ? <span aria-hidden="true" className="c-rline-stop c-rline-skip" key={`+${index}`}>+{stop.skipped}</span>
         : (

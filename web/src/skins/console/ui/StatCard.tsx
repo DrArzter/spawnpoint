@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { Card } from "./Card";
 import { Skeleton } from "./Skeleton";
+import { noteTip } from "../../../components/ui/Tooltip";
 
 /**
  * A measured value: its label, a detail line (a peak and its time, an
@@ -15,9 +16,9 @@ export function StatCard({ label, value, unit, tip, detail, children }: Readonly
     <Card body="bare" className="c-stat" label={label}>
       <div className="c-stat-head">
         <span className="c-stat-label">{label}</span>
-        {detail && <span className="c-stat-detail" data-tip={typeof detail === "string" ? detail : undefined}>{detail}</span>}
+        {detail && <span className="c-stat-detail" data-cut={typeof detail === "string" ? detail : undefined}>{detail}</span>}
       </div>
-      <div className="c-stat-value" data-tip={hint} tabIndex={hint ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>
+      <div className="c-stat-value" {...noteTip(hint)}>
         {value === null ? <span className="c-faint">—</span> : <>{value}{unit && <span className="c-stat-unit">{unit}</span>}</>}
       </div>
       {children}

@@ -20,6 +20,7 @@ import { Status, StatusMark, statusTone } from "./ui/Status";
 import { Tick } from "./ui/Tick";
 import { TrackList, TrackTitle } from "./ui/TrackList";
 import { t } from "../../i18n";
+import { noteTip } from "../../components/ui/Tooltip";
 
 /** A refresh drawn as an icon needs one even when the model gave it none. */
 export function withIcon(action: Action, icon: Action["icon"]): Action {
@@ -211,7 +212,7 @@ export function ByStateKey({ rows }: Readonly<{ rows: readonly WorldRow[] }>) {
  */
 function Segment({ state: { status, count } }: Readonly<{ state: Readonly<{ status: Readonly<{ kind: string; label: string }>; count: number }> }>) {
   const said = `${status.label} ${count}`;
-  return <span aria-label={said} className={`c-bystate-seg c-bystate-${status.kind}`} data-tip={said} role="img" style={{ flexGrow: count }} tabIndex={0 /* NOSONAR focusable tooltip trigger */} />;
+  return <span aria-label={said} className={`c-bystate-seg c-bystate-${status.kind}`} role="img" style={{ flexGrow: count }} {...noteTip(said)} />;
 }
 
 export function ByState(props: Readonly<{ rows: readonly WorldRow[] } & ({ compact: true } | { compact?: false; list: string; onState: (label: string) => void })>) {
@@ -221,7 +222,7 @@ export function ByState(props: Readonly<{ rows: readonly WorldRow[] } & ({ compa
       <span className="c-bystate c-bystate-compact">
         <span className="c-bystate-bar">{states.map((state) => <Segment key={state.status.label} state={state} />)}</span>
         {/* Each count stands beside its state's own mark, its word the tooltip, so a reader tells them apart. */}
-        <span className="c-bystate-counts">{states.map(({ status, count }) => <span aria-label={`${count} ${status.label}`} className={`c-bystate-count c-tone-${statusTone(status.kind)}`} data-tip={status.label} key={status.label} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}><StatusMark kind={status.kind} /><b>{count}</b></span>)}</span>
+        <span className="c-bystate-counts">{states.map(({ status, count }) => <span aria-label={`${count} ${status.label}`} className={`c-bystate-count c-tone-${statusTone(status.kind)}`} key={status.label} role="img" {...noteTip(status.label)}><StatusMark kind={status.kind} /><b>{count}</b></span>)}</span>
       </span>
     );
   }

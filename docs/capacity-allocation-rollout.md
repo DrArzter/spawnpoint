@@ -1,5 +1,9 @@
 # Capacity allocation rollout
 
+**A finished record, with one item open.** Placement on shared and launched hosts has been in production since
+2026-09-22. The phase-10 acceptance run was never written up as a report. How placement works today is in
+[architecture.md](architecture.md#hosts-and-world-data) and [workflows/README.md](../workflows/README.md).
+
 How [ADR-0054](adr/0054-place-a-session-on-a-host-with-room.md) reaches production without a cutover that can strand a
 world. The pattern is the one [Lifecycle V2](lifecycle-v2-rollout.md) used: the domain model first, pure and tested;
 data and storage next, inert; the host-side contract before any workflow depends on it; the workflow change last, behind

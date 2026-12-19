@@ -1,3 +1,5 @@
+// A console primitive. Its contract is in web/DESIGN.md "Primitives".
+
 import { DialogFrame } from "./Dialog";
 import type { ComponentProps } from "react";
 

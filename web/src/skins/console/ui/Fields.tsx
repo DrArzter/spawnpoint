@@ -4,6 +4,7 @@ import type { Action } from "../../../core/actions";
 import { Icon } from "../../../icons";
 import { cx } from "../../../lib/cx";
 import { actionTip } from "./ActionButton";
+import { noteTip } from "../../../components/ui/Tooltip";
 
 /*
  * Form controls. A Field gives its control a label above it and, when the
@@ -46,7 +47,7 @@ export function Field({ label, error, hint, end, group = false, className, child
         <span className="c-field-label-row">
           <span className="c-field-label-start">
             {group ? <span aria-hidden="true" className="c-field-label">{label}</span> : <label className="c-field-label" htmlFor={id}>{label}</label>}
-            {hint && <span aria-label={hint} className="c-field-hint" data-tip={hint} role="img" tabIndex={0 /* NOSONAR focusable tooltip trigger */}><Icon name="info" size={16} /></span>}
+            {hint && <span aria-label={hint} className="c-field-hint" role="img" {...noteTip(hint)}><Icon name="info" size={16} /></span>}
           </span>
           {end}
         </span>

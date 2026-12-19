@@ -1,3 +1,5 @@
+// Bones: the controllers that build each page's model for the skin (web/README.md "Structure").
+
 import { useEffect, useState } from "react";
 
 import type { ApiFailureKind, ConsoleEntry, ActiveSession } from "../api/contract";

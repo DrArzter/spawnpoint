@@ -1,3 +1,4 @@
+// The `SpendSource` port (lambdas/src/handlers/api/README.md "Ports and wiring").
 // This month's AWS spend (ADR-0124): the port that reads it and the pure
 // shaping of what it returns. Amounts are counted in cents, so a sum of many
 // small daily amounts does not drift.

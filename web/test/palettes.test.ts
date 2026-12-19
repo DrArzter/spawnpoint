@@ -88,6 +88,17 @@ for (const palette of PALETTES) for (const theme of ["light", "dark"] as const) 
   });
 }
 
+for (const palette of PALETTES) for (const theme of ["light", "dark"] as const) {
+  test(`palette ${palette}, ${theme}: each of the six person colours carries its initials at 4.5:1 and is no status tone`, () => {
+    const t = tokens(palette, theme);
+    for (let hue = 1; hue <= 6; hue += 1) {
+      const colour = t[`person-${hue}`]!;
+      assert.ok(contrast(t["person-ink"]!, colour) >= 4.5, `person-${hue}: ${contrast(t["person-ink"]!, colour).toFixed(2)}`);
+      for (const status of ["ok", "warn", "err"] as const) assert.notEqual(colour.toLowerCase(), t[status]!.toLowerCase(), `person-${hue} is not ${status}`);
+    }
+  });
+}
+
 test("every allowance names a pair that is really under the line, so none outlives its reason", () => {
   for (const [key, others] of Object.entries(HUE_ALLOWED)) {
     const [palette, theme] = key.split(" ") as [string, Theme];

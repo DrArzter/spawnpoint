@@ -1,5 +1,7 @@
 import { action } from "../../core/actions";
-import type { AttentionRow, HostRow, RootHomeModel } from "../../core/models";
+import type { AttentionRow, HostRow, InboxRow, RootHomeModel } from "../../core/models";
+import { weekOf } from "../../core/week";
+import { formatDay } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { ActionButton } from "./ui/ActionButton";
 import { ByState, ByStateKey } from "./Home";
@@ -7,8 +9,9 @@ import { inboxTracks } from "./InboxPanel";
 import { Players, Uptime } from "./WorldFacts";
 import { Address } from "./ui/Address";
 import { Card, countOf } from "./ui/Card";
+import { DayStrip, type Day } from "./ui/DayStrip";
 import { Empty, LoadError } from "./ui/Empty";
-import { GameName, WorldName } from "./ui/GameGlyph";
+import { GameName, WorldName, gameTint } from "./ui/GameGlyph";
 import { Meter, MeterSkeleton } from "./ui/Meter";
 import { useDashboard } from "./ui/Dashboard";
 import { Page } from "./ui/Page";
@@ -110,8 +113,10 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
       />
     </Card>
   );
-  // The default layout (ADR-0128) reads in the order the bands had: Running now and Needs attention, Notifications
-  // beside Worlds by game and Hosts, This month across the foot. Notifications, the one list that can grow, takes the
+  // The week reads the same inbox as Notifications, so it shows while that list does and leaves with its failure.
+  const week = model.notifications.status !== "error" && <LastDays loading={model.notifications.status === "loading"} rows={model.notifications.status === "ready" ? model.notifications.value : []} />;
+  // The default layout (ADR-0128) reads in the order the bands had: Running now and Needs attention, the week across,
+  // Notifications beside Worlds by game and Hosts, This month across the foot. Notifications, the one list that can grow, takes the
   // free height where the cards stack. Hosts show only while a host runs: Running now already says when nothing does.
   const dashboard = useDashboard({
     identityId: model.identityId ?? "",
@@ -119,11 +124,12 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
     cards: [
       { id: "running", title: t("home.runningNow"), node: running, place: { x: 0, y: 0, w: 7, h: 4 } },
       { id: "attention", title: t("home.needsAttention"), node: attention, place: { x: 7, y: 0, w: 5, h: 4 } },
-      { id: "notifications", title: t("inbox.title"), node: notifications, place: { x: 0, y: 4, w: 4, h: 7 }, grows: true },
-      { id: "games", title: t("home.worldsByGame"), node: games, place: { x: 4, y: 4, w: 8, h: 3 } },
-      { id: "hosts", title: t("home.hosts"), node: hosts && model.hostCount > 0 ? hosts : null, place: { x: 4, y: 7, w: 8, h: 4 } },
+      { id: "week", title: t("home.lastDays", { count: WEEK_DAYS }), node: week || null, place: { x: 0, y: 4, w: 12, h: 2 } },
+      { id: "notifications", title: t("inbox.title"), node: notifications, place: { x: 0, y: 6, w: 4, h: 7 }, grows: true },
+      { id: "games", title: t("home.worldsByGame"), node: games, place: { x: 4, y: 6, w: 8, h: 3 } },
+      { id: "hosts", title: t("home.hosts"), node: hosts && model.hostCount > 0 ? hosts : null, place: { x: 4, y: 9, w: 8, h: 4 } },
       // The figures and their chart need the width of two cells and the height of the chart.
-      { id: "thisMonth", title: t("home.thisMonth"), node: model.thisMonth ? <ThisMonth spend={model.thisMonth} /> : null, place: { x: 0, y: 11, w: 12, h: 6 }, minW: 8, minH: 5, block: true },
+      { id: "thisMonth", title: t("home.thisMonth"), node: model.thisMonth ? <ThisMonth spend={model.thisMonth} /> : null, place: { x: 0, y: 13, w: 12, h: 6 }, minW: 8, minH: 5, block: true },
     ],
   });
   return (
@@ -131,6 +137,31 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
       <PageHeader actions={dashboard.actions} title={t("shell.home")} />
       {dashboard.body}
     </Page>
+  );
+}
+
+const WEEK_DAYS = 7;
+
+/**
+ * The last seven days of the inbox as a strip, today last: a bar for each entry in its game's tint, so a week of
+ * play reads at a glance. A still band, the same height loading, empty and full.
+ */
+export function LastDays({ rows, loading = false, now = Date.now() }: Readonly<{ rows: readonly InboxRow[]; loading?: boolean; now?: number }>) {
+  const week = weekOf(rows, now, WEEK_DAYS);
+  const days: Day[] = week.map((day) => {
+    const { name, full } = formatDay(day.start);
+    return {
+      id: String(day.start),
+      name,
+      label: t("home.dayCount", { date: full, count: day.rows.length }),
+      today: day.today,
+      marks: day.rows.map((row) => ({ id: row.id, tint: gameTint(row.game?.presentation.tint ?? null), kind: row.status.kind, tip: row.text })),
+    };
+  });
+  return (
+    <Card body="flush" count={loading ? null : week.reduce((sum, day) => sum + day.rows.length, 0)} title={t("home.lastDays", { count: WEEK_DAYS })}>
+      <DayStrip days={days} label={t("home.lastDays", { count: WEEK_DAYS })} loading={loading} />
+    </Card>
   );
 }
 

@@ -723,7 +723,7 @@ export const ru: Catalogue = {
   "landing.stepReleasingHost": "Освобождение хоста",
   "landing.hostShuttingDown": "Выключается",
   "landing.wayRefused": "Мир уже запущен.",
-  "landing.gamesMore": "Место для следующей",
+  "landing.gamesMore": "Скоро будут ещё",
   "landing.gamesTitle": "Пять игр на полке.",
   "landing.waysTitle": "Зовите откуда угодно.",
   "landing.wayPanel": "В панели",

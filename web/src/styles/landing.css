@@ -272,7 +272,8 @@
 /* A beat is a control: it shows its part of the session on the stage. */
 .landing-beat {
   display: grid;
-  grid-template-rows: 156px auto auto;
+  /* The words take what is left, so every beat's name starts on one line under the rail. */
+  grid-template-rows: 156px auto minmax(0, 1fr);
   min-width: 0;
   padding: 0 0 12px;
   border: 0;
@@ -540,15 +541,21 @@
   border-top: 0;
 }
 
-.landing-way-row {
-  flex-wrap: wrap;
-  gap: 8px 12px;
+/* A way's control stands over its state, in every state and language: a cell never changes its height. */
+.landing-trio-ways .landing-way-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   color: var(--c-ink);
 }
 
-/* A way's control and state take a second line where the cell is narrow, so its row is as tall as they need. */
 .landing-trio-ways .landing-cell {
   grid-template-rows: minmax(44px, auto) auto;
+}
+
+/* The stage's hero gives its step the room to be read whole. */
+.landing-shell .landing-stage .c-hero-facts {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.9fr);
 }
 
 /* The way that asked for this session: its cell's top rule is lit. */
@@ -816,21 +823,49 @@
   line-height: 24px;
 }
 
-@media (max-width: 959px) {
-  .landing-top {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .landing-hero-world {
-    display: none;
-  }
-
+/* Under 1120px a headline stands over its picture, so a cell keeps the width its words need. */
+@media (max-width: 1119px) {
   .landing-section {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .landing-section h2 {
     max-width: none;
+  }
+}
+
+/* A tablet keeps the hero's world, smaller. */
+@media (min-width: 760px) and (max-width: 959px) {
+  .landing-top {
+    gap: 24px;
+  }
+
+  .landing-hero-world {
+    gap: 16px;
+    padding-right: 0;
+  }
+
+  .landing-hero-world .landing-world {
+    width: clamp(132px, 17vw, 180px);
+  }
+
+  .landing-hero-world .landing-friends {
+    grid-template-columns: repeat(2, 20px);
+    gap: 6px;
+  }
+
+  .landing-hero-world .landing-friend {
+    width: 20px;
+    height: 20px;
+  }
+
+  .landing-beat-words {
+    padding-inline: 8px;
+  }
+
+  .landing-beat-name {
+    font-size: 15px;
+    line-height: 20px;
   }
 }
 
@@ -850,6 +885,38 @@
 
 /* A phone reads the evening downwards: the rail stands at the start, a beat in each row. */
 @media (max-width: 759px) {
+  .landing-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing-hero-world {
+    display: none;
+  }
+
+  /* The stage's hero on a phone: the step takes the first row whole; the players and the address share the next. */
+  .landing-shell .landing-stage .c-hero-facts {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .landing-shell .landing-stage .c-hero-fact:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .landing-shell .landing-stage .c-hero-fact:nth-child(2) {
+    border-top: 1px solid var(--c-line);
+    border-left: 0;
+  }
+
+  .landing-shell .landing-stage .c-hero-address {
+    grid-column: auto;
+    border-left: 1px solid var(--c-line);
+  }
+
+  .landing-trio-ways .landing-way-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
   .landing-evening {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -966,6 +1033,7 @@
   /* A way's control and state stand under its name: the three states start on one edge. */
   .landing-trio-ways .landing-cell {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
     gap: 10px;
   }
 
@@ -979,6 +1047,32 @@
 @media (max-width: 599px) {
   .landing-bar .btn {
     padding: 0 12px;
+  }
+}
+
+/* A narrow phone: a cell's picture stands under its words, and each fact of the stage's hero takes a row. */
+@media (max-width: 439px) {
+  :is(.landing-trio-build, .landing-trio-rules) .landing-cell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .landing-stage {
+    --landing-hero-h: 268px;
+  }
+
+  .landing-shell .landing-stage .c-hero-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing-shell .landing-stage .c-hero-address {
+    border-left: 0;
+  }
+
+  .landing-trio-ways .landing-way-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
   }
 }
 

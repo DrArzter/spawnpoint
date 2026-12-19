@@ -722,7 +722,7 @@ export const en = {
   "landing.stepReleasingHost": "Releasing the host",
   "landing.hostShuttingDown": "Shutting down",
   "landing.wayRefused": "The world is already up.",
-  "landing.gamesMore": "Room for the next one",
+  "landing.gamesMore": "More to come",
   "landing.gamesTitle": "Five games on the shelf.",
   "landing.waysTitle": "Ask from anywhere.",
   "landing.wayPanel": "In the panel",

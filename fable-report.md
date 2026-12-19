@@ -26,13 +26,24 @@ Branch `landing-b`. Demo: `http://localhost:5322/` (hold a beat with `?stage=ask
 - `tsc --noEmit`: clean.
 - Tests run: door-stage, landing, messages, front-door-copy, front-door-tokens, door-example, console-css,
   console-page, console-ui, console-markers, home-route, game-marks, palettes, ui-audit-states.
-- UI gate on the five landing routes: 410 probes, 0 findings.
+- UI gate on the five landing routes at its full 40px stride: 410 probes, 0 findings.
+- Own sweep: 320 to 1920 in 40px steps, both themes, en and ru, five stage states: 820 pages.
 - Not run (left to CI): the whole suite, `npm run build`, the full gate.
 
 ## Screenshots
 
 `fable-shots/`: 1600, 1280 and 390 in light and dark (held on `join`), `-wakes`, `-sleeps`, `-ru`, and the signed-in
 page with reduced motion.
+
+## Width sweep fixes
+
+- 320-400: a cell's picture stands under its words (ru words ran into the picture); the stage hero's facts take a row each.
+- 320-759: the stage hero's step has its own row, so the step and its time are not cut.
+- 760-959: the hero keeps its world (smaller); beat names start on one line under the rail.
+- 760-1920: a way's control stands over its state; before, the state wrapped in some states and languages.
+- 960-1119: the headline stands over its panel; before, ru cells had five lines of text.
+- Left as is: at 320 in ru one beat name takes three lines.
+- Before and after: `fable-shots/sweep-before-*.png`, `fable-shots/sweep-after-*.png`.
 
 ## Open points
 

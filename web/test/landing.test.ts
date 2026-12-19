@@ -29,7 +29,7 @@ test("the shelf shows every game module Spawnpoint ships, by its own name, tint 
   assert.equal(shelf.length, 5, "the headline says five");
   assert.match(en["landing.gamesTitle"] as string, /^Five games/);
   const markup = renderToStaticMarkup(createElement(Shelf, { games: shelf, labelledBy: "games" }));
-  assert.deepEqual([...markup.matchAll(/class="landing-game-name">([^<]+)</g)].map((match) => match[1]), [...shelf.map((game) => game.displayName), "Room for the next one"]);
+  assert.deepEqual([...markup.matchAll(/class="landing-game-name">([^<]+)</g)].map((match) => match[1]), [...shelf.map((game) => game.displayName), "More to come"]);
   assert.match(markup, /landing-tint-teal.*landing-tint-amber.*landing-tint-rose.*landing-tint-sky.*landing-tint-leaf.*landing-game-next/s, "each game under its own tint, the open place last");
   assert.doesNotMatch(markup, /landing-game-letter|landing-game-code/, "every game draws its own mark, and no tile prints a code");
   for (const game of shelf) assert.doesNotMatch(markup, new RegExp(`>${game.code}<`), `${game.id}: no short code`);

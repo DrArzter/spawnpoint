@@ -117,16 +117,19 @@ for games with friends. The sign-in pages keep the console's example in their ba
   `PageHeader` at `level={2}` with the state and a working Start or Stop, the session's `Hero`, and the facts (host,
   release, latest backup). It has no list. It stands in a framed window in the night and keeps one height in every
   state: while the world is stopped, `StageRest` (the block asleep and `Storage only`) stands in the hero's place.
+  Inside the window the hero's step takes a wider column, and on a phone its own row, so a step is never cut.
 - **Three ways in.** `Ways` is one panel of three cells under the stage: the panel's button, the bot's
   `/server_start`, the agent's `start_world` and `stop_world`, each a control of the stage beside the same `Status`.
   The bot has no stop command, so its control is refused while the world is up. The way that asked is marked.
+  From 760px a way's control stands over its state, so a cell keeps one height in every state and language.
 - **The shelf.** `Shelf` shows every game module the repository ships (`shelfGames()` in `demo/data.ts`, held to
   `server/games/*/game.json` by `test/landing.test.ts`), each under its tint with its own mark at poster size and its
   name, then one open place in outline for the next module. The headline's count is the number of games. A pointed
   tile lights its own rail. A game's tint is one of `TINTS` in `ui/GameGlyph.tsx` (teal, amber, rose, sky, leaf).
 - **Drawn cells.** The build and the rules are each a headline beside one panel of three cells (`Trio`): what it is,
   and under it its thing drawn with the same blocks and squares. The headline and the panel share one centre line,
-  and every panel starts on the same column.
+  and every panel starts on the same column. Under 1120px the headline stands over its panel; under 440px a cell's
+  picture stands under its words.
 - **Controls.** Sign in in the bar is the one accent button of the front door. The night's own button `landing-go`
   (the band's ink as its fill) leads to the demo or the console. A drawing is never a control and is hidden from
   assistive technology; the stage's and the ways' controls are console `ActionButton`s.

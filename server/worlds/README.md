@@ -1,8 +1,12 @@
 # World catalog
 
-`catalog.json` contains only deployment-pinned legacy worlds and maps a player-facing world ID to an exact profile source. A world owns its save, runtime data and backup
-lineage; a profile owns Minecraft/loader configuration and mod authoring inputs. Several worlds may eventually use the
-same profile, but two different worlds never share a runtime directory.
+Every world is a record in the registry, `worlds/<world-id>/world.json` in the release bucket
+([ADR-0097](../../docs/adr/0097-every-world-is-a-record-in-the-registry.md)). `catalog.json` here is the host's
+fallback for a world that has no record. A world owns its save, runtime data and backups; a preset owns the game
+configuration and the mod inputs. Several worlds may use one preset, but two worlds never share a runtime directory.
+
+The host files and scripts still say `profile` where [CONTEXT.md](../../CONTEXT.md) says preset (`profile_source`,
+`world-profile.sh`). The stored names stay as they are.
 
 New worlds do not require a catalog edit in this repository. The control plane discovers presets from each game's
 configuration repository. On the first Start of a preset with a ready immutable release, it writes
@@ -20,8 +24,8 @@ release pointer and S3 backups, then leaves one small completed purge marker con
 stopped EC2 instance is not booted merely to delete cache, `start-session.sh` consumes those markers before preparing
 a later world with the same ID and removes only the named generation directories.
 
-The profile repository is pinned to a full Git commit. Updating that commit only makes new authoring input available;
-it does not change an active release. Release manifests still pin the resolved JAR bytes by SHA-256.
+The preset's repository is pinned to a full Git commit. Updating that commit only makes new input available; it does
+not change an active release. A release manifest pins each file by SHA-256.
 
 Optional per-world fields, each defaulting to the behaviour that predates its axis:
 
@@ -42,20 +46,6 @@ The catalog validator enforces the gate-versus-auth invariant statically: a worl
 non-gating connectivity is not a loadable catalog. An open server is always a diff someone wrote, never a default
 someone forgot.
 
-Inspect a catalog entry without changing the filesystem:
-
-```bash
-server/scripts/world-profile.sh world
-server/scripts/world-profile.sh vanilla
-```
-
-Prepare the isolated runtime directory:
-
-```bash
-SPAWNPOINT_WORLDS_DIRECTORY=/srv/spawnpoint/worlds \
-  server/scripts/prepare-world.sh vanilla
-```
-
-The operation writes `.spawnpoint-world.json` beside `data/` and `mods/`. Repeating it is safe. If the marker disagrees
-with the requested world, profile repository or pinned commit, it fails instead of reusing the directory. Changing a
-world's profile therefore requires an explicit migration rather than a catalog edit followed by an unsafe boot.
+`server/scripts/world-profile.sh <world>` prints an entry and changes nothing. `prepare-world.sh <world>` creates the
+world's directory and writes `.spawnpoint-world.json` beside `data/` and `mods/`. It is safe to repeat. When the
+marker disagrees with the requested world, repository or commit, it fails and does not reuse the directory.

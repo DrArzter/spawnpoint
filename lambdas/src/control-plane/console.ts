@@ -1,3 +1,5 @@
+// The console's gateway and record ports (lambdas/src/handlers/api/README.md "Ports and wiring").
+
 import type { ConsoleEntry, ConsoleStatus } from "../../../contract/console.ts";
 
 export type { ConsoleEntry, ConsoleStatus };

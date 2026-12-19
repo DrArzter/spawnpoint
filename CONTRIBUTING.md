@@ -1,7 +1,7 @@
 # Contributing
 
 Thank you for helping. Read [`AGENTS.md`](AGENTS.md) for the rules the code keeps, and [`CONTEXT.md`](CONTEXT.md) for
-the words it uses. Run the checks in the README's "Checking your work" before you open a pull request.
+the words it uses. Run `scripts/check.sh` before you open a pull request ([README](README.md#work-on-it)).
 
 ## Licence
 

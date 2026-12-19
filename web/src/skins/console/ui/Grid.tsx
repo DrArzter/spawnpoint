@@ -1,3 +1,5 @@
+// A console primitive. Its contract is in web/DESIGN.md "Primitives".
+
 import { createContext, type ReactNode } from "react";
 
 import { cx } from "../../../lib/cx";

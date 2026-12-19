@@ -1,3 +1,5 @@
+// A console primitive. Its contract is in web/DESIGN.md "Primitives".
+
 import type { StatusDescriptor } from "../../../core/status";
 import { Icon, type IconName } from "../../../icons";
 import { cx } from "../../../lib/cx";

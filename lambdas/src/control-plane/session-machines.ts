@@ -1,3 +1,5 @@
+// The `SessionMachines` port (lambdas/src/handlers/api/README.md "Ports and wiring").
+
 import type { StopPlayersPolicy } from "../domain/telegram-bot.ts";
 import type { Footprint, HostMarket, SessionPolicy } from "../domain/placement.ts";
 

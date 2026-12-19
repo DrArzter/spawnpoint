@@ -1,3 +1,5 @@
+// A console primitive. Its contract is in web/DESIGN.md "Primitives".
+
 import { useCallback, useId, useRef, useState } from "react";
 
 import type { Action } from "../../../core/actions";

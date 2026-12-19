@@ -1,3 +1,5 @@
+// A console primitive. Its contract is in web/DESIGN.md "Primitives".
+
 import { forwardRef, type MouseEvent } from "react";
 
 import type { Action } from "../../../core/actions";

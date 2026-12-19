@@ -1,5 +1,10 @@
 # Lifecycle V2 rollout
 
+**A finished record, kept for its invariants.** The cutover was on 2026-09-11. Phase 8, retiring V1, was not done and
+is not planned: the V1 workflows stay as the host step that V2 runs
+([ADR-0082](adr/0082-host-steps-run-through-ssm-documents.md)). How the workflows work today is in
+[workflows/README.md](../workflows/README.md).
+
 Lifecycle V2 was built beside the working M2 start/stop workflows and **cut over on 2026-09-11** — see *Current
 phase* below. Until then, production owner commands resolved `spawnpoint-start-server` and `spawnpoint-stop-server` and
 incomplete V2 resources received no traffic; every phase was independently committable and left the existing server

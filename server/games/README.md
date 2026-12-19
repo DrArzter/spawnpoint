@@ -6,8 +6,8 @@ A game is a directory holding `game.json`, `game.sh` and its Compose file
 slots, default auth, footprint, capabilities, release facts). `game.sh` holds what only the host needs — its Compose
 files and service — and the hooks, with a comment that gives the reason for each fact in the manifest. A new game is
 listed once more, in `lambdas/src/control-plane/game-modules.ts`; a test fails until it is. The contract is in
-[`_dispatch.sh`](_dispatch.sh); a world names its game in [the catalog](../worlds/catalog.json), and absence means
-minecraft, byte-identically.
+[`_dispatch.sh`](_dispatch.sh). A world names its game in its record; a record that names none is Minecraft
+([ADR-0089](../../docs/adr/0089-a-record-that-names-no-game-belongs-to-the-legacy-module.md)).
 
 A server that also talks to its clients on other ports lists them in `connect.extra_ports`
 (`[{"port": 16262, "protocol": "udp"}]` for Project Zomboid). Terraform opens each one beside the game's own port, and
@@ -55,7 +55,7 @@ and `server/tests/aws-release-builder-test.sh` fails when a declared resolver or
 
 ## Assume the server authenticates nobody
 
-`GAME_DEFAULT_AUTH` is a claim about **the server as this project runs it**, never about what the game supports.
+`default_auth` in `game.json` is a claim about **the server as this project runs it**, never about what the game supports.
 Write `none` unless a player's identity is actually verified by the configuration in this repository, and let the
 operator declare the stronger case per world.
 
@@ -100,7 +100,7 @@ A transport that more than one game speaks lives in [`_probes/`](_probes), with 
 `a2s-client.py` and `a2s.sh` ([ADR-0075](../../docs/adr/0075-a2s-as-a-probe-transport.md)), HTTP in `http-client.py`
 and `http.sh` ([ADR-0076](../../docs/adr/0076-http-and-telnet-probe-transports.md)), Source RCON in `rcon-client.py`
 and `rcon.sh` (Factorio and Project Zomboid). Its parser makes two
-readings agree before it prints a count. Every game names the port its probe speaks to as `GAME_PROBE_PORT`: RCON, a Steam query or a REST API. The
+readings agree before it prints a count. Every game names the port its probe speaks to as `probe_port` in `game.json`: RCON, a Steam query or a REST API. The
 port takes the slot's probe place and stays on `127.0.0.1`. A transport's credential lives in the host's runtime
 `.env`, never in a world setting or a world's archive, and an HTTP game's transport reduces its replies to counts, so
 no player name or address reaches the probe's log.
@@ -120,7 +120,7 @@ module takes part by:
 
 - publishing its host ports from those variables, defaulting to the game's own so an unplaced session is unchanged —
   the container side never changes;
-- naming `GAME_PROBE_PORT`, and reading its host side from `SPAWNPOINT_PROBE_PORT` where the probe speaks from the
+- naming `probe_port`, and reading its host side from `SPAWNPOINT_PROBE_PORT` where the probe speaks from the
   host. The dispatcher still reads `GAME_RCON_PORT` and exports `SPAWNPOINT_RCON_PORT`, the old names, for a module
   that has not moved;
 - shipping `GAME_FOOTPRINT_COMPOSE_FILE`, a two-line overlay that turns `SPAWNPOINT_FOOTPRINT_MEMORY_MIB` into the
@@ -130,7 +130,7 @@ module takes part by:
   overlay that puts the `spawnpoint.scrape`, `spawnpoint.scrape_port` and `spawnpoint.scrape_job` labels on the game's
   exporter and joins it to the `spawnpoint-observability` network, where the host's own tier
   (`observability/compose.host.yaml`) finds it. A game with no exporter declares neither;
-- declaring `GAME_SLOTTABLE`. `true` means a client connects to the port the address names and the server announces
+- declaring `slottable` in `game.json`. `true` means a client connects to the port the address names and the server announces
   no other. Project Zomboid tells its clients to continue on a second port, so it is `false` until its ini can be
   rendered from the slot, and a slot other than zero is refused for it with that reason.
 

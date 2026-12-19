@@ -91,7 +91,7 @@ export function without(layout: Tiling, id: string): Tiling {
 
 /** The tiling of the cards a person sees now: a card they do not see gives its room to its neighbours, as `without`. */
 export function project(layout: Tiling, shown: ReadonlySet<string>): Tiling {
-  return ids(layout).filter((id) => !shown.has(id)).reduce<Tiling>(without, layout);
+  return ids(layout).filter((id) => !shown.has(id)).reduce<Tiling>((tiling, id) => without(tiling, id), layout);
 }
 
 export const ids = (layout: Tiling): string[] => layout.bands.flatMap((band) => band.columns.flatMap((column) => column.tiles.map((tile) => tile.id)));

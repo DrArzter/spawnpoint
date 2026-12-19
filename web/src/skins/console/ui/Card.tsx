@@ -1,3 +1,5 @@
+// A console primitive. Its contract is in web/DESIGN.md "Primitives".
+
 import { useContext, type ReactNode } from "react";
 
 import type { Loading } from "../../../core/models";

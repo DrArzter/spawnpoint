@@ -1,3 +1,5 @@
+// A console primitive. Its contract is in web/DESIGN.md "Primitives".
+
 import type { Detail, DetailKey, DetailValue } from "../../../core/models";
 import { Icon } from "../../../icons";
 import { cx } from "../../../lib/cx";

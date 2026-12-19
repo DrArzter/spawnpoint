@@ -1,3 +1,5 @@
+// A console primitive. Its contract is in web/DESIGN.md "Primitives".
+
 import { useEffect, useRef } from "react";
 
 import type { StatusDescriptor, StatusKind } from "../../../core/status";

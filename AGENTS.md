@@ -32,6 +32,23 @@ Use one format per boundary. The words themselves (host, not instance; preset, n
 - A new storage key shape (a partition or sort key, an S3 prefix) gets one builder function that every reader and
   writer calls. Do not assemble the same key with a template string in a second place.
 
+## Documentation
+
+Start at [`docs/README.md`](docs/README.md). It lists every document and what it owns.
+
+- One owner per fact. Write a fact in the file that owns it and link to it from every other place. Do not repeat it.
+- A document changes in the same change as the code it describes. A document that disagrees with the code is a bug.
+- A new choice gets a new decision record and a line in [`docs/decisions.md`](docs/decisions.md). Do not edit the
+  reasoning of an old record; mark it superseded.
+- Write what is true now, in the present tense. No dated progress notes, command logs, finished plans or rollout
+  diaries: git history keeps those.
+- A code file that carries out a documented rule names the owning section in its header comment, as
+  `(web/DESIGN.md "Primitives")`. Do not restate the rule there.
+- A README says what its directory owns and the rules that hold there. It does not list files, fields or steps that
+  the code already states.
+- Say how a number was obtained (measured, with the date, or estimated) when someone will act on it.
+- Run `python3 scripts/check-links.py` after you move or rename a document.
+
 ## Web UI: consistency is a contract
 
 Before changing anything under `web/`, read `web/PRODUCT.md` and `web/DESIGN.md`. They describe product truth and the visual systems. A screenshot is evidence, not the component contract.

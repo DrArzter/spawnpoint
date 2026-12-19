@@ -120,7 +120,7 @@ test("console world: the World card draws hosting and game settings, the overflo
   assert.match(render({ session: spy("session.start", "Start") }), /c-btn-primary[^>]*data-action="session\.start"/);
 });
 
-test("console world: the list column keeps the tab and marks the current world; no live session has no hero", () => {
+test("console world: the list column keeps the tab and marks the current world; a world with no session keeps its banner", () => {
   const markup = render({ tab: "wipes" });
   assert.match(markup, /class="c-split"[^>]*data-selected="true"/, "the page sits in the shared split, its pane chosen");
   assert.match(markup, /data-pane=""/);
@@ -128,11 +128,11 @@ test("console world: the list column keeps the tab and marks the current world; 
   assert.match(markup, /aria-current="true"[^>]*href="#\/worlds\/minecraft\/survival\/wipes"/);
   assert.match(markup, /href="#\/worlds\/minecraft\/cinder\/wipes"/);
   const stopped = render({ glance: { live: false, players: null, address: null, launchedAt: null, busy: false } });
-  assert.doesNotMatch(stopped, /Session at a glance/);
-  assert.match(stopped, /No session/);
-  assert.doesNotMatch(stopped, /aria-label="Session"/, "the empty state stands in place of the card");
+  assert.match(stopped, /<section aria-label="Session at a glance" class="c-card c-card-panel c-hero c-hero-tint-teal"/, "the banner stands for a world that is off");
+  assert.doesNotMatch(stopped, /No session|<h2 data-rail="">Session</, "no empty card says what the header pill says");
   assert.match(render({ glance: undefined }), /<dt><span>Launched/, "without a hero the Session card keeps the launch");
-  assert.match(stopped, /<dt><span>Address/, "without a hero the World card keeps the address");
+  assert.match(render({ glance: undefined }), /<dt><span>Address/, "without a hero the World card keeps the address");
+  assert.equal(stopped.match(/<dt>(<span>)?Address/g)?.length, 1, "the banner holds the address, so the World card does not repeat it");
 });
 
 test("console world: the partial backup line and uptime read as the spec says", () => {

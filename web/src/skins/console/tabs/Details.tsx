@@ -31,7 +31,8 @@ export function DetailsTab({ model }: Readonly<{ model: WorldModel }>) {
   const session = model.sessionDetails.filter((detail) => detail.key === undefined || !hidden.includes(detail.key));
   const omit: DetailKey[] = [];
   if (model.availability.kind === "ready") omit.push("availability");
-  if (live) omit.push("address");
+  // The banner holds the address, or the words that stand for it.
+  if (model.glance) omit.push("address");
   const settings = model.more.filter((item) => CARD_ACTIONS.includes(item.id));
   // Spec §6.3.1: on a phone the card head keeps its title and shows these as icons, named and tooltipped by their labels.
   const phone = useMediaQuery("(max-width: 759px)");
@@ -81,6 +82,7 @@ function BackupCard({ model, overview }: Readonly<{ model: WorldModel; overview:
 
 function SessionSlot({ model, live, details }: Readonly<{ model: WorldModel; live: boolean | undefined; details: readonly Detail[] }>) {
   if (model.progress) return <OperationProgress model={model.progress} />;
-  if (live === false) return <Card title={t("world.session")}><Empty icon="power_settings_new" size="sm" title={t("world.noSession")} /></Card>;
+  // A world with no session has no session card: the banner stands above the tabs and the header pill says the state.
+  if (live === false) return null;
   return details.length > 0 ? <Card body="kv" live={live ? "beat" : undefined} title={t("world.session")}><DetailList columns="band" details={details} /></Card> : null;
 }

@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { COLUMNS, type CardRule } from "../src/core/home-layout.ts";
-import { boxes, drop, fromPlaces, ids, place, project, size, targetsAt, unsound, without, type TileBox, type Tiling } from "../src/core/home-tiles.ts";
+import { COLUMNS, boxes, drop, fromPlaces, ids, place, project, size, targetsAt, unsound, without, type CardRule, type TileBox, type Tiling } from "../src/core/home-tiles.ts";
 
-// The tiling proposed for ADR-0128: a hole and an overlap cannot be written down, what is kept is what is drawn, and
+// The tiling of ADR-0128: a hole and an overlap cannot be written down, what is kept is what is drawn, and
 // one function answers a drag for the preview and for the drop.
 
 // The Home cards, as RootHome places them.
@@ -57,7 +56,7 @@ test("a card dropped over or under another shares that card's column; the band g
   const next = drop(home(), rules, "attention", { card: "notifications", side: "bottom" })!;
   assert.deepEqual(at(next), { running: [0, 0, 12, 4], notifications: [0, 4, 4, 4], attention: [0, 8, 4, 3], games: [4, 4, 8, 3], hosts: [4, 7, 8, 4], thisMonth: [0, 11, 12, 6] });
   // Two rows cannot hold two cards of two rows each and stay two rows: the band grows by what is missing.
-  const tight: Tiling = { version: 2, bands: [{ columns: [{ w: 6, tiles: [{ id: "running", h: 3 }] }, { w: 6, tiles: [{ id: "attention", h: 3 }] }] }, { columns: [{ w: 12, tiles: [{ id: "games", h: 2 }] }] }] };
+  const tight: Tiling = { bands: [{ columns: [{ w: 6, tiles: [{ id: "running", h: 3 }] }, { w: 6, tiles: [{ id: "attention", h: 3 }] }] }, { columns: [{ w: 12, tiles: [{ id: "games", h: 2 }] }] }] };
   assert.deepEqual(at(drop(tight, rules, "games", { card: "running", side: "top" })!), { games: [0, 0, 6, 2], running: [0, 2, 6, 2], attention: [6, 0, 6, 4] });
 });
 

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { arrange, defaultLayout, gapAt, layoutKey, stretch, loadLayout, merge, move, parseLayout, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type HomeLayout } from "../src/core/home-layout.ts";
+import { arrange, defaultLayout, layoutKey, loadLayout, merge, parseLayout, readLayoutText, saveLayout, serialiseLayout, setHidden, step, type HomeLayout } from "../src/core/home-layout.ts";
+import { COLUMNS, unsound, type CardRule } from "../src/core/home-tiles.ts";
 
-// ADR-0128: the layout of the Home cards as a pure module. Cards never overlap, the space a moved card leaves
-// closes upwards, a card this person may not see keeps its place, and a stored value that does not pass is ignored.
+// ADR-0128: the layout a person keeps is a tiling and the cards they hid. It is read from this version's key, else
+// from version 1's boxes, and a value that does not pass counts as none.
 
 const rules: readonly CardRule[] = [
   { id: "a", x: 0, y: 0, w: 8, h: 4 },
@@ -15,155 +16,130 @@ const rules: readonly CardRule[] = [
 const all = new Set(rules.map((rule) => rule.id));
 const at = (layout: HomeLayout, shown: ReadonlySet<string> = all) => Object.fromEntries(arrange(layout, shown).map((card) => [card.id, [card.x, card.y, card.w, card.h]]));
 
-function overlapping(places: readonly CardPlace[]): boolean {
-  return places.some((a) => places.some((b) => a.id < b.id && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h));
+function whole(layout: HomeLayout, shown: ReadonlySet<string> = all): boolean {
+  const drawn = arrange(layout, shown);
+  const foot = Math.max(0, ...drawn.map((box) => box.y + box.h));
+  return drawn.reduce((cells, box) => cells + box.w * box.h, 0) === foot * COLUMNS && unsound(layout, rules) === null;
 }
 
-test("the default layout stands as its rules say, with no overlap", () => {
+function memory(start: Record<string, string> = {}) {
+  const items = new Map(Object.entries(start));
+  return { items, getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => void items.set(key, value), removeItem: (key: string) => void items.delete(key) };
+}
+
+test("the default layout stands as its rules say; rules that are no tiling give each card a band", () => {
+  assert.deepEqual(at(defaultLayout(rules)), { a: [0, 0, 8, 4], b: [8, 0, 4, 4], c: [0, 4, 12, 2], wide: [0, 6, 12, 5] });
+  const narrow: readonly CardRule[] = [{ id: "a", x: 0, y: 0, w: 10, h: 2 }, { id: "wide", x: 10, y: 0, w: 2, h: 5, minW: 8, minH: 5 }];
+  assert.deepEqual(at(defaultLayout(narrow), new Set(["a", "wide"])), { a: [0, 0, 12, 2], wide: [0, 2, 12, 5] });
+});
+
+test("a card this person may not see gives its room away and keeps its place", () => {
   const layout = defaultLayout(rules);
+  assert.deepEqual(at(layout, new Set(["a", "c", "wide"])), { a: [0, 0, 12, 4], c: [0, 4, 12, 2], wide: [0, 6, 12, 5] });
   assert.deepEqual(at(layout), { a: [0, 0, 8, 4], b: [8, 0, 4, 4], c: [0, 4, 12, 2], wide: [0, 6, 12, 5] });
-  assert.equal(overlapping(arrange(layout, all)), false);
 });
 
-test("a moved card takes its place, pushes down what it lands on, and the space it leaves closes upwards", () => {
-  const moved = move(defaultLayout(rules), all, "c", 0, 0);
-  assert.deepEqual(at(moved), { c: [0, 0, 12, 2], a: [0, 2, 8, 4], b: [8, 2, 4, 4], wide: [0, 6, 12, 5] });
-  assert.equal(overlapping(arrange(moved, all)), false);
-  // A card dropped under the last card comes up to it: no gap.
-  assert.deepEqual(at(move(defaultLayout(rules), all, "b", 8, 40)).b, [8, 11, 4, 4]);
+test("a hidden card's neighbours take its room; shown again it is a band at the end at its default height", () => {
+  const hidden = setHidden(defaultLayout(rules), rules, "b", true);
+  assert.deepEqual(hidden.hidden, ["b"]);
+  assert.deepEqual(at(hidden), { a: [0, 0, 12, 4], c: [0, 4, 12, 2], wide: [0, 6, 12, 5] });
+  assert.equal(setHidden(hidden, rules, "b", true), hidden, "hidden twice is hidden once");
+  const back = setHidden(hidden, rules, "b", false);
+  assert.deepEqual(back.hidden, []);
+  assert.deepEqual(at(back).b, [0, 11, 12, 4]);
+  assert.equal(whole(back), true);
 });
 
-test("moving down, a card passes the next one when its bottom edge crosses that card's middle, not before", () => {
+test("the arrow keys: across past the next column, up and down past the next card, then out of the band, then past the next band", () => {
   const layout = defaultLayout(rules);
-  assert.equal(move(layout, all, "a", 0, 1), layout, "one row down: its bottom is at the next card's middle, nothing changes");
-  assert.deepEqual(at(move(layout, all, "a", 0, 2)), { b: [8, 0, 4, 4], c: [0, 4, 12, 2], a: [0, 6, 8, 4], wide: [0, 10, 12, 5] });
+  assert.equal(step(layout, rules, all, "a", "left"), layout, "the first column has nothing before it");
+  const right = step(layout, rules, all, "a", "right");
+  assert.deepEqual([at(right).b![0], at(right).a![0]], [0, at(right).b![2]], "a stands after b");
+  const down = step(layout, rules, all, "a", "down");
+  assert.deepEqual(at(down), { b: [0, 0, 12, 4], a: [0, 4, 12, 4], c: [0, 8, 12, 2], wide: [0, 10, 12, 5] }, "out of its band, as a band of its own under it");
+  const further = step(down, rules, all, "a", "down");
+  assert.deepEqual([at(further).c, at(further).a], [[0, 4, 12, 2], [0, 6, 12, 4]], "then past the next band");
+  const joined = step(layout, rules, all, "c", "right");
+  assert.deepEqual(at(joined).c![1], 0, "a band of its own goes across into the band above it");
+  assert.equal(whole(joined), true);
+  assert.equal(step(layout, rules, all, "wide", "down"), layout, "the last band has nothing under it");
+  assert.equal(step(joined, rules, all, "wide", "left"), joined, "a card that needs eight columns does not fit beside three others");
+  for (const next of [right, down, further, joined]) assert.equal(whole(next), true);
 });
 
-test("a move keeps a card on the grid: no column before the first or past the twelfth", () => {
-  assert.deepEqual(at(move(defaultLayout(rules), all, "b", 40, 0)).b, [8, 0, 4, 4]);
-  assert.deepEqual(at(move(defaultLayout(rules), all, "b", -3, 0)).b.slice(0, 1), [0]);
-});
-
-test("a resize keeps the card's corner, its least size and the twelve columns; what it covers goes under it", () => {
-  const layout = defaultLayout(rules);
-  assert.deepEqual(at(resize(layout, all, rules, "a", 12, 4)), { a: [0, 0, 12, 4], b: [8, 4, 4, 4], c: [0, 8, 12, 2], wide: [0, 10, 12, 5] });
-  assert.deepEqual(at(resize(layout, all, rules, "a", 1, 1)).a, [0, 0, 3, 2], "3 columns and 2 rows at least");
-  assert.deepEqual(at(resize(layout, all, rules, "wide", 3, 2)).wide, [0, 6, 8, 5], "a card's own least size");
-  assert.deepEqual(at(resize(layout, all, rules, "b", 9, 99)).b, [8, 0, 4, 12], "never past the last column, never over 12 rows");
-});
-
-test("the keyboard: a column left or right, or past the next card above or below; the same layout when it cannot", () => {
-  const layout = defaultLayout(rules);
-  assert.equal(step(layout, all, "a", "up"), layout);
-  assert.equal(step(layout, all, "a", "left"), layout);
-  assert.equal(step(layout, all, "wide", "down"), layout);
-  assert.deepEqual(at(step(layout, all, "a", "down")), { b: [8, 0, 4, 4], c: [0, 4, 12, 2], a: [0, 6, 8, 4], wide: [0, 10, 12, 5] });
-  assert.deepEqual(at(step(layout, all, "c", "up")).c, [0, 0, 12, 2]);
-  const right = step(layout, all, "a", "right");
-  assert.equal(at(right).a[0], 1);
-  assert.equal(overlapping(arrange(right, all)), false);
-});
-
-test("a hidden card leaves no gap and comes back at the end", () => {
-  const hidden = setHidden(defaultLayout(rules), "c", true);
-  assert.deepEqual(at(hidden), { a: [0, 0, 8, 4], b: [8, 0, 4, 4], wide: [0, 4, 12, 5] });
-  assert.deepEqual(at(setHidden(hidden, "c", false)).c, [0, 9, 12, 2]);
-});
-
-test("a card this person may not see is not drawn and keeps its stored place for when the permission returns", () => {
-  const layout = defaultLayout(rules);
-  const without = new Set(["b", "c", "wide"]);
-  assert.deepEqual(at(layout, without), { b: [8, 0, 4, 4], c: [0, 4, 12, 2], wide: [0, 6, 12, 5] });
-  assert.deepEqual(at(layout, new Set(["c", "wide"])), { c: [0, 0, 12, 2], wide: [0, 2, 12, 5] }, "the space of cards not drawn closes");
-  const moved = move(layout, without, "wide", 0, 0);
-  assert.deepEqual(moved.cards.find((card) => card.id === "a"), layout.cards.find((card) => card.id === "a"));
-  assert.equal(overlapping(arrange(moved, all)), false, "when it returns, nothing overlaps");
-});
-
-test("a stored layout meets the cards the panel has now: an unknown card is dropped, a new one goes to the end", () => {
-  const stored: HomeLayout = { version: 1, cards: [{ id: "gone", x: 0, y: 0, w: 6, h: 2, hidden: false }, { id: "b", x: 0, y: 2, w: 4, h: 4, hidden: false }] };
-  const merged = merge(stored, rules);
-  assert.deepEqual(merged.cards.map((card) => card.id), ["b", "a", "c", "wide"]);
-  assert.deepEqual(at(merged), { b: [0, 0, 4, 4], a: [0, 4, 8, 4], c: [0, 8, 12, 2], wide: [0, 10, 12, 5] });
+test("a kept layout against the cards the panel knows: a card it lost is dropped, a new card is a band at the end", () => {
+  const stored = setHidden(defaultLayout(rules), rules, "c", true);
+  const fewer = rules.filter((rule) => rule.id !== "b");
+  assert.deepEqual(at(merge(stored, fewer)), { a: [0, 0, 12, 4], wide: [0, 4, 12, 5] });
+  const more: readonly CardRule[] = [...rules, { id: "new", x: 0, y: 11, w: 6, h: 3 }];
+  const merged = merge(stored, more);
+  assert.deepEqual(arrange(merged, new Set(more.map((rule) => rule.id))).at(-1), { id: "new", x: 0, y: 9, w: 12, h: 3 });
+  assert.deepEqual(merged.hidden, ["c"]);
+  assert.equal(merge(stored, rules), stored, "nothing to change is the same layout");
   assert.deepEqual(merge(null, rules), defaultLayout(rules));
 });
 
-test("a value that is not a version 1 layout is refused, whole", () => {
-  const good = { version: 1, cards: [{ id: "a", x: 0, y: 0, w: 8, h: 4, hidden: false }] };
-  assert.deepEqual(parseLayout(good, rules), good);
-  const card = good.cards[0]!;
-  const bad: unknown[] = [
-    null, "x", [], { version: 2, cards: [] }, { version: 1 }, { version: 1, cards: [null] },
-    { version: 1, cards: [{ ...card, x: -1 }] }, { version: 1, cards: [{ ...card, x: 6 }] }, { version: 1, cards: [{ ...card, w: 2 }] },
-    { version: 1, cards: [{ ...card, h: 1 }] }, { version: 1, cards: [{ ...card, h: 13 }] }, { version: 1, cards: [{ ...card, y: 1.5 }] },
-    { version: 1, cards: [{ ...card, hidden: "no" }] }, { version: 1, cards: [{ ...card, id: "" }] }, { version: 1, cards: [card, card] },
-    { version: 1, cards: [{ id: "wide", x: 0, y: 0, w: 6, h: 5, hidden: false }] },
+test("a layout passes through its text; a value that is no tiling is refused", () => {
+  const layout = setHidden(step(defaultLayout(rules), rules, all, "a", "down"), rules, "c", true);
+  assert.deepEqual(readLayoutText(serialiseLayout(layout), rules), layout);
+  assert.deepEqual(JSON.parse(serialiseLayout(layout)).version, 2);
+  const band = (w: number[], h = 4) => ({ columns: w.map((width, index) => ({ w: width, tiles: [{ id: ["a", "b", "c"][index], h }] })) });
+  const refused: unknown[] = [
+    null, "text", { version: 3, bands: [], hidden: [] }, { version: 2, bands: "x", hidden: [] },
+    { version: 2, bands: [band([8, 3])], hidden: [] },
+    { version: 2, bands: [band([8, 4]), band([8, 4])], hidden: [] },
+    { version: 2, bands: [band([10, 2])], hidden: [] },
+    { version: 2, bands: [band([8, 4], 1)], hidden: [] },
+    { version: 2, bands: [{ columns: [{ w: 8, tiles: [{ id: "a", h: 4 }] }, { w: 4, tiles: [{ id: "b", h: 2 }] }] }], hidden: [] },
+    { version: 2, bands: [band([8, 4])], hidden: ["a"] },
+    { version: 2, bands: [band([8, 4])], hidden: ["c", "c"] },
+    { version: 2, bands: [band([8, 4])], hidden: [7] },
+    { version: 2, bands: [{ columns: [{ w: 12, tiles: [{ id: "a", h: 4.5 }] }] }], hidden: [] },
   ];
-  for (const value of bad) assert.equal(parseLayout(value, rules), null, JSON.stringify(value));
-  assert.equal(readLayoutText("{not json", rules), null);
-  assert.deepEqual(readLayoutText(serialiseLayout(defaultLayout(rules), 2), rules), defaultLayout(rules), "an exported file reads back");
+  for (const value of refused) assert.equal(parseLayout(value, rules), null, JSON.stringify(value));
+  assert.equal(readLayoutText("{", rules), null);
 });
 
-test("the layout is kept under one key for each identity; a value that does not pass, or none, gives the default", () => {
-  const kept = new Map<string, string>();
-  const store = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => { kept.set(key, value); }, removeItem: (key: string) => { kept.delete(key); } };
-  assert.equal(layoutKey("identity-owner"), "spawnpoint.homeLayout.v1.identity-owner");
-  const moved = move(defaultLayout(rules), all, "c", 0, 0);
-  saveLayout(store, "one", moved, rules);
-  assert.deepEqual(JSON.parse(kept.get("spawnpoint.homeLayout.v1.one")!).cards[0], { id: "a", x: 0, y: 2, w: 8, h: 4, hidden: false }, "JSON, version 1, camelCase");
-  assert.deepEqual(loadLayout(store, "one", rules), moved);
-  assert.deepEqual(loadLayout(store, "two", rules), defaultLayout(rules), "another identity has its own");
-  kept.set(layoutKey("two"), "{\"version\":3}");
-  assert.deepEqual(loadLayout(store, "two", rules), defaultLayout(rules));
-  saveLayout(store, "one", defaultLayout(rules), rules);
-  assert.equal(kept.has(layoutKey("one")), false, "the default is not kept, so a later default reaches this person");
-  assert.deepEqual(loadLayout(null, "one", rules), defaultLayout(rules));
+test("version 1's boxes are read as a tiling, with the cards it hid; boxes that give no tiling are refused", () => {
+  const one = { version: 1, cards: [
+    { id: "a", x: 0, y: 0, w: 8, h: 4, hidden: false },
+    { id: "b", x: 8, y: 0, w: 4, h: 2, hidden: false },
+    { id: "c", x: 0, y: 4, w: 6, h: 2, hidden: true },
+    { id: "wide", x: 0, y: 9, w: 12, h: 5, hidden: false },
+  ] };
+  const read = parseLayout(one, rules)!;
+  assert.deepEqual(at(read), { a: [0, 0, 8, 4], b: [8, 0, 4, 4], wide: [0, 4, 12, 5] }, "the short card fills its band and the hole above the last card closes");
+  assert.deepEqual(read.hidden, ["c"]);
+  assert.equal(whole(read), true);
+  assert.equal(parseLayout({ version: 1, cards: [{ id: "wide", x: 0, y: 0, w: 4, h: 5, hidden: false }, { id: "a", x: 4, y: 0, w: 8, h: 4, hidden: false }] }, rules), null, "a card under its least width");
+  assert.equal(parseLayout({ version: 1, cards: [{ id: "a", x: 0, y: 0, w: 8, h: 4 }] }, rules), null);
 });
 
-test("a hole is closed on the screen: the card on its right grows left, a card at the row's end grows right, a card grows down to the foot", () => {
-  const boxes = [
-    { i: "a", x: 0, y: 0, w: 5, h: 4 },
-    { i: "b", x: 7, y: 0, w: 3, h: 4 },
-    { i: "c", x: 0, y: 4, w: 12, h: 2 },
-    { i: "d", x: 0, y: 6, w: 4, h: 2 },
-    { i: "e", x: 4, y: 6, w: 8, h: 5 },
-  ];
-  const drawn = Object.fromEntries(stretch(boxes).map((box) => [box.i, [box.x, box.y, box.w, box.h]]));
-  assert.deepEqual(drawn.b, [5, 0, 7, 4], "b takes the hole on its left and the one at the row's end");
-  assert.deepEqual(drawn.a, [0, 0, 5, 4], "a keeps its width: the hole went to its neighbour");
-  assert.deepEqual(drawn.d, [0, 6, 4, 5], "d is drawn down to the foot");
-  const cells = Object.values(drawn).reduce((sum, [, , w, h]) => sum + w! * h!, 0);
-  assert.equal(cells, 12 * 11, "every cell is drawn by one card");
+test("one builder gives the storage key, one for each identity and version", () => {
+  assert.equal(layoutKey("id-1"), "spawnpoint.homeLayout.v2.id-1");
+  assert.equal(layoutKey("id-1", 1), "spawnpoint.homeLayout.v1.id-1");
 });
 
-test("the card the person last sized is drawn at the size they chose; the input boxes are not changed", () => {
-  const boxes = [{ i: "a", x: 0, y: 0, w: 8, h: 4 }, { i: "b", x: 0, y: 4, w: 12, h: 2 }];
-  assert.deepEqual(stretch(boxes, { id: "a", across: true, down: true })[0], { i: "a", x: 0, y: 0, w: 8, h: 4 });
-  assert.deepEqual(stretch(boxes)[0], { i: "a", x: 0, y: 0, w: 12, h: 4 });
-  assert.equal(boxes[0]!.w, 8);
+test("the kept layout is read from this version's key, else from version 1's, else the default; a broken value counts as none", () => {
+  const moved = step(defaultLayout(rules), rules, all, "a", "down");
+  const one = JSON.stringify({ version: 1, cards: [{ id: "c", x: 0, y: 0, w: 12, h: 2, hidden: false }, { id: "a", x: 0, y: 2, w: 8, h: 4, hidden: false }, { id: "b", x: 8, y: 2, w: 4, h: 4, hidden: false }, { id: "wide", x: 0, y: 6, w: 12, h: 5, hidden: false }] });
+  assert.deepEqual(loadLayout(memory({ [layoutKey("me")]: serialiseLayout(moved), [layoutKey("me", 1)]: one }), "me", rules), moved);
+  assert.deepEqual(at(loadLayout(memory({ [layoutKey("me", 1)]: one }), "me", rules)), { c: [0, 0, 12, 2], a: [0, 2, 8, 4], b: [8, 2, 4, 4], wide: [0, 6, 12, 5] });
+  assert.deepEqual(loadLayout(memory({ [layoutKey("me")]: "{broken", [layoutKey("me", 1)]: one }), "me", rules).bands[0]!.columns[0]!.tiles[0]!.id, "c", "a broken value of this version falls back to version 1");
+  assert.deepEqual(loadLayout(memory({ [layoutKey("me")]: "{broken" }), "me", rules), defaultLayout(rules));
+  assert.deepEqual(loadLayout(memory({ [layoutKey("other")]: serialiseLayout(moved) }), "me", rules), defaultLayout(rules), "another identity's layout");
+  assert.deepEqual(loadLayout(null, "me", rules), defaultLayout(rules));
+  const refusing = { getItem: () => { throw new Error("no storage"); }, setItem: () => { throw new Error("no storage"); }, removeItem: () => { throw new Error("no storage"); } };
+  assert.deepEqual(loadLayout(refusing, "me", rules), defaultLayout(rules));
+  assert.doesNotThrow(() => saveLayout(refusing, "me", moved, rules));
 });
 
-test("a card the person made narrower still grows down into a hole, and one made shorter still grows across", () => {
-  const boxes = [
-    { i: "r", x: 0, y: 0, w: 5, h: 8 },
-    { i: "h", x: 5, y: 0, w: 4, h: 2 },
-    { i: "a", x: 9, y: 0, w: 3, h: 8 },
-  ];
-  assert.deepEqual(stretch(boxes, { id: "h", across: true, down: false })[1], { i: "h", x: 5, y: 0, w: 4, h: 8 }, "narrowed: it fills the room under it");
-  const wide = [{ i: "h", x: 0, y: 0, w: 8, h: 2 }, { i: "f", x: 0, y: 4, w: 12, h: 2 }];
-  assert.deepEqual(stretch(wide, { id: "h", across: false, down: true })[0], { i: "h", x: 0, y: 0, w: 12, h: 2 }, "shortened: it fills the room beside it");
-});
-
-test("a card dropped into a free gap narrower than itself takes the gap's width; a gap under its least width is no gap", () => {
-  const rules = [
-    { id: "r", x: 0, y: 0, w: 5, h: 8 },
-    { id: "h", x: 5, y: 0, w: 4, h: 2 },
-    { id: "a", x: 5, y: 8, w: 7, h: 6 },
-  ];
-  const shown = new Set(rules.map((rule) => rule.id));
-  const others = [{ i: "r", x: 0, y: 0, w: 5, h: 8 }, { i: "h", x: 5, y: 0, w: 4, h: 2 }];
-  const fitted = arrange(move(defaultLayout(rules), shown, "a", 5, 0, { pointer: { col: 10.5, row: 0.5 }, others, least: 3 }), shown).find((card) => card.id === "a");
-  assert.deepEqual([fitted?.x, fitted?.y, fitted?.w], [9, 0, 3], "beside Hosts, in the room on its right");
-  assert.equal(gapAt({ pointer: { col: 11, row: 0.5 }, others: [{ i: "h", x: 0, y: 0, w: 10, h: 2 }], least: 3 }, 7), null, "two free columns are under the least width");
-  assert.equal(gapAt({ pointer: { col: 3, row: 0.5 }, others: [], least: 3 }, 7), null, "an open row fits the card as it is");
+test("a layout is kept under this version's key and version 1's value goes; the default is not kept", () => {
+  const store = memory({ [layoutKey("me", 1)]: "{}" });
+  const moved = step(defaultLayout(rules), rules, all, "a", "down");
+  saveLayout(store, "me", moved, rules);
+  assert.deepEqual([...store.items.keys()], [layoutKey("me")]);
+  assert.deepEqual(loadLayout(store, "me", rules), moved);
+  saveLayout(store, "me", defaultLayout(rules), rules);
+  assert.equal(store.items.size, 0, "so a later default reaches this person, and a reset does not bring version 1 back");
 });

@@ -1,17 +1,21 @@
 /*
- * A dashboard's cards as a tiling (proposal for ADR-0128, not yet drawn by any skin): bands down the page, columns
- * across a band, cards stacked in a column. The widths of a band's columns always add up to the grid, and the heights
+ * A dashboard's cards as a tiling (ADR-0128): bands down the page, columns across a band, cards stacked in a column. The widths of a band's columns always add up to the grid, and the heights
  * of every column in a band add up to the band's height, so a hole and an overlap cannot be written down. What is kept
  * is what is drawn: `boxes` is the only reading of a tiling, and `place` is the only answer to a drag, for the preview
  * and for the drop alike. Pure: no DOM and no storage.
  */
 
-import { COLUMNS, MIN_H, MIN_W, type CardRule } from "./home-layout";
+export const COLUMNS = 12;
+/** The least width of any card, in columns, and the least height, in rows. A card may ask for more (`CardRule`). */
+export const MIN_W = 3;
+export const MIN_H = 2;
 
+/** A card the panel knows: its default place, and the least size its content needs. */
+export type CardRule = Readonly<{ id: string; x: number; y: number; w: number; h: number; minW?: number; minH?: number }>;
 export type Tile = Readonly<{ id: string; h: number }>;
 export type Column = Readonly<{ w: number; tiles: readonly Tile[] }>;
 export type Band = Readonly<{ columns: readonly Column[] }>;
-export type Tiling = Readonly<{ version: 2; bands: readonly Band[] }>;
+export type Tiling = Readonly<{ bands: readonly Band[] }>;
 /** A drawn card, in columns and rows. */
 export type TileBox = Readonly<{ id: string; x: number; y: number; w: number; h: number }>;
 /**
@@ -32,7 +36,7 @@ const sum = (values: readonly number[]) => values.reduce((total, value) => total
 const heightOf = (column: Column) => sum(column.tiles.map((tile) => tile.h));
 const bandHeight = (band: Band) => heightOf(band.columns[0]!);
 const leastWidth = (column: Column, least: Least) => Math.max(...column.tiles.map((tile) => least(tile.id).w));
-const tiling = (bands: readonly Band[]): Tiling => ({ version: 2, bands: tidy(bands) });
+const tiling = (bands: readonly Band[]): Tiling => ({ bands: tidy(bands) });
 
 // One form for one picture: a band of one column holds one card, so two cards over the whole width are two bands.
 function tidy(bands: readonly Band[]): Band[] {
@@ -87,7 +91,7 @@ export function without(layout: Tiling, id: string): Tiling {
 
 /** The tiling of the cards a person sees now: a card they do not see gives its room to its neighbours, as `without`. */
 export function project(layout: Tiling, shown: ReadonlySet<string>): Tiling {
-  return ids(layout).filter((id) => !shown.has(id)).reduce(without, layout);
+  return ids(layout).filter((id) => !shown.has(id)).reduce<Tiling>(without, layout);
 }
 
 export const ids = (layout: Tiling): string[] => layout.bands.flatMap((band) => band.columns.flatMap((column) => column.tiles.map((tile) => tile.id)));
@@ -169,26 +173,30 @@ export function drop(layout: Tiling, rules: readonly CardRule[], id: string, tar
  * Sizes a card by one edge: the wanted width moves the line between its column and the next one; the wanted height
  * moves the line under it, which is the next card's top or, for the last card of a column, the foot of the whole band.
  * Each line stops where a card on either side would go under its least size. The end column has no line to move.
+ * With `shown`, the next column and the next card are the next ones this person sees.
  */
-export function size(layout: Tiling, rules: readonly CardRule[], id: string, wanted: Readonly<{ w?: number; h?: number }>): Tiling {
+export function size(layout: Tiling, rules: readonly CardRule[], id: string, wanted: Readonly<{ w?: number; h?: number }>, shown?: ReadonlySet<string>): Tiling {
   const least = leastBy(rules);
   const at = find(layout, id);
   if (!at) return layout;
   let band = layout.bands[at.band]!;
   const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
-  const next = band.columns[at.column + 1];
+  const seen = (tile: Tile) => !shown || shown.has(tile.id);
+  const beside = band.columns.findIndex((item, index) => index > at.column && item.tiles.some(seen));
+  const next = band.columns[beside];
   if (wanted.w !== undefined && next) {
     const column = band.columns[at.column]!;
     const by = clamp(Math.round(wanted.w) - column.w, leastWidth(column, least) - column.w, next.w - leastWidth(next, least));
-    band = { columns: band.columns.map((item, index) => (index === at.column ? { ...item, w: item.w + by } : index === at.column + 1 ? { ...item, w: item.w - by } : item)) };
+    band = { columns: band.columns.map((item, index) => (index === at.column ? { ...item, w: item.w + by } : index === beside ? { ...item, w: item.w - by } : item)) };
   }
   if (wanted.h !== undefined) {
     const column = band.columns[at.column]!;
     const tile = column.tiles[at.tile]!;
-    const under = column.tiles[at.tile + 1];
+    const below = column.tiles.findIndex((entry, row) => row > at.tile && seen(entry));
+    const under = column.tiles[below];
     if (under) {
       const by = clamp(Math.round(wanted.h) - tile.h, least(tile.id).h - tile.h, under.h - least(under.id).h);
-      band = { columns: band.columns.map((item, index) => (index === at.column ? { ...item, tiles: item.tiles.map((entry, row) => (row === at.tile ? { ...entry, h: entry.h + by } : row === at.tile + 1 ? { ...entry, h: entry.h - by } : entry)) } : item)) };
+      band = { columns: band.columns.map((item, index) => (index === at.column ? { ...item, tiles: item.tiles.map((entry, row) => (row === at.tile ? { ...entry, h: entry.h + by } : row === below ? { ...entry, h: entry.h - by } : entry)) } : item)) };
     } else {
       const floor = Math.max(...band.columns.map((item) => least(item.tiles.at(-1)!.id).h - item.tiles.at(-1)!.h));
       band = taller(band, Math.max(floor, Math.round(wanted.h) - tile.h));
@@ -287,4 +295,19 @@ export function unsound(layout: Tiling, rules: readonly CardRule[]): string | nu
     }
   }
   return null;
+}
+
+/** The lines of a card that a person can move: across when a column they see stands after its own; down always. */
+export function linesOf(layout: Tiling, id: string, shown: ReadonlySet<string>): Readonly<{ across: boolean; down: boolean }> {
+  const at = find(layout, id);
+  if (!at) return { across: false, down: false };
+  return { across: layout.bands[at.band]!.columns.some((column, index) => index > at.column && column.tiles.some((tile) => shown.has(tile.id))), down: true };
+}
+
+/** Where a card stands: its band, its column in the band and its row in the column, with the counts of each. */
+export function seatOf(layout: Tiling, id: string): Readonly<{ band: number; bands: number; column: number; columns: number; tile: number; tiles: number }> | null {
+  const at = find(layout, id);
+  if (!at) return null;
+  const band = layout.bands[at.band]!;
+  return { ...at, bands: layout.bands.length, columns: band.columns.length, tiles: band.columns[at.column]!.tiles.length };
 }

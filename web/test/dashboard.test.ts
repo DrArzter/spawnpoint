@@ -10,9 +10,10 @@ import { Card } from "../src/skins/console/ui/Card.tsx";
 import { useDashboard, type DashboardCard } from "../src/skins/console/ui/Dashboard.tsx";
 import { parseRules } from "./support/css.ts";
 
-// The Dashboard contract (ADR-0128, owner changes of 2026-12-18): from 1200px the cards stand on a grid and can
-// always be moved, by a drag from the handle only; there is no Arrange mode. The handle and the corner show on hover
-// and focus. One line step sets every head, list header and list row, so row lines meet across cards.
+// The Dashboard contract (ADR-0128): from 1200px the cards stand on a grid as a tiling and can always be moved, by a
+// drag from the handle only; there is no Arrange mode. A card is sized by the line it shares with its neighbour. The
+// handle and the lines show on hover and focus. One line step sets every head, list header and list row, so row
+// lines meet across cards.
 
 const cards: readonly DashboardCard[] = [
   { id: "one", title: "One", node: createElement(Card, { title: "One", children: "1" }), place: { x: 0, y: 0, w: 8, h: 4 } },
@@ -36,22 +37,23 @@ function render(part: "actions" | "body", wide: boolean): string {
 
 test("from 1200px the cards stand on the grid: its marker, one Grow, each card at its place, an absent card not drawn", () => {
   const markup = render("body", true);
-  assert.match(markup, /^<div class="c-grow" data-layout="grow"><div aria-label="Home" class="c-dash-box" data-layout="dashboard" role="group"><div class="react-grid-layout c-dash"/);
+  assert.match(markup, /^<div class="c-grow" data-layout="grow"><div aria-label="Home" class="c-dash-box" data-layout="dashboard" role="group"><div class="c-dash" style="height:440px">/);
   // 1200px wide, 12 columns, 40px apart: a column is 63.3px; a row is 80px.
-  assert.match(markup, /class="react-grid-item c-dash-item[^"]*" data-card="one" style="transform:translate\(0px,0px\);.*?width:787px;height:440px/);
-  assert.match(markup, /data-card="two" style="transform:translate\(827px,0px\);.*?width:373px;height:440px/, "the short card is drawn down to the foot: no hole");
+  assert.match(markup, /<div class="c-dash-item" data-card="one" style="transform:translate\(0px,0px\);width:787px;height:440px">/);
+  assert.match(markup, /data-card="two" style="transform:translate\(827px,0px\);width:373px;height:440px"/, "the short card is drawn down to the foot: no hole");
   assert.doesNotMatch(markup, /data-card="absent"/);
   assert.match(markup, /c-card c-card-cell/, "a card is a cell of the ruled panel");
 });
 
-test("a card always has its handle, a named button described by the keys, and its resize corner; nothing else moves it", () => {
+test("a card always has its handle, a named button described by the keys, and the lines it shares; nothing else moves it", () => {
   const markup = render("body", true);
-  const hint = markup.match(/<span class="c-sr" id="([^"]+)">Drag to move, or press the arrow keys\. Drag to resize, or press Shift and the arrow keys\.<\/span>/)?.[1];
+  const hint = markup.match(/<span class="c-sr" id="([^"]+)">Drag to move, or press the arrow keys\. Drag a card&#x27;s edge to resize, or press Shift and the arrow keys\.<\/span>/)?.[1];
   assert.ok(hint, "the keys are said once, for a screen reader");
   assert.match(markup, new RegExp(`<button aria-describedby="${hint}" aria-label="Move One" class="c-dash-grip" data-tip="Drag to move, or press the arrow keys\\." type="button">`));
   assert.equal(markup.match(/class="c-dash-grip"/g)?.length, 2);
-  assert.equal(markup.match(/class="c-dash-size" data-axis="se" data-tip=/g)?.length, 2, "one corner a card, named in its tooltip");
-  assert.equal(markup.match(/class="c-dash-size" data-axis="[es]"><\/span>/g)?.length, 4, "and its end and bottom edges");
+  assert.deepEqual(markup.match(/<span aria-hidden="true" class="c-dash-line" data-axis="across" data-line="[a-z]+"/g), ['<span aria-hidden="true" class="c-dash-line" data-axis="across" data-line="one"'], "the line after a column, where a column stands after it");
+  assert.equal(markup.match(/<span aria-hidden="true" class="c-dash-line" data-axis="down" data-foot="true" data-line="(one|two)" style="transform:translate\(\d+px,432px\);width:\d+px;height:8px">/g)?.length, 2, "the line under each card; the last band's is its last pixels");
+  assert.doesNotMatch(markup, /c-dash-slot|data-lifted|data-dragging/, "at rest nothing is in the hand");
   assert.doesNotMatch(markup, /tabindex/, "the card itself takes no focus");
   assert.match(markup, /<span aria-live="polite" class="c-sr" role="status"><\/span>/, "each move is announced");
 });
@@ -89,16 +91,20 @@ test("one line step: a card head, a list header and every list row are exactly o
   assert.equal(step.declarations.get("padding-block"), "0");
   const source = readFileSync(new URL("../src/skins/console/ui/Dashboard.tsx", import.meta.url), "utf8");
   assert.match(source, /gap: Number\.parseFloat\(style\.getPropertyValue\("--c-dash-line"\)\)/, "cards stand apart by one line step, so the lines of a card that spans a gap still meet its neighbours'");
-  assert.match(source, /margin: \[measures\.gap, measures\.gap\]/);
+  assert.match(source, /const stepY = measures\.row \+ measures\.gap;/);
   assert.equal(ruleOf(".c-dash .c-tracklist-row > .c-track")?.declarations.get("white-space"), "nowrap", "a row never takes a second line");
 });
 
-test("the handle and the corner are hidden until the pointer is over their card or focus is in it", () => {
-  assert.equal(ruleOf(".c-dash-size")?.declarations.get("opacity"), "0");
-  assert.ok(ruleOf(".c-dash-size")?.selectors.some((selector) => selector.endsWith(".c-dash-grip")));
-  assert.equal(ruleOf(".c-dash-item:is(:focus-within, [data-lifted]) > :is(.c-dash-grip, .c-dash-size)")?.declarations.get("opacity"), "1");
-  assert.equal(ruleOf(".c-dash-item:hover > :is(.c-dash-grip, .c-dash-size)", "@media (hover: hover)")?.declarations.get("opacity"), "1");
-  assert.equal(ruleOf(".c-dash-item > :is(.c-dash-grip, .c-dash-size)", "@media (hover: none)")?.declarations.get("opacity"), "1", "a touch screen has no hover");
+test("the handle is hidden until the pointer is over its card or focus is in it; a line's mark until the pointer is on the line", () => {
+  assert.equal(ruleOf(".c-dash-grip")?.declarations.get("opacity"), "0");
+  assert.equal(ruleOf(".c-dash-grip")?.declarations.get("touch-action"), "none");
+  assert.equal(ruleOf(".c-dash-item:is(:focus-within, [data-lifted]) > .c-dash-grip")?.declarations.get("opacity"), "1");
+  assert.equal(ruleOf(".c-dash-item:hover > .c-dash-grip", "@media (hover: hover)")?.declarations.get("opacity"), "1");
+  assert.equal(ruleOf(".c-dash-item > .c-dash-grip", "@media (hover: none)")?.declarations.get("opacity"), "1", "a touch screen has no hover");
+  assert.equal(ruleOf(".c-dash-line")?.declarations.get("touch-action"), "none");
+  assert.equal(ruleOf(".c-dash-line::after")?.declarations.get("opacity"), "0");
+  assert.equal(ruleOf(".c-dash-line:hover::after", "@media (hover: hover)")?.declarations.get("opacity"), "1");
+  assert.equal(ruleOf(".c-dash-line[data-active]::after")?.declarations.get("opacity"), "1", "the line a person moves stays marked");
 });
 
 test("the Grow that holds the grid is as tall as the grid, so the frame and the rail stay as long as the page", () => {
@@ -109,7 +115,15 @@ test("the Grow that holds the grid is as tall as the grid, so the frame and the 
   assert.equal(rule.declarations.get("flex"), "1 0 auto");
 });
 
-test("the drop marker is our own, drawn where the drop will draw the card; the library's own marker is hidden", () => {
-  assert.equal(ruleOf(".c-dash > [data-slot]")?.declarations.get("visibility"), "hidden");
+test("a card glides to its place, the card in the hand does not, and the marker takes no pointer", () => {
+  assert.match(ruleOf(".c-dash-item")?.declarations.get("transition") ?? "", /^transform var\(--c-d2\) var\(--c-ease\), width var\(--c-d2\) var\(--c-ease\), height var\(--c-d2\) var\(--c-ease\)$/);
+  assert.equal(ruleOf('.c-dash-item[data-lifted="move"]')?.declarations.get("transition"), "none");
   assert.equal(ruleOf(".c-dash-slot")?.declarations.get("pointer-events"), "none");
+});
+
+test("the grid is drawn from the tiling by our own code: no grid library", () => {
+  const source = readFileSync(new URL("../src/skins/console/ui/Dashboard.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /react-grid-layout/);
+  assert.doesNotMatch(readFileSync(new URL("../package.json", import.meta.url), "utf8"), /react-grid-layout/);
+  assert.match(source, /place\(now\.base, rules, shown, now\.id,/, "the preview and the drop read one function");
 });

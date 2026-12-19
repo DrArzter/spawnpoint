@@ -1,4 +1,66 @@
-# Home cards: why move and resize went wrong, and what to do instead
+# Home cards on a tiling: built
+
+The owner accepted the recommendation below. Home now runs on the tiling model. react-grid-layout is removed.
+
+## What is built
+
+- `web/src/core/home-tiles.ts`: the model (bands, columns, stacked cards). `place()` answers the preview and the drop.
+- `web/src/core/home-layout.ts`: the kept layout (version 2: tiling and hidden cards), hide and show, keyboard
+  steps, storage. Version 1 is read once through `fromPlaces`; a broken value gives the default. One key builder.
+- `web/src/skins/console/ui/Dashboard.tsx`: cards drawn from `boxes()` with transforms; our own pointer handler with
+  pointer capture on the handle and on the shared lines; the held card floats at its own size; the marker is its box
+  from `place()`; Escape puts it back; edge scroll and wheel scroll read the same function.
+- Resize is a shared line (`c-dash-line`): the gap after a column, the gap under a card, or the band's foot. Its
+  stroke shows on hover. The corner handle is gone.
+- Removed: `move`, `resize`, `stretch`, `gapAt`, `pack`, `Fit`, `Kept`, the compactor, the library and its CSS rules,
+  one dead `page.css` rule, the `--c-dash-corner` token.
+- Messages: `dashboard.back` (en, ru); the resize hint names the edge.
+- `web/DESIGN.md`: the Dashboard primitive and motion line A31 (renumbered from A23 after the merge of main).
+- `web/tools/ui-audit/states.mjs`: no change. The Dashboard adds no dialog, panel, menu or toast state.
+
+## Proof in a browser
+
+`node fable-drag-check.mjs 5313 <seed> 30` with real mouse input at 1600x1000 and `VW=1280`. The page scrolls in
+these runs. Three runs of 30 gestures at each width (180 gestures). 79 of them changed the layout; the others
+were drops on the card's own place or lines already at a least size, which must change nothing:
+
+| Measure | 1600px (90) | 1280px (90) |
+|---|---|---|
+| Overlap after a drop, or while held | 0 | 0 |
+| Holes after a drop, or in the held picture | 0 | 0 |
+| Marker is not where the card lands | 0 | 0 |
+| Other cards move at the drop | 0 | 0 |
+| Held card changes size | 0 | 0 |
+| Kept layout differs from drawn | 0 | 0 |
+| One-way resize changes the other side | 0 | 0 |
+| Same after reload | 3 of 3 | 3 of 3 |
+
+Also checked by script: Escape puts a held card back and says so; a line moves two neighbours; arrow keys and
+Shift with arrow keys move and size and keep focus on the handle; the side rail keeps its place while the page
+scrolls 900px.
+
+Tests: `home-tiles` (10), `home-layout` (10), `dashboard` (9), `messages`, `console-css`: 56 pass. `tsc` clean.
+`vite build` passes. The full UI gate was not run (the brief limits test runs).
+
+Screenshots (`fable-shots/`): `home-1600-light.png`, `home-1600-dark.png`, `home-390-light.png`,
+`home-390-dark.png`, `held-1600-light.png`, `held-1600-dark.png` (card in the hand with its marker),
+`dropped-1600-dark.png`, `line-1600-light.png` (a shared line being moved).
+
+## What is relaxed, and what to know
+
+- A card dropped beside another takes up to half of that card's column; over or under, up to half of its rows.
+  There is no free gap to drop into, because there is never a hole.
+- The end column has no line across. To make it narrower, move the line before it.
+- The band's foot is one line for all its columns.
+- Drop targets are read against the cards as they stood before the drag, not against the preview. This keeps the
+  answer independent of the drag's path. The marker always shows the true landing.
+- During a gesture the cards take no hover (no row highlight, no tooltip).
+- Not tested: touch input; the full UI gate (`rowLines` and overlap checks at every width).
+- No ADR-0128 file is on this branch; it still has to be written for this model.
+
+---
+
+# Earlier analysis: why move and resize went wrong
 
 Branch `fable-drag`. Nothing in the existing Dashboard code is changed. I added a proposed layout model with tests
 (`web/src/core/home-tiles.ts`, `web/test/home-tiles.test.ts`), the measuring script (`fable-drag-check.mjs`) and

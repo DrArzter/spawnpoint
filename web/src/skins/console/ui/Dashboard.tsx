@@ -1,10 +1,10 @@
-import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type Ref } from "react";
-import ReactGridLayout, { type Compactor, type Layout, type LayoutItem } from "react-grid-layout";
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 import { action } from "../../../core/actions";
 import { chooseFile } from "../../../core/choose-file";
 import { saveTextFile } from "../../../core/download";
-import { arrange, COLUMNS, move, stretch, type Box, type Fit, type Kept, defaultLayout, loadLayout, MAX_H, merge, MIN_H, MIN_W, readLayoutText, resize, saveLayout, serialiseLayout, setHidden, step, type CardPlace, type CardRule, type Direction, type HomeLayout } from "../../../core/home-layout";
+import { arrange, defaultLayout, loadLayout, merge, readLayoutText, saveLayout, serialiseLayout, setHidden, step, withTiling, type Direction, type HomeLayout } from "../../../core/home-layout";
+import { boxes, COLUMNS, linesOf, place, size, type CardRule, type TileBox } from "../../../core/home-tiles";
 import { Icon } from "../../../icons";
 import { t } from "../../../i18n";
 import { Card } from "./Card";
@@ -77,31 +77,74 @@ function useMeasuredWidth(fallback: number): Readonly<{ width: number; measure: 
   return { width, measure, element: () => current.current };
 }
 
-/** The grid's measures, from the tokens: a row of two line steps, and one line step between cards. */
-function gridMeasures(): Readonly<{ row: number; gap: number }> {
-  if (typeof getComputedStyle !== "function") return { row: 80, gap: 40 };
+/** The grid's measures, from the tokens: a row of two line steps, one line step between cards, and a foot line. */
+function gridMeasures(): Readonly<{ row: number; gap: number; edge: number }> {
+  if (typeof getComputedStyle !== "function") return { row: 80, gap: 40, edge: 8 };
   const style = getComputedStyle(document.documentElement);
   return {
     row: Number.parseFloat(style.getPropertyValue("--c-dash-row")) || 80,
     gap: Number.parseFloat(style.getPropertyValue("--c-dash-line")) || 40,
+    edge: Number.parseFloat(style.getPropertyValue("--c-dash-edge")) || 8,
   };
 }
 
-const toGrid = (places: readonly CardPlace[], rules: readonly CardRule[]): Layout =>
-  places.map((place) => {
-    const rule = rules.find((item) => item.id === place.id);
-    return { i: place.id, x: place.x, y: place.y, w: place.w, h: place.h, minW: rule?.minW ?? MIN_W, minH: rule?.minH ?? MIN_H, maxH: MAX_H };
-  });
+/** A gesture in progress: the card, what the pointer moves, and the layout a drop now would keep. */
+type Hand = Readonly<{
+  id: string;
+  kind: "move" | "across" | "down";
+  preview: HomeLayout;
+  /** A card being moved: where it floats on the grid and its own size, in pixels. */
+  float?: Readonly<{ x: number; y: number; w: number; h: number }>;
+  /** The grid's height when the gesture began: it is no shorter until the gesture ends, so the page under the
+   * pointer does not scroll by itself when the preview is shorter. */
+  floor: number;
+}>;
+
+/** What a gesture holds from its first event to its last; not drawn. */
+type Grip = {
+  id: string;
+  kind: Hand["kind"];
+  base: HomeLayout;
+  /** The pointer on the grid when it went down, and now on the screen. */
+  from: Readonly<{ x: number; y: number }>;
+  now: { x: number; y: number };
+  /** The pointer inside its card, and the card's size, in pixels. */
+  held: Readonly<{ x: number; y: number; w: number; h: number }>;
+  /** The card's size in the kept tiling, which a wanted size is counted from. */
+  own: Readonly<{ w: number; h: number }>;
+  floor: number;
+  /** The grid's top on the screen at the last reading: a scroll moves it under a still pointer. */
+  top: number;
+  started: boolean;
+  frame: number;
+  end: () => void;
+};
+
+/** The pointer must travel this far before a press on the handle is a move. */
+const THRESHOLD = 3;
+/** Within this distance of the scroller's top or bottom a drag scrolls the page, at most this far each frame. */
+const SCROLL_ZONE = 56;
+const SCROLL_STEP = 18;
+
+function scrollerOf(element: HTMLElement | null): HTMLElement | null {
+  for (let node = element?.parentElement ?? null; node; node = node.parentElement) {
+    const flow = getComputedStyle(node).overflowY;
+    if ((flow === "auto" || flow === "scroll") && node.scrollHeight > node.clientHeight) return node;
+  }
+  return (document.scrollingElement as HTMLElement | null) ?? null;
+}
 
 /**
- * A page of cards a person arranges (ADR-0128): from 1200px a 12-column grid of 80px rows, one line step apart,
- * drawn by react-grid-layout. A card moves by a drag from its handle and resizes from its corner or its end and bottom
- * edges; the library pushes the cards it lands on down and moves cards up into free rows. The handle and the corner
- * show while the pointer is over the card or focus is in it, so a click or a scroll never moves a card. With the
- * keyboard the focused handle moves its card with the arrow keys and resizes it with Shift and the arrow keys. The
- * layout is kept in the browser for each identity. Reset, the hidden cards, Export and Import are one menu in the page
- * header. Under 1200px the cards stack in the layout's order and nothing moves. It gives a page its header actions and
- * its body: the body holds the page's one `Grow`.
+ * A page of cards a person arranges (ADR-0128): from 1200px a 12-column grid of 80px rows, one line step apart. The
+ * cards are a tiling (`home-tiles.ts`): bands, columns and stacks with no hole and no overlap, and what is kept is
+ * what is drawn. A card moves by a drag from its handle; while it is in the hand every other card stands where the
+ * drop would put it and a marker shows its own place, both from the one `place()` the drop keeps. A card resizes by
+ * the line it shares with its neighbour: the line after its column, the line under it, or its band's foot. The handle
+ * and the lines show while the pointer is over them or focus is in the card, so a click or a scroll never moves a card.
+ * With the keyboard the focused handle moves its card with the arrow keys and resizes it with Shift and the arrow
+ * keys; Escape puts a card in the hand back. The layout is kept in the browser for each identity. Reset, the hidden
+ * cards, Export and Import are one menu in the page header. Under 1200px the cards stack in the layout's order and
+ * nothing moves. It gives a page its header actions and its body: the body holds the page's one `Grow`.
  */
 export function useDashboard({ cards, identityId, label }: Readonly<{ cards: readonly DashboardCard[]; identityId: string; /** Names the grid of cards. */ label: string }>): Readonly<{ actions: ReactNode; body: ReactNode }> {
   const wide = useWide();
@@ -116,27 +159,15 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
   const [kept, setKept] = useState(() => ({ identityId, layout: loadLayout(browserStore(), identityId, rules) }));
   // Another identity in the same tab reads its own layout.
   const layout = kept.identityId === identityId ? kept.layout : loadLayout(browserStore(), identityId, rules);
-  const [lifted, setLifted] = useState<Readonly<{ id: string; kind: "move" | "resize" }> | null>(null);
-  const dragging = lifted?.kind ?? null;
+  const [hand, setHand] = useState<Hand | null>(null);
   const [said, setSaid] = useState("");
   const { width, measure, element } = useMeasuredWidth(1200);
   const measures = useMemo(gridMeasures, [wide]);
   const column = (width - (COLUMNS - 1) * measures.gap) / COLUMNS;
+  const stepX = column + measures.gap;
+  const stepY = measures.row + measures.gap;
   const refocus = useRef<string | null>(null);
-  // The card the person last sized keeps that size on the screen: its neighbours stretch into the room it gave up.
-  const sized = useRef<Kept | null>(null);
-  const keepSized = (id: string, across: boolean, down: boolean) => {
-    const before = sized.current?.id === id ? sized.current : null;
-    sized.current = { id, across: across || Boolean(before?.across), down: down || Boolean(before?.down) };
-  };
-  // While a card is resized, and after, it keeps the sides the gesture changed, added to what it kept before.
-  const resizeFrom = useRef<Kept | null>(null);
-  const lockSized = (id: string, before: CardPlace, after: CardPlace | undefined) => {
-    sized.current = resizeFrom.current;
-    if (after && (before.w !== after.w || before.h !== after.h)) keepSized(id, before.w !== after.w, before.h !== after.h);
-  };
-  // Where the card in the hand lands, drawn as the drop will draw it: the same reading of the grid as the drop.
-  const [slot, setSlot] = useState<Box | null>(null);
+  const grip = useRef<Grip | null>(null);
   const titleOf = (id: string) => cards.find((card) => card.id === id)?.title ?? id;
 
   const keep = useCallback((next: HomeLayout) => {
@@ -153,136 +184,149 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
     refocus.current = null;
   });
 
+  // A gesture that outlives the grid (the page left, the window narrowed) ends with it.
+  useEffect(() => () => grip.current?.end(), []);
+
   const say = (id: string, next: HomeLayout, what: "at" | "sized") => {
-    const place = arrange(next, shown).find((item) => item.id === id);
-    if (!place) return;
+    const box = arrange(next, shown).find((item) => item.id === id);
+    if (!box) return;
     setSaid(what === "at"
-      ? t("dashboard.at", { title: titleOf(id), column: place.x + 1, row: place.y + 1 })
-      : t("dashboard.sized", { title: titleOf(id), columns: place.w, rows: place.h }));
+      ? t("dashboard.at", { title: titleOf(id), column: box.x + 1, row: box.y + 1 })
+      : t("dashboard.sized", { title: titleOf(id), columns: box.w, rows: box.h }));
   };
 
-  // One engine. The library follows the pointer and runs the grid's compactor at every step of a gesture; ours ignores
-  // the library's own pushing and returns the layout the drop will keep, drawn as the grid draws it: our move or resize
-  // from the card's place in the hand, then the stretch into the holes. So every card stands, while the card is in the
-  // hand, where it stands after the drop. The card in the hand keeps its own size under the pointer; the marker shows
-  // its place to be. At rest the compactor changes nothing: the layout it is given is already drawn.
-  const gesture = useRef<Readonly<{ id: string; kind: "move" | "resize" }> | null>(null);
-  const pointer = useRef<Readonly<{ x: number; y: number }> | null>(null);
-  const shownLast = useRef<HomeLayout | null>(null);
-  const latest = useRef({ layout, shown, rules, column, measures });
-  latest.current = { layout, shown, rules, column, measures };
-
-  useEffect(() => {
-    const track = (event: PointerEvent) => { pointer.current = { x: event.clientX, y: event.clientY }; };
-    window.addEventListener("pointermove", track, { capture: true, passive: true });
-    window.addEventListener("pointerdown", track, { capture: true, passive: true });
-    return () => {
-      window.removeEventListener("pointermove", track, { capture: true });
-      window.removeEventListener("pointerdown", track, { capture: true });
-    };
-  }, []);
-
-  const compactor = useMemo<Compactor>(() => ({
-    type: "vertical",
-    allowOverlap: false,
-    compact: (grid) => {
-      const now = gesture.current;
-      const item = now && grid.find((box) => box.i === now.id);
-      if (!now || !item) return grid;
-      const { layout: base, shown: seen, rules: given } = latest.current;
-      const own = arrange(base, seen).find((place) => place.id === now.id);
-      if (!own) return grid;
-      const at = now.kind === "move" ? heldAt(own) : null;
-      const next = now.kind === "resize" ? resize(base, seen, given, now.id, item.w, item.h) : move(base, seen, now.id, at?.x ?? item.x, at?.y ?? item.y, fitOf(now.id));
-      shownLast.current = next;
-      if (now.kind === "resize") lockSized(now.id, own, arrange(next, seen).find((place) => place.id === now.id));
-      const drawn = stretch(toGrid(arrange(next, seen), given), sized.current);
-      // The marker where the card in the hand lands, set in the same pass that draws the rest.
-      const landed = drawn.find((box) => box.i === now.id) ?? null;
-      setSlot((was) => (was && landed && was.x === landed.x && was.y === landed.y && was.w === landed.w && was.h === landed.h ? was : landed));
-      // Every card, the one in the hand too, at the place and size the drop gives: the grid never holds an overlap, so
-      // a drop that changes nothing leaves nothing on top of another card.
-      return drawn;
-    },
-  }), []); // eslint-disable-line react-hooks/exhaustive-deps -- it reads the latest state through refs
-
-  // Where the card in the hand stands, from the pointer and where it was taken: the library's own reading clamps by the
-  // card's drawn width, which the stretch changes at every step.
-  const grab = useRef<Readonly<{ col: number; row: number }> | null>(null);
-  const cellOf = () => {
-    const { column: step, measures: sizes } = latest.current;
+  // The one reading of a gesture, for every pointer event, every scrolled frame and the drop: the pointer on the grid
+  // gives the layout a drop now would keep. The preview draws it and the drop keeps the same value.
+  const read = (now: Grip): Hand | null => {
     const grid = element()?.querySelector(".c-dash")?.getBoundingClientRect();
-    if (!grid || !pointer.current) return null;
-    return { col: (pointer.current.x - grid.left) / (step + sizes.gap), row: (pointer.current.y - grid.top) / (sizes.row + sizes.gap) };
-  };
-  const heldAt = (own: CardPlace) => {
-    const cell = cellOf();
-    if (!cell || !grab.current) return null;
-    return { x: Math.max(0, Math.min(COLUMNS - own.w, Math.round(cell.col - grab.current.col))), y: Math.max(0, Math.round(cell.row - grab.current.row)) };
-  };
-
-  // The pointer's cell, and the cards as the grid draws them before the gesture without the one in the hand: the gaps
-  // the person sees.
-  const fitOf = (id: string): Fit | undefined => {
-    const { layout: base, shown: seen, rules: given, column: step, measures: sizes } = latest.current;
-    const grid = element()?.querySelector(".c-dash")?.getBoundingClientRect();
-    if (!grid || !pointer.current) return undefined;
-    const others = stretch(toGrid(arrange(base, seen), given), sized.current).filter((box) => box.i !== id);
-    const least = given.find((rule) => rule.id === id)?.minW ?? MIN_W;
-    return { pointer: { col: (pointer.current.x - grid.left) / (step + sizes.gap), row: (pointer.current.y - grid.top) / (sizes.row + sizes.gap) }, others, least };
-  };
-
-  const begin = (kind: "move" | "resize") => (_grid: Layout, item: LayoutItem | null) => {
-    if (!item) return;
-    if (kind === "resize") resizeFrom.current = sized.current;
-    const cell = cellOf();
-    grab.current = cell ? { col: cell.col - item.x, row: cell.row - item.y } : null;
-    gesture.current = { id: item.i, kind };
-    shownLast.current = null;
-    setLifted({ id: item.i, kind });
-  };
-
-  // The drop keeps what the grid drew last; a gesture with no step keeps the layout.
-  const settle = (what: "at" | "sized") => () => {
-    const next = shownLast.current;
-    const id = gesture.current?.id;
-    gesture.current = null;
-    shownLast.current = null;
-    setLifted(null);
-    setSlot(null);
-    if (next && id && next !== layout) {
-      keep(next);
-      say(id, next, what);
+    if (!grid) return null;
+    now.top = grid.top;
+    const at = { x: now.now.x - grid.left, y: now.now.y - grid.top };
+    if (now.kind === "move") {
+      const next = place(now.base, rules, shown, now.id, { col: at.x / stepX, row: at.y / stepY });
+      return { id: now.id, kind: "move", floor: now.floor, preview: withTiling(now.base, next), float: { x: at.x - now.held.x, y: at.y - now.held.y, w: now.held.w, h: now.held.h } };
     }
+    const wanted = now.kind === "across" ? { w: now.own.w + Math.round((at.x - now.from.x) / stepX) } : { h: now.own.h + Math.round((at.y - now.from.y) / stepY) };
+    return { id: now.id, kind: now.kind, floor: now.floor, preview: withTiling(now.base, size(now.base, rules, now.id, wanted, shown)) };
+  };
+
+  const begin = (kind: Hand["kind"], id: string) => (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || grip.current) return;
+    const grid = element()?.querySelector(".c-dash")?.getBoundingClientRect();
+    const card = element()?.querySelector(`[data-card="${id}"]`)?.getBoundingClientRect();
+    const own = boxes(layout).find((box) => box.id === id);
+    if (!grid || !card || !own) return;
+    // No focus change and no selected text: a pointer drag leaves focus where it was.
+    event.preventDefault();
+    const target = event.currentTarget;
+    const pointerId = event.pointerId;
+    target.setPointerCapture?.(pointerId);
+    const scroller = scrollerOf(element());
+    const now: Grip = {
+      id, kind, base: layout, own, started: kind !== "move", frame: 0, floor: grid.height, top: grid.top,
+      from: { x: event.clientX - grid.left, y: event.clientY - grid.top },
+      now: { x: event.clientX, y: event.clientY },
+      held: { x: event.clientX - card.left, y: event.clientY - card.top, w: card.width, h: card.height },
+      end: () => undefined,
+    };
+    let last: Hand | null = null;
+    const draw = () => {
+      const next = read(now);
+      if (!next) return;
+      // One value for one picture, so React and the marker keep still while the answer is the same.
+      const preview = last && serialiseLayout(last.preview) === serialiseLayout(next.preview) ? last.preview : next.preview;
+      last = { ...next, preview };
+      setHand(last);
+    };
+    // A drag near the scroller's top or bottom scrolls the page. A frame in which the grid moved under the pointer,
+    // by this scroll or by the wheel, reads the gesture again.
+    const scroll = () => {
+      now.frame = requestAnimationFrame(scroll);
+      if (!now.started) return;
+      const top = element()?.querySelector(".c-dash")?.getBoundingClientRect().top;
+      if (top !== undefined && top !== now.top) draw();
+      if (!scroller || now.kind === "across") return;
+      const box = scroller === document.scrollingElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
+      const high = Math.max(0, box.top);
+      const bottom = Math.min(window.innerHeight, box.bottom);
+      const by = now.now.y < high + SCROLL_ZONE ? -SCROLL_STEP : now.now.y > bottom - SCROLL_ZONE ? SCROLL_STEP : 0;
+      if (by === 0) return;
+      scroller.scrollTop += by;
+    };
+    const move = (moved: PointerEvent) => {
+      if (moved.pointerId !== pointerId) return;
+      now.now = { x: moved.clientX, y: moved.clientY };
+      if (!now.started && Math.hypot(moved.clientX - grid.left - now.from.x, moved.clientY - grid.top - now.from.y) < THRESHOLD) return;
+      now.started = true;
+      draw();
+    };
+    const finish = (dropped: boolean) => {
+      // The drop reads the gesture once more, as every step did, and keeps that value.
+      if (dropped && now.started) draw();
+      const next = dropped ? last?.preview : undefined;
+      now.end();
+      if (!now.started) return;
+      if (next && next !== now.base) {
+        keep(next);
+        say(id, next, kind === "move" ? "at" : "sized");
+      } else if (!dropped) setSaid(t("dashboard.back", { title: titleOf(id) }));
+    };
+    const up = (lifted: PointerEvent) => {
+      if (lifted.pointerId !== pointerId) return;
+      now.now = { x: lifted.clientX, y: lifted.clientY };
+      finish(true);
+    };
+    const cancel = (lost: PointerEvent) => { if (lost.pointerId === pointerId) finish(false); };
+    const key = (pressed: globalThis.KeyboardEvent) => {
+      if (pressed.key !== "Escape") return;
+      pressed.preventDefault();
+      finish(false);
+    };
+    now.end = () => {
+      cancelAnimationFrame(now.frame);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", key, true);
+      if (target.hasPointerCapture?.(pointerId)) target.releasePointerCapture(pointerId);
+      grip.current = null;
+      setHand(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", key, true);
+    now.frame = requestAnimationFrame(scroll);
+    grip.current = now;
+    if (now.started) draw();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>, id: string) => {
     const direction = ({ ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" } as Record<string, Direction | undefined>)[event.key];
-    if (!direction || dragging) return;
+    if (!direction || hand) return;
     event.preventDefault();
     let next: HomeLayout;
     if (event.shiftKey) {
-      const place = arrange(layout, shown).find((item) => item.id === id)!;
-      const sizes = { left: [place.w - 1, place.h], right: [place.w + 1, place.h], up: [place.w, place.h - 1], down: [place.w, place.h + 1] } as const;
-      next = resize(layout, shown, rules, id, sizes[direction][0], sizes[direction][1]);
-    } else next = step(layout, shown, id, direction);
+      const own = boxes(layout).find((box) => box.id === id)!;
+      const wanted = { left: { w: own.w - 1 }, right: { w: own.w + 1 }, up: { h: own.h - 1 }, down: { h: own.h + 1 } }[direction];
+      next = withTiling(layout, size(layout, rules, id, wanted, shown));
+    } else next = step(layout, rules, shown, id, direction);
     if (next === layout) {
       setSaid(t("dashboard.edge", { title: titleOf(id) }));
       return;
     }
     refocus.current = id;
-    if (event.shiftKey) keepSized(id, direction === "left" || direction === "right", direction === "up" || direction === "down");
     keep(next);
     say(id, next, event.shiftKey ? "sized" : "at");
   };
 
   const hide = (id: string) => {
-    keep(setHidden(layout, id, true));
+    keep(setHidden(layout, rules, id, true));
     setSaid(t("dashboard.hidden", { title: titleOf(id) }));
   };
   const show = (id: string) => {
     refocus.current = id;
-    keep(setHidden(layout, id, false));
+    keep(setHidden(layout, rules, id, false));
     setSaid(t("dashboard.shown", { title: titleOf(id) }));
   };
   const reset = action("dashboard.reset", t("dashboard.reset"), () => keep(defaultLayout(rules)));
@@ -295,62 +339,59 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
     });
   });
 
-  const places = arrange(layout, shown);
-  const hidden = layout.cards.filter((card) => card.hidden && shown.has(card.id));
+  const resting = arrange(layout, shown);
+  const hidden = layout.hidden.filter((id) => shown.has(id));
   const byId = new Map(cards.map((card) => [card.id, card]));
 
   // One menu in the page header: the hidden cards to show, the shown cards to hide, then the layout as a whole.
   const actions = wide && (
     <Overflow
       groups={[
-        { label: t("dashboard.show"), actions: hidden.map((card) => action(`dashboard.show.${card.id}`, titleOf(card.id), () => show(card.id))) },
-        { label: t("dashboard.hide"), actions: places.map((place) => action(`dashboard.hide.${place.id}`, titleOf(place.id), () => hide(place.id))) },
+        { label: t("dashboard.show"), actions: hidden.map((id) => action(`dashboard.show.${id}`, titleOf(id), () => show(id))) },
+        { label: t("dashboard.hide"), actions: resting.map((box) => action(`dashboard.hide.${box.id}`, titleOf(box.id), () => hide(box.id))) },
         { actions: [reset, action("dashboard.export", t("dashboard.export"), exportLayout), action("dashboard.import", t("dashboard.import"), importLayout)] },
       ].filter((group) => group.actions.length > 0)}
       label={t("dashboard.layoutMenu")}
     />
   );
 
-  if (places.length === 0) {
+  if (resting.length === 0) {
     return { actions, body: <Grow><Card body="flush" label={label}><Empty action={reset} icon="view_sidebar" title={t("dashboard.empty")} /></Card></Grow> };
   }
-  if (!wide) return { actions, body: <Stack cards={places.map((place) => byId.get(place.id)!)} /> };
+  if (!wide) return { actions, body: <Stack cards={resting.map((box) => byId.get(box.id)!)} /> };
 
+  // While a card is in the hand the grid draws the layout the drop would keep; at rest, the kept one.
+  const drawnLayout = hand?.preview ?? layout;
+  const drawn = arrange(drawnLayout, shown);
+  const boxOf = new Map(drawn.map((box) => [box.id, box]));
+  const foot = drawn.reduce((most, box) => Math.max(most, box.y + box.h), 0);
+  // Whole pixels, counted from the grid's edge, so two cards that share a line meet it at the same pixel.
+  const frame = (box: TileBox) => {
+    const x = Math.round(box.x * stepX);
+    return { x, y: box.y * stepY, w: Math.round((box.x + box.w) * stepX - measures.gap) - x, h: box.h * stepY - measures.gap };
+  };
+  const styleOf = (at: Readonly<{ x: number; y: number; w: number; h: number }>) => ({ transform: `translate(${at.x}px,${at.y}px)`, width: at.w, height: at.h });
+  const slot = hand?.kind === "move" ? boxOf.get(hand.id) : undefined;
   // The cards keep one order in the document, the order the page gives them: a card that moved in the document would
   // lose its focus and start its drawn-once motion (a sparkline, a row's arrival) again.
-  const order = new Map(cards.map((card, index) => [card.id, index]));
-  const drawn = [...places].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  const ordered = cards.filter((card) => boxOf.has(card.id));
   const body = (
     <Grow>
-      <div aria-label={label} className="c-dash-box" data-dragging={dragging ?? undefined} data-layout="dashboard" ref={measure} role="group" /* NOSONAR a named region of cards; <fieldset> is for form controls */>
-        <ReactGridLayout
-          className="c-dash"
-          placeholderProps={{ "data-slot": true }}
-          dragConfig={{ handle: ".c-dash-grip", threshold: 3, enableUserSelectHack: false }}
-          gridConfig={{ cols: COLUMNS, rowHeight: measures.row, margin: [measures.gap, measures.gap], containerPadding: [0, 0], maxRows: Infinity }}
-          compactor={compactor}
-          layout={stretch(toGrid(places, rules), sized.current)}
-          onDragStart={begin("move")}
-          onDragStop={settle("at")}
-          onResizeStart={begin("resize")}
-          onResizeStop={settle("sized")}
-          resizeConfig={{
-            handles: ["se", "e", "s"],
-            enableUserSelectHack: false,
-            handleComponent: (axis, ref) => <span aria-hidden="true" className="c-dash-size" data-axis={axis} data-tip={axis === "se" ? t("dashboard.resizeTip") : undefined} ref={ref as Ref<HTMLSpanElement>} />,
-          }}
-          width={width}
-        >
-          {drawn.map((place) => {
-            const card = byId.get(place.id)!;
+      <div aria-label={label} className="c-dash-box" data-dragging={hand?.kind} data-layout="dashboard" ref={measure} role="group" /* NOSONAR a named region of cards; <fieldset> is for form controls */>
+        <div className="c-dash" style={{ height: foot * stepY - measures.gap, minHeight: hand?.floor }}>
+          {ordered.map((card) => {
+            const box = boxOf.get(card.id)!;
+            const lifted = hand?.id === card.id ? hand : null;
             return (
-              <div className="c-dash-item" data-card={place.id} data-lifted={lifted?.id === place.id ? lifted.kind : undefined} key={place.id}>
+              <div className="c-dash-item" data-card={card.id} data-lifted={lifted?.kind} key={card.id} style={styleOf(lifted?.float ?? frame(box))}>
                 <button
                   aria-describedby={hintId}
                   aria-label={t("dashboard.moveCard", { title: card.title })}
                   className="c-dash-grip"
-                  data-tip={t("dashboard.moveTip")}
-                  onKeyDown={(event) => onKeyDown(event, place.id)}
+                  // No tip while a card is in the hand: the card moves under the pointer, which reads as a new hover.
+                  data-tip={hand ? undefined : t("dashboard.moveTip")}
+                  onKeyDown={(event) => onKeyDown(event, card.id)}
+                  onPointerDown={begin("move", card.id)}
                   type="button"
                 >
                   <Icon name="drag_indicator" size={16} />
@@ -361,18 +402,21 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
               </div>
             );
           })}
-        </ReactGridLayout>
-        {slot && (
-          <div
-            aria-hidden="true"
-            className="c-dash-slot"
-            style={{
-              transform: `translate(${slot.x * (column + measures.gap)}px, ${slot.y * (measures.row + measures.gap)}px)`,
-              width: slot.w * column + (slot.w - 1) * measures.gap,
-              height: slot.h * measures.row + (slot.h - 1) * measures.gap,
-            }}
-          />
-        )}
+          {/* The lines a person moves: after a card's column, and under a card. Each is the gap it stands in; the foot
+              of the last band has no gap under it, so its line is the band's last pixels. */}
+          {hand?.kind !== "move" && ordered.flatMap((card) => {
+            const box = boxOf.get(card.id)!;
+            const at = frame(box);
+            const lines = linesOf(drawnLayout, card.id, shown);
+            const last = box.y + box.h === foot;
+            const active = hand?.id === card.id ? hand.kind : null;
+            return [
+              lines.across && <span aria-hidden="true" className="c-dash-line" data-active={active === "across" || undefined} data-axis="across" data-line={card.id} key={`${card.id}:across`} onPointerDown={begin("across", card.id)} style={styleOf({ x: at.x + at.w, y: at.y, w: measures.gap, h: at.h })} />,
+              <span aria-hidden="true" className="c-dash-line" data-active={active === "down" || undefined} data-axis="down" data-foot={last || undefined} data-line={card.id} key={`${card.id}:down`} onPointerDown={begin("down", card.id)} style={styleOf({ x: at.x, y: at.y + at.h - (last ? measures.edge : 0), w: at.w, h: last ? measures.edge : measures.gap })} />,
+            ];
+          })}
+          {slot && <div aria-hidden="true" className="c-dash-slot" style={styleOf(frame(slot))} />}
+        </div>
         <span className="c-sr" id={hintId}>{t("dashboard.moveTip")} {t("dashboard.resizeTip")}</span>
         <span aria-live="polite" className="c-sr" role="status">{said}</span>
       </div>

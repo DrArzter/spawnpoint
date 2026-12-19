@@ -89,13 +89,6 @@ html[data-skin="console"] .c-grow > * {
   min-height: 0;
 }
 
-/* A dashboard (ui/Dashboard.tsx, ADR-0128) is its Grow's one block: both are as tall as its rows at least, and its
-   last row takes the height that is left, so the page scrolls and never cuts a card. */
-html[data-skin="console"] .c-grow:has(> .c-dash),
-html[data-skin="console"] .c-grow > .c-dash {
-  flex: 1 0 auto;
-}
-
 /* From 1200px a Grow of one band of previews stops at its tallest cell's content (TrackList hands it --c-grow-cap),
    so a capped preview never stretches its rows; a still list is a band of its own above it, never in it. */
 @media (min-width: 1200px) {

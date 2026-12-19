@@ -118,11 +118,12 @@ export async function launch({ callTimeoutMs = 60_000 } = {}) {
         if (!result || result.exceptionDetails) throw new Error((result?.exceptionDetails?.exception?.description ?? JSON.stringify(reply.error ?? result)).slice(0, 300));
         return result.result.value;
       },
-      /** Navigates from a clean session and waits for the load event (8 s cap). */
-      async goto(url) {
-        // Each job starts in a clean tab: what an earlier job left in the tab's session (the demo flag) must not open
-        // the next job's route somewhere else.
+      /** Empties the tab's session storage, so a job does not start with what the last one left there. */
+      async forget() {
         await send("Runtime.evaluate", { expression: "try { sessionStorage.clear(); } catch {}" }, sessionId);
+      },
+      /** Navigates and waits for the load event (8 s cap). */
+      async goto(url) {
         const loaded = new Promise((resolve) => { onLoad = resolve; });
         await send("Page.navigate", { url }, sessionId);
         await Promise.race([loaded, sleep(8000)]);

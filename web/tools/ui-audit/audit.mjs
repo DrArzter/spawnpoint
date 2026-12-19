@@ -686,6 +686,8 @@ async function runStateJob(tab, job, records) {
 
 async function runJob(tab, job, records) {
   try {
+    // A job starts clean: the demo flag an earlier job left in this tab would open the next route as the console.
+    await tab.forget();
     if (job.type === "page") await runPageJob(tab, job, records);
     else if (job.type === "skeleton") records.push(record(job, job.width, await runSkeleton(tab, job)));
     else if (job.type === "stride") await runStrideJob(tab, job, records);

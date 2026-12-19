@@ -4,21 +4,26 @@ import { useApi, useSignInConfig } from "../api/context";
 import type { AuthState } from "../api/contract";
 import { endSession } from "../api/end-session";
 import { SignInMode, SignInPanel } from "../components/SignIn";
-import { DOOR_GAMES, DoorPage } from "./DoorPage";
-import { DoorExample } from "../skins/console/DoorExample";
+import { DoorPage } from "./DoorPage";
+import { BuildChain, Evening, HeroWorld, Rules, Shelf, Ways } from "./LandingParts";
 import { Button, IconButton } from "../components/ui/Button";
 import { Menu } from "../components/ui/Menu";
 import { Banner } from "../components/ui/Surfaces";
 import { demoUrl } from "../demo";
+import { shelfGames } from "../demo/data";
 import { CONSOLE_HOME_HASH } from "../routing";
-import { Icon, IconName } from "../icons";
+import { Icon } from "../icons";
 import { DemoBadge, SpawnpointMark } from "../shell/AppBar";
 import { useAppearance } from "../shell/hooks";
 import { t } from "../i18n";
 
 const CONSOLE_HASH = CONSOLE_HOME_HASH;
 
-// The front door: the console's own chrome, the console itself as the proof.
+// The games Spawnpoint ships, for the shelf.
+const SHELF_GAMES = shelfGames();
+
+// The front door: a place for games with friends. The night band says the promise and draws one evening of a world;
+// under it the games, the ways to ask, the build everyone shares and the group's own rules; the demo closes it.
 // Signing in lives in the app bar; a signed-in person sees their avatar there.
 // One place names the three modes; each page titles itself from it.
 // Sign-in, registration and the password reset are full pages of their own, each at its own address (step 7).
@@ -106,49 +111,57 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
 
 
       <main className="landing" id="main">
-        <section className="landing-hero">
-          <div className="landing-copy">
-            <h1>{t("landing.gameServersRunOnly")}</h1>
-            <p className="landing-lead">
-              {t("landing.lead")}
-            </p>
-            <div className="landing-links">
-              {session && <a className="landing-link" href={CONSOLE_HASH}>{t("landing.openConsole")}<Icon name="chevron_right" size={18} /></a>}
-              {signedOut && configured && passwordRegistrationOffered && <button className="landing-link" onClick={() => openSignIn("register")} type="button">{t("common.createAccount")}<Icon name="chevron_right" size={18} /></button>}
-              <a className="landing-link" href={demoUrl()}>{t("landing.tryDemo")}<Icon name="chevron_right" size={18} /></a>
-              <a className="landing-link" href="#what-the-console-does">{t("landing.whatConsoleDoes")}<Icon name="chevron_right" size={18} /></a>
+        {auth.status === "error" && <div className="landing-alert"><Banner actions={<Button onClick={() => onChange({ status: "signed-out" })} variant="text">{t("common.dismiss")}</Button>} description={auth.message} title={t("landing.signInDidNotComplete")} tone="error" /></div>}
+
+        {/* The night: the promise, the way in, and one evening of a world drawn under them. */}
+        <section className="landing-night landing-hero">
+          <div className="landing-wrap">
+            <div className="landing-top">
+            <div className="landing-copy">
+              <h1>{t("landing.title")}</h1>
+              <p className="landing-lead">{t("landing.lead")}</p>
+              <div className="landing-cta">
+                {session
+                  ? <a className="landing-go" href={CONSOLE_HASH}>{t("landing.openConsole")}</a>
+                  : <a className="landing-go" href={demoUrl()}>{t("landing.tryDemo")}</a>}
+                {session && <a className="landing-quiet" href={demoUrl()}>{t("landing.tryDemo")}<Icon name="chevron_right" size={18} /></a>}
+                {signedOut && configured && passwordRegistrationOffered && <button className="landing-quiet" onClick={() => openSignIn("register")} type="button">{t("common.createAccount")}<Icon name="chevron_right" size={18} /></button>}
+              </div>
             </div>
-            {auth.status === "error" && <Banner actions={<Button onClick={() => onChange({ status: "signed-out" })} variant="text">{t("common.dismiss")}</Button>} description={auth.message} title={t("landing.signInDidNotComplete")} tone="error" />}
+            <HeroWorld />
+            </div>
+            <Evening />
           </div>
-          {/* The console's own example, the same one the sign-in pages play, as the landing's preview. */}
-          <div className="landing-preview"><DoorExample games={DOOR_GAMES} /></div>
         </section>
 
-        <section aria-labelledby="what-the-console-does-title" className="landing-section" id="what-the-console-does">
-          <h2 id="what-the-console-does-title">{t("landing.whatConsoleDoes")}</h2>
-          <dl className="landing-facts">
-            <Fact icon="public" title={t("landing.gamesWorlds")}>
-              {t("landing.gamesBody")}
-            </Fact>
-            <Fact icon="play_arrow" title={t("landing.onDemand")}>
-              {t("landing.onDemandBody")}
-            </Fact>
-            <Fact icon="backup" title={t("landing.backupsWipesRestores")}>
-              {t("landing.backupsBody")}
-            </Fact>
-            <Fact icon="inventory" title={t("landing.buildsFromGit")}>
-              {t("landing.buildsBody")}
-            </Fact>
-            <Fact icon="download" title={t("landing.clientPacksMods")}>
-              {t("landing.packsBody")}
-            </Fact>
-            <Fact icon="send" title={t("landing.invitations")}>
-              {t("landing.inviteByLink")}
-            </Fact>
-            <Fact icon="terminal" title={t("landing.consoleMetrics")}>
-              {t("landing.consoleBody")}
-            </Fact>
-          </dl>
+        <div className="landing-wrap landing-sections">
+          <section aria-labelledby="landing-games" className="landing-section landing-section-wide">
+            <h2 id="landing-games">{t("landing.gamesTitle")}</h2>
+            <Shelf games={SHELF_GAMES} labelledBy="landing-games" />
+          </section>
+          <section aria-labelledby="landing-ways" className="landing-section">
+            <h2 id="landing-ways">{t("landing.waysTitle")}</h2>
+            <Ways labelledBy="landing-ways" />
+          </section>
+          <section aria-labelledby="landing-build" className="landing-section">
+            <h2 id="landing-build">{t("landing.buildTitle")}</h2>
+            <BuildChain labelledBy="landing-build" />
+          </section>
+          <section aria-labelledby="landing-rules" className="landing-section">
+            <h2 id="landing-rules">{t("landing.rulesTitle")}</h2>
+            <Rules labelledBy="landing-rules" />
+          </section>
+        </div>
+
+        {/* The night again, to close: the demo, which anyone drives without an account. */}
+        <section aria-labelledby="landing-demo" className="landing-night landing-close">
+          <div className="landing-wrap">
+            <div className="landing-copy">
+              <h2 id="landing-demo">{t("landing.demoTitle")}</h2>
+              <p className="landing-lead">{t("landing.demoNote")}</p>
+            </div>
+            <a className="landing-go" href={demoUrl()}>{t("landing.tryDemo")}</a>
+          </div>
         </section>
       </main>
 
@@ -156,15 +169,6 @@ export function LandingScreen({ auth, onChange }: Readonly<{ auth: AuthState; on
         <span><SpawnpointMark size={20} /> Spawnpoint</span>
         <span>{t("landing.footer")}</span>
       </footer>
-    </div>
-  );
-}
-
-function Fact({ icon, title, children }: Readonly<{ icon: IconName; title: string; children: React.ReactNode }>) {
-  return (
-    <div>
-      <dt><Icon name={icon} size={20} />{title}</dt>
-      <dd>{children}</dd>
     </div>
   );
 }

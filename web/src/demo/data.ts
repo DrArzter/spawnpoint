@@ -165,6 +165,22 @@ export const DEMO_CONFIG_RELEASE: Readonly<Record<string, Readonly<{ roots: read
   },
 };
 
+/** What the front door's shelf shows of a game: its name, its code and its look. */
+export type ShelfGame = Readonly<{ id: string; code: string; displayName: string; presentation: GamePresentation }>;
+
+/**
+ * Every game Spawnpoint ships, for the front door's shelf: the demo's games, then the modules the demo holds no world
+ * of, as server/games/<game>/game.json names them. Those draw no mark of their own yet, so they show their letter.
+ */
+export function shelfGames(): readonly ShelfGame[] {
+  const unmarked: GamePresentation = { tint: null, scene: null, mark: null };
+  return [
+    ...initialState().snapshot.games.map(({ id, code, displayName, presentation }) => ({ id, code, displayName, presentation })),
+    { id: "valheim", code: "VH", displayName: "Valheim", presentation: unmarked },
+    { id: "palworld", code: "PW", displayName: "Palworld", presentation: unmarked },
+  ];
+}
+
 export function initialState(): DemoState {
   const fleet = fleetRunning();
   const state = seedState(fleet.map((item) => launchedHost(item.world.id, item.world.displayName, item.type, item.minutes + 4)));

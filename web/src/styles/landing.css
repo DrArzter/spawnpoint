@@ -1,5 +1,13 @@
-/* The front door: console chrome, one column of measure, the console as proof. */
+/*
+ * The front door: a place for games with friends. Two night bands (the ink band's tokens, dark in both themes) hold
+ * the promise and the demo; between them the page is ruled paper. Every picture is drawn here, in CSS and inline SVG.
+ * The base rule of each part is the whole still picture: motion only plays over it, and only where motion is welcome.
+ */
 .landing-shell {
+  /* The evening's loop: five beats, one long beat each. */
+  --landing-beat: var(--c-loop-beat);
+  --landing-loop: calc(var(--c-loop-beat) * 5);
+  --landing-light: var(--c-band-focus);
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
@@ -20,130 +28,628 @@
 }
 
 .landing {
-  width: min(1120px, 100% - 2 * var(--gutter));
-  margin: 0 auto;
-  padding: 56px 0 72px;
-  display: grid;
-  gap: 72px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.landing-wrap {
+  width: min(1280px, 100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+
+.landing-alert {
+  width: min(1280px, 100% - 2 * var(--gutter));
+  margin: 16px auto;
+}
+
+/* The night: the band's ink, a few stars and the accent low on the horizon. */
+.landing-night {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 50% 118%, color-mix(in srgb, var(--c-accent) 46%, transparent), transparent 72%),
+    var(--c-band);
+  color: var(--c-band-ink);
+}
+
+.landing-night::before,
+.landing-night::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  --landing-star: color-mix(in srgb, var(--c-band-ink) 70%, transparent);
+}
+
+.landing-night::before {
+  background:
+    radial-gradient(circle at 7% 16%, var(--landing-star) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 23% 41%, var(--landing-star) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 46% 9%, var(--landing-star) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 61% 30%, var(--landing-star) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 78% 14%, var(--landing-star) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 93% 38%, var(--landing-star) 0 1.4px, transparent 2px);
+}
+
+.landing-night::after {
+  opacity: .6;
+  background:
+    radial-gradient(circle at 14% 30%, var(--landing-star) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 34% 20%, var(--landing-star) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 54% 44%, var(--landing-star) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 70% 6%, var(--landing-star) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 86% 26%, var(--landing-star) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 97% 10%, var(--landing-star) 0 1px, transparent 1.6px);
+}
+
+.landing-night :focus-visible {
+  outline-color: var(--c-band-focus);
 }
 
 .landing-hero {
+  padding: clamp(40px, 6vw, 88px) 0 clamp(32px, 4vw, 56px);
+}
+
+.landing-hero > .landing-wrap {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: 48px 64px;
+  gap: clamp(32px, 5vw, 64px);
+}
+
+.landing-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 48px;
   align-items: center;
+}
+
+/* The world awake, large: the hero's one picture. Its block and its friends are the evening's, scaled. */
+.landing-hero-world {
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+  padding-right: clamp(0px, 4vw, 72px);
+}
+
+.landing-hero-world .landing-world {
+  width: clamp(180px, 20vw, 300px);
+  height: auto;
+  aspect-ratio: 64 / 72;
+}
+
+.landing-hero-world .landing-world-sign {
+  stroke-width: 1.2;
+}
+
+.landing-hero-world .landing-friends {
+  grid-template-columns: repeat(2, 30px);
+  gap: 10px;
+  padding-bottom: 6px;
+}
+
+.landing-hero-world .landing-friend {
+  width: 30px;
+  height: 30px;
 }
 
 .landing-copy {
   display: grid;
   gap: 20px;
-  align-content: center;
+  justify-items: start;
 }
 
 .landing-copy h1 {
-  font-size: 44px;
-  line-height: 52px;
-  letter-spacing: -0.01em;
-  max-width: 16ch;
+  max-width: 14ch;
+  font-size: clamp(38px, 6vw, 84px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 .landing-lead {
-  max-width: 52ch;
-  color: var(--c-ink-2);
-  font-size: 16px;
-  line-height: 24px;
+  max-width: 46ch;
+  color: var(--c-band-ink-2);
+  font-size: clamp(16px, 1.5vw, 20px);
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 
-.landing-links {
+.landing-cta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  margin-left: -12px;
+  gap: 8px 16px;
+  margin-top: 8px;
 }
 
-.landing-link {
+/* The night's own button: the band's ink as the fill, so the accent stays with Sign in in the bar. */
+.landing-night .landing-go {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  height: 40px;
-  padding: 0 8px 0 12px;
+  justify-content: center;
+  height: 48px;
+  padding: 0 24px;
   border-radius: var(--c-r-ctl);
-  color: var(--c-accent-text);
-  font-weight: 500;
+  background: var(--c-band-ink);
+  color: var(--c-band);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+  transition: background var(--c-d1) var(--c-ease), translate var(--c-d1) var(--c-ease);
 }
 
-.landing-link:hover {
-  background: var(--c-accent-soft);
+.landing-night .landing-go:hover {
+  background: var(--landing-light);
   text-decoration: none;
 }
 
-/* The same link drawn as a button, where it acts rather than navigates. */
-button.landing-link {
+.landing-night .landing-go:active {
+  translate: 0 1px;
+}
+
+.landing-night .landing-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 48px;
+  padding: 0 8px 0 12px;
   border: 0;
+  border-radius: var(--c-r-ctl);
   background: none;
+  color: var(--c-band-ink);
   font: inherit;
+  font-weight: 500;
   cursor: pointer;
+  transition: background var(--c-d1) var(--c-ease);
 }
 
-button.landing-link:hover {
-  background: var(--c-accent-soft);
+.landing-night .landing-quiet:hover {
+  background: var(--c-band-2);
+  text-decoration: none;
 }
 
-/* Sections */
+/* What a person presses or sends: a mono chip. On the night it is a message; pressed, it is the panel's Start. */
+.landing-say {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--c-r-ctl);
+  background: var(--c-surface-2);
+  color: var(--c-ink);
+  font-family: var(--c-font-mono);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.landing-say-night {
+  border-color: var(--c-band-3);
+  background: var(--c-band-2);
+  color: var(--c-band-ink);
+}
+
+.landing-say-press {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  font-family: var(--c-font);
+  font-weight: 500;
+}
+
+/* One evening: five beats on one rail. */
+.landing-evening {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-beat {
+  display: grid;
+  grid-template-rows: 156px auto auto;
+  min-width: 0;
+}
+
+.landing-beat-art {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 0 12px 12px;
+}
+
+/* While the server runs its beat is lit from the rail up. */
+.landing-beat-lit .landing-beat-art {
+  background: linear-gradient(to top, color-mix(in srgb, var(--landing-light) 22%, transparent), transparent 88%);
+}
+
+.landing-beat-ground {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.landing-beat-rail {
+  height: 6px;
+  background: repeating-linear-gradient(to right, var(--c-band-ink-2) 0 4px, transparent 4px 10px) center / 100% 1px no-repeat;
+}
+
+.landing-beat-lit .landing-beat-rail {
+  background: var(--landing-light);
+}
+
+.landing-beat-words {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 14px 12px 0;
+}
+
+.landing-beat-name {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.landing-beat-cost {
+  color: var(--c-band-ink-2);
+  font-family: var(--c-font-mono);
+  font-size: var(--c-fs-xs);
+  line-height: 16px;
+  letter-spacing: var(--c-track-label);
+  text-transform: uppercase;
+}
+
+.landing-beat-lit .landing-beat-cost {
+  color: var(--landing-light);
+}
+
+/* The world: one block. Asleep it is the night's own ink; awake its faces are lit. */
+.landing-world {
+  display: block;
+  flex: none;
+  width: 72px;
+  height: 81px;
+}
+
+.landing-world-top {
+  fill: var(--c-band-3);
+}
+
+.landing-world-left {
+  fill: var(--c-band-2);
+}
+
+.landing-world-right {
+  fill: color-mix(in srgb, var(--c-band-2) 60%, var(--c-band));
+}
+
+.landing-world-sign {
+  fill: none;
+  stroke: var(--c-band-ink-2);
+  stroke-width: 2;
+  stroke-linecap: square;
+}
+
+.landing-world-asleep .landing-world-top,
+.landing-world-asleep .landing-world-left,
+.landing-world-asleep .landing-world-right {
+  stroke: var(--c-band-3);
+  stroke-width: 1;
+}
+
+.landing-world-asleep .landing-world-sign {
+  fill: var(--c-band-ink-2);
+  stroke: none;
+}
+
+.landing-world-waking .landing-world-top,
+.landing-world-awake .landing-world-top {
+  fill: var(--landing-light);
+}
+
+.landing-world-waking .landing-world-sign,
+.landing-hero-world .landing-world-sign {
+  stroke: var(--landing-light);
+}
+
+.landing-world-awake .landing-world-left {
+  fill: color-mix(in srgb, var(--landing-light) 58%, var(--c-band));
+}
+
+.landing-world-awake .landing-world-right {
+  fill: color-mix(in srgb, var(--landing-light) 32%, var(--c-band));
+}
+
+/* The friends: a square each, two by two beside the world. */
+.landing-friends {
+  display: grid;
+  grid-template-columns: repeat(2, 14px);
+  gap: 5px;
+  padding-bottom: 2px;
+}
+
+.landing-friend {
+  width: 14px;
+  height: 14px;
+  background: var(--landing-tint);
+}
+
+.landing-friend-gone {
+  background: none;
+  outline: 1px dashed var(--c-band-ink-2);
+  outline-offset: -1px;
+}
+
+/* A game's tint, by name: identity, never a state. */
+.landing-tint-teal {
+  --landing-tint: var(--c-tint-teal);
+}
+
+.landing-tint-amber {
+  --landing-tint: var(--c-tint-amber);
+}
+
+.landing-tint-rose {
+  --landing-tint: var(--c-tint-rose);
+}
+
+.landing-tint-neutral {
+  --landing-tint: var(--c-tint-neutral);
+}
+
+/* The paper between the nights: ruled sections, the headline at the start and its picture beside it. */
 .landing-section {
   display: grid;
-  gap: 24px;
-  padding-top: 40px;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 28px 48px;
+  align-items: start;
+  padding: clamp(40px, 5vw, 72px) 0;
   border-top: 1px solid var(--c-line);
 }
 
-.landing-section h2 {
-  font-size: 28px;
-  line-height: 36px;
+.landing-section:first-child {
+  border-top: 0;
 }
 
-.landing-facts {
+.landing-section-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.landing-section h2,
+.landing-close h2 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.landing-section h2 {
+  max-width: 16ch;
+  font-size: clamp(26px, 2.8vw, 40px);
+  line-height: 1.1;
+}
+
+.landing-section-wide h2 {
+  max-width: none;
+}
+
+.landing-shelf,
+.landing-ways,
+.landing-chain,
+.landing-rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The shelf: one ruled panel, a game in each cell under its tint. */
+.landing-shelf {
   display: grid;
-  gap: 0;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   border: 1px solid var(--c-line);
-  border-radius: var(--c-r);
   background: var(--c-surface);
 }
 
-.landing-facts > div {
+.landing-game {
   display: grid;
-  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
-  gap: 8px 32px;
-  padding: 20px 24px;
-  border-bottom: 1px solid var(--c-line);
+  grid-template-rows: auto auto;
+  min-width: 0;
+  border-top: var(--c-tint-rule) solid var(--landing-tint);
 }
 
-.landing-facts > div:last-child {
-  border-bottom: 0;
+.landing-game + .landing-game {
+  border-left: 1px solid var(--c-line);
 }
 
-.landing-facts dt {
+.landing-game-art {
+  display: grid;
+  place-items: center;
+  height: clamp(140px, 15vw, 220px);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--landing-tint) 16%, var(--c-surface)), var(--c-surface));
+  color: var(--landing-tint);
+  transition: background var(--c-d2) var(--c-ease);
+}
+
+.landing-game-art svg {
+  display: block;
+  width: clamp(64px, 7vw, 104px);
+  height: clamp(64px, 7vw, 104px);
+  transition: scale var(--c-d2) var(--c-ease), translate var(--c-d2) var(--c-ease);
+}
+
+.landing-game-letter {
+  font-family: var(--c-font-mono);
+  font-size: clamp(64px, 7vw, 104px);
+  font-weight: 600;
+  line-height: 1;
+  transition: scale var(--c-d2) var(--c-ease), translate var(--c-d2) var(--c-ease);
+}
+
+.landing-game:hover .landing-game-art {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--landing-tint) 28%, var(--c-surface)), var(--c-surface));
+}
+
+.landing-game:hover .landing-game-art svg,
+.landing-game:hover .landing-game-letter {
+  scale: 1.08;
+  translate: 0 -3px;
+}
+
+.landing-game-words {
   display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--c-line);
+}
+
+.landing-game-name {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.landing-game-code {
+  color: var(--c-ink-3);
+  font-family: var(--c-font-mono);
+  font-size: var(--c-fs-xs);
+  line-height: 16px;
+  letter-spacing: var(--c-track-label);
+}
+
+/* The ways to ask: one ruled panel, a way in each cell. */
+.landing-ways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--c-line);
+  background: var(--c-surface);
+}
+
+.landing-way {
+  display: grid;
+  gap: 28px;
+  justify-items: start;
+  min-width: 0;
+  padding: 20px;
+}
+
+.landing-way + .landing-way {
+  border-left: 1px solid var(--c-line);
+}
+
+.landing-way-name {
+  display: inline-flex;
   align-items: center;
   gap: 10px;
   font-size: 16px;
   font-weight: 500;
-  line-height: 24px;
+  line-height: 22px;
 }
 
-/* Plex sits its text a pixel low: the icon drops with it, as the console's IconText does. */
-.landing-facts dt .icon {
+.landing-way-name .icon,
+.landing-rule .icon {
   flex: none;
   color: var(--c-ink-2);
   translate: 0 var(--c-icon-drop);
 }
 
-.landing-facts dd {
-  max-width: 64ch;
-  color: var(--c-ink-2);
-  font-size: 14px;
+/* The build everyone shares: three steps on one line. */
+.landing-chain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.landing-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.landing-step + .landing-step {
+  flex: 1;
+}
+
+.landing-step + .landing-step::before {
+  content: "";
+  flex: 1;
+  min-width: 16px;
+  height: 1px;
+  background: var(--c-line-2);
+}
+
+.landing-step-arrow {
+  flex: none;
+  margin-left: -18px;
+  color: var(--c-ink-3);
+}
+
+.landing-step-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--c-line-2);
+  background: var(--c-surface);
+  color: var(--c-accent-text);
+}
+
+.landing-step-name {
+  font-size: 16px;
+  font-weight: 500;
   line-height: 22px;
+  white-space: nowrap;
+}
+
+/* The group's own rules: a line each under an ink rule. */
+.landing-rules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 32px;
+}
+
+.landing-rule {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding-top: 16px;
+  border-top: 1px solid var(--c-ink);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 24px;
+  text-wrap: balance;
+}
+
+/* The night again: the demo's headline at the start, its button at the end of the row. */
+.landing-close {
+  padding: clamp(48px, 7vw, 104px) 0;
+}
+
+.landing-close > .landing-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+}
+
+.landing-close h2 {
+  font-size: clamp(30px, 4.4vw, 60px);
+  line-height: 1.05;
 }
 
 .landing-footer {
@@ -151,10 +657,9 @@ button.landing-link:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 24px;
-  width: min(1120px, 100% - 2 * var(--gutter));
-  margin: auto auto 0;
+  width: min(1280px, 100% - 2 * var(--gutter));
+  margin: 0 auto;
   padding: 20px 0 32px;
-  border-top: 1px solid var(--c-line);
   color: var(--c-ink-2);
   font-size: 13px;
   line-height: 18px;
@@ -172,41 +677,267 @@ button.landing-link:hover {
 }
 
 @media (max-width: 959px) {
-  .landing {
-    padding: 32px 0 48px;
-    gap: 48px;
-  }
-
-  .landing-hero {
+  .landing-top {
     grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
   }
 
-  .landing-copy h1 {
-    font-size: 32px;
-    line-height: 40px;
-    max-width: none;
+  .landing-hero-world {
+    display: none;
   }
 
   .landing-section {
-    padding-top: 28px;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .landing-section h2 {
-    font-size: 24px;
-    line-height: 32px;
+    max-width: none;
+  }
+}
+
+/* A phone reads the evening downwards: the rail stands at the start, a beat in each row. */
+@media (max-width: 759px) {
+  .landing-evening {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .landing-facts > div {
+  .landing-beat {
+    grid-template-columns: 6px 152px minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: stretch;
+  }
+
+  .landing-beat-art {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 14px 0 14px 16px;
+  }
+
+  .landing-beat-lit .landing-beat-art {
+    background: linear-gradient(to right, color-mix(in srgb, var(--landing-light) 22%, transparent), transparent 88%);
+  }
+
+  .landing-beat-rail {
+    grid-column: 1;
+    grid-row: 1;
+    height: auto;
+    background: repeating-linear-gradient(to bottom, var(--c-band-ink-2) 0 4px, transparent 4px 10px) center / 1px 100% no-repeat;
+  }
+
+  .landing-beat-words {
+    grid-column: 3;
+    grid-row: 1;
+    align-content: center;
+    padding: 14px 0 14px 12px;
+  }
+
+  .landing-world {
+    width: 56px;
+    height: 63px;
+  }
+
+  /* The shelf, the ways and the rules become ruled rows. */
+  .landing-shelf,
+  .landing-ways,
+  .landing-rules {
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-    padding: 16px;
+  }
+
+  .landing-game {
+    grid-template-columns: 80px minmax(0, 1fr);
+    grid-template-rows: auto;
+    border-top: 0;
+    border-left: var(--c-tint-rule) solid var(--landing-tint);
+  }
+
+  .landing-game + .landing-game {
+    border-top: 1px solid var(--c-line);
+    border-left: var(--c-tint-rule) solid var(--landing-tint);
+  }
+
+  .landing-game-art {
+    height: 72px;
+    background: linear-gradient(to right, color-mix(in srgb, var(--landing-tint) 16%, var(--c-surface)), var(--c-surface));
+  }
+
+  .landing-game-art svg {
+    width: 40px;
+    height: 40px;
+  }
+
+  .landing-game-letter {
+    font-size: 40px;
+  }
+
+  .landing-game-words {
+    align-items: center;
+    border-top: 0;
+  }
+
+  .landing-way {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .landing-way + .landing-way {
+    border-top: 1px solid var(--c-line);
+    border-left: 0;
+  }
+
+  .landing-chain {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .landing-step + .landing-step {
+    flex: none;
+    padding-top: 20px;
+    background: linear-gradient(var(--c-line-2), var(--c-line-2)) 22px 0 / 1px 20px no-repeat;
+  }
+
+  .landing-step + .landing-step::before,
+  .landing-step-arrow {
+    display: none;
+  }
+
+  .landing-rule {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
   }
 }
 
 @media (max-width: 599px) {
   .landing-bar .btn {
     padding: 0 12px;
+  }
+}
+
+/* Motion plays over the still picture: the copy rises once, the stars breathe, and the evening is told beat by beat. */
+@media (prefers-reduced-motion: no-preference) {
+  .landing-hero .landing-copy > * {
+    animation: landing-rise var(--c-d4) var(--c-ease) backwards;
+  }
+
+  .landing-hero .landing-copy > :nth-child(2) {
+    animation-delay: var(--c-d1);
+  }
+
+  .landing-hero .landing-copy > :nth-child(3) {
+    animation-delay: var(--c-d2);
+  }
+
+  .landing-evening {
+    animation: landing-rise var(--c-d4) var(--c-ease) var(--c-d3) backwards;
+  }
+
+  .landing-night::after {
+    animation: landing-twinkle calc(var(--landing-beat) * 2) ease-in-out infinite alternate;
+  }
+
+  /* Each beat is told in its turn; a negative delay starts every beat inside the loop, so none waits lit. */
+  .landing-beat-art,
+  .landing-beat-words {
+    animation: landing-told var(--landing-loop) var(--c-ease) infinite;
+  }
+
+  .landing-beat:nth-child(2) > :is(.landing-beat-art, .landing-beat-words) {
+    animation-delay: calc(var(--landing-beat) * -4);
+  }
+
+  .landing-beat:nth-child(3) > :is(.landing-beat-art, .landing-beat-words) {
+    animation-delay: calc(var(--landing-beat) * -3);
+  }
+
+  .landing-beat:nth-child(4) > :is(.landing-beat-art, .landing-beat-words) {
+    animation-delay: calc(var(--landing-beat) * -2);
+  }
+
+  .landing-beat:nth-child(5) > :is(.landing-beat-art, .landing-beat-words) {
+    animation-delay: calc(var(--landing-beat) * -1);
+  }
+
+  /* The hour: one mark that walks the rail in step with the telling. */
+  .landing-evening::after {
+    content: "";
+    position: absolute;
+    top: 146px;
+    left: 0;
+    width: 2px;
+    height: 26px;
+    background: var(--c-band-ink);
+    animation: landing-hour var(--landing-loop) linear infinite;
+  }
+
+  .landing-world-waking .landing-world-sign,
+  .landing-hero-world .landing-world-sign {
+    animation: landing-twinkle var(--landing-beat) ease-in-out infinite alternate;
+  }
+
+  .landing-friend:not(.landing-friend-gone) {
+    animation: landing-bob var(--landing-beat) ease-in-out infinite alternate;
+  }
+
+  .landing-friend:nth-child(2n) {
+    animation-delay: calc(var(--landing-beat) / -2);
+  }
+
+  .landing-friend:nth-child(3) {
+    animation-delay: calc(var(--landing-beat) / -4);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 759px) {
+  .landing-evening::after {
+    top: 0;
+    left: -5px;
+    width: 16px;
+    height: 2px;
+    animation-name: landing-hour-down;
+  }
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+@keyframes landing-twinkle {
+  from {
+    opacity: .25;
+  }
+}
+
+@keyframes landing-told {
+  0%,
+  18% {
+    opacity: 1;
+  }
+
+  24%,
+  96% {
+    opacity: .62;
+  }
+}
+
+@keyframes landing-hour {
+  to {
+    left: 100%;
+  }
+}
+
+@keyframes landing-hour-down {
+  to {
+    top: 100%;
+  }
+}
+
+@keyframes landing-bob {
+  to {
+    translate: 0 -3px;
   }
 }
 
@@ -357,11 +1088,4 @@ button.landing-link:hover {
   .door-split .door-brand-phone {
     display: inline-flex;
   }
-}
-
-/* The landing's preview: the console's own example, a page of its own at a fixed height beside the copy. */
-.landing-preview {
-  display: flex;
-  flex-direction: column;
-  min-height: 560px;
 }

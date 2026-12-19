@@ -97,6 +97,26 @@ sheets in `web/src/styles` (`tokens.css`, `base.css`, `shell.css`, `components.c
 dialog or drawer never covers one. A layer carries no z-index of its own; `components.css` holds the one base rule that
 strips the user agent's popover box. Never place a tip, menu or toast as an ordinary page element.
 
+The landing (`screens/LandingScreen.tsx`, its drawings in `screens/LandingParts.tsx`, `styles/landing.css`) is a place
+for games with friends, not a picture of the console; the console's example stays on the sign-in pages (`DoorPage`).
+
+- **Two night bands.** The hero and the closing demo band use the ink band's tokens (`--c-band*`), so they are dark in
+  both themes; `--c-band-focus` is the light of a running world. Between them the page is ruled paper on the theme's
+  tokens. The sheet holds no raw colour and no image file: stars, the horizon and every picture are CSS and inline SVG.
+- **One evening.** `Evening` is an ordered list of five beats on one rail: a dashed hairline while the server is off,
+  a lit bar while it runs, with `Storage only` and `Server on` under it. It is a row from 760px and a column on a
+  phone. The world is one block (`WorldBlock`: asleep, waking, awake); friends are squares in the game tints.
+- **The shelf.** `Shelf` shows every game module the repository ships (`shelfGames()` in `demo/data.ts`,
+  held to `server/games/*/game.json` by `test/landing.test.ts`), each under its tint with its own mark at poster size;
+  a game with no mark shows its letter under the neutral tint. The headline's count is that list's length.
+- **Pictures hold no control.** What a person presses or sends (`Start`, `/server_start`, `start_world`) is a
+  `landing-say` chip, never a button. The page's controls are Sign in in the bar (the one accent button), the night's
+  own button `landing-go` (the band's ink as its fill) for the demo or the console, and the quiet link beside it.
+- **Motion plays over a still picture.** Each part's base rule is the whole picture. Every animation sits under
+  `prefers-reduced-motion: no-preference`: the copy rises once, the stars breathe, and the evening is told beat by beat
+  with one mark that walks the rail. Its times come from `--c-loop-beat` and the `--c-d*` tokens.
+- **Copy.** Headlines only, one line of lead; every claim is a thing the code does today, and no figure is invented.
+
 ## Owner rules
 
 Every page keeps these rules. The UI gate (`scripts/check.sh ui`) and the contract tests check the ones that a

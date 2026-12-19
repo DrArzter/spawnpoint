@@ -1,44 +1,31 @@
 # Spawnpoint MCP
 
-Spawnpoint exposes the same tool contract through the production remote MCP endpoint and a repository-local stdio adapter. Neither bypasses the API: every tool runs as the connected Spawnpoint identity and keeps the same role and permission checks as the web console.
+An agent reaches Spawnpoint through MCP in two ways: the remote endpoint of a deployment, or a local stdio adapter for
+work in this repository. Neither bypasses the API. Every tool runs as the connected person and passes the same
+permission checks as the panel ([ADR-0061](../docs/adr/0061-connect-agents-through-oauth.md)).
 
-## Tools
+## Which tools
 
-- `get_profile`
-- `get_control_plane`
-- `get_host_metrics`
-- `get_spend` — this month's AWS spend for the account; needs `cost.read`
-- `list_world_backups`
-- `get_world_pack`
-- `get_release` — a release's server mods, and the players' mods when they differ (ADR-0069), with their SHA-256 digests
-- `get_release_mod_link` — a fifteen-minute link for one mod, by its digest (`release.read`)
-- `get_backup_download_link` — a five-minute link for one backup archive, by its key; needs `backup.download` and is recorded
-- `send_console_command` — one console command to a running world, as you; needs `console.use`, marked destructive so the client asks before each call, recorded with the client's name
-- `get_console_result` — the answer to one command, by the id `send_console_command` returned
-- `start_world`
-- `stop_world`
+A tool is not written here. Each API route declares its tool beside it
+([ADR-0095](../docs/adr/0095-every-route-declares-its-tool-once.md)), and the list is derived from the route table.
+`mcp/src/tools.generated.json` is the generated list. After you change a route's tool, run
+`npm run export-mcp-tools` in `lambdas/` and commit the file; a Lambda test fails when it is stale.
 
-Tool names, descriptions and input schemas are declared once, in `lambdas/src/access/mcp-tools.ts`. After you change them, run `npm run export-mcp-tools` in `lambdas/` and commit `mcp/src/tools.generated.json`. A Lambda test fails when that file is stale.
+What MCP offers is one rule, `offeredToMcp` in `lambdas/src/handlers/api/routing.ts`
+([ADR-0125](../docs/adr/0125-mcp-offers-every-tool-a-person-may-call-by-its-consequence.md)):
 
-The first version deliberately omits restore, wipe, purge, access management and release promotion. Those actions need a narrower confirmation contract before an agent receives them. The console relies on the connection being yours and on your client asking before each command; see the [ADR-0063 amendment](../docs/adr/0063-run-console-commands-through-one-ssm-document.md#amendment--the-console-through-mcp-2026-10-09).
+- A read is offered. A write that the person can take back in the panel is offered.
+- A consequential write is not offered, unless its route says why it may run directly. Consequential means it loses
+  data, ends or grants access, replaces what players run, or reaches someone outside.
+- Lists of other people stay in the panel.
 
-## Build
+The remote endpoint lists only the tools the person's permissions allow. The stdio adapter lists every tool, and the
+API refuses a call the person may not make.
 
-```sh
-cd mcp
-npm ci
-npm run build
-```
+## Connect to a deployment
 
-## Connect — recommended
-
-Add the remote server URL to an OAuth-capable MCP client:
-
-```text
-https://api.spawnpoint.drarzter.dev/mcp
-```
-
-For Codex, one setup command registers the remote resource and starts the browser flow:
+Add the deployment's MCP address to an OAuth-capable client. For the owner's deployment it is
+`https://api.spawnpoint.drarzter.dev/mcp`. For Codex:
 
 ```sh
 codex mcp add spawnpoint \
@@ -47,19 +34,24 @@ codex mcp add spawnpoint \
   --oauth-client-registration dcr
 ```
 
-If the browser was closed before approval, restart only the login step:
+If the browser was closed before approval, start the login again:
 
 ```sh
 codex mcp login spawnpoint --oauth-client-registration dcr --scopes spawnpoint.read,spawnpoint.operate
 ```
 
-The client opens Spawnpoint in the browser. Sign in if needed, review the requested access, and press **Allow**. Spawnpoint returns to the client automatically; no password, cookie or environment variable is copied.
-
-The connection receives short-lived, resource-bound access tokens and a rotating refresh credential. Its scopes only limit the connection further: Spawnpoint still checks the identity's live role and permissions for every tool call.
+The client opens Spawnpoint in the browser. Sign in, review the access and press **Allow**. No password or cookie is
+copied. The two scopes only limit the connection further; the person's live permissions decide every call.
 
 ## Local stdio adapter
 
-Set the API and panel origins, then choose one authentication method:
+```sh
+cd mcp
+npm ci
+npm run build
+```
+
+Set the API and panel addresses, then one way to sign in:
 
 ```sh
 export SPAWNPOINT_API_URL=https://api.spawnpoint.drarzter.dev
@@ -68,29 +60,13 @@ export SPAWNPOINT_EMAIL=you@example.com
 export SPAWNPOINT_PASSWORD='...'
 ```
 
-The server signs in at startup, holds the returned HttpOnly session cookie only in memory, and signs in again after an expired session. Alternatively, set `SPAWNPOINT_SESSION_COOKIE` to the value of an existing `__Host-spawnpoint.session` cookie and omit email/password. A copied cookie cannot be renewed automatically.
+The adapter signs in at start, keeps the session cookie in memory only, and signs in again when the session expires.
+Or set `SPAWNPOINT_SESSION_COOKIE` to the value of an existing `__Host-spawnpoint.session` cookie; a copied cookie
+cannot be renewed.
 
-Do not commit credentials or put literal secrets in an MCP configuration file. Inject them through the client or cloud environment's secret store.
-
-## Claude Code
-
-From the repository root:
+Do not commit credentials or write them into an MCP configuration file. Give them through the client's secret store.
 
 ```sh
-claude mcp add --transport stdio spawnpoint -- node "$PWD/mcp/dist/server.js"
+claude mcp add --transport stdio spawnpoint -- node "$PWD/mcp/dist/server.js"   # Claude Code
+codex mcp add spawnpoint -- node "$PWD/mcp/dist/server.js"                      # Codex
 ```
-
-## Codex
-
-Add the server once with the Codex CLI:
-
-```sh
-codex mcp add spawnpoint -- node "$PWD/mcp/dist/server.js"
-codex mcp list
-```
-
-The same command works in a cloud development environment after the repository build step and the four environment variables are provided as secrets.
-
-## History
-
-The stdio adapter established the first tool contract. [ADR-0061](../docs/adr/0061-connect-agents-through-oauth.md) supersedes that local-first product path with browser-approved OAuth while retaining stdio for repository development.

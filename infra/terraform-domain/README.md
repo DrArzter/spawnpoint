@@ -11,12 +11,9 @@ deleting or replacing the site must never own project DNS. Terraform prevents de
 production deployment role has no `route53:DeleteHostedZone` permission.
 
 The first apply creates only the hosted zone and prints its nameservers. It does not change live DNS. Add those values
-as `NS` records for the `spawnpoint` host in Namecheap Advanced DNS, wait for delegation to resolve, and only then
-attach CloudFront and other project records in later reviewed changes. Do not replace the parent domain's nameservers.
+as `NS` records for the `spawnpoint` host in Namecheap Advanced DNS and wait for delegation to resolve. The panel's
+records are then created by [`../terraform-web`](../terraform-web/README.md). Do not replace the parent domain's nameservers.
 
 The root contains no production domain or region default. CI supplies `TF_VAR_domain_name` and `TF_VAR_aws_region`
 from the repository variables `SPAWNPOINT_DOMAIN` and `AWS_REGION`; local runs provide the same environment variables
 or an ignored `.tfvars` file. The remote state bucket comes from `TF_STATE_BUCKET` rather than this root.
-
-Route 53 charges for a public hosted zone even when it contains no custom records. See the current price in the
-[AWS Route 53 pricing page](https://aws.amazon.com/route53/pricing/).

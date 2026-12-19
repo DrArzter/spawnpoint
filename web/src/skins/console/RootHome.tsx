@@ -1,4 +1,6 @@
-import type { AttentionRow, HostRow, RootHomeModel } from "../../core/models";
+import type { AttentionRow, HostRow, InboxRow, RootHomeModel } from "../../core/models";
+import { weekOf } from "../../core/week";
+import { formatDay } from "../../lib/format";
 import { cx } from "../../lib/cx";
 import { ActionButton } from "./ui/ActionButton";
 import { ByState, ByStateKey } from "./Home";
@@ -6,8 +8,9 @@ import { inboxTracks } from "./InboxPanel";
 import { Players, Uptime } from "./WorldFacts";
 import { Address } from "./ui/Address";
 import { Card, countOf } from "./ui/Card";
+import { DayStrip, type Day } from "./ui/DayStrip";
 import { Empty, LoadError } from "./ui/Empty";
-import { GameName, WorldName } from "./ui/GameGlyph";
+import { GameName, WorldName, gameTint } from "./ui/GameGlyph";
 import { Meter, MeterSkeleton } from "./ui/Meter";
 import { Grid } from "./ui/Grid";
 import { Grow, Page } from "./ui/Page";
@@ -85,12 +88,15 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
         : <TrackList empty={<Empty icon="notifications" size="sm" title={t("inbox.empty")} />} header={false} label={t("inbox.title")} loading={model.notifications.status === "loading"} preview={model.openInbox ? { action: model.openInbox } : undefined} rowKey={(row) => row.id} rows={model.notifications.status === "ready" ? model.notifications.value : []} tracks={inboxTracks} />}
     </Card>
   );
+  // The week reads the same inbox as Notifications, so it shows while that list does and leaves with its failure.
+  const week = model.notifications.status !== "error" && <LastDays loading={model.notifications.status === "loading"} rows={model.notifications.status === "ready" ? model.notifications.value : []} />;
   return (
     <Page>
       <PageHeader title={t("shell.home")} />
       {running && <Grid kind="band">{running}</Grid>}
       {/* Needs attention is a still list, a band at its content; Notifications can grow, so it alone is the Grow. */}
       {attention && <Grid kind="band">{attention}</Grid>}
+      {week && <Grid kind="band">{week}</Grid>}
       <Grow><Grid kind="band">{notifications}</Grid></Grow>
       {model.games && (
         <Grid kind="band">
@@ -116,6 +122,31 @@ export function RootHome({ model }: Readonly<{ model: RootHomeModel }>) {
       {/* The account's spend is a still band at its content, last: only Notifications grows. */}
       {model.thisMonth && <ThisMonth spend={model.thisMonth} />}
     </Page>
+  );
+}
+
+const WEEK_DAYS = 7;
+
+/**
+ * The last seven days of the inbox as a strip, today last: a bar for each entry in its game's tint, so a week of
+ * play reads at a glance. A still band, the same height loading, empty and full.
+ */
+export function LastDays({ rows, loading = false, now = Date.now() }: Readonly<{ rows: readonly InboxRow[]; loading?: boolean; now?: number }>) {
+  const week = weekOf(rows, now, WEEK_DAYS);
+  const days: Day[] = week.map((day) => {
+    const { name, full } = formatDay(day.start);
+    return {
+      id: String(day.start),
+      name,
+      label: t("home.dayCount", { date: full, count: day.rows.length }),
+      today: day.today,
+      marks: day.rows.map((row) => ({ id: row.id, tint: gameTint(row.game?.presentation.tint ?? null), kind: row.status.kind, tip: row.text })),
+    };
+  });
+  return (
+    <Card body="flush" count={loading ? null : week.reduce((sum, day) => sum + day.rows.length, 0)} title={t("home.lastDays", { count: WEEK_DAYS })}>
+      <DayStrip days={days} label={t("home.lastDays", { count: WEEK_DAYS })} loading={loading} />
+    </Card>
   );
 }
 

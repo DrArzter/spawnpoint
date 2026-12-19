@@ -3,7 +3,7 @@ import { useEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
 import type { AssistantChatModel, ConversationRow, ThreadEntry } from "../../core/models";
 import { ActionButton } from "./ui/ActionButton";
 import { Ago } from "./ui/Ago";
-import { LoadError } from "./ui/Empty";
+import { Empty, LoadError } from "./ui/Empty";
 import { Indicator } from "./ui/Indicator";
 import { TextArea } from "./ui/Fields";
 import { Segmented } from "./ui/Segmented";
@@ -48,7 +48,8 @@ export function AssistantPanel({ model }: Readonly<{ model: AssistantChatModel }
             )}
           </section>
           <section aria-label={model.thread?.title ?? t("assistant.newConversation")} className="c-assistant-thread">
-            {model.thread === null ? <div className="c-assistant-entries" /> : <Thread thread={model.thread} />}
+            {/* No conversation open: the thread's place says so, in its centre, instead of standing blank. */}
+            {model.thread === null ? <div className="c-assistant-entries"><Empty icon="bolt" title={t("assistant.newConversation")} /></div> : <Thread thread={model.thread} />}
             <form className="c-assistant-compose" onSubmit={send}>
               <TextArea aria-label={t("assistant.message")} maxLength={4000} onChange={(event) => model.setDraft(event.target.value)} onKeyDown={sendOnEnter} placeholder={t("assistant.message")} prose rows={3} value={model.draft} />
               <div className="c-assistant-compose-bar">

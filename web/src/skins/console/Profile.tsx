@@ -13,6 +13,8 @@ import { Chip } from "./ui/Chip";
 import { Copy } from "./ui/Copy";
 import { LoadError } from "./ui/Empty";
 import { Field, TextInput } from "./ui/Fields";
+import { Grid } from "./ui/Grid";
+import { Tick } from "./ui/Tick";
 import { Indicator } from "./ui/Indicator";
 import { MarkedText } from "./ui/MarkedText";
 import { Notice } from "./ui/Notice";
@@ -27,6 +29,7 @@ import { t } from "../../i18n";
 // How the panel looks is on the Settings page (ADR-0127).
 export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
   const { member, role, viewer } = model;
+  const may = model.may && model.may.length > 0 ? model.may : null;
   return (
     <>
     <Page>
@@ -45,13 +48,40 @@ export function Profile({ model }: Readonly<{ model: ProfileModel }>) {
         lead={<Overflow actions={avatarActions(model.avatar)} avatar={{ name: member.name, photoUrl: viewer.photoUrl, size: "lg" }} label={t("profile.changePicture")} />}
         title={member.name}
       />
-      {/* Nothing here can grow: a still Grow ends the page, its card at the top (R14). */}
+      {/* Nothing here can grow: a still Grow ends the page, its card at the top (R14). What the person may do, once read, is that last card. */}
+      {may && <Grid kind="band"><SignInMethods model={model.loginAccounts} /></Grid>}
       <Grow still>
-        <SignInMethods model={model.loginAccounts} />
+        {may ? <MayDo groups={may} /> : <SignInMethods model={model.loginAccounts} />}
       </Grow>
     </Page>
     {model.loginAccounts.form && <PasswordPanel form={model.loginAccounts.form} />}
     </>
+  );
+}
+
+type MayRow = NonNullable<ProfileModel["may"]>[number];
+
+const mayTracks: readonly Track<MayRow>[] = [
+  // One row an area; what is held there reads across the row, each permission's meaning behind its own word.
+  { id: "area", header: t("profile.area"), width: "minmax(140px, auto)", compactWidth: "minmax(0, 1fr)", kind: "stack", lines: 1, compactLine: true, render: (row) => <TrackTitle compactLine={<MayWords row={row} />} title={row.group} /> },
+  { id: "may", header: t("access.permissions"), width: "minmax(0, 1fr)", kind: "optional", render: (row) => <MayWords row={row} /> },
+  { id: "count", header: t("profile.held"), width: "auto", kind: "num", quietHeader: true, render: (row) => <Tick value={row.permissions.length} /> },
+];
+
+function MayWords({ row }: Readonly<{ row: MayRow }>) {
+  return (
+    <span className="c-may">
+      {row.permissions.map((permission) => <span className="c-may-word" data-tip={permission.description || undefined} key={permission.id}>{permission.label}</span>)}
+    </span>
+  );
+}
+
+/** The person's own permissions by area: what the role chip in the header stands for. */
+function MayDo({ groups }: Readonly<{ groups: NonNullable<ProfileModel["may"]> }>) {
+  return (
+    <Card body="flush" count={groups.reduce((sum, group) => sum + group.permissions.length, 0)} title={t("access.permissions")}>
+      <TrackList label={t("access.permissions")} rowKey={(row) => row.group} rows={groups} tracks={mayTracks} />
+    </Card>
   );
 }
 

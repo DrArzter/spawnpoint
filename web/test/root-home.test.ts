@@ -275,3 +275,38 @@ test("a page dialog belongs to its page: the page key changes with the page, the
     assert.ok(effect.includes(close), `${close} on a page change`);
   }
 });
+
+test("the week: seven local days, today last, each entry in the day it arrived, oldest first; older and later entries stay out", async () => {
+  const { weekOf } = await import("../src/core/week.ts");
+  const now = new Date(2026, 11, 19, 21, 30).getTime();
+  const at = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString();
+  const row = (id: string, when: string) => ({ id, text: id, status: { kind: "ok" as const, label: "Done" }, game: null, topic: "worlds.started", at: when, open: null });
+  const week = weekOf([row("late", at(19, 20)), row("early", at(19, 0)), row("first", at(13, 0)), row("old", at(12, 23)), row("tomorrow", at(20, 1)), row("bad", "never")], now);
+  assert.equal(week.length, 7);
+  assert.deepEqual(week.map((day) => new Date(day.start).getDate()), [13, 14, 15, 16, 17, 18, 19]);
+  assert.deepEqual(week.map((day) => day.today), [false, false, false, false, false, false, true]);
+  assert.deepEqual(week.map((day) => day.rows.map((entry) => entry.id)), [["first"], [], [], [], [], [], ["early", "late"]]);
+});
+
+test("root Home: Last 7 days is a band of its own from the inbox, its count the week's entries; it keeps its days while loading and leaves with the inbox's failure", async () => {
+  const { LastDays } = await import("../src/skins/console/RootHome.tsx");
+  const now = new Date(2026, 11, 19, 21, 30).getTime();
+  const game = aGame();
+  const rows = [
+    { id: "n1", text: "Survival is up.", status: { kind: "ok" as const, label: "Done" }, game, topic: "worlds.started", at: new Date(2026, 11, 19, 20).toISOString(), open: null },
+    { id: "n2", text: "Budget alert", status: { kind: "error" as const, label: "Needs attention" }, game: null, topic: "costs.budget", at: new Date(2026, 11, 17, 9).toISOString(), open: null },
+    { id: "n3", text: "Long ago", status: { kind: "ok" as const, label: "Done" }, game, topic: "worlds.started", at: new Date(2026, 11, 1, 9).toISOString(), open: null },
+  ];
+  const card = renderToStaticMarkup(createElement(LastDays, { rows, now }));
+  assert.match(card, /<h2[^>]*>Last 7 days<span class="c-count">.*?2.*?<\/span><\/h2>/, "the count is the week's, not the inbox's");
+  assert.equal(card.match(/<li /g)?.length, 7);
+  assert.match(card, /data-tip="Survival is up\."/, "a bar says its entry as its tooltip");
+  assert.match(card, /c-day-mark-flag c-tone-err" data-tip="Budget alert"/);
+  assert.doesNotMatch(card, /Long ago/);
+  assert.match(card, /: 1 notification<\/span>/, "a day says its date and count to a screen reader");
+  const model = (notifications: RootHomeModel["notifications"]): RootHomeModel => ({ status: "ready", running: null, games: null, hosts: null, hostCount: 0, attention: null, thisMonth: null, openInbox: null, notifications, refresh: { id: "refresh", label: "Refresh", run: () => undefined } });
+  const loading = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model: model({ status: "loading" }) }));
+  assert.equal(loading.match(/class="c-day"/g)?.length, 7, "the days stand while the inbox loads");
+  const failed = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model: model({ status: "error", error: "x", kind: "failed", retry: { id: "retry", label: "Retry", run: () => undefined } }) }));
+  assert.doesNotMatch(failed, /c-days/, "one failure, said once, by Notifications");
+});

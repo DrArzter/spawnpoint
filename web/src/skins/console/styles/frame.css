@@ -145,7 +145,7 @@ html[data-skin="console"] .c-body {
 html[data-skin="console"] .c-main {
   min-width: 0;
   padding: var(--c-page-y) var(--c-pad);
-  background: var(--c-bg);
+  background: var(--c-ground);
   view-transition-name: c-page;
 }
 

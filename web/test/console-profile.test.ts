@@ -55,6 +55,29 @@ test("profile: the name is the title, the role chip follows it at the start, and
   assert.doesNotMatch(roleless, /c-chip/, "no role, no chip");
 });
 
+test("profile: what the person may do is one row an area in the catalogue's words, each meaning a tooltip; without the catalogue the sign-in methods end the page alone", () => {
+  const permission = (id: string, group: string, label: string) => ({ id, group, label, description: `${label}, explained.`, reserved: false });
+  const may = [{ group: "Worlds", permissions: [permission("status.read", "Worlds", "See status"), permission("console.use", "Worlds", "Use the console")] }, { group: "Sessions", permissions: [permission("session.start", "Sessions", "Start")] }];
+  const markup = renderToStaticMarkup(createElement(Profile, { model: { ...profile, may } }));
+  assert.match(markup, /<h2[^>]*>Permissions<span class="c-count">.*?3.*?<\/span><\/h2>/);
+  assert.match(markup, /<span class="c-may-word" data-tip="Use the console, explained\.">Use the console<\/span>/);
+  assert.ok(markup.indexOf("Sign-in methods") < markup.indexOf(">Permissions<"), "the methods a person acts on come first");
+  assert.equal(markup.match(/data-layout="grow"/g)?.length, 1, "one Grow ends the page");
+  for (const none of [undefined, null, []]) {
+    const bare = renderToStaticMarkup(createElement(Profile, { model: { ...profile, may: none } }));
+    assert.doesNotMatch(bare, /c-may|>Permissions</);
+    assert.match(bare, /Sign-in methods/);
+  }
+});
+
+test("heldByArea: only what is held, in catalogue order, by area; null until the catalogue is read", async () => {
+  const { heldByArea } = await import("../src/core/roles.ts");
+  const entry = (id: string, group: string) => ({ id, group, label: id, description: "", reserved: false });
+  const catalogue = [entry("a", "One"), entry("b", "Two"), entry("c", "One"), entry("d", "Three")];
+  assert.equal(heldByArea([], new Set(["a"])), null);
+  assert.deepEqual(heldByArea(catalogue, new Set(["c", "b", "a", "unknown"]))?.map((row) => [row.group, row.permissions.map((item) => item.id)]), [["One", ["a", "c"]], ["Two", ["b"]]]);
+});
+
 test("settings: Appearance is one row a setting, each a Choice; the theme a segmented row with icons, the look a list whose options carry their Actions", () => {
   const markup = renderToStaticMarkup(createElement(Settings, { model: settings }));
   assert.equal(markup.match(/class="c-setting"/g)?.length, 6, "theme, look, language, palette, ambient motion and accent");

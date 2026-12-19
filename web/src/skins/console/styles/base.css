@@ -95,6 +95,7 @@ html[data-skin="console"] .c-spin {
 @keyframes c-bump { 40% { color: var(--c-ink); transform: translateY(-2px); } }
 /* A heartbeat, lub then dub, then rest (A22); a light along a rule (A23). */
 @keyframes c-beat { 0%, 45%, 100% { opacity: .2; } 8% { opacity: 1; } 16% { opacity: .35; } 24% { opacity: .85; } }
+@keyframes c-breath { from { opacity: .5; transform: scale(.96); } to { opacity: 1; transform: scale(1.05); } }
 @keyframes c-row-in { from { opacity: 0; transform: translateY(-8px); background-color: var(--c-surface-2); } }
 @keyframes c-row-wash { from, 35% { background-color: var(--c-surface-3); } }
 
@@ -235,7 +236,7 @@ html[data-skin="console"][data-transition="pane"] .c-main {
 }
 
 html[data-skin="console"][data-transition="pane"] [data-pane] {
-  background: var(--c-bg);
+  background: var(--c-ground);
   view-transition-name: c-pane;
 }
 

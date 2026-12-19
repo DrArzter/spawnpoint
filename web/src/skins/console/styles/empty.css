@@ -13,6 +13,7 @@ html[data-skin="console"] .c-empty {
 }
 
 html[data-skin="console"] .c-empty-icon {
+  position: relative;
   display: grid;
   place-items: center;
   width: 56px;
@@ -21,6 +22,34 @@ html[data-skin="console"] .c-empty-icon {
   border-radius: var(--c-r-ctl);
   background: var(--c-surface-2);
   color: var(--c-ink-3);
+}
+
+/* The frame: four corner marks around the icon's box, as on a viewfinder with nothing in it. They take no room
+   and stay inside the gap to the title. A31: they breathe out and back, slowly, while ambient motion is on. */
+html[data-skin="console"] .c-empty-icon::before {
+  --c-corner: 7px;
+  --c-corner-line: linear-gradient(var(--c-line-2), var(--c-line-2));
+  position: absolute;
+  inset: -6px;
+  background:
+    var(--c-corner-line) top left / var(--c-corner) var(--c-rule),
+    var(--c-corner-line) top left / var(--c-rule) var(--c-corner),
+    var(--c-corner-line) top right / var(--c-corner) var(--c-rule),
+    var(--c-corner-line) top right / var(--c-rule) var(--c-corner),
+    var(--c-corner-line) bottom left / var(--c-corner) var(--c-rule),
+    var(--c-corner-line) bottom left / var(--c-rule) var(--c-corner),
+    var(--c-corner-line) bottom right / var(--c-corner) var(--c-rule),
+    var(--c-corner-line) bottom right / var(--c-rule) var(--c-corner);
+  background-repeat: no-repeat;
+  content: "";
+  pointer-events: none;
+  animation: c-breath var(--c-loop-breath) var(--c-ease) infinite alternate;
+}
+
+/* Ambient motion off (Settings): the frame holds still, as under reduced motion. A skeleton's frame never moves. */
+html[data-skin="console"][data-ambient="off"] .c-empty-icon::before,
+html[data-skin="console"] .c-empty-icon:has(> .c-skeleton)::before {
+  animation: none;
 }
 
 html[data-skin="console"] .c-empty-title {
@@ -49,4 +78,10 @@ html[data-skin="console"] .c-empty-error .c-empty-icon {
   border-color: transparent;
   background: var(--c-err-bg);
   color: var(--c-err);
+}
+
+/* A failure's frame is in its tone and still: nothing about a failure is calm. */
+html[data-skin="console"] .c-empty-error .c-empty-icon::before {
+  --c-corner-line: linear-gradient(var(--c-err), var(--c-err));
+  animation: none;
 }

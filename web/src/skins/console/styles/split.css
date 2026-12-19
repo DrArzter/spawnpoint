@@ -16,7 +16,7 @@ html[data-skin="console"] .c-split-list {
 html[data-skin="console"] .c-split-pane {
   min-width: 0;
   padding: var(--c-page-y) var(--c-pad);
-  background: var(--c-bg);
+  background: var(--c-ground);
 }
 
 @media (max-width: 1023px) {

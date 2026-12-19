@@ -6,17 +6,17 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { initialState } from "../src/demo/data.ts";
+import { shelfGames } from "../src/demo/data.ts";
 import { GameGlyph } from "../src/skins/console/ui/GameGlyph.tsx";
 import { boundsOf } from "./support/path-bounds.ts";
 
 // Each game's mark lives in its module (server/games/<game>/game.json); the demo serves the same mark, the
-// console draws whatever path the game supplies, and every mark is credited in one attribution file.
-const games = ["factorio", "minecraft", "zomboid"];
+// front door's shelf holds the demo's games and the modules the demo has no world of, the console draws whatever path the game supplies, and every mark is credited in one attribution file.
+const games = ["factorio", "minecraft", "palworld", "valheim", "zomboid"];
 const manifest = (id: string) => JSON.parse(readFileSync(new URL(`../../server/games/${id}/game.json`, import.meta.url), "utf8")) as { presentation: { mark: { icon: string; view_box: string; d: string } } };
 
 test("game marks: every game module draws its own mark, and the demo serves that mark", () => {
-  const demo = initialState().snapshot.games;
+  const demo = shelfGames();
   for (const id of games) {
     const mark = manifest(id).presentation.mark;
     assert.match(mark.d, /^[Mm]/, id);

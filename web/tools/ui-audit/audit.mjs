@@ -66,7 +66,12 @@ const wordedStep = (step, locale) => Object.fromEntries(Object.entries(step).map
 const FAILURE_BOX = { console: ".c-empty", terminal: ".t-notice" };
 
 const ROUTES = [
+  // The front door's stage stands still for the gate (`?probe`, src/demo/flag.ts): friends online here, then the
+  // other states of the session by `?stage=`.
   ["landing", "/#/"],
+  ["landing-wakes", "/?stage=wakes#/"],
+  ["landing-leaves", "/?stage=leaves#/"],
+  ["landing-sleeps", "/?stage=sleeps#/"],
   ["landing-signed-in", "/?demo&latency=0#/"],
   ["landing-signin", "/#/signin"],
   ["landing-register", "/#/register"],

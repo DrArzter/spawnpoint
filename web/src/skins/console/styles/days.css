@@ -46,6 +46,14 @@ html[data-skin="console"] .c-day-mark-rose {
   background: var(--c-tint-rose);
 }
 
+html[data-skin="console"] .c-day-mark-sky {
+  background: var(--c-tint-sky);
+}
+
+html[data-skin="console"] .c-day-mark-leaf {
+  background: var(--c-tint-leaf);
+}
+
 /* A warning or an error: its state's mark at the start, then a line in its tone. */
 html[data-skin="console"] .c-day-mark-flag {
   display: flex;

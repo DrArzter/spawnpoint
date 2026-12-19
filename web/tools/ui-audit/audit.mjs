@@ -183,6 +183,7 @@ const KINDS = {
   pageLayout: "page not one column with one Grow",
   cutRow: "row cut by its cell",
   previewMore: "preview hides rows silently",
+  rowLines: "row lines of cards side by side off one level",
   listGap: "complete list in a Grow taller than its rows",
   worldLine: "line under a world's name in a list across games",
   fillInk: "filled button's words not the accent ink",

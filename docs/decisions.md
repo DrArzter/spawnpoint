@@ -88,6 +88,7 @@ Read this page first; open a record only for the choice you are about to change.
 - **A Lambda entry is its composition root; the access table is a port.** [0091](adr/0091-the-access-table-is-a-port.md), [0092](adr/0092-a-lambda-entry-is-its-composition-root.md)
 - **Per-host Prometheus and Grafana; CloudWatch alarms and a budget that outlive hosts.** The observability tier holds no socket a game can reach. [0015](adr/0015-observability-and-alerting.md), [0121](adr/0121-the-observability-tier-holds-no-socket-a-game-can-reach.md), [0123](adr/0123-prometheus-reads-only-the-container-list.md)
 - **This month's spend is on the root Home for a holder of `cost.read`.** [0124](adr/0124-the-root-home-shows-this-months-spend-to-holders-of-cost-read.md)
+- **A person arranges the root Home's cards on a tiling** (bands, columns, stacked cards; no holes, no overlaps), kept in the browser. [0128](adr/0128-a-person-arranges-the-home-cards.md)
 
 ## Proposed, not built
 

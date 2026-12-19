@@ -1,6 +1,6 @@
 // A console primitive. Its contract is in web/DESIGN.md "Primitives".
 
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import type { Action } from "../../../core/actions";
 import { Icon, type IconName } from "../../../icons";
@@ -60,6 +60,11 @@ export type PreviewMore = Readonly<{ href: string }> | Readonly<{ action: Action
 
 /** The most slots a preview ever holds (owner rule: a preview is always limited, on a phone too). */
 export const PREVIEW_CAP = 6;
+/**
+ * True in a cell whose height a person sets (a `Dashboard` card, ADR-0128): the preview shows the whole rows that
+ * height holds, with no cap, and still ends in its more-row when rows are left out.
+ */
+export const PreviewFit = createContext(false);
 /** The least slots a preview holds: two, so a preview with entries always shows at least one whole row before its more-row. */
 export const PREVIEW_LEAST = 2;
 
@@ -122,6 +127,7 @@ function reportToGrow(box: HTMLElement, content: number | null) {
  * never cut.
  */
 function usePreview(preview: PreviewMore | undefined, total: number, folds: boolean) {
+  const fit = useContext(PreviewFit);
   const box = useRef<HTMLDivElement>(null);
   const [fitted, setFitted] = useState<Readonly<{ slots: number; least: number; row: number }> | null>(null);
   useLayoutEffect(() => {
@@ -143,10 +149,12 @@ function usePreview(preview: PreviewMore | undefined, total: number, folds: bool
       const height = element.getBoundingClientRect().height;
       // An illustration's list fills the whole rows its box holds; every other preview stops at the cap.
       // A list that folds its left-out rows fills a box a sibling sized, to the last whole row; unlimited, it stops at the cap.
-      const cap = preview !== undefined && "whole" in preview && !(folds && !limited) ? Math.max(total, PREVIEW_LEAST) : PREVIEW_CAP;
+      // In a cell whose height a person set (PreviewFit), the cell alone limits the rows.
+      const cap = (fit && limited) || (preview !== undefined && "whole" in preview && !(folds && !limited)) ? Math.max(total, PREVIEW_LEAST) : PREVIEW_CAP;
       const slots = previewSlots(limited ? height : null, head, natural, PREVIEW_LEAST, cap);
       const cut = limited && total > slots;
-      const extra = limited ? Math.floor(previewStretch(height, head, natural, Math.min(slots, total), cut)) : 0;
+      // In a fitted cell the rows keep their one height, so their lines meet the next card's (owner rule).
+      const extra = limited && !fit ? Math.floor(previewStretch(height, head, natural, Math.min(slots, total), cut)) : 0;
       const card = element.closest<HTMLElement>(".c-card");
       if (limited && card) {
         // The Grow around the box (the band's rules, the card's head above, the body's end below) plus the box with every
@@ -168,12 +176,47 @@ function usePreview(preview: PreviewMore | undefined, total: number, folds: bool
     let live = true;
     void document.fonts?.ready.then(() => { if (live) measure(); });
     return () => { live = false; observer.disconnect(); reportToGrow(element, null); };
-  }, [preview, total, folds]);
+  }, [preview, total, folds, fit]);
   const counted = preview === undefined ? { shown: total, more: 0 } : previewCount(fitted?.slots ?? PREVIEW_CAP, total);
   // An illustration's list fills its slots with rows, with no more-row in the last.
   const { shown, more } = preview !== undefined && "whole" in preview ? { shown: Math.min(total, fitted?.slots ?? total), more: 0 } : counted;
   const style = fitted ? ({ minHeight: fitted.least ? `${fitted.least}px` : undefined, "--c-preview-row": `${fitted.row}px` } as CSSProperties) : undefined;
-  return { box, shown, more, style, slots: fitted?.slots ?? null };
+  return { box, shown, more, style, slots: fitted?.slots ?? null, fit };
+}
+
+/** How much wider a tight list must get before it tries its optional tracks again, so it does not flip at one width. */
+const TIGHT_SLACK = 48;
+
+/**
+ * In a cell whose width a person sets (PreviewFit), a list whose cells do not fit drops its optional tracks, as a
+ * narrow window does: a value is never cut. It takes them back when the cell is wider by a margin.
+ */
+function useTight(box: Readonly<{ current: HTMLDivElement | null }>, on: boolean, rows: number): boolean {
+  const [tight, setTight] = useState(false);
+  const need = useRef(0);
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!on || !element) return;
+    const check = () => {
+      const width = element.clientWidth;
+      if (need.current > 0) {
+        if (width >= need.current) { need.current = 0; setTight(false); }
+        return;
+      }
+      // A cell is cut when its content is wider than the cell; a header cell also when it wraps to a second line
+      // (a state key), since the header is one line.
+      const cells = element.querySelectorAll<HTMLElement>(".c-tracklist-row > .c-track:not(.c-track-stack, .c-track-span)");
+      const heads = element.querySelectorAll<HTMLElement>(".c-tracklist-head > *:not(.c-sr)");
+      const cut = Array.from(cells).some((cell) => cell.scrollWidth > cell.clientWidth + 1)
+        || Array.from(heads).some((cell) => cell.scrollWidth > cell.clientWidth + 1 || cell.scrollHeight > cell.clientHeight + 1);
+      if (cut) { need.current = width + TIGHT_SLACK; setTight(true); }
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [box, on, rows, tight]);
+  return on && tight;
 }
 
 /** The rows a preview shows: the first that fit, or, when the rest fold, all but the last slot and the rest as one row. */
@@ -221,6 +264,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
   const folds = fold !== undefined && preview !== undefined && "whole" in preview;
   const fitting = usePreview(preview, every.length, folds);
   const rows = previewRows(every, fitting.shown, fitting.slots, folds ? fold : undefined);
+  const tight = useTight(fitting.box, useContext(PreviewFit), loading ? -1 : rows.length);
   const tracked = useArrivals(arrivals === true ? rows.map(rowKey) : []);
   const fresh = typeof arrivals === "object" ? arrivals : tracked;
   const tracks = useFilledColumns(label, all, rows, loading);
@@ -236,7 +280,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
   if (loading && every.length === 0 && empty !== undefined && rememberedRows(label) === 0) return <EmptyLoading empty={empty} label={label} />;
   // The box measures the list's own width, so a narrow card drops optional tracks as a narrow window does.
   return (
-    <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-cap={preview === undefined || "whole" in preview ? undefined : PREVIEW_CAP} data-total={preview === undefined || "whole" in preview || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>
+    <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-cap={preview === undefined || "whole" in preview || fitting.fit ? undefined : PREVIEW_CAP} data-tight={tight ? "" : undefined} data-total={preview === undefined || "whole" in preview || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>
       <div aria-busy={loading || undefined} aria-label={label} className={cx("c-tracklist", className)} data-layout="rows" role="table" style={style}>
         {header && tracks.some((track) => !track.quietHeader) && (
           <div className={cx("c-tracklist-head", !tracks.some((track) => !track.quietHeader && track.kind !== "optional") && "c-tracklist-head-wide")} role="row">

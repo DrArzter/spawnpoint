@@ -980,6 +980,8 @@ export type Rendered = ReactNode;
 /** The root Home (step 6): every game at once, each card by permission. */
 export type RootHomeModel = Readonly<{
   status: "loading" | "ready" | "error";
+  /** Whose Home this is: a skin that keeps something for the person in the browser keys it by this (ADR-0128). */
+  identityId?: string;
   /** Worlds that run now, across every game; null without status.read. */
   running: readonly (WorldRow & Readonly<{ game: Game }>)[] | null;
   /** One row per game with its worlds by state, linking to the game's home; null without status.read. */

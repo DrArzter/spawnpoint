@@ -40,6 +40,7 @@ export const FIXTURES = [
   { miss: "P1", file: "cut-row.html", widths: [1440], expect: ["cutRow", "previewMore"] },
   { miss: "P2", file: "more-row.html", widths: [1440], expect: ["moreTracks", "previewMore"] },
   { miss: "P3", file: "list-gap.html", widths: [1440], expect: ["listGap"] },
+  { miss: "P4", file: "row-lines.html", widths: [1440], expect: ["rowLines"] },
   { miss: "W3", file: "world-line.html", widths: [1440], expect: ["worldLine"] },
   { miss: "R14d", file: "door-short-card.html", widths: [1440], expect: ["tallCell"] },
   { miss: "F5", file: "fill-ink.html", widths: [1440], expect: ["fillInk"] },

@@ -1,12 +1,54 @@
 /* The world page: the hero and the parts its tabs own. SplitPage owns the list column beside it. */
 
-/* The hero's top rule is its game's tint (ADR-0115), drawn inside the frame so no width changes. The hero stands from
-   the first step of a start to the end of a stop. While a start runs the rule fills towards the expected time over a
-   faint track of the same tint, and a stop drains it; a running world's rule is full. Nothing else moves on it. */
+/* The hero is the world's banner and always stands. Its top rule is its game's tint (ADR-0115), drawn inside the
+   frame so no width changes: a faint track while the world is off, full while it runs. While a start runs the rule
+   fills towards the expected time, and a stop drains it. Nothing else moves on it. */
 html[data-skin="console"] .c-hero {
   --c-hero-tint: var(--c-tint-neutral);
   position: relative;
   overflow: hidden;
+  container: c-hero / inline-size;
+}
+
+/* The banner's ground: a wash of the game's tint that rises towards the end edge, under the game's mark. */
+html[data-skin="console"] .c-hero::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, transparent 35%, var(--c-hero-tint));
+  opacity: .08;
+  pointer-events: none;
+}
+
+/* The game's own mark, large and cut by the banner's edges: a picture, never a control or a status. */
+html[data-skin="console"] .c-hero-mark {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 152px;
+  color: var(--c-hero-tint);
+  opacity: .16;
+  pointer-events: none;
+}
+
+html[data-skin="console"] .c-hero-mark svg {
+  display: block;
+  width: 128px;
+  height: 128px;
+}
+
+/* The facts stand over the wash and the mark. */
+html[data-skin="console"] .c-hero-facts {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3.4fr);
+  margin: 0;
+}
+
+html[data-skin="console"] .c-hero-live .c-hero-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2.4fr);
 }
 
 html[data-skin="console"] .c-hero-tint-teal {
@@ -56,7 +98,7 @@ html[data-skin="console"] .c-hero-rule::after {
   transition: transform var(--c-d4) var(--c-ease);
 }
 
-/* A30: the session's two moments, each once. The hero that a start brings rises in; when the start lands, one light
+/* A30: the session's two moments, each once. The session's facts that a start brings rise in; when the start lands, one light
    runs along the full rule and the uptime rises into the step's place (the address holds the A29 wash). */
 html[data-skin="console"] .c-hero-entered {
   animation: c-rise var(--c-d3) var(--c-ease);
@@ -89,12 +131,6 @@ html[data-skin="console"] .c-hero-step > * {
   font-weight: var(--c-fw-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-html[data-skin="console"] .c-hero-facts {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2.4fr);
-  margin: 0;
 }
 
 html[data-skin="console"] .c-hero-fact {
@@ -130,6 +166,52 @@ html[data-skin="console"] .c-hero-big {
   font-weight: var(--c-fw-title);
   letter-spacing: -.02em;
   line-height: 1;
+}
+
+/* The banner steps by its own width, as a split page gives it much less than the window. Under 880px the session's
+   three figures keep one row and the address takes the next; under 480px the world's day takes a row of its own. */
+@container c-hero (max-width: 879px) {
+  html[data-skin="console"] .c-hero-live .c-hero-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  html[data-skin="console"] .c-hero-live .c-hero-address {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--c-line);
+    border-left: 0;
+  }
+}
+
+@container c-hero (max-width: 479px) {
+  html[data-skin="console"] .c-hero-facts,
+  html[data-skin="console"] .c-hero-live .c-hero-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-skin="console"] .c-hero-id,
+  html[data-skin="console"] .c-hero-address {
+    grid-column: 1 / -1;
+  }
+
+  html[data-skin="console"] .c-hero-id + .c-hero-fact,
+  html[data-skin="console"] .c-hero-address {
+    border-left: 0;
+  }
+
+  html[data-skin="console"] .c-hero-fact:not(.c-hero-id) {
+    border-top: 1px solid var(--c-line);
+  }
+
+  html[data-skin="console"] .c-hero-mark {
+    inset-block: 0 auto;
+    width: 96px;
+    height: 76px;
+  }
+
+  html[data-skin="console"] .c-hero-mark svg {
+    width: 84px;
+    height: 84px;
+  }
 }
 
 html[data-skin="console"] .c-sum {
@@ -266,16 +348,6 @@ html[data-skin="console"] .c-strip-axis {
 }
 
 @media (max-width: 759px) {
-  html[data-skin="console"] .c-hero-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  html[data-skin="console"] .c-hero-address {
-    grid-column: 1 / -1;
-    border-top: 1px solid var(--c-line);
-    border-left: 0;
-  }
-
   html[data-skin="console"] .c-wl-form {
     flex-basis: 100%;
     max-width: none;

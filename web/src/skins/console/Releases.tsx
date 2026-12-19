@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 
 import type { PointerRow, PresetRow, ReleasesModel } from "../../core/models";
 import { sourceView } from "../../core/preset-source";
+import { presetLine, releasesBehind, worldLine } from "../../core/release-line";
 import { routeHash } from "../../routing";
 import { BuildState } from "./BuildState";
 import { ActionButton } from "./ui/ActionButton";
@@ -14,9 +15,10 @@ import { MarkedText } from "./ui/MarkedText";
 import { Overflow } from "./ui/Overflow";
 import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
+import { ReleaseLine } from "./ui/ReleaseLine";
 import { SourceRef } from "./ui/SourceRef";
 import { Table, type Column } from "./ui/Table";
-import { Changed, Tick, useArrivals } from "./ui/Tick";
+import { Changed, useArrivals } from "./ui/Tick";
 import { t } from "../../i18n";
 
 /**
@@ -38,8 +40,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
   const presets: Column<PresetRow>[] = [
     { id: "preset", header: t("common.preset"), kind: "lead", render: (row) => row.preset.displayName },
     { id: "build", header: t("common.build"), render: (row) => <BuildState row={row} /> },
-    { id: "latest", header: t("common.latestRelease"), render: (row) => <Changed value={row.preset.latestRelease ?? ""}>{row.preset.latestRelease ? <span className="c-mono">{row.preset.latestRelease}</span> : <span className="c-faint">—</span>}</Changed> },
-    { id: "releases", header: t("common.releases"), kind: "wide", className: "c-col-num", render: (row) => <Tick value={row.preset.releases.length} /> },
+    { id: "releases", header: t("common.releases"), render: (row) => <PresetReleases pointers={model.pointers} row={row} /> },
     { id: "source", header: t("common.source"), kind: "wide", clip: true, render: (row) => <SourceRef source={sourceView(row.preset.source)} link={false} /> },
     { id: "actions", header: t("common.actions"), kind: "act", render: (row) => <PresetActions row={row} /> },
   ];
@@ -85,12 +86,37 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
   );
 }
 
-/** The release a world points at; the desired one only while it differs from the active one (R3). */
+/** The release a world stands on in its preset's line: the one it runs, else the one it is set to. */
+const standsOn = (row: PointerRow) => row.world.release.activeRelease ?? row.world.release.desiredRelease;
+
+/**
+ * A preset's releases as a line with its worlds on it: the line ends at the latest release, so a preset says at a
+ * glance which worlds are behind it. A preset with no release says so with a dash.
+ */
+function PresetReleases({ row, pointers }: Readonly<{ row: PresetRow; pointers: readonly PointerRow[] }>) {
+  if (row.preset.releases.length === 0) return <span className="c-faint">—</span>;
+  const worlds = pointers.filter((pointer) => (pointer.world.preset?.id ?? pointer.world.profileId) === row.preset.id).map((pointer) => ({ name: pointer.world.displayName, release: standsOn(pointer) }));
+  const stops = presetLine(row.preset.releases, worlds);
+  const held = stops.flatMap((stop) => "release" in stop && stop.worlds.length > 0 ? [t("releases.lineStop", { release: stop.release, worlds: stop.worlds.join(", ") })] : []);
+  return <Changed value={row.preset.latestRelease ?? ""}><ReleaseLine label={[t("releases.releaseCount", { count: row.preset.releases.length }), ...held].join(" · ")} stops={stops} /></Changed>;
+}
+
+/**
+ * The release a world runs, drawn on its preset's line up to the latest release, so a world that is behind shows it;
+ * a world on no listed release keeps its words. The desired release shows only while it differs from the active one (R3).
+ */
 function PointerRelease({ row }: Readonly<{ row: PointerRow }>) {
   const { activeRelease, desiredRelease } = row.world.release;
+  const releases = row.world.preset?.releases ?? [];
+  const behind = activeRelease === null ? null : releasesBehind(releases, activeRelease);
+  const latest = row.world.preset?.latestRelease ?? null;
   return (
     <span className="c-releases-release">
-      <Changed className="c-mono" value={activeRelease ?? row.summary}>{activeRelease ?? row.summary}</Changed>
+      <Changed className={behind === null ? "c-mono" : undefined} value={activeRelease ?? row.summary}>
+        {behind === null
+          ? activeRelease ?? row.summary
+          : <ReleaseLine label={behind === 0 || latest === null ? t("releases.onLatest") : t("releases.behind", { count: behind, latest })} stops={worldLine(releases, { name: row.world.displayName, release: activeRelease })} />}
+      </Changed>
       {desiredRelease !== null && desiredRelease !== activeRelease && <Chip tip={t("common.desiredDesiredRelease", { desiredRelease })}>→ {desiredRelease}</Chip>}
     </span>
   );

@@ -23,7 +23,7 @@ import { t } from "../../i18n";
 /**
  * One world: the game's worlds in the list column (≥ 1024px), then the page.
  * The breadcrumb is the title and the pill the only state mark; the verbs sit
- * at the end edge, the hero holds the live session, the tabs the rest.
+ * at the end edge, the hero is the world's banner and holds the live session, the tabs the rest.
  */
 export function World({ model }: Readonly<{ model: WorldModel }>) {
   const siblings = model.siblings ?? [];
@@ -44,7 +44,7 @@ export function World({ model }: Readonly<{ model: WorldModel }>) {
       />
       <Notices notices={model.notices} />
       {/* Keyed by the world: another world's hero starts with no moment of this one's. */}
-      {model.glance && <Hero key={model.world.id} glance={model.glance} label={`${model.sessionStatus.label} ${model.world.displayName}`} progress={model.progress} tint={model.game.presentation.tint} />}
+      {model.glance && <Hero key={model.world.id} glance={model.glance} label={`${model.sessionStatus.label} ${model.world.displayName}`} game={model.game} progress={model.progress} />}
       <Tabs label={t("common.world")} onChange={model.setTab} prefix="world" tabs={model.tabs} value={model.tab} />
       <TabPanel id={model.tab} prefix="world">
         <Panel model={model} />

@@ -191,9 +191,9 @@ function consoleDetails(progress: ReturnType<typeof progressModel>, live: boolea
   return render(createElement(ConsoleDetails, { model: model as never }), 42);
 }
 
-test("console: the session's place is a card; while an operation runs it is the operation, never a bare \"No session\"", () => {
+test("console: the session's place is a card while a session lives; while an operation runs it is the operation; a world that is off has neither", () => {
   const stopped = consoleDetails(null, false);
-  assert.match(stopped, /<section class="c-card[^"]*"[^>]*><header class="c-card-head"><h2 data-rail="">Session<\/h2><\/header><div class="c-card-body c-card-body-pad">.*No session/);
+  assert.doesNotMatch(stopped, /No session|>Session</, "the banner and the header pill say a world is off");
   const starting = consoleDetails(runningModel(), false);
   assert.match(starting, /<h2 data-rail="">Promoting release<\/h2>/);
   assert.doesNotMatch(starting, /No session|>Session</);

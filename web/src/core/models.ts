@@ -209,7 +209,8 @@ export type WorldRow = Readonly<{
   status: StatusDescriptor;
   presetName: string;
   releaseSummary: string;
-  wipe: Readonly<{ number: number }> | null;
+  /** The current wipe and when it began. */
+  wipe: WorldLife | null;
   /** What stands where a wipe would: "Legacy world", "No wipes yet". */
   wipeAbsent: string;
   address: AddressFacts | null;
@@ -517,7 +518,14 @@ export type OperationProgressModel = Readonly<{
 export type HostLogRow = Readonly<{ id: string; at: string | null; text: string; tone: "plain" | "warning" | "error" }>;
 
 /** This world's session in a few facts; `busy` while an operation holds it. */
-export type WorldGlance = Readonly<{ live: boolean; players: number | null; address: AddressFacts | null; launchedAt: string | null; busy: boolean; stopping?: boolean }>;
+/**
+ * `life`: the current wipe and when it began, so a skin can say the world's day; null for a world with no wipe.
+ * `addressAbsent`: what stands where the address would, as the world list words it.
+ */
+export type WorldGlance = Readonly<{ live: boolean; players: number | null; address: AddressFacts | null; launchedAt: string | null; busy: boolean; stopping?: boolean; life?: WorldLife | null; addressAbsent?: string }>;
+
+/** A world's current wipe: its number and when it began. */
+export type WorldLife = Readonly<{ number: number; since: string }>;
 
 // --- other console pages -----------------------------------------------------
 
@@ -980,6 +988,8 @@ export type Rendered = ReactNode;
 /** The root Home (step 6): every game at once, each card by permission. */
 export type RootHomeModel = Readonly<{
   status: "loading" | "ready" | "error";
+  /** Whose Home this is: a skin that keeps something for the person in the browser keys it by this (ADR-0128). */
+  identityId?: string;
   /** Worlds that run now, across every game; null without status.read. */
   running: readonly (WorldRow & Readonly<{ game: Game }>)[] | null;
   /** One row per game with its worlds by state, linking to the game's home; null without status.read. */

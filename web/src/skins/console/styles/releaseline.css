@@ -1,0 +1,54 @@
+/* ReleaseLine: releases by name on one line, joined by a rule, with an accent tick for each world on a release. */
+
+html[data-skin="console"] .c-rline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--c-rline-gap);
+  vertical-align: middle;
+  font-family: var(--c-font-mono);
+  font-size: .93em;
+}
+
+/* A release nobody stands on, and a count of releases left out, are quiet. */
+html[data-skin="console"] .c-rline-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--c-rline-gap);
+  color: var(--c-ink-3);
+  white-space: nowrap;
+}
+
+/* The rule that joins a release to the one before it. */
+html[data-skin="console"] .c-rline-stop + .c-rline-stop::before {
+  width: var(--c-rline-join);
+  height: var(--c-rule);
+  content: "";
+  background: var(--c-line-2);
+}
+
+html[data-skin="console"] .c-rline-latest {
+  color: var(--c-ink);
+}
+
+html[data-skin="console"] .c-rline-held {
+  color: var(--c-ink);
+  font-weight: var(--c-fw-strong);
+}
+
+html[data-skin="console"] .c-rline-ticks {
+  display: inline-flex;
+  gap: 2px;
+}
+
+html[data-skin="console"] .c-rline-ticks i {
+  width: var(--c-rline-tick);
+  height: var(--c-rline-h);
+  background: var(--c-accent);
+}
+
+/* In a record (a table under 760px) a long line breaks between releases instead of leaving its cell. */
+@container c-table (max-width: 759px) {
+  html[data-skin="console"] .c-rline {
+    flex-wrap: wrap;
+  }
+}

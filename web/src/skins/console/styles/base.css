@@ -236,7 +236,6 @@ html[data-skin="console"][data-transition="pane"] .c-main {
 }
 
 html[data-skin="console"][data-transition="pane"] [data-pane] {
-  background: var(--c-ground);
   view-transition-name: c-pane;
 }
 

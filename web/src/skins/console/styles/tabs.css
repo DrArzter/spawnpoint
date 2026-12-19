@@ -93,7 +93,6 @@ html[data-skin="console"] .c-settle[data-settling] {
    an animation switched off for the transition restarts when it ends, and the
    panel blinks. */
 html[data-skin="console"][data-transition="tab"] .c-tabpanel {
-  background: var(--c-ground);
   view-transition-name: c-pane;
 }
 

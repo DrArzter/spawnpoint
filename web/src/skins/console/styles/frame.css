@@ -136,16 +136,17 @@ html[data-skin="console"] .c-account {
   cursor: pointer;
 }
 
+/* The ground is drawn here, under the page area, so a page, pane or tab that slides moves over still dots. */
 html[data-skin="console"] .c-body {
   display: grid;
   grid-template-columns: var(--c-rail) minmax(0, 1fr);
+  background: var(--c-ground);
 }
 
 /* The page area; page.css gives it the screen's height. */
 html[data-skin="console"] .c-main {
   min-width: 0;
   padding: var(--c-page-y) var(--c-pad);
-  background: var(--c-ground);
   view-transition-name: c-page;
 }
 

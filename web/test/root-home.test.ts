@@ -67,7 +67,7 @@ test("root Home: no running host, no Hosts band, so Nothing online is said once 
 
 test("Meter: role meter with its values and a spoken label; the value in mono at one width; warn from 85%", () => {
   const calm = renderToStaticMarkup(createElement(Meter, { label: "CPU", value: 42.4, peak: 71 }));
-  assert.match(calm, /aria-label="CPU" aria-valuemax="100" aria-valuemin="0" aria-valuenow="42" aria-valuetext="42%" class="c-meter" data-tip="6-hour peak: 71%" role="meter"/);
+  assert.match(calm, /aria-label="CPU" aria-valuemax="100" aria-valuemin="0" aria-valuenow="42" aria-valuetext="42%" class="c-meter" role="meter" data-tip="6-hour peak: 71%" tabindex="0"/);
   assert.match(calm, /c-meter-fill" style="width:42%"/);
   assert.doesNotMatch(calm, /c-mark/);
   const hot = renderToStaticMarkup(createElement(Meter, { label: "Memory", value: 91 }));
@@ -158,9 +158,9 @@ test("compact ByState: one row, the bar then each count beside its own state's m
   const markup = renderToStaticMarkup(createElement(ByState, { compact: true, rows: [row("ok", "Online"), row("ready", "Ready"), row("ready", "Ready")] }));
   assert.match(markup, /^<span class="c-bystate c-bystate-compact"><span class="c-bystate-bar">/, "the bar carries no one tooltip for all its states");
   // Each segment its own tooltip, anchored over it, and its own spoken text (owner rule).
-  assert.match(markup, /<span aria-label="Online 1" class="c-bystate-seg c-bystate-ok" data-tip="Online 1" role="img" style="flex-grow:1" tabindex="0"><\/span>/);
-  assert.match(markup, /<span aria-label="Ready 2" class="c-bystate-seg c-bystate-ready" data-tip="Ready 2" role="img" style="flex-grow:2" tabindex="0"><\/span>/);
-  assert.match(markup, /<span aria-label="1 Online" class="c-bystate-count c-tone-ok" data-tip="Online" role="img" tabindex="0"><span aria-hidden="true" class="c-mark c-mark-fill"><\/span><b>1<\/b><\/span>/);
+  assert.match(markup, /<span aria-label="Online 1" class="c-bystate-seg c-bystate-ok" role="img" style="flex-grow:1" data-tip="Online 1" tabindex="0"><\/span>/);
+  assert.match(markup, /<span aria-label="Ready 2" class="c-bystate-seg c-bystate-ready" role="img" style="flex-grow:2" data-tip="Ready 2" tabindex="0"><\/span>/);
+  assert.match(markup, /<span aria-label="1 Online" class="c-bystate-count c-tone-ok" role="img" data-tip="Online" tabindex="0"><span aria-hidden="true" class="c-mark c-mark-fill"><\/span><b>1<\/b><\/span>/);
   assert.match(markup, /aria-label="2 Ready"[^>]*>.*c-mark-hollow/);
 });
 
@@ -195,10 +195,10 @@ test("root Home: a row that leads somewhere is its link across the row; its butt
   };
   const markup = renderToStaticMarkup(createElement(consoleSkin.RootHome, { model }));
   assert.match(markup, /<a class="c-track-title" href="#\/home\/minecraft"><span class="c-game-name">/, "the game's row opens its home, the name a real link");
-  assert.match(markup, /<a class="c-track-title" href="#\/access\/users\/requests\/telegram%3A42"><span class="c-game-name c-world-name"><span aria-label="Access requests" class="c-world-name-mark" data-tip="Access requests" role="img">/, "the access row opens Access at the newest request, its own mark in the game mark's box");
-  assert.match(markup, /c-game-name-text" data-tip="1 access request">1 access request<\/span>/);
-  assert.match(markup, /<a class="c-track-title" href="#\/releases\/minecraft"><span class="c-game-name c-world-name"><span aria-label="Minecraft" class="c-world-name-mark" data-tip="Minecraft" role="img">/, "a failed build's row opens Releases, its game's mark before the name (owner rule)");
-  assert.match(markup, /data-tip="Skyblock">Skyblock<\/span><\/span><\/a>/);
+  assert.match(markup, /<a class="c-track-title" href="#\/access\/users\/requests\/telegram%3A42"><span class="c-game-name c-world-name"><span aria-label="Access requests" class="c-world-name-mark" role="img" data-tip="Access requests">/, "the access row opens Access at the newest request, its own mark in the game mark's box");
+  assert.match(markup, /c-game-name-text" data-cut="1 access request">1 access request<\/span>/);
+  assert.match(markup, /<a class="c-track-title" href="#\/releases\/minecraft"><span class="c-game-name c-world-name"><span aria-label="Minecraft" class="c-world-name-mark" role="img" data-tip="Minecraft">/, "a failed build's row opens Releases, its game's mark before the name (owner rule)");
+  assert.match(markup, /data-cut="Skyblock">Skyblock<\/span><\/span><\/a>/);
   const attention = markup.slice(markup.indexOf('aria-label="Needs attention"'));
   assert.doesNotMatch(attention.slice(0, attention.indexOf("Notifications")), /c-mark|c-indicator/, "no leading state mark: the reason says it in words (owner rule)");
   assert.match(attention, /<span class="c-track-words c-tone-err">Build of 1.0 failed<\/span>/, "the reason in its state's tone");
@@ -209,8 +209,8 @@ test("WorldName: the game's mark before the name, the game's name only in the ma
   const { WorldName } = await import("../src/skins/console/ui/GameGlyph.tsx");
   const { wordTone } = await import("../src/skins/console/ui/Status.tsx");
   const markup = renderToStaticMarkup(createElement(WorldName, { game: aGame({ id: "minecraft", displayName: "Minecraft" }), name: "Survival" }));
-  assert.match(markup, /^<span class="c-game-name c-world-name"><span aria-label="Minecraft" class="c-world-name-mark" data-tip="Minecraft" role="img"><span aria-hidden="true" class="c-glyph c-glyph-sm/);
-  assert.match(markup, /<span class="c-game-name-text" data-tip="Survival">Survival<\/span><\/span>$/, "one line, its full text the tooltip");
+  assert.match(markup, /^<span class="c-game-name c-world-name"><span aria-label="Minecraft" class="c-world-name-mark" role="img" data-tip="Minecraft"><span aria-hidden="true" class="c-glyph c-glyph-sm/);
+  assert.match(markup, /<span class="c-game-name-text" data-cut="Survival">Survival<\/span><\/span>$/, "one line, its full text the tooltip");
   assert.equal(markup.match(/Minecraft/g)?.length, 2, "the game's name is never written, only said");
   assert.deepEqual(["ok", "info", "pending", "warning", "error"].map((kind) => wordTone(kind as never)), [undefined, undefined, undefined, "c-tone-warn", "c-tone-err"]);
 });
@@ -229,8 +229,8 @@ test("root Home: Running now and Hosts name each world by WorldName and carry no
     const start = markup.indexOf(`aria-label="${card}"`);
     assert.doesNotMatch(markup.slice(start, markup.indexOf("</section>", start)), /role="columnheader">Game</, `${card}: no Game column where the mark says it`);
   }
-  assert.match(markup, /c-world-name-mark" data-tip="Minecraft" role="img">.*?Survival/s);
-  assert.match(markup, /c-world-name-mark" data-tip="Minecraft" role="img">.*?Shared game host/s);
+  assert.match(markup, /c-world-name-mark" role="img" data-tip="Minecraft">.*?Survival/s);
+  assert.match(markup, /c-world-name-mark" role="img" data-tip="Minecraft">.*?Shared game host/s);
 });
 
 test("root Home: a world in a list across games is one line, nothing under its name; the shared host takes the host icon; every notification has one mark and its time in its own track (owner rule)", async () => {
@@ -251,7 +251,7 @@ test("root Home: a world in a list across games is one line, nothing under its n
     const body = markup.slice(start, markup.indexOf("</section>", start));
     assert.doesNotMatch(body, /class="c-track-line"/, `${card}: no line under a name`);
   }
-  assert.match(markup, /aria-label="Shared host" class="c-world-name-mark" data-tip="Shared host" role="img">/, "the shared host belongs to no game");
+  assert.match(markup, /aria-label="Shared host" class="c-world-name-mark" role="img" data-tip="Shared host">/, "the shared host belongs to no game");
   assert.match(markup, /role="columnheader">Instance type</, "the shape in its own column, with access.manage");
   const inbox = markup.slice(markup.indexOf('aria-label="Notifications"'));
   const rows = inbox.split('class="c-tracklist-row"').slice(1, 4);

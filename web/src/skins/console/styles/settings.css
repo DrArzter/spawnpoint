@@ -31,6 +31,43 @@ html[data-skin="console"] .c-setting-control {
   min-width: 0;
 }
 
+/* A wide setting: its name over its control, which takes the row's width and the height the row has. */
+html[data-skin="console"] .c-setting-wide {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 10px;
+  padding-block: 14px 16px;
+}
+
+html[data-skin="console"] .c-setting-wide > .c-setting-control {
+  justify-content: flex-start;
+}
+
+/* In a page's Grow the rows share the card's height. */
+html[data-skin="console"] .c-settings-fill {
+  flex: 1 0 auto;
+}
+
+/* Features: who switched a feature last and when, on one line; the name gives way, the time never does. */
+html[data-skin="console"] .c-feature-changed {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  color: var(--c-ink-2);
+  white-space: nowrap;
+}
+
+html[data-skin="console"] .c-feature-changed > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-skin="console"] .c-feature-changed > time {
+  flex: none;
+  color: var(--c-ink-3);
+}
+
 /* A phone stacks each setting: its name, then its control at the start edge. */
 @media (max-width: 599px) {
   html[data-skin="console"] .c-settings {

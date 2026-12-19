@@ -14,6 +14,7 @@ import { ChartSkeleton, chartSummary } from "../ui/TimeSeriesChart";
 import { MetricChart, metricTime, metricTimeTick, type SeriesView } from "../ui/MetricChart";
 import { Grow } from "../ui/Page";
 import { t } from "../../../i18n";
+import { noteTip, valueTip } from "../../../components/ui/Tooltip";
 
 // A5: the charts draw in on the first view of a world's metrics in this session.
 const seen = new Set<string>();
@@ -78,7 +79,7 @@ export function MetricsTab({ model, worldId }: Readonly<{ model: MetricsModel; w
         />
         {metrics.status === "loading" && <span className="c-metrics-window"><Skeleton text width="15em" /></span>}
         {value && (
-          <span className="c-metrics-window" data-tip={t("metrics.roundMinuteReadings", { round: Math.round(value.periodSeconds / 60) })} tabIndex={0 /* NOSONAR focusable tooltip trigger */}>
+          <span className="c-metrics-window" {...noteTip(t("metrics.roundMinuteReadings", { round: Math.round(value.periodSeconds / 60) }))}>
             {shortDateTime(value.startedAt)} – {shortDateTime(value.endedAt)}
           </span>
         )}
@@ -168,9 +169,9 @@ function Strip({ metrics, range, reveal }: Readonly<{ metrics: HostMetrics; rang
           {stripRuns(slots).map((run) => (
             <span
               className={STRIP_CLASS[run.state]}
-              data-tip={`${STRIP_LABEL[run.state]} · ${time(points[run.from]?.at ?? metrics.startedAt)}–${end(run)}`}
               key={run.from}
               style={{ flexGrow: run.length }}
+              {...valueTip(`${STRIP_LABEL[run.state]} · ${time(points[run.from]?.at ?? metrics.startedAt)}–${end(run)}`)}
             />
           ))}
         </div>

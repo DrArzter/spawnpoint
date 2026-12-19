@@ -2,6 +2,7 @@ import { cx } from "../../../lib/cx";
 import { Skeleton } from "./Skeleton";
 import { StatusMark } from "./Status";
 import { t } from "../../../i18n";
+import { noteTip } from "../../../components/ui/Tooltip";
 
 /** From this share a meter takes the warn tone and the warning mark. */
 export const METER_WARN = 85;
@@ -35,7 +36,7 @@ export function Meter({ label, value, peak = null, trend }: Readonly<{ label: st
   const tip = peak === null ? undefined : t("home.peak6h", { peak: Math.round(peak) });
   const line = trend ? sparkPath(trend) : "";
   return (
-    <span aria-label={label} aria-valuemax={100} aria-valuemin={0} aria-valuenow={shown ?? undefined} aria-valuetext={shown === null ? t("common.unknown") : t("home.percent", { value: shown })} className={cx("c-meter", trend && "c-meter-trend", warn && "c-meter-warn")} data-tip={tip} role="meter" tabIndex={tip ? 0 : undefined /* NOSONAR focusable tooltip trigger */}>
+    <span aria-label={label} aria-valuemax={100} aria-valuemin={0} aria-valuenow={shown ?? undefined} aria-valuetext={shown === null ? t("common.unknown") : t("home.percent", { value: shown })} className={cx("c-meter", trend && "c-meter-trend", warn && "c-meter-warn")} role="meter" {...noteTip(tip)}>
       {trend
         ? (
           <svg aria-hidden="true" className="c-meter-track c-meter-spark" preserveAspectRatio="none" viewBox={`0 0 ${Math.max(trend.length - 1, 1)} 100`}>

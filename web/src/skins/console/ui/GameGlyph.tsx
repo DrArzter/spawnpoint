@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "../../../icons";
 import type { GamePresentation } from "../../../model";
 import { cx } from "../../../lib/cx";
+import { noteTip, valueTip } from "../../../components/ui/Tooltip";
 
 /*
  * A game's own tint and mark, never a logo and never a status. The game's
@@ -47,16 +48,17 @@ export function GameName({ game, href }: Readonly<{ game: GlyphGame & Readonly<{
  */
 export function WorldName(props: Readonly<{ name: ReactNode; tip?: string } & ({ game: GlyphGame & Readonly<{ displayName: string }> } | { icon: IconName; label: string })>) {
   const label = "game" in props ? props.game.displayName : props.label;
-  // The name stays on one line, cut with an ellipsis; its full text is the tooltip.
-  const tip = props.tip ?? (typeof props.name === "string" ? props.name : undefined);
+  // The name stays on one line, cut with an ellipsis; its full text shows only while it is cut. A caller's `tip` is
+  // the whole of what the name shortens (a notification's text), and shows always.
+  const cut = props.tip === undefined && typeof props.name === "string" ? props.name : undefined;
   return (
     <span className="c-game-name c-world-name">
-      <span aria-label={label} className="c-world-name-mark" data-tip={label} role="img">
+      <span aria-label={label} className="c-world-name-mark" role="img" {...noteTip(label, true)}>
         {"game" in props
           ? <GameGlyph game={props.game} size="sm" />
           : <span aria-hidden="true" className="c-glyph c-glyph-sm"><Icon name={props.icon} size={16} /></span>}
       </span>
-      <span className="c-game-name-text" data-tip={tip}>{props.name}</span>
+      <span className="c-game-name-text" data-cut={cut} {...valueTip(props.tip)}>{props.name}</span>
     </span>
   );
 }

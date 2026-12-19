@@ -5,7 +5,7 @@ import { Chip } from "./ui/Chip";
 import { RunningTime, useNow } from "./ui/Flashbar";
 import { Indicator } from "./ui/Indicator";
 import { Tick } from "./ui/Tick";
-import { formatUptime } from "../../lib/format";
+import { dayNumber, formatUptime } from "../../lib/format";
 import { t } from "../../i18n";
 
 /*
@@ -51,6 +51,14 @@ export function HostingMark({ row, className }: Readonly<{ row: WorldRow; classN
 export function releaseLine(row: WorldRow): string {
   const wipe = row.wipe ? `#${row.wipe.number}` : row.wipeAbsent;
   return `${row.releaseSummary} · ${wipe}`;
+}
+
+/** A world's wipe and the day it is in, "#2 · day 96", as the world's banner counts it; the absent wipe as core words it. */
+export function WipeDay({ row }: Readonly<{ row: WorldRow }>) {
+  const now = useNow(false);
+  if (!row.wipe) return <span className="c-faint">{row.wipeAbsent}</span>;
+  const day = dayNumber(row.wipe.since, now);
+  return <>{`#${row.wipe.number}`}{day !== null && <span className="c-faint"> · {t("world.wipeDayShort", { day })}</span>}</>;
 }
 
 /** A ticking uptime, "—" when the launch time is unknown. */

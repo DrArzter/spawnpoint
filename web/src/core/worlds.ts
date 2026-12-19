@@ -9,7 +9,7 @@ import { controlPending, pendingFor } from "../shell/actions";
 import { action, type Action } from "./actions";
 import { promotableReleases, startableLatest, startableReleases } from "./presets";
 import { buildStatus, heldStatus, hostStatus, sessionStatus, stopFailureText, worldStatus, type StatusDescriptor } from "./status";
-import type { AddressFacts, Detail, Notice, ReleaseRow, SessionOverview, SiblingRow, WorldRow } from "./models";
+import type { AddressFacts, Detail, Notice, ReleaseRow, SessionOverview, SiblingRow, WorldLife, WorldRow } from "./models";
 import { t } from "../i18n";
 
 /*
@@ -120,6 +120,12 @@ export function addressFacts(world: World): AddressFacts | null {
     connectivity: world.connectivity,
     network: zerotier ? t("world.zeroTierNetworkReachableOnly") : t("world.publicAddressReachableFrom"),
   };
+}
+
+/** The wipe a world lives in now, and when it began; null for a world that has none. */
+export function worldLife(world: World): WorldLife | null {
+  const wipe = world.wipes.find((item) => item.state === "current") ?? world.wipes.at(-1);
+  return wipe ? { number: wipe.number, since: wipe.createdAt } : null;
 }
 
 export function missingAddressLabel(world: World, serverState: ServerState): string {
@@ -344,14 +350,14 @@ export function buildWorldRow(game: Game, world: World, opts: Readonly<{ fleet: 
   const fleetWorld = world.placement === "fleet";
   const state = fleetWorld ? fleetWorldState(game, world) : null;
   const active = worldRunning(game, world, opts, state);
-  const wipe = world.wipes.find((item) => item.state === "current") ?? world.wipes.at(-1);
+  const wipe = worldLife(world);
   return {
     world,
     href: routeHash({ page: "worlds", accessTab: "users", gameId: game.id, worldId: world.id }),
     status: rowStatus(world, active, state, failedStop(game, world, operationsBlockingWorld(opts.snapshot ?? null, world)), heldReason(game, world, opts, active)),
     presetName: presetOf(game, world)?.displayName ?? world.profileId,
     releaseSummary: releaseSummary(world),
-    wipe: wipe ? { number: wipe.number } : null,
+    wipe,
     wipeAbsent: t("world.noWipesYet"),
     address: addressFacts(world),
     addressAbsent: missingAddressLabel(world, worldState(game, world, opts.sharedSession)),

@@ -97,6 +97,13 @@ export function capitalize(value: string): string {
   return value.length === 0 ? value : `${value[0]!.toUpperCase()}${value.slice(1)}`;
 }
 
+/** Which day of its life a thing that began at `since` is in: 1 on the first day; null when the start is unknown. */
+export function dayNumber(since: string | null | undefined, now: number): number | null {
+  const start = since ? Date.parse(since) : Number.NaN;
+  if (Number.isNaN(start)) return null;
+  return Math.floor(Math.max(0, now - start) / 86_400_000) + 1;
+}
+
 /** How long since `since`: h:mm:ss under a day, "2 d 5 h" past it; null when the start is unknown. */
 export function formatUptime(since: string | null | undefined, now: number): string | null {
   const start = since ? Date.parse(since) : Number.NaN;

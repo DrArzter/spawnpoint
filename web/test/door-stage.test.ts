@@ -72,7 +72,7 @@ test("the stage draws the console's own parts, compact: the world's header with 
   assert.doesNotMatch(running, /<h1/);
   assert.match(running, /class="c-status c-tone-ok" data-status="ok"/);
   assert.match(running, /data-action="session.stop"/, "a running world offers Stop");
-  assert.match(running, /class="c-card c-card-panel c-hero c-hero-tint-teal"/, "the session's hero, in the game's tint");
+  assert.match(running, /class="c-card c-card-panel c-hero c-hero-tint-teal c-hero-live"/, "the session's hero, in the game's tint");
   assert.match(running, /play\.example\.test:25565/, "an address that is plainly an example");
   assert.doesNotMatch(running, /c-tracklist|landing-stage-rest/, "no notifications list, and no rest while the session lives");
   assert.doesNotMatch(running, /[$€£]|\bUSD\b/, "no invented money figures");

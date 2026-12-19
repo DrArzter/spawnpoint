@@ -35,7 +35,7 @@ export function DoorStage({ stage, game, world, links, rest }: Readonly<{
         title={world}
         trail={[{ label: game.displayName, href: links.game, game }, { label: t("common.worlds"), href: links.worlds }]}
       />
-      {frame.glance.live ? <Hero glance={frame.glance} label={`${frame.status.label} ${world}`} progress={frame.progress} tint={game.presentation.tint} /> : rest}
+      {frame.glance.live ? <Hero glance={frame.glance} label={`${frame.status.label} ${world}`} progress={frame.progress} game={game} /> : rest}
       <Card body="kv" title={t("world.details")}>
         <DetailList columns="band" details={stageDetails(frame)} />
       </Card>

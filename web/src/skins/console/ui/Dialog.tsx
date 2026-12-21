@@ -4,7 +4,9 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 
 import { action, type Action } from "../../../core/actions";
 import { cx } from "../../../lib/cx";
+import { noteTip } from "../../../components/ui/Tooltip";
 import { ActionButton } from "./ActionButton";
+import { GameGlyph, tintClass, type GlyphGame } from "./GameGlyph";
 import { IconButton } from "./IconButton";
 import { PANEL_MIN_WIDTH, usePanelWidth } from "./panel-width";
 import { t } from "../../../i18n";
@@ -94,9 +96,15 @@ const parts = {
   panel: { root: "c-panel", head: "c-panel-head", foot: "c-panel-foot" },
 } as const;
 
-export function DialogFrame({ kind, title, cancel, actions, start, dirty = false, form = false, children, className, resize }: Surface & Readonly<{
+export function DialogFrame({ kind, title, cancel, actions, start, dirty = false, form = false, children, className, resize, game }: Surface & Readonly<{
   kind: keyof typeof parts;
   className?: string;
+  /**
+   * The game the surface is about (a world or a preset of it): a top rule in the game's tint, the game's mark before
+   * the title, its name the mark's tooltip and spoken text, and the mark again, large and faint, at the body's foot.
+   * Identity, never a status.
+   */
+  game?: GlyphGame & Readonly<{ displayName: string }>;
   /** The name a panel's dragged width is kept under; a panel always has one, a dialog never. */
   resize?: string;
 }>) {
@@ -129,13 +137,14 @@ export function DialogFrame({ kind, title, cancel, actions, start, dirty = false
     if (outcome === "close") close();
     if (outcome === "ask") setAsking(true);
   };
-  const face: Face = { className: cx(part.root, className), labelledBy: titleId, style, resizing: width.dragging, leave, onPointerDown, onPointerUp };
+  const face: Face = { className: cx(part.root, className, game && tintClass(game.presentation.tint)), labelledBy: titleId, style, resizing: width.dragging, leave, onPointerDown, onPointerUp };
   useLayoutEffect(() => { host?.face(id, face); });
   useLayoutEffect(() => {
     if (!host) return;
     host.open(id);
     return () => host.close(id);
   }, [host?.open, host?.close, id]);
+  const mark = game?.presentation.mark;
   const parts_ = (
     <>
       {resizable && (
@@ -155,6 +164,7 @@ export function DialogFrame({ kind, title, cancel, actions, start, dirty = false
         />
       )}
       <div className={part.head}>
+        {game && <span aria-label={game.displayName} className="c-panel-mark" role="img" {...noteTip(game.displayName)}><GameGlyph game={game} /></span>}
         <h2 id={titleId} data-cut={title}>{title}</h2>
         {/* One word for each control on every surface: the head's button closes, the footer's cancels. */}
         <IconButton data-action={cancels ? undefined : cancel.id} disabled={cancel.disabled} icon="close" label={t("common.close")} onClick={close} />
@@ -166,7 +176,11 @@ export function DialogFrame({ kind, title, cancel, actions, start, dirty = false
           <ActionButton action={action("ui.discard", t("ui.discard"), close, { disabled: cancel.disabled })} size="sm" variant="danger" />
         </div>
       )}
-      <div className="c-dialog-body">{children}</div>
+      <div className="c-dialog-body">
+        {children}
+        {/* The game's own mark as the panel's picture, at the foot of the body under what scrolls: decoration. */}
+        {mark && <span aria-hidden="true" className="c-panel-picture" data-layer="glyph"><svg fill="currentColor" viewBox={mark.viewBox}><path d={mark.d} /></svg></span>}
+      </div>
       {footer && (
         <div className={part.foot}>
           {start && <span className="c-dialog-start">{start}</span>}

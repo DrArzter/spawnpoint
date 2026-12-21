@@ -171,7 +171,7 @@ test("hosting & connection: one field a setting on Choice, pricing with the host
   const chosen: string[] = [];
   const model: WorldSettingsModel = { game, world, stopped: true, connection: fleet, market: { value: "spot", set: (market) => chosen.push(market) }, valid: true, dirty: false, save: spy("world.settings.save", "Save settings", { disabled: true, hint: "Nothing has changed." }), cancel: spy("sheet.close", "Cancel") };
   const markup = renderToStaticMarkup(createElement(WorldSettingsSheet, { model }));
-  assert.match(markup, /^<dialog[^>]*class="c-panel"/, "a form that changes a world is a side panel");
+  assert.match(markup, /^<dialog[^>]*class="c-panel c-tinted c-tinted-teal"/, "a form that changes a world is a side panel, in its game's tint");
   assert.equal(markup.match(/class="c-field"/g)?.length, 3, "hosting, pricing and connection, one field each");
   assert.doesNotMatch(markup, /<label class="c-field-label"/, "a Choice names itself; its caption is no label of one input");
   assert.match(markup, /data-choice="hosting".*data-choice="market".*data-choice="connection"/s, "pricing sits with the host, before the connection");

@@ -290,7 +290,7 @@ rule in its game's tint (`--c-tint-rule`), and the current game in the top-bar s
 (`--c-tint-line`); the tint is never a status.
 
 The world hero is the world's banner (`tabs/Hero.tsx`) and always stands, for a world that is off too: a wash of the
-game's tint that rises towards the end edge with the page's dot grid carried through it in that tint, the game's own mark large and faint there (decoration, `data-layer="glyph"`; it drifts while the world lives, A34),
+game's tint that rises towards the end edge with the page's dot grid carried through it in that tint, the game's own mark large and faint there (decoration, `data-layer="glyph"`; it drifts while the world lives, A36),
 the world's day counted from the start of its current wipe ("Wipe #2, day" over the figure), and the address or the
 words that stand for it. A live session adds the uptime and the players between the two. The rule is a faint track
 while the world is off and full while it runs. The banner steps by its own width (container query): four cells from

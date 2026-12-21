@@ -170,7 +170,7 @@ const tracks: readonly Track<MethodRow>[] = [
     },
   },
   { id: "account", header: t("common.account"), width: "minmax(0, 1fr)", kind: "optional", render: (row) => accountText(row.account) },
-  { id: "action", header: t("common.action"), width: "auto", kind: "end", quietHeader: true, render: (row) => <RowActions row={row} /> },
+  { id: "action", header: t("common.action"), width: "auto", kind: "end", control: true, quietHeader: true, render: (row) => <RowActions row={row} /> },
 ];
 
 function SignInMethods({ model }: Readonly<{ model: LoginAccountsModel }>) {

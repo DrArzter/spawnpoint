@@ -6,7 +6,7 @@ import { startableLatest, startableReleases } from "../../core/presets";
 import type { World } from "../../model";
 import { routeHash } from "../../routing";
 import { ActionButton } from "./ui/ActionButton";
-import { Avatar } from "./ui/Avatar";
+import { Avatar, AvatarSkeleton } from "./ui/Avatar";
 import { Ago } from "./ui/Ago";
 import { Card } from "./ui/Card";
 import { Chip } from "./ui/Chip";
@@ -176,9 +176,16 @@ function CollectionField({ field }: Readonly<{ field: CollectionFieldModel }>) {
             {state.status === "ready"
               ? <a href={state.value.href} rel="noreferrer" target="_blank">{state.value.title}</a>
               : <Skeleton text width="12em" />}
-            {state.status === "ready" && <Chip>{t("mods.modCount", { count: state.value.items.length })}</Chip>}
-            {state.status === "ready" && state.value.size !== null && <Chip>{state.value.size}</Chip>}
-            {state.status === "ready" && state.value.gone > 0 && <Status status={{ kind: "warning", label: t("mods.goneCount", { count: state.value.gone }) }} />}
+            {/* The facts take a line of their own, loading or not, so the head is one height however long the title. */}
+            <span className="c-collection-facts">
+              {state.status === "ready"
+                ? <>
+                  <Chip>{t("mods.modCount", { count: state.value.items.length })}</Chip>
+                  {state.value.size !== null && <Chip>{state.value.size}</Chip>}
+                  {state.value.gone > 0 && <Status status={{ kind: "warning", label: t("mods.goneShort", { count: state.value.gone }), reason: t("mods.goneCount", { count: state.value.gone }) }} />}
+                </>
+                : <Skeleton height="var(--c-chip)" width="5em" />}
+            </span>
           </span>
           <TrackList
             header={false}
@@ -187,7 +194,7 @@ function CollectionField({ field }: Readonly<{ field: CollectionFieldModel }>) {
             rowKey={(item) => item.id}
             rows={state.status === "ready" ? state.value.items : []}
             tracks={[
-              { id: "picture", header: t("mods.picture"), width: "auto", kind: "plain", quietHeader: true, render: (item) => <Avatar name={item.title} photoUrl={item.image} tone="quiet" /> },
+              { id: "picture", header: t("mods.picture"), width: "auto", kind: "plain", quietHeader: true, placeholder: <AvatarSkeleton />, render: (item) => <Avatar name={item.title} photoUrl={item.image} tone="quiet" /> },
               { id: "mod", header: t("common.item"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (item) => <TrackTitle href={item.href} title={<span data-cut={item.title}>{item.title}</span>} /> },
               { id: "size", header: t("mods.size"), width: "auto", kind: "num", blank: (item) => item.size === null, render: (item) => item.size },
               { id: "updated", header: t("mods.updated"), width: "auto", kind: "end", render: (item) => <Ago at={item.updated} /> },

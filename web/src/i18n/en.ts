@@ -1703,6 +1703,7 @@ export const en = {
   "mods.collectionItems": "Collection items",
   "mods.modCount": { one: "{count} mod", other: "{count} mods" },
   "mods.goneCount": { one: "{count} gone from the Workshop", other: "{count} gone from the Workshop" },
+  "mods.goneShort": { one: "{count} gone", other: "{count} gone" },
   "mods.picture": "Picture",
   "mods.size": "Size",
   "mods.updated": "Updated",

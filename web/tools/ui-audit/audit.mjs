@@ -273,11 +273,26 @@ function skeletonJobs(skin, name, route) {
   return SKELETON_WIDTHS.filter(widthOk).map((width) => ({ type: "skeleton", skin, name: `${name} loading`, route, width, theme: "light" }));
 }
 
+// Every window a state opens, at a phone and a desktop width: what it loads must stand at its content's height too.
+function windowSkeletonJobs(skin) {
+  if (skin !== "console") return [];
+  const jobs = [];
+  for (const state of STATES) {
+    if (state.skins && !state.skins.includes(skin)) continue;
+    if (onlyStates && !onlyStates.has(state.name)) continue;
+    if (onlyRoutes && !onlyStates) continue;
+    if (!state.route?.includes("latency=0") || state.route.includes("failure=")) continue;
+    for (const width of SKELETON_WIDTHS.filter(widthOk)) jobs.push({ type: "window-skeleton", skin, name: `state:${state.name} loading`, state, route: state.route, width, theme: "light" });
+  }
+  return jobs;
+}
+
 function skinJobs(skin, locale, routes) {
   const own = [];
   for (const [name, route] of routes) own.push(...pageJobs(skin, name, route), ...strideJobs(skin, name, route));
   if (locale === "en") for (const [name, route] of routes) own.push(...skeletonJobs(skin, name, route));
   own.push(...stateJobs(skin));
+  if (locale === "en") own.push(...windowSkeletonJobs(skin));
   return own.map((job) => ({ ...job, locale, name: named(job.name, locale) }));
 }
 
@@ -518,18 +533,23 @@ async function walkMenus(tab, width) {
   return results;
 }
 
-async function runState(tab, job) {
+// Opens the job's route and plays its state's steps; the surface they opened is marked data-audit-root. slowLast
+// slows the demo before the last step and does not wait for that step to settle.
+async function playState(tab, job, slowLast = false) {
   // A fixture is open already; a route is opened here.
   if (job.route) await open(tab, job, job.width);
   const before = await tab.evaluate(`${SURFACES}.length`);
-  for (const step of job.state.steps) {
+  const last = job.state.steps.length - 1;
+  for (const [index, step] of job.state.steps.entries()) {
+    if (slowLast && index === last) await tab.evaluate(SLOW); // NOSONAR steps run in order on one tab
     const outcome = await tab.evaluate(`${STEP}(${JSON.stringify(wordedStep(step, job.locale))})`, true); // NOSONAR steps run in order on one tab
     // A control a width does not show cannot be pressed there. The run
     // counts these and fails a state that is absent everywhere or at 1440.
     if (outcome === "absent") return { absent: true };
     if (outcome !== "ok") return { error: `step ${JSON.stringify(step)}: ${outcome}` };
-    await settle(tab); // NOSONAR steps run in order on one tab
+    if (!(slowLast && index === last)) await settle(tab); // NOSONAR steps run in order on one tab
   }
+  if (slowLast) await tab.evaluate(`new Promise((r) => setTimeout(r, 300))`, true).catch(() => undefined);
   const opened = await tab.evaluate(`(() => {
     const open = ${SURFACES};
     document.querySelectorAll("[data-audit-root]").forEach((el) => el.removeAttribute("data-audit-root"));
@@ -538,7 +558,12 @@ async function runState(tab, job) {
     top.setAttribute("data-audit-root", "");
     return true;
   })()`);
-  if (!opened) return { error: "the state opened no surface" };
+  return opened ? {} : { error: "the state opened no surface" };
+}
+
+async function runState(tab, job) {
+  const played = await playState(tab, job);
+  if (played.absent || played.error) return played;
   const found = await probe(tab, job.width, "[data-audit-root]");
   if (job.state.onTop) {
     const missing = await tab.evaluate(`${MARK_LAYERS}(${JSON.stringify(job.state.onTop)})`);
@@ -584,8 +609,9 @@ async function pressDim(tab) {
 
 // The page's blocks while its parts load, then with their content: every block of the page column and the cells
 // of its grids, by position. A block in the Grow is left out, as the Grow's height does not follow its content.
-const BLOCKS = `(() => {
-  const page = document.querySelector("main [data-layout=page]");
+// A window is walked from its own box, deeper than a page's column: its lists stand inside a card inside its body.
+const blocksOf = (root, depth) => `(() => {
+  const page = document.querySelector(${JSON.stringify(root)});
   if (!page) return null;
   const out = [];
   const add = (el, path) => {
@@ -595,10 +621,11 @@ const BLOCKS = `(() => {
   const name = (el, i) => (el.className && typeof el.className === "string" ? el.className.split(" ")[0] : el.tagName.toLowerCase()) + "#" + i;
   const walk = (el, path, depth) => {
     add(el, path);
-    if (depth === 0 || el.matches("[data-layout=grow]")) return;
+    // A row is one block: its cells are not, as a blank cell stands in a row of the same height.
+    if (depth === 0 || el.matches("[data-layout=grow], [role=row], tr")) return;
     Array.from(el.children).forEach((child, i) => walk(child, path + ">" + name(child, i), depth - 1));
   };
-  Array.from(page.children).forEach((child, i) => walk(child, name(child, i), child.matches("[data-layout=grid], .c-settle") ? 3 : 2));
+  Array.from(page.children).forEach((child, i) => walk(child, name(child, i), ${depth} ?? (child.matches("[data-layout=grid], .c-settle") ? 3 : 2)));
   // Every element under the page, to name the innermost one that changed when a block fails.
   const deep = [];
   const dig = (el, path) => Array.from(el.children).forEach((child, i) => {
@@ -609,6 +636,43 @@ const BLOCKS = `(() => {
   dig(page, "");
   return { busy: Boolean(page.querySelector("[aria-busy=true]")), blocks: out, deep };
 })()`;
+const BLOCKS = blocksOf("main [data-layout=page]", null);
+const WINDOW_BLOCKS = blocksOf("[data-audit-root]", 5);
+
+// The demo's next answers come slowly, without a reload: it reads ?latency= at each call.
+const SLOW = `(() => { const url = new URL(location.href); url.searchParams.set("latency", "${SKELETON_LATENCY}"); history.replaceState(history.state, "", url); })()`;
+
+// Fonts first: a placeholder measured in a fallback face is not the height it has once the fonts load. Then the
+// finite animations, so an entrance is not measured halfway.
+async function steady(tab) {
+  await tab.evaluate(`Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])`, true).catch(() => undefined);
+  await tab.evaluate(`(async () => { const until = performance.now() + 1200; while (performance.now() < until && document.getAnimations().some((a) => a.playState === "running" && a.effect && a.effect.getTiming().iterations !== Infinity)) await new Promise((r) => setTimeout(r, 20)); })()`, true).catch(() => undefined);
+}
+
+// Measures the blocks under `blocks` while their parts load, waits for the content and measures them again; a block
+// whose height moved by more than 2px is a finding, the outermost one that moved.
+async function heldToContent(tab, blocks, busy) {
+  const before = await tab.evaluate(blocks);
+  if (!before?.busy) return {};
+  await tab.evaluate(`(async () => { const until = performance.now() + ${SKELETON_LATENCY * 4}; while (performance.now() < until && document.querySelector(${JSON.stringify(busy)})) await new Promise((r) => setTimeout(r, 50)); })()`, true).catch(() => undefined);
+  await settle(tab);
+  const after = await tab.evaluate(blocks);
+  if (!after) return { error: [{ key: "skeleton", sel: "", by: "the loaded part went away" }] };
+  const now = new Map(after.blocks.map((block) => [block.path, block]));
+  const deepNow = new Map(after.deep);
+  // The innermost elements that changed height: a skeleton's own parts are replaced, so only paths in both loads count.
+  const inner = before.deep.filter(([at, h]) => deepNow.has(at) && Math.abs(deepNow.get(at) - h) > 2);
+  const leaves = inner.filter(([at]) => !inner.some(([other]) => other.startsWith(at + ">")));
+  const shifted = [];
+  for (const block of before.blocks) {
+    const end = now.get(block.path);
+    if (!end || Math.abs(end.h - block.h) <= 2) continue;
+    // Report the outermost block that changed: its own children changed with it.
+    if (shifted.some((item) => block.path.startsWith(item.path + ">"))) continue;
+    shifted.push({ path: block.path, key: block.path, sel: block.path, box: { x: end.x, y: end.y, w: end.w, h: end.h }, by: `${block.h}px loading, ${end.h}px loaded${innermost(leaves, block.path, deepNow)}` });
+  }
+  return { skeletonShift: shifted.map(({ path, ...item }) => item) };
+}
 
 // The first few innermost changed elements under a block, for the finding's text.
 function innermost(leaves, path, deepNow) {
@@ -626,29 +690,19 @@ async function runSkeleton(tab, job) {
   const [path, hash = ""] = slow.route.split("#");
   await tab.goto(`${base}${path}&probe=${pass}&skin=${job.skin}&lang=en${hash ? "#" + hash : ""}`);
   await tab.evaluate(`(async () => { const until = performance.now() + 8000; while (performance.now() < until && !document.querySelector("main [data-layout=page]")) await new Promise((r) => setTimeout(r, 20)); })()`, true).catch(() => undefined);
-  // Fonts first: a placeholder measured in a fallback face is not the height it has once the fonts load.
-  await tab.evaluate(`Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))])`, true).catch(() => undefined);
-  await tab.evaluate(`(async () => { const until = performance.now() + 1200; while (performance.now() < until && document.getAnimations().some((a) => a.playState === "running" && a.effect && a.effect.getTiming().iterations !== Infinity)) await new Promise((r) => setTimeout(r, 20)); })()`, true).catch(() => undefined);
-  const before = await tab.evaluate(BLOCKS);
-  if (!before?.busy) return {};
-  await tab.evaluate(`(async () => { const until = performance.now() + ${SKELETON_LATENCY * 4}; while (performance.now() < until && document.querySelector("main [aria-busy=true]")) await new Promise((r) => setTimeout(r, 50)); })()`, true).catch(() => undefined);
-  await settle(tab);
-  const after = await tab.evaluate(BLOCKS);
-  if (!after) return { error: [{ key: "skeleton", sel: job.route, by: "the page went away" }] };
-  const now = new Map(after.blocks.map((block) => [block.path, block]));
-  const deepNow = new Map(after.deep);
-  // The innermost elements that changed height: a skeleton's own parts are replaced, so only paths in both loads count.
-  const inner = before.deep.filter(([at, h]) => deepNow.has(at) && Math.abs(deepNow.get(at) - h) > 2);
-  const leaves = inner.filter(([at]) => !inner.some(([other]) => other.startsWith(at + ">")));
-  const shifted = [];
-  for (const block of before.blocks) {
-    const end = now.get(block.path);
-    if (!end || Math.abs(end.h - block.h) <= 2) continue;
-    // Report the outermost block that changed: its own children changed with it.
-    if (shifted.some((item) => block.path.startsWith(item.path + ">"))) continue;
-    shifted.push({ path: block.path, key: block.path, sel: block.path, box: { x: end.x, y: end.y, w: end.w, h: end.h }, by: `${block.h}px loading, ${end.h}px loaded${innermost(leaves, block.path, deepNow)}` });
-  }
-  return { skeletonShift: shifted.map(({ path, ...item }) => item) };
+  await steady(tab);
+  return heldToContent(tab, BLOCKS, "main [aria-busy=true]");
+}
+
+// Opens the state twice: once whole (its lists remember their row counts, as on a second visit), then on a fresh load
+// with the demo slowed from its last step, so the window shows its placeholders and then its content.
+async function runWindowSkeleton(tab, job) {
+  const whole = await playState(tab, job);
+  if (whole.error || whole.absent) return whole.absent ? {} : { error: [{ key: "state", sel: job.state.name, by: whole.error }] };
+  const loading = await playState(tab, job, true);
+  if (loading.error || loading.absent) return {};
+  await steady(tab);
+  return heldToContent(tab, WINDOW_BLOCKS, "[data-audit-root] [aria-busy=true]");
 }
 
 // One record per probe: what it measured and where.
@@ -691,6 +745,7 @@ async function runJob(tab, job, records) {
     await tab.forget();
     if (job.type === "page") await runPageJob(tab, job, records);
     else if (job.type === "skeleton") records.push(record(job, job.width, await runSkeleton(tab, job)));
+    else if (job.type === "window-skeleton") records.push(record(job, job.width, await runWindowSkeleton(tab, job)));
     else if (job.type === "stride") await runStrideJob(tab, job, records);
     else await runStateJob(tab, job, records);
   } catch (error) {
@@ -996,9 +1051,9 @@ async function runAudit(browser) {
     writeReport(fresh, advisory, shots, summary);
     console.log(`report: ${join(reportDir, "report.md")} (${grouped(advisory).length} advisory groups)`);
   }
-  // A run that measured almost nothing has not checked the console. Menu and
-  // state records are extra, so they cannot hide a page that was not reached.
-  const expected = jobs.filter((job) => job.type !== "state").reduce((sum, job) => sum + (job.widths?.length ?? 1), 0);
+  // A run that measured almost nothing has not checked the console. Menu,
+  // state and window records are extra, so they cannot hide a page that was not reached.
+  const expected = jobs.filter((job) => job.type !== "state" && job.type !== "window-skeleton").reduce((sum, job) => sum + (job.widths?.length ?? 1), 0);
   const pageProbes = records.filter((r) => !r.menu && !r.name.startsWith("state:") && !r.absent && !r.found?.error).length;
   if (pageProbes < expected) problems.push(`only ${pageProbes} page probes for ${expected} expected: the run did not reach the pages`);
   for (const problem of problems) console.log(problem);

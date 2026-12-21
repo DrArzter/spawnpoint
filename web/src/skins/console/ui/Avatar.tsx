@@ -1,8 +1,16 @@
 import { useState } from "react";
 
 import { cx } from "../../../lib/cx";
+import { Skeleton } from "./Skeleton";
 
 export type AvatarSize = "sm" | "md" | "lg";
+
+const AVATAR_PX: Readonly<Record<AvatarSize, number>> = { sm: 30, md: 34, lg: 44 };
+
+/** An avatar's square while its list loads, at the avatar's size. */
+export function AvatarSkeleton({ size = "md" }: Readonly<{ size?: AvatarSize }>) {
+  return <Skeleton height={AVATAR_PX[size]} width={AVATAR_PX[size]} />;
+}
 
 export function initialsOf(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";

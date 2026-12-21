@@ -38,6 +38,8 @@ export type Track<Row> = Readonly<{
   lines?: 1 | 2;
   /** A one-line stack whose title carries a second line under 1024px (`TrackTitle`'s `compactLine`): its placeholder holds that line too. */
   compactLine?: boolean;
+  /** The end cell holds controls (a button, a toggle, a copy): its placeholder is a small control, not a line of text. */
+  control?: boolean;
   /** The cell's placeholder while the list loads, at the loaded cell's size, where a text line would not keep it (a Meter). */
   placeholder?: ReactNode;
   /** The cell says nothing for this row; a track blank in every row is not drawn. */
@@ -230,6 +232,7 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
   tracks: readonly Track<Row>[];
   rows: readonly Row[];
   rowKey: (row: Row) => string;
+  /** What an empty list shows; `null` shows nothing. Given, a list that was empty last time loads as it, not as rows. */
   empty?: ReactNode;
   /** Draw the header row; a list of one obvious shape may leave it out. A row of quiet labels only is never drawn, nor one whose only labels are of optional tracks while those are hidden. */
   header?: boolean;
@@ -277,7 +280,8 @@ export function TrackList<Row>({ label, tracks: all, rows: every, rowKey, empty,
   // Empty means the list has no rows, not that a preview's one slot holds only its more-row.
   if (!loading && every.length === 0 && empty !== undefined) return <>{empty}</>;
   // A list that was empty the last time loads as its empty state, not as a row the content will not have.
-  if (loading && every.length === 0 && empty !== undefined && rememberedRows(label) === 0) return <EmptyLoading empty={empty} label={label} />;
+  // A list that shows nothing when empty (`empty={null}`) loads as nothing too.
+  if (loading && every.length === 0 && empty !== undefined && rememberedRows(label) === 0) return empty === null ? null : <EmptyLoading empty={empty} label={label} />;
   // The box measures the list's own width, so a narrow card drops optional tracks as a narrow window does.
   return (
     <div className="c-tracklist-box" data-preview={preview === undefined ? undefined : ""} data-cap={preview === undefined || "whole" in preview || fitting.fit ? undefined : PREVIEW_CAP} data-tight={tight ? "" : undefined} data-total={preview === undefined || "whole" in preview || loading ? undefined : every.length} ref={fitting.box} style={fitting.style}>
@@ -339,13 +343,16 @@ function placeholder<Row>(track: Track<Row>) {
     return (
       <span className="c-track-stack-body">
         <Skeleton text width="55%" />
-        {track.lines !== 1 && <Skeleton text width="35%" />}
+        {/* The second line stands in the secondary line's own type, so it is as tall as the line it holds. */}
+        {track.lines !== 1 && <span className="c-track-line"><Skeleton text width="35%" /></span>}
         {track.lines === 1 && track.compactLine && <span className="c-track-line c-track-compact"><Skeleton text width="35%" /></span>}
       </span>
     );
   }
-  // A small control's height, which grows to a touch target on a coarse pointer as the row's buttons do.
-  if (track.kind === "end") return <Skeleton height="var(--c-ctl-sm)" width={track.quietHeader ? 72 : 48} />;
+  // A control's height, which grows to a touch target on a coarse pointer as the row's buttons do; an end cell of
+  // words (a time, a state) is one line.
+  if (track.control) return <Skeleton height="var(--c-ctl-sm)" width={track.quietHeader ? 72 : 48} />;
+  if (track.kind === "end") return <Skeleton text width="4em" />;
   return <Skeleton text width={track.kind === "num" ? "3em" : "60%"} />;
 }
 

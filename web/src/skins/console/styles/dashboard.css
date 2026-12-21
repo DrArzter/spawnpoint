@@ -28,7 +28,7 @@ html[data-skin="console"] .c-dash-item {
   overflow: clip;
   border-radius: var(--c-r);
   background: var(--c-surface);
-  transition: transform var(--c-d2) var(--c-ease), width var(--c-d2) var(--c-ease), height var(--c-d2) var(--c-ease);
+  transition: translate var(--c-d2) var(--c-ease), scale var(--c-d2) var(--c-ease), width var(--c-d2) var(--c-ease), height var(--c-d2) var(--c-ease);
 }
 
 /* The card's frame is drawn over its edge pixels, not beside them, so a card is whole line steps tall and its last
@@ -180,10 +180,12 @@ html[data-skin="console"] .c-dash-line[data-active]::after {
   }
 }
 
-/* A card in the hand: lifted above the grid, under the pointer, at its own size. Its place to be is a dashed slot. */
+/* A card in the hand: lifted above the grid and under the pointer, shrunk around the point it is held by so what it
+   moves over stays in sight. It follows the pointer at once; only its shrinking is drawn. Its place to be is a dashed
+   slot at its full size. */
 html[data-skin="console"] .c-dash-item[data-lifted="move"] {
   z-index: 3;
-  transition: none;
+  transition: scale var(--c-d2) var(--c-ease);
   outline: var(--c-rule) solid var(--c-line-2);
   box-shadow: var(--c-shadow-pop);
 }

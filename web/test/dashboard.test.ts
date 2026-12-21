@@ -39,8 +39,8 @@ test("from 1200px the cards stand on the grid: its marker, one Grow, each card a
   const markup = render("body", true);
   assert.match(markup, /^<div class="c-grow" data-layout="grow"><div aria-label="Home" class="c-dash-box" data-layout="dashboard" role="group"><div class="c-dash" style="height:440px">/);
   // 1200px wide, 12 columns, 40px apart: a column is 63.3px; a row is 80px.
-  assert.match(markup, /<div class="c-dash-item" data-card="one" style="transform:translate\(0px,0px\);width:787px;height:440px">/);
-  assert.match(markup, /data-card="two" style="transform:translate\(827px,0px\);width:373px;height:440px"/, "the short card is drawn down to the foot: no hole");
+  assert.match(markup, /<div class="c-dash-item" data-card="one" style="translate:0px 0px;width:787px;height:440px">/);
+  assert.match(markup, /data-card="two" style="translate:827px 0px;width:373px;height:440px"/, "the short card is drawn down to the foot: no hole");
   assert.doesNotMatch(markup, /data-card="absent"/);
   assert.match(markup, /c-card c-card-cell/, "a card is a cell of the ruled panel");
 });
@@ -52,7 +52,7 @@ test("a card always has its handle, a named button described by the keys, and th
   assert.match(markup, new RegExp(`<button aria-describedby="${hint}" aria-label="Move One" class="c-dash-grip" data-tip="Drag to move, or press the arrow keys\\." type="button">`));
   assert.equal(markup.match(/class="c-dash-grip"/g)?.length, 2);
   assert.deepEqual(markup.match(/<span aria-hidden="true" class="c-dash-line" data-axis="across" data-line="[a-z]+"/g), ['<span aria-hidden="true" class="c-dash-line" data-axis="across" data-line="one"'], "the line after a column, where a column stands after it");
-  assert.equal(markup.match(/<span aria-hidden="true" class="c-dash-line" data-axis="down" data-foot="true" data-line="(one|two)" style="transform:translate\(\d+px,432px\);width:\d+px;height:8px">/g)?.length, 2, "the line under each card; the last band's is its last pixels");
+  assert.equal(markup.match(/<span aria-hidden="true" class="c-dash-line" data-axis="down" data-foot="true" data-line="(one|two)" style="transform:translate\(\d+px,432px\);width:\d+px;height:48px">/g)?.length, 2, "the line under each card; the last band's is its last pixels and a gap's height below");
   assert.doesNotMatch(markup, /c-dash-slot|data-lifted|data-dragging/, "at rest nothing is in the hand");
   assert.doesNotMatch(markup, /tabindex/, "the card itself takes no focus");
   assert.match(markup, /<span aria-live="polite" class="c-sr" role="status"><\/span>/, "each move is announced");
@@ -115,9 +115,9 @@ test("the Grow that holds the grid is as tall as the grid, so the frame and the 
   assert.equal(rule.declarations.get("flex"), "1 0 auto");
 });
 
-test("a card glides to its place, the card in the hand does not, and the marker takes no pointer", () => {
-  assert.match(ruleOf(".c-dash-item")?.declarations.get("transition") ?? "", /^transform var\(--c-d2\) var\(--c-ease\), width var\(--c-d2\) var\(--c-ease\), height var\(--c-d2\) var\(--c-ease\)$/);
-  assert.equal(ruleOf('.c-dash-item[data-lifted="move"]')?.declarations.get("transition"), "none");
+test("a card glides to its place; the card in the hand only shrinks, and the marker takes no pointer", () => {
+  assert.match(ruleOf(".c-dash-item")?.declarations.get("transition") ?? "", /^translate var\(--c-d2\) var\(--c-ease\), scale var\(--c-d2\) var\(--c-ease\), width var\(--c-d2\) var\(--c-ease\), height var\(--c-d2\) var\(--c-ease\)$/);
+  assert.equal(ruleOf('.c-dash-item[data-lifted="move"]')?.declarations.get("transition"), "scale var(--c-d2) var(--c-ease)");
   assert.equal(ruleOf(".c-dash-slot")?.declarations.get("pointer-events"), "none");
 });
 

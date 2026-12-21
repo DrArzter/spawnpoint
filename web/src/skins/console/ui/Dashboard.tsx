@@ -93,8 +93,9 @@ type Hand = Readonly<{
   id: string;
   kind: "move" | "across" | "down";
   preview: HomeLayout;
-  /** A card being moved: where it floats on the grid and its own size, in pixels. */
-  float?: Readonly<{ x: number; y: number; w: number; h: number }>;
+  /** A card being moved: where it floats on the grid and its own size, in pixels, drawn smaller by `scale` around the
+   * point the pointer holds (`ox`, `oy`), so a large card does not hide the page it is moved over. */
+  float?: Readonly<{ x: number; y: number; w: number; h: number; scale: number; ox: number; oy: number }>;
   /** The grid's height when the gesture began: it is no shorter until the gesture ends, so the page under the
    * pointer does not scroll by itself when the preview is shorter. */
   floor: number;
@@ -125,6 +126,13 @@ const THRESHOLD = 3;
 /** Within this distance of the scroller's top or bottom a drag scrolls the page, at most this far each frame. */
 const SCROLL_ZONE = 56;
 const SCROLL_STEP = 18;
+/** A card in the hand is drawn no wider than this share of the grid (and not under the least width), and no taller
+ * than this share of the window: what it is moved over stays in sight. */
+const LIFT_WIDTH = 0.3;
+const LIFT_LEAST = 280;
+const LIFT_HEIGHT = 0.3;
+/** A line moved down at the foot of the page has this many rows of room under it, so the page can scroll to them. */
+const FOOT_ROOM = 2;
 
 function scrollerOf(element: HTMLElement | null): HTMLElement | null {
   for (let node = element?.parentElement ?? null; node; node = node.parentElement) {
@@ -161,6 +169,8 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
   const layout = kept.identityId === identityId ? kept.layout : loadLayout(browserStore(), identityId, rules);
   const [hand, setHand] = useState<Hand | null>(null);
   const [said, setSaid] = useState("");
+  // A card just let go grows back around the point it was held by, so its scale comes back without a jump.
+  const [landing, setLanding] = useState<Readonly<{ id: string; ox: number; oy: number }> | null>(null);
   const { width, measure, element } = useMeasuredWidth(1200);
   const measures = useMemo(gridMeasures, [wide]);
   const column = (width - (COLUMNS - 1) * measures.gap) / COLUMNS;
@@ -204,7 +214,8 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
     const at = { x: now.now.x - grid.left, y: now.now.y - grid.top };
     if (now.kind === "move") {
       const next = place(now.base, rules, shown, now.id, { col: at.x / stepX, row: at.y / stepY });
-      return { id: now.id, kind: "move", floor: now.floor, preview: withTiling(now.base, next), float: { x: at.x - now.held.x, y: at.y - now.held.y, w: now.held.w, h: now.held.h } };
+      const scale = Math.min(1, Math.max(LIFT_LEAST, grid.width * LIFT_WIDTH) / now.held.w, (window.innerHeight * LIFT_HEIGHT) / now.held.h);
+      return { id: now.id, kind: "move", floor: now.floor, preview: withTiling(now.base, next), float: { x: at.x - now.held.x, y: at.y - now.held.y, w: now.held.w, h: now.held.h, scale, ox: now.held.x, oy: now.held.y } };
     }
     const wanted = now.kind === "across" ? { w: now.own.w + Math.round((at.x - now.from.x) / stepX) } : { h: now.own.h + Math.round((at.y - now.from.y) / stepY) };
     return { id: now.id, kind: now.kind, floor: now.floor, preview: withTiling(now.base, size(now.base, rules, now.id, wanted, shown)) };
@@ -263,6 +274,7 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
     const finish = (dropped: boolean) => {
       // The drop reads the gesture once more, as every step did, and keeps that value.
       if (dropped && now.started) draw();
+      if (kind === "move" && now.started) setLanding({ id, ox: now.held.x, oy: now.held.y });
       const next = dropped ? last?.preview : undefined;
       now.end();
       if (!now.started) return;
@@ -371,6 +383,15 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
     return { x, y: box.y * stepY, w: Math.round((box.x + box.w) * stepX - measures.gap) - x, h: box.h * stepY - measures.gap };
   };
   const styleOf = (at: Readonly<{ x: number; y: number; w: number; h: number }>) => ({ transform: `translate(${at.x}px,${at.y}px)`, width: at.w, height: at.h });
+  // A card is placed by its own translate and scale, so a card in the hand can shrink while it follows the pointer, and
+  // glide and grow back into its place when it is let go.
+  const cardStyle = (at: Readonly<{ x: number; y: number; w: number; h: number }>, lift?: Hand["float"], origin?: Readonly<{ ox: number; oy: number }> | null) => ({
+    translate: `${at.x}px ${at.y}px`,
+    width: at.w,
+    height: at.h,
+    ...(lift ? { scale: String(lift.scale) } : {}),
+    ...(lift ?? origin ? { transformOrigin: `${(lift ?? origin)!.ox}px ${(lift ?? origin)!.oy}px` } : {}),
+  });
   const slot = hand?.kind === "move" ? boxOf.get(hand.id) : undefined;
   // The cards keep one order in the document, the order the page gives them: a card that moved in the document would
   // lose its focus and start its drawn-once motion (a sparkline, a row's arrival) again.
@@ -378,12 +399,12 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
   const body = (
     <Grow>
       <div aria-label={label} className="c-dash-box" data-dragging={hand?.kind} data-layout="dashboard" ref={measure} role="group" /* NOSONAR a named region of cards; <fieldset> is for form controls */>
-        <div className="c-dash" style={{ height: foot * stepY - measures.gap, minHeight: hand?.floor }}>
+        <div className="c-dash" style={{ height: foot * stepY - measures.gap, minHeight: hand?.kind === "down" ? Math.max(hand.floor, foot * stepY - measures.gap) + FOOT_ROOM * stepY : hand?.floor }}>
           {ordered.map((card) => {
             const box = boxOf.get(card.id)!;
             const lifted = hand?.id === card.id ? hand : null;
             return (
-              <div className="c-dash-item" data-card={card.id} data-lifted={lifted?.kind} key={card.id} style={styleOf(lifted?.float ?? frame(box))}>
+              <div className="c-dash-item" data-card={card.id} data-lifted={lifted?.kind} key={card.id} onTransitionEnd={landing?.id === card.id ? (event) => { if (event.target === event.currentTarget && event.propertyName === "scale") setLanding(null); } : undefined} style={cardStyle(lifted?.float ?? frame(box), lifted?.float, landing?.id === card.id ? landing : null)}>
                 <button
                   aria-describedby={hintId}
                   aria-label={t("dashboard.moveCard", { title: card.title })}
@@ -403,7 +424,7 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
             );
           })}
           {/* The lines a person moves: after a card's column, and under a card. Each is the gap it stands in; the foot
-              of the last band has no gap under it, so its line is the band's last pixels. */}
+              of the last band has no gap under it, so its line is the band's last pixels and a gap's height below. */}
           {hand?.kind !== "move" && ordered.flatMap((card) => {
             const box = boxOf.get(card.id)!;
             const at = frame(box);
@@ -412,7 +433,7 @@ export function useDashboard({ cards, identityId, label }: Readonly<{ cards: rea
             const active = hand?.id === card.id ? hand.kind : null;
             return [
               lines.across && <span aria-hidden="true" className="c-dash-line" data-active={active === "across" || undefined} data-axis="across" data-line={card.id} key={`${card.id}:across`} onPointerDown={begin("across", card.id)} style={styleOf({ x: at.x + at.w, y: at.y, w: measures.gap, h: at.h })} />,
-              <span aria-hidden="true" className="c-dash-line" data-active={active === "down" || undefined} data-axis="down" data-foot={last || undefined} data-line={card.id} key={`${card.id}:down`} onPointerDown={begin("down", card.id)} style={styleOf({ x: at.x, y: at.y + at.h - (last ? measures.edge : 0), w: at.w, h: last ? measures.edge : measures.gap })} />,
+              <span aria-hidden="true" className="c-dash-line" data-active={active === "down" || undefined} data-axis="down" data-foot={last || undefined} data-line={card.id} key={`${card.id}:down`} onPointerDown={begin("down", card.id)} style={styleOf({ x: at.x, y: at.y + at.h - (last ? measures.edge : 0), w: at.w, h: last ? measures.edge + measures.gap : measures.gap })} />,
             ];
           })}
           {slot && <div aria-hidden="true" className="c-dash-slot" style={styleOf(frame(slot))} />}

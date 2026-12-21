@@ -121,6 +121,31 @@ html[data-skin="console"] .c-glyph-tint-leaf {
   background: var(--c-tint-leaf);
 }
 
+/* A game's tint for what stands inside a box of that game (`tintClass`): identity, never a status. */
+html[data-skin="console"] .c-tinted {
+  --c-tint: var(--c-tint-neutral);
+}
+
+html[data-skin="console"] .c-tinted-teal {
+  --c-tint: var(--c-tint-teal);
+}
+
+html[data-skin="console"] .c-tinted-amber {
+  --c-tint: var(--c-tint-amber);
+}
+
+html[data-skin="console"] .c-tinted-rose {
+  --c-tint: var(--c-tint-rose);
+}
+
+html[data-skin="console"] .c-tinted-sky {
+  --c-tint: var(--c-tint-sky);
+}
+
+html[data-skin="console"] .c-tinted-leaf {
+  --c-tint: var(--c-tint-leaf);
+}
+
 html[data-skin="console"] .c-glyph-letter {
   font-size: .6em;
   font-weight: var(--c-fw-title);

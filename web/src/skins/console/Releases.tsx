@@ -70,7 +70,7 @@ export function Releases({ model }: Readonly<{ model: ReleasesModel }>) {
       <Grow>
         <Searchable
           columns={pointers}
-          empty={<Empty icon="public" size="sm" title={t("common.noWorlds")} />}
+          empty={<Empty game={game} icon="public" size="sm" title={t("common.noWorlds")} />}
           label={t("releases.releasePointers")}
           loading={model.loading}
           placeholder={t("releases.searchByWorld")}

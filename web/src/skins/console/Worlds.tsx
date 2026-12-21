@@ -210,7 +210,7 @@ function WorldsList({ model }: Readonly<{ model: WorldsModel }>) {
         <Notices notices={model.notices} />
         <Grow>
           <Card label={t("world.worldsTable")}>
-            <Empty action={create} icon="public" message={create ? undefined : model.emptyDescription ?? undefined} title={t("common.noWorlds")} />
+            <Empty action={create} game={game} icon="public" message={create ? undefined : model.emptyDescription ?? undefined} title={t("common.noWorlds")} />
           </Card>
         </Grow>
       </Page>

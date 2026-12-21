@@ -96,7 +96,7 @@ export function CreateWorldSheet({ model }: Readonly<{ model: CreateWorldModel }
   const releasesHref = routeHash({ page: "releases", accessTab: "users", gameId: model.game.id, worldId: null });
   // A side panel, as every form that makes or changes a preset or a world.
   return (
-    <SidePanel actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("common.createWorld")}>
+    <SidePanel actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form game={model.game} title={t("common.createWorld")}>
       <Field label={t("common.name")}>
         <TextInput autoComplete="off" maxLength={80} onChange={(event) => model.setName(event.target.value)} value={model.name} />
       </Field>
@@ -123,7 +123,7 @@ export function CreateWorldSheet({ model }: Readonly<{ model: CreateWorldModel }
  */
 export function CreatePresetSheet({ model }: Readonly<{ model: CreatePresetModel }>) {
   return (
-    <SidePanel actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("releases.createPreset")}>
+    <SidePanel actions={<ActionButton action={model.submit} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form game={model.game} title={t("releases.createPreset")}>
       <Field label={t("common.name")}>
         <TextInput autoComplete="off" maxLength={80} onChange={(event) => model.setName(event.target.value)} value={model.name} />
       </Field>
@@ -244,7 +244,7 @@ function ListUnavailable({ label, state }: Readonly<{ label: string; state: Read
 
 export function WorldSettingsSheet({ model }: Readonly<{ model: WorldSettingsModel }>) {
   return (
-    <SidePanel actions={<ActionButton action={model.save} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form title={t("world.hostingConnection")}>
+    <SidePanel actions={<ActionButton action={model.save} variant="primary" />} cancel={model.cancel} dirty={model.dirty} form game={model.game} title={t("world.hostingConnection")}>
       <ConnectionRows market={model.market} model={model.connection} />
     </SidePanel>
   );
@@ -287,6 +287,7 @@ export function GameSettingsSheet({ model }: Readonly<{ model: GameSettingsModel
       cancel={model.cancel}
       dirty={model.dirty}
       form
+      game={model.game}
       start={<ActionButton action={model.restoreDefaults} variant="ghost" />}
       title={t("world.gameSettings")}
     >
@@ -315,7 +316,7 @@ export function InvitationSheet({ model }: Readonly<{ model: InvitationModel }>)
   const { recipients, history } = model;
   const searching = model.query.trim() !== "";
   return (
-    <SidePanel actions={<ActionButton action={model.send} variant="primary" />} cancel={model.close} dirty={model.dirty} title={t("world.invitePlayersWorldDisplayName", { worldDisplayName: model.world.displayName })}>
+    <SidePanel actions={<ActionButton action={model.send} variant="primary" />} cancel={model.close} dirty={model.dirty} game={model.game} title={t("world.invitePlayersWorldDisplayName", { worldDisplayName: model.world.displayName })}>
       <Segmented
         label={t("world.audience")}
         onChange={model.setAudience}

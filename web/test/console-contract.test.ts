@@ -104,7 +104,7 @@ test("console: the worlds-by-state bar fills each state kind on its own, so onli
   const markup = renderToStaticMarkup(createElement(consoleSkin.Worlds, { model: { ...worlds, rows: [online, ready] } }));
   assert.match(markup, /class="c-bystate-seg c-bystate-ok"/);
   assert.match(markup, /class="c-bystate-seg c-bystate-ready"/);
-  assert.match(markup, /class="c-bystate-seg c-bystate-key c-bystate-ready"/, "the legend key wears its segment's fill");
+  assert.match(markup, /class="c-bystate-seg c-banner-key c-bystate-ready"/, "a state's key in the banner wears its segment's fill");
 });
 
 test("console: a state handed over by the game home belongs to that history entry only", () => {

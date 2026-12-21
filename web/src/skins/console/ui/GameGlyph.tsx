@@ -25,7 +25,16 @@ export function gameTint(tint: string | null): Tint | "neutral" {
   return tint !== null && tints.has(tint) ? tint as Tint : "neutral";
 }
 
-type GlyphGame = Readonly<{ code: string; presentation: GamePresentation }>;
+/**
+ * The classes that hand a game's tint to what stands inside (`--c-tint`): a banner's rule and mark, a surface's top
+ * rule, the page ground. A tint the console does not know is the neutral one.
+ */
+export function tintClass(tint: string | null): string {
+  const known = gameTint(tint);
+  return known === "neutral" ? "c-tinted" : `c-tinted c-tinted-${known}`;
+}
+
+export type GlyphGame = Readonly<{ code: string; presentation: GamePresentation }>;
 
 export function GameGlyph({ game, size = "md", className }: Readonly<{ game: GlyphGame; size?: "sm" | "md" | "lg"; className?: string }>) {
   const { mark, tint } = game.presentation;

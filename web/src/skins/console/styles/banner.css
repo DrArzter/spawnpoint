@@ -1,0 +1,167 @@
+/* Banner (ui/Banner.tsx): a game's banner. Its top rule is the game's tint, drawn inside the frame so no width
+   changes: a faint track while nothing of the game runs, full while something does. Nothing on it moves. */
+html[data-skin="console"] .c-banner {
+  position: relative;
+  overflow: hidden;
+  container: c-banner / inline-size;
+}
+
+/* The banner's ground: a wash of the game's tint that rises towards the end edge, under the game's mark. */
+html[data-skin="console"] .c-banner::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 35%, var(--c-tint));
+  content: "";
+  opacity: .08;
+  pointer-events: none;
+}
+
+html[data-skin="console"] .c-banner-rule {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: var(--c-tint-rule);
+  background: var(--c-tint);
+  opacity: .22;
+  pointer-events: none;
+  transition: opacity var(--c-d3) var(--c-ease);
+}
+
+html[data-skin="console"] .c-banner-live .c-banner-rule {
+  box-shadow: 0 0 10px var(--c-tint);
+  opacity: 1;
+}
+
+/* The game's own mark, large and cut by the banner's edges: a picture, never a control or a status. */
+html[data-skin="console"] .c-banner-mark {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: var(--c-banner-mark);
+  color: var(--c-tint);
+  opacity: .16;
+  pointer-events: none;
+}
+
+html[data-skin="console"] .c-banner-mark svg {
+  display: block;
+  width: 128px;
+  height: 128px;
+}
+
+/* The content stands over the wash and the mark: the figures in one row of equal cells up to the mark, the foot
+   under them across the cells. */
+html[data-skin="console"] .c-banner-body {
+  --c-banner-mark: 152px;
+  position: relative;
+  padding-inline-end: var(--c-banner-mark);
+}
+
+html[data-skin="console"] .c-banner-figures {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+}
+
+/* A figure: its label over one large value, as the world's banner reads. Cells are ruled apart. */
+html[data-skin="console"] .c-banner-figure {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--c-card-y) var(--c-card-x);
+}
+
+html[data-skin="console"] .c-banner-figure + .c-banner-figure {
+  border-inline-start: 1px solid var(--c-line);
+}
+
+html[data-skin="console"] .c-banner-figure dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--c-ink-2);
+  font-size: var(--c-fs-s);
+  font-weight: var(--c-fw-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-skin="console"] .c-banner-figure dd {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  margin: 0;
+  font-family: var(--c-font-mono);
+  font-size: var(--c-fs-stat);
+  font-weight: var(--c-fw-title);
+  letter-spacing: -.02em;
+  line-height: 1;
+}
+
+/* A figure that leads somewhere opens from anywhere in its cell. */
+html[data-skin="console"] .c-banner-link dt a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: inherit;
+}
+
+html[data-skin="console"] .c-banner-link dt a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+html[data-skin="console"] .c-banner-link {
+  transition: background-color var(--c-d1) var(--c-ease);
+}
+
+@media (hover: hover) {
+  html[data-skin="console"] .c-banner-link:hover {
+    background: var(--c-surface-2);
+  }
+}
+
+/* A figure's key: its part's fill as a square, as the foot's bar draws it. */
+html[data-skin="console"] .c-banner-key {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--c-r-mark);
+}
+
+/* The foot runs under the figures, inside the card's inset: a thin bar of their parts. */
+html[data-skin="console"] .c-banner-foot {
+  padding: 0 var(--c-card-x) var(--c-card-y);
+}
+
+/* The banner steps by its own width. Under 880px the content runs over the mark, which stays behind it; under 560px
+   the figures stand two to a row. */
+@container c-banner (max-width: 879px) {
+  html[data-skin="console"] .c-banner-body {
+    padding-inline-end: 0;
+  }
+}
+
+@container c-banner (max-width: 559px) {
+  html[data-skin="console"] .c-banner-figures {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-skin="console"] .c-banner-figure:nth-child(odd) {
+    border-inline-start: 0;
+  }
+
+  html[data-skin="console"] .c-banner-figure:nth-child(n + 3) {
+    border-top: 1px solid var(--c-line);
+  }
+}

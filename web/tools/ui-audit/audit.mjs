@@ -1051,9 +1051,9 @@ async function runAudit(browser) {
     writeReport(fresh, advisory, shots, summary);
     console.log(`report: ${join(reportDir, "report.md")} (${grouped(advisory).length} advisory groups)`);
   }
-  // A run that measured almost nothing has not checked the console. Menu and
-  // state records are extra, so they cannot hide a page that was not reached.
-  const expected = jobs.filter((job) => job.type !== "state").reduce((sum, job) => sum + (job.widths?.length ?? 1), 0);
+  // A run that measured almost nothing has not checked the console. Menu,
+  // state and window records are extra, so they cannot hide a page that was not reached.
+  const expected = jobs.filter((job) => job.type !== "state" && job.type !== "window-skeleton").reduce((sum, job) => sum + (job.widths?.length ?? 1), 0);
   const pageProbes = records.filter((r) => !r.menu && !r.name.startsWith("state:") && !r.absent && !r.found?.error).length;
   if (pageProbes < expected) problems.push(`only ${pageProbes} page probes for ${expected} expected: the run did not reach the pages`);
   for (const problem of problems) console.log(problem);

@@ -97,7 +97,7 @@ function FeaturesPane({ model }: Readonly<{ model: FeaturesModel }>) {
                   tracks={[
                     { id: "feature", header: t("settings.feature"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle action={model.open(row.id, capabilityName(row.id), capabilityAbout(row.id) ?? undefined)} current={model.reading === row.id} title={capabilityName(row.id)} /> },
                     { id: "changed", header: t("settings.lastChanged"), width: "minmax(0, 1fr)", kind: "optional", blank: (row) => last(row.id) === undefined, render: (row) => <LastChange change={last(row.id)} /> },
-                    { id: "on", header: t("settings.on"), width: "auto", kind: "end", render: (row) => <Toggle action={model.toggle(row.id, capabilityName(row.id))} checked={!row.off} /> },
+                    { id: "on", header: t("settings.on"), width: "auto", kind: "end", control: true, render: (row) => <Toggle action={model.toggle(row.id, capabilityName(row.id))} checked={!row.off} /> },
                   ]}
                 />
                 <output aria-live="polite" className="c-sr">{model.saveStatus}</output>

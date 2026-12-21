@@ -470,9 +470,14 @@ A primitive that promises a layout emits its marker (`data-layout`, `data-rail`,
   built from the shell of the thing it stands for, never from a fixed height: `Table` and `TrackList` take `loading`
   and draw placeholder rows with the loaded row's cells, classes, labels and tracks; `Card loading`, `StatSkeleton`,
   `ChartSkeleton` and `ListItemWorldSkeleton` keep a card, a stat, a chart and a world row at their size; a `Skeleton
-  text` is exactly one line of its container. A list draws as many placeholder rows as it knows, else as many as it
-  showed last time in the session, else three, so another world's backups are as tall loading as loaded. A table
-also takes back the column widths it had at the same width last time, so its columns do not move.
+  text` is exactly one line of its container. A `TrackList` cell's placeholder is what the cell holds: a stack's
+  second line in the secondary line's type, a small control only where the track says it holds one (`control`), one
+  line of words in any other end cell, an avatar's square where a picture stands (`AvatarSkeleton`). A list draws as
+  many placeholder rows as it knows, else as many as it showed last time in the session, else three, so another
+  world's backups are as tall loading as loaded; a list that shows nothing when empty (`empty={null}`) loads as
+  nothing once it was empty. A table also takes back the column widths it had at the same width last time, so its
+  columns do not move. A window holds the same rule as a page: the UI gate opens every state's window with its
+  answers slowed and fails a block that moves when they arrive.
 - **Empty**: one icon, one title, at most one Action.
 - **Error**: the empty state's error variant with the reason as one line and Retry. A refused role (403) shows a lock
   and no Retry. An API that did not answer (network, 501, 503) reads "Unavailable" and keeps Retry. Both skins word

@@ -159,6 +159,8 @@ html:is([data-skin="console"], [data-door]) {
   --c-tile: 52px;
   --c-ctl: 34px;
   --c-ctl-sm: 30px;
+  /* A chip's height, which its placeholder keeps. */
+  --c-chip: 22px;
   --c-field: 38px;
   --c-target: 44px;
   --c-icon-btn: 34px;

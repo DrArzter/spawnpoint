@@ -374,7 +374,7 @@ function LinkedAccountList({ member }: Readonly<{ member: Member }>) {
         { id: "account", header: t("common.account"), width: "minmax(0, 1fr)", kind: "stack", render: (link) => <TrackTitle title={<span data-cut={link.label}>{link.label}</span>} /> },
         { id: "state", header: t("common.state"), width: "auto", kind: "optional", render: (link) => <Status status={link.verified ? { kind: "ok", label: t("common.verified") } : { kind: "warning", label: t("access.unverified") }} /> },
         // An id that is not the account's name stays behind Copy.
-        { id: "id", header: t("access.accountID"), width: "auto", kind: "end", quietHeader: true, blank: (link) => link.label === link.value, render: (link) => link.label !== link.value && <Copy value={link.value} what={t("access.accountID")} /> },
+        { id: "id", header: t("access.accountID"), width: "auto", kind: "end", control: true, quietHeader: true, blank: (link) => link.label === link.value, render: (link) => link.label !== link.value && <Copy value={link.value} what={t("access.accountID")} /> },
       ]}
     />
   );
@@ -546,7 +546,7 @@ function NotificationsPane({ model }: Readonly<{ model: NotificationsModel }>) {
           rows={rows}
           tracks={[
             { id: "notification", header: t("access.notification"), width: "minmax(0, 1fr)", kind: "stack", lines: 1, render: (row) => <TrackTitle title={row.label} /> },
-            { id: "subscribed", header: t("access.subscribed"), width: "auto", kind: "end", render: (row) => <Toggle action={model.toggle(row.id, row.label)} checked={Boolean(model.subscriptions[row.id])} /> },
+            { id: "subscribed", header: t("access.subscribed"), width: "auto", kind: "end", control: true, render: (row) => <Toggle action={model.toggle(row.id, row.label)} checked={Boolean(model.subscriptions[row.id])} /> },
           ]}
         />
         <output aria-live="polite" className="c-sr">{model.saveStatus}</output>

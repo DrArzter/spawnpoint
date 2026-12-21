@@ -43,8 +43,9 @@ export function AssistantPanel({ model }: Readonly<{ model: AssistantChatModel }
           <section aria-label={t("assistant.conversations")} className="c-assistant-list">
             <ActionButton action={model.startNew} size="sm" />
             {list.status === "error" && <LoadError error={list.error} kind={list.kind} retry={list.retry} size="sm" title={t("assistant.conversationsCouldNotLoaded")} verb={t("assistant.useAssistant")} />}
-            {list.status !== "error" && (list.status === "loading" || list.value.length > 0) && (
-              <TrackList header={false} label={t("assistant.conversations")} loading={list.status === "loading"} rowKey={(row) => row.id} rows={list.status === "ready" ? list.value : []} tracks={tracks} />
+            {/* No conversations yet: nothing under New conversation, and nothing while they load the next time. */}
+            {list.status !== "error" && (
+              <TrackList empty={null} header={false} label={t("assistant.conversations")} loading={list.status === "loading"} rowKey={(row) => row.id} rows={list.status === "ready" ? list.value : []} tracks={tracks} />
             )}
           </section>
           <section aria-label={model.thread?.title ?? t("assistant.newConversation")} className="c-assistant-thread">

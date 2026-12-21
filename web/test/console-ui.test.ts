@@ -17,6 +17,7 @@ import { Address } from "../src/skins/console/ui/Address.tsx";
 import { relativeTime } from "../src/skins/console/ui/Ago.tsx";
 import { Card } from "../src/skins/console/ui/Card.tsx";
 import { Copy } from "../src/skins/console/ui/Copy.tsx";
+import { AvatarSkeleton } from "../src/skins/console/ui/Avatar.tsx";
 import { GameGlyph } from "../src/skins/console/ui/GameGlyph.tsx";
 import { DetailList } from "../src/skins/console/ui/DetailList.tsx";
 import { Decision } from "../src/skins/console/ui/Decision.tsx";
@@ -539,6 +540,30 @@ test("TrackList: one grid of shared tracks, the header once, rows as table rows"
   assert.equal((markup.match(/role="row"/g) ?? []).length, 3);
   assert.match(markup, /c-track c-track-optional/);
   assert.match(markup, /<a class="c-track-title" href="#\/x">Survival<\/a>/);
+});
+
+test("TrackList loading: each cell's placeholder is what the cell holds, so a row loads at its loaded height", () => {
+  const markup = html(createElement(TrackList<Row>, {
+    label: "Placeholder cells",
+    loading: true,
+    rows: [],
+    rowKey: (row) => row.id,
+    tracks: [
+      { id: "picture", header: "Picture", width: "auto", kind: "plain", quietHeader: true, placeholder: createElement(AvatarSkeleton), render: () => null },
+      { id: "what", header: "Operation", width: "minmax(0, 1fr)", kind: "stack", render: (row) => row.name },
+      { id: "when", header: "When", width: "auto", kind: "end", render: () => "3 min ago" },
+      { id: "act", header: "Actions", width: "auto", kind: "end", control: true, quietHeader: true, render: (row) => createElement(ActionButton, { action: row.act, size: "sm" }) },
+    ],
+  }));
+  const row = markup.split('class="c-tracklist-row"')[1] ?? "";
+  const cells = row.split('role="cell"').slice(1);
+  assert.equal(cells.length, 4);
+  assert.match(cells[0], /^>.*?class="c-skeleton" style="width:34px;height:34px"/, "a picture's placeholder is the avatar's square");
+  assert.match(cells[1], /<span class="c-track-line"><span aria-hidden="true" class="c-skeleton c-skeleton-text"/, "a stack's second line stands in the secondary line's type");
+  assert.match(cells[2], /^>.*?c-skeleton c-skeleton-text/, "an end cell of words is one line");
+  assert.doesNotMatch(cells[2], /--c-ctl-sm/);
+  assert.match(cells[3], /height:var\(--c-ctl-sm\)/, "an end cell that holds a control is a control's height");
+  assert.equal(html(createElement(TrackList<Row>, { label: "Placeholder cells", rows: [], rowKey: (row) => row.id, empty: null, tracks: [{ id: "what", header: "What", width: "1fr", render: (row) => row.name }] })), "", "an empty list with empty={null} shows nothing");
 });
 
 test("Decision: every request row decides the same way, two named icon buttons of one style", () => {

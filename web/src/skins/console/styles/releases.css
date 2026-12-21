@@ -33,3 +33,12 @@ html[data-skin="console"] .c-collection-head {
   min-width: 0;
   padding-inline: var(--c-card-x);
 }
+
+/* A collection's facts (its count, size, what is gone) on a line under its title. */
+html[data-skin="console"] .c-collection-facts {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

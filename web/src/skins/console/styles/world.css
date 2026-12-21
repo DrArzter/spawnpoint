@@ -42,7 +42,7 @@ html[data-skin="console"] .c-hero-mark svg {
   height: 128px;
 }
 
-/* A34: while the world lives its mark drifts, slowly, up and back; a world that is off holds it still. */
+/* A36: while the world lives its mark drifts, slowly, up and back; a world that is off holds it still. */
 html[data-skin="console"] .c-hero-live .c-hero-mark svg {
   animation: c-hero-drift var(--c-loop-breath) var(--c-ease) infinite alternate;
 }

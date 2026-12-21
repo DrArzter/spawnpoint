@@ -4,7 +4,9 @@ import { action } from "../../core/actions";
 import type { ShellModel } from "../../core/models";
 import { tabTraverse, traverse } from "../../routing";
 import { useSnackbarQueue, type SnackbarQueue } from "../../components/ui/Snackbar";
+import { cx } from "../../lib/cx";
 import { ScopeSwitcher } from "./Scope";
+import { tintClass } from "./ui/GameGlyph";
 import { Dialog } from "./ui/Dialog";
 import { AssistantPanel } from "./AssistantPanel";
 import { AlarmPanel } from "./AlarmPanel";
@@ -51,6 +53,15 @@ export function paneKey(hash: string): string {
 export function transitionKind(from: string, to: string): "page" | "pane" | null {
   if (pageKey(from) !== pageKey(to)) return "page";
   return paneKey(from) !== paneKey(to) ? "pane" : null;
+}
+
+/**
+ * The game a page belongs to, by its address: a game's Home, its Worlds and a world, its Releases. The root Home,
+ * Access, Profile and Settings belong to no game.
+ */
+export function pageGame(hash: string): string | null {
+  const [section = "", game = ""] = segments(hash);
+  return (section === "home" || section === "worlds" || section === "releases") && game !== "" ? game : null;
 }
 
 const viewKey = (hash: string) => `${pageKey(hash)}|${paneKey(hash)}`;
@@ -285,13 +296,16 @@ export function Shell({ model, children }: Readonly<{ model: ShellModel; childre
   const queue = useSnackbarQueue();
   const parts = segments(hash);
   const worldId = parts[0] === "worlds" ? parts[2] ?? null : null;
+  // A game's page stands on that game's ground: the dots at the page's top take its tint.
+  const gameId = pageGame(hash);
+  const ground = model.scope.games.find((game) => game.id === gameId);
 
   return (
     <ToastProvider>
       <Layers>
         <div className="c-app">
           <TopBar model={model} onSearch={openPalette} scope={<ScopeSwitcher model={model.scope} />} />
-          <div className="c-body">
+          <div className={cx("c-body", ground && tintClass(ground.presentation.tint))}>
             <Rail keys={leading} model={model} />
             <main className="c-main" data-first={first || undefined} id="main" ref={main}>{children}</main>
           </div>

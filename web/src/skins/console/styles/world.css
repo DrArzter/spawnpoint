@@ -17,9 +17,9 @@ html[data-skin="console"] .c-hero::before {
   inset: 0;
   content: "";
   background:
-    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--c-hero-tint) 55%, transparent) .8px, transparent 1.3px) 0 0 / var(--c-ground-step) var(--c-ground-step) fixed,
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--c-hero-tint) 42%, transparent) .8px, transparent 1.3px) 0 0 / var(--c-ground-step) var(--c-ground-step) fixed,
     color-mix(in srgb, var(--c-hero-tint) 9%, transparent);
-  mask-image: linear-gradient(90deg, transparent 30%, var(--c-ink));
+  mask-image: linear-gradient(90deg, transparent 38%, var(--c-ink));
   pointer-events: none;
 }
 

@@ -44,7 +44,7 @@ html[data-skin="console"] .c-life-spans {
   list-style: none;
 }
 
-/* A6: the line draws in from its first day, once for a world in a session. */
+/* A35: the line draws in from its first day, once for a world in a session. */
 html[data-skin="console"] .c-life-reveal .c-life-spans {
   animation: c-reveal var(--c-d4) var(--c-ease) both;
 }
@@ -103,6 +103,10 @@ html[data-skin="console"] .c-life-marks i {
   width: 9px;
   height: calc(12px + var(--c-life-weight) * 16px);
   transform-origin: bottom;
+}
+
+/* A35: on the line's first view its stems grow up from the bar, those that arrive while it stands too. */
+html[data-skin="console"] .c-life-reveal .c-life-marks i {
   animation: c-life-stem var(--c-d3) var(--c-ease) both;
 }
 

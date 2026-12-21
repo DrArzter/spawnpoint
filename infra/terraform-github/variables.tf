@@ -37,3 +37,14 @@ variable "github_subjects" {
     error_message = "Each entry must be an exact repository branch subject claim emitted by GitHub OIDC."
   }
 }
+
+variable "dns_zone_name" {
+  description = "Spawnpoint's delegated DNS zone, such as spawnpoint.example.dev; empty for a panel without a domain of its own. Spawnpoint identities change records only under it. CI reads the SPAWNPOINT_DOMAIN repository variable."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.dns_zone_name == "" || can(regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$", var.dns_zone_name))
+    error_message = "dns_zone_name must be empty or a lower-case domain name without a trailing dot."
+  }
+}

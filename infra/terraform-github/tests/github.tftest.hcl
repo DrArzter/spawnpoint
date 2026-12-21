@@ -1,4 +1,5 @@
 variables {
+  dns_zone_name             = "spawnpoint.example.dev"
   github_repository_subject = "repo:example@1/spawnpoint@2"
   github_subjects           = [
     "repo:example/minecraft-config:ref:refs/heads/main",
@@ -32,6 +33,13 @@ mock_provider "aws" {
 
   override_data {
     target = data.aws_iam_policy_document.github_deploy_assume_role
+    values = {
+      json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
+    }
+  }
+
+  override_data {
+    target = data.aws_iam_policy_document.project_fence
     values = {
       json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
     }

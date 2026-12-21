@@ -285,6 +285,7 @@ local_roots() {
   export TF_VAR_github_repository_subject="${repository_subject}"
   export TF_VAR_github_subjects="${config_subjects}"
   export TF_VAR_domain_name="${SPAWNPOINT_DOMAIN}"
+  export TF_VAR_dns_zone_name="${SPAWNPOINT_DOMAIN}"
 
   # The OIDC provider lives in terraform-github, and identity-admin trusts it.
   local root

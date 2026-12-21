@@ -39,6 +39,13 @@ mock_provider "aws" {
   }
 
   override_data {
+    target = data.aws_iam_policy_document.project_fence
+    values = {
+      json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
+    }
+  }
+
+  override_data {
     target = data.aws_iam_policy_document.github_deploy_iam
     values = {
       json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"

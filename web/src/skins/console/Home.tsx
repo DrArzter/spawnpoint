@@ -130,13 +130,22 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
         {game
           ? (
             <Banner
-              figure={{ label: t("common.worlds"), value: loading && model.rows.length === 0 ? <Skeleton inline width="2ch" /> : <Tick value={model.rows.length} /> }}
+              figures={[
+                { id: "worlds", label: t("common.worlds"), value: loading && model.rows.length === 0 ? <Skeleton inline width="2ch" /> : <Tick value={model.rows.length} /> },
+                // Each state is a figure of its own, its key the bar's fill; the cell opens the list at that state.
+                ...statesOf(model.rows).map(({ status, count }) => ({
+                  id: status.label,
+                  label: <><i aria-hidden="true" className={`c-bystate-seg c-banner-key c-bystate-${status.kind}`} />{status.label}</>,
+                  value: <Tick value={count} />,
+                  href: list,
+                  onClick: () => onState(status.label),
+                })),
+              ]}
+              foot={<div className="c-bystate-bar">{statesOf(model.rows).map((state) => <Segment key={state.status.label} state={state} />)}</div>}
               game={game}
               label={t("app.worldsByState")}
               live={online.length > 0}
-            >
-              <ByState list={list} onState={onState} rows={model.rows} />
-            </Banner>
+            />
           )
           : (
             <Card count={model.rows.length} title={t("app.worldsByState")}>

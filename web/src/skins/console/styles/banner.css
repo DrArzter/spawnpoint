@@ -51,28 +51,46 @@ html[data-skin="console"] .c-banner-mark svg {
   height: 128px;
 }
 
-/* The content stands over the wash and the mark: the figure at the start edge, the rest beside it up to the mark. */
+/* The content stands over the wash and the mark: the figures in one row of equal cells up to the mark, the foot
+   under them across the cells. */
 html[data-skin="console"] .c-banner-body {
   --c-banner-mark: 152px;
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 5fr);
   padding-inline-end: var(--c-banner-mark);
 }
 
+html[data-skin="console"] .c-banner-figures {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+}
+
+/* A figure: its label over one large value, as the world's banner reads. Cells are ruled apart. */
 html[data-skin="console"] .c-banner-figure {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  margin: 0;
   padding: var(--c-card-y) var(--c-card-x);
 }
 
+html[data-skin="console"] .c-banner-figure + .c-banner-figure {
+  border-inline-start: 1px solid var(--c-line);
+}
+
 html[data-skin="console"] .c-banner-figure dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
   color: var(--c-ink-2);
   font-size: var(--c-fs-s);
   font-weight: var(--c-fw-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 html[data-skin="console"] .c-banner-figure dd {
@@ -87,17 +105,46 @@ html[data-skin="console"] .c-banner-figure dd {
   line-height: 1;
 }
 
-html[data-skin="console"] .c-banner-rest {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+/* A figure that leads somewhere opens from anywhere in its cell. */
+html[data-skin="console"] .c-banner-link dt a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
-  padding: var(--c-card-y) var(--c-card-x);
-  border-inline-start: 1px solid var(--c-line);
+  color: inherit;
+}
+
+html[data-skin="console"] .c-banner-link dt a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+html[data-skin="console"] .c-banner-link {
+  transition: background-color var(--c-d1) var(--c-ease);
+}
+
+@media (hover: hover) {
+  html[data-skin="console"] .c-banner-link:hover {
+    background: var(--c-surface-2);
+  }
+}
+
+/* A figure's key: its part's fill as a square, as the foot's bar draws it. */
+html[data-skin="console"] .c-banner-key {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--c-r-mark);
+}
+
+/* The foot runs under the figures, inside the card's inset: a thin bar of their parts. */
+html[data-skin="console"] .c-banner-foot {
+  padding: 0 var(--c-card-x) var(--c-card-y);
 }
 
 /* The banner steps by its own width. Under 880px the content runs over the mark, which stays behind it; under 560px
-   the figure takes a row of its own. */
+   the figures stand two to a row. */
 @container c-banner (max-width: 879px) {
   html[data-skin="console"] .c-banner-body {
     padding-inline-end: 0;
@@ -105,18 +152,16 @@ html[data-skin="console"] .c-banner-rest {
 }
 
 @container c-banner (max-width: 559px) {
-  html[data-skin="console"] .c-banner-body {
-    grid-template-columns: minmax(0, 1fr);
+  html[data-skin="console"] .c-banner-figures {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  html[data-skin="console"] .c-banner-figure {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding-bottom: 0;
-  }
-
-  html[data-skin="console"] .c-banner-rest {
+  html[data-skin="console"] .c-banner-figure:nth-child(odd) {
     border-inline-start: 0;
+  }
+
+  html[data-skin="console"] .c-banner-figure:nth-child(n + 3) {
+    border-top: 1px solid var(--c-line);
   }
 }

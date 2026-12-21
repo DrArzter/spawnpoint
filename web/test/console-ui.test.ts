@@ -1248,3 +1248,27 @@ test("Setting wide and Settings fill: the name over a control that takes the row
   const page = readFileSync(new URL("../src/skins/console/styles/page.css", import.meta.url), "utf8");
   assert.match(page, /\.c-grow\[data-whole\] > \.c-card > \.c-card-body \{\s*flex: 1 0 auto;\s*overflow: visible;/, "its card shows its content whole; a short screen scrolls the page");
 });
+
+test("LifeLine: a wipe a bar by its days in the game's tint, a stem a backup, today at the end, one wipe kept strong, and the picture said in words", async () => {
+  const { LifeLine } = await import("../src/skins/console/ui/LifeLine.tsx");
+  const { lifeLine, lifeWords } = await import("../src/core/life-line.ts");
+  const { TINTS } = await import("../src/skins/console/ui/GameGlyph.tsx");
+  const now = Date.parse("2026-12-21T12:00:00.000Z");
+  const wipes = [
+    { id: "gen-1", number: 1, state: "closed" as const, createdAt: "2026-04-01T12:00:00.000Z", closedAt: "2026-08-20T12:00:00.000Z", originRelease: "1.1" },
+    { id: "gen-2", number: 2, state: "current" as const, createdAt: "2026-08-20T12:00:00.000Z", closedAt: null, originRelease: "1.2" },
+  ];
+  const life = lifeLine(wipes, [{ key: "k", archiveName: "k", checksum: "k", generationId: "gen-2", sizeBytes: 1024 * 1024, storedAt: "2026-10-20T12:00:00.000Z", release: null, releaseSource: null }], now);
+  const line = html(createElement(LifeLine, { id: "test-world", life, label: lifeWords(life, now), tint: "teal", chosen: "gen-2" }));
+  assert.match(line, /^<div aria-label="2 wipes · 265 days · 1 backup" class="c-life c-life-tint-teal c-life-reveal" data-layout="life" role="img"><ol aria-hidden="true" class="c-life-spans">/, "one picture with its words; the bars are hidden from assistive technology");
+  assert.match(line, /<li class="c-life-span c-life-quiet" data-wipe="1" style="flex-grow:142"><span class="c-life-name"><b>#1<\/b><span>142 days<\/span><\/span><span class="c-life-marks"><\/span><span class="c-life-bar" data-tip="Wipe #1 · [^"]+ – [^"]+ · 142 days · Release 1\.1">/, "a wipe that is not the chosen one is quiet; its bar says the wipe in a tooltip");
+  assert.match(line, /<li class="c-life-span c-life-current" data-wipe="2" style="flex-grow:124"><span class="c-life-name"><b>#2<\/b><span>day 124<\/span><\/span><span class="c-life-marks"><i style="--c-life-at:[\d.]+;--c-life-weight:1" data-tip="[^"]+ · 1\.0 MiB"><\/i><\/span><span class="c-life-bar" data-tip="Wipe #2 · [^"]+ – Today · 124 days · Release 1\.2">/, "the current wipe counts its day as the banner does, and holds its backup as a stem");
+  assert.match(line, /<div aria-hidden="true" class="c-life-axis"><span>[^<]+<\/span><span>Today<\/span><\/div><\/div>$/);
+  assert.doesNotMatch(line, /tabindex|<button|<a /, "nothing on the line is a control or a tab stop");
+  assert.doesNotMatch(html(createElement(LifeLine, { id: "test-world", life, label: "x", tint: "neutral" })), /c-life-quiet/, "with no wipe chosen every bar is strong");
+  assert.equal(html(createElement(LifeLine, { id: "none", life: lifeLine([], [], now), label: "x", tint: "neutral" })), "", "a world with no wipe draws no line");
+  const many = Array.from({ length: 8 }, (_, index) => ({ id: `g${index}`, number: index + 1, state: index === 7 ? "current" as const : "closed" as const, createdAt: new Date(now - (9 - index) * 86_400_000).toISOString(), closedAt: index === 7 ? null : new Date(now - (8 - index) * 86_400_000).toISOString(), originRelease: "1" }));
+  assert.match(html(createElement(LifeLine, { id: "many", life: lifeLine(many, [], now), label: "x", tint: "amber" })), /<li class="c-life-skip">\+2<\/li><li class="c-life-span" data-wipe="3"/, "older wipes are one count before the line");
+  const sheet = readFileSync(new URL("../src/skins/console/styles/life.css", import.meta.url), "utf8");
+  for (const tint of TINTS) assert.match(sheet, new RegExp(`\\.c-life-tint-${tint} \\{\\s+--c-life-tint: var\\(--c-tint-${tint}\\);`), `the ${tint} tint is drawn`);
+});

@@ -1,0 +1,170 @@
+/* LifeLine: a world's wipes as bars on one line that ends today, in the game's tint, with a stem for each backup. */
+
+/* The band is a window on the page's ground: the line is drawn on the dot grid, as on graph paper. */
+html[data-skin="console"] .c-life {
+  --c-life-tint: var(--c-tint-neutral);
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--c-card-y) var(--c-card-x) 10px;
+  border-bottom: var(--c-rule) solid var(--c-line);
+  background: var(--c-ground);
+}
+
+html[data-skin="console"] .c-life-tint-teal {
+  --c-life-tint: var(--c-tint-teal);
+}
+
+html[data-skin="console"] .c-life-tint-amber {
+  --c-life-tint: var(--c-tint-amber);
+}
+
+html[data-skin="console"] .c-life-tint-rose {
+  --c-life-tint: var(--c-tint-rose);
+}
+
+html[data-skin="console"] .c-life-tint-sky {
+  --c-life-tint: var(--c-tint-sky);
+}
+
+html[data-skin="console"] .c-life-tint-leaf {
+  --c-life-tint: var(--c-tint-leaf);
+}
+
+/* The foot holds the room the today mark takes under the bars, so the reveal never cuts it. */
+html[data-skin="console"] .c-life-spans {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 4px;
+  list-style: none;
+}
+
+/* A37: the line draws in from its first day, once for a world in a session. */
+html[data-skin="console"] .c-life-reveal .c-life-spans {
+  animation: c-reveal var(--c-d4) var(--c-ease) both;
+}
+
+/* A wipe takes width by its days (flex-grow, set inline), and keeps room for its number. */
+html[data-skin="console"] .c-life-span {
+  display: flex;
+  flex: 0 1 0;
+  flex-direction: column;
+  min-width: 44px;
+  transition: opacity var(--c-d2) var(--c-ease);
+}
+
+html[data-skin="console"] .c-life-quiet {
+  opacity: .38;
+}
+
+html[data-skin="console"] .c-life-skip {
+  flex: none;
+  padding-inline-end: 4px;
+  color: var(--c-ink-3);
+  font: var(--c-fs-xs) / 10px var(--c-font-mono);
+}
+
+html[data-skin="console"] .c-life-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--c-ink-2);
+  font-size: var(--c-fs-s);
+  white-space: nowrap;
+}
+
+html[data-skin="console"] .c-life-name b {
+  color: var(--c-ink);
+  font-family: var(--c-font-mono);
+  font-size: .93em;
+}
+
+html[data-skin="console"] .c-life-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The stems stand on the bar: a backup's place in its wipe by `--c-life-at`, its size by `--c-life-weight`. */
+html[data-skin="console"] .c-life-marks {
+  position: relative;
+  height: 30px;
+}
+
+html[data-skin="console"] .c-life-marks i {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--c-life-at) * (100% - 9px));
+  width: 9px;
+  height: calc(12px + var(--c-life-weight) * 16px);
+  transform-origin: bottom;
+}
+
+/* A37: on the line's first view its stems grow up from the bar, those that arrive while it stands too. */
+html[data-skin="console"] .c-life-reveal .c-life-marks i {
+  animation: c-life-stem var(--c-d3) var(--c-ease) both;
+}
+
+html[data-skin="console"] .c-life-marks i::before {
+  position: absolute;
+  inset: 5px 4px 0;
+  width: var(--c-rule);
+  content: "";
+  background: var(--c-ink-2);
+}
+
+html[data-skin="console"] .c-life-marks i::after {
+  position: absolute;
+  top: 0;
+  left: 1px;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--c-r-mark);
+  content: "";
+  background: var(--c-ink);
+}
+
+@keyframes c-life-stem { from { transform: scaleY(0); } }
+
+/* A closed wipe is faint, the current one full; the tint is the game's, never a state. */
+html[data-skin="console"] .c-life-bar {
+  position: relative;
+  height: 10px;
+  border-radius: var(--c-r-mark);
+  background: color-mix(in srgb, var(--c-life-tint) 34%, var(--c-surface));
+}
+
+/* A notch where a month turns, so a bar reads as time. */
+html[data-skin="console"] .c-life-bar i {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--c-life-at) * 100%);
+  width: var(--c-rule);
+  background: var(--c-bg);
+}
+
+html[data-skin="console"] .c-life-current .c-life-bar {
+  background: var(--c-life-tint);
+}
+
+/* Today: the line's end, a short ink rule across the current wipe's bar. */
+html[data-skin="console"] .c-life-current .c-life-bar::after {
+  position: absolute;
+  inset: -4px 0 -4px auto;
+  width: 2px;
+  content: "";
+  background: var(--c-ink);
+}
+
+html[data-skin="console"] .c-life-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--c-ink-3);
+  font-size: var(--c-fs-xs);
+}

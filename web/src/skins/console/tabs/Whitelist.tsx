@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import type { WhitelistModel } from "../../../core/models";
 import { cx } from "../../../lib/cx";
 import { ActionButton } from "../ui/ActionButton";
+import { Avatar } from "../ui/Avatar";
 import { Card, countOf } from "../ui/Card";
 import { shortDateTime } from "../ui/DetailList";
 import { Empty, LoadError } from "../ui/Empty";
@@ -50,7 +51,7 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
         <SkeletonGroup>
           <Grid kind="name">
             {Array.from({ length: placeholders }, (_, cell) => (
-              <div className="c-wl-name" key={cell}><Skeleton text width="45%" /><Skeleton height="var(--c-ctl-sm)" width="var(--c-ctl-sm)" /></div>
+              <div className="c-wl-name" key={cell}><Skeleton height={30} width={30} /><span className="c-mono"><Skeleton text width="45%" /></span><Skeleton height="var(--c-ctl-sm)" width="var(--c-ctl-sm)" /></div>
             ))}
           </Grid>
         </SkeletonGroup>
@@ -60,6 +61,7 @@ export function WhitelistTab({ model }: Readonly<{ model: WhitelistModel }>) {
         <Grid kind="name" label={t("common.players")}>
           {ready.rows.map((row) => (
             <div className={cx("c-wl-name", fresh.has(row.name) && ARRIVED)} key={row.name}>
+              <Avatar name={row.name} size="sm" />
               <span className="c-mono" data-cut={row.name}>{row.name}</span>
               <ActionButton action={{ ...row.remove, label: t("whitelist.removeName", { name: row.name }) }} iconOnly size="sm" />
             </div>

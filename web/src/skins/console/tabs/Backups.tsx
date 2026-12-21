@@ -1,4 +1,5 @@
 import type { BackupEntry } from "../../../api/contract";
+import { lifeLine, lifeWords } from "../../../core/life-line";
 import type { BackupsModel } from "../../../core/models";
 import { formatBytes } from "../../../lib/format";
 import { ActionButton } from "../ui/ActionButton";
@@ -6,6 +7,8 @@ import { Card, countOf } from "../ui/Card";
 import { Copy } from "../ui/Copy";
 import { shortDateTime } from "../ui/DetailList";
 import { Empty, LoadError } from "../ui/Empty";
+import { LifeLine } from "../ui/LifeLine";
+import type { Tint } from "../ui/GameGlyph";
 import { Segmented } from "../ui/Segmented";
 import { Table, type Column } from "../ui/Table";
 import { Grow } from "../ui/Page";
@@ -21,7 +24,7 @@ export function partialLine(unverified: number, truncated: boolean): string | nu
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-export function BackupsTab({ model }: Readonly<{ model: BackupsModel }>) {
+export function BackupsTab({ model, worldId, tint }: Readonly<{ model: BackupsModel; worldId: string; tint: Tint | "neutral" }>) {
   const options = [{ value: ALL, label: t("common.all") }, ...model.wipes.map((wipe) => ({ value: wipe.id, label: t("backups.wipeNumber", { number: wipe.number }) }))];
   const filter = model.wipes.length > 0 && (
     <Segmented label={t("common.wipe")} onChange={(value) => model.setFilter(value === ALL ? null : value)} options={options} value={model.filter ?? ALL} />
@@ -29,18 +32,22 @@ export function BackupsTab({ model }: Readonly<{ model: BackupsModel }>) {
   return (
     <Grow>
     <Card actions={model.canRead ? filter : undefined} body="flush" count={model.canRead ? countOf(model.inventory, (inventory) => inventory.entries.length) : undefined} title={t("common.backups")}>
-      <Body model={model} />
+      <Body model={model} tint={tint} worldId={worldId} />
     </Card>
     </Grow>
   );
 }
 
-function Body({ model }: Readonly<{ model: BackupsModel }>) {
+function Body({ model, worldId, tint }: Readonly<{ model: BackupsModel; worldId: string; tint: Tint | "neutral" }>) {
   if (!model.canRead) return <Empty icon="lock" title={t("common.roleCannotReadBackups")} />;
   const inventory = model.inventory;
   if (inventory.status === "error") return <LoadError error={inventory.error} kind={inventory.kind} retry={inventory.retry} title={t("backups.backupsCouldNotLoaded")} verb={t("common.readBackups")} />;
   const ready = inventory.status === "ready" ? inventory.value : null;
-  if (ready?.entries.length === 0) return <Empty icon="cloud_off" title={t("backups.noBackups")} />;
+  // The world's life with a stem for each backup; a chosen wipe stays strong. It stands while the list loads or is empty.
+  const now = Date.now();
+  const life = lifeLine(model.wipes, ready?.entries ?? [], now);
+  const line = <LifeLine chosen={model.filter} id={worldId} label={lifeWords(life, now)} life={life} tint={tint} />;
+  if (ready?.entries.length === 0) return <>{line}<Empty icon="cloud_off" title={t("backups.noBackups")} /></>;
   const download = model.download;
   const columns: Column<BackupEntry>[] = [
     { id: "time", header: t("common.time"), kind: "lead", render: (entry) => shortDateTime(entry.storedAt) ?? entry.storedAt },
@@ -62,11 +69,12 @@ function Body({ model }: Readonly<{ model: BackupsModel }>) {
       </>
     ) },
   ];
-  const line = ready && partialLine(ready.unverified, ready.truncated);
+  const partial = ready && partialLine(ready.unverified, ready.truncated);
   return (
     <>
+      {line}
       <Table columns={columns} label={t("common.backups")} loading={ready === null} rowKey={(entry) => entry.key} rows={ready?.entries ?? []} />
-      {line && <p className="c-line c-faint c-card-foot">{line}</p>}
+      {partial && <p className="c-line c-faint c-card-foot">{partial}</p>}
     </>
   );
 }

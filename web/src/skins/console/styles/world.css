@@ -10,13 +10,16 @@ html[data-skin="console"] .c-hero {
   container: c-hero / inline-size;
 }
 
-/* The banner's ground: a wash of the game's tint that rises towards the end edge, under the game's mark. */
+/* The banner's ground: the page's dot grid carried through the banner in the game's tint, over a wash of it; both
+   rise towards the end edge, under the game's mark. The grid is fixed to the screen, so it meets the page's dots. */
 html[data-skin="console"] .c-hero::before {
   position: absolute;
   inset: 0;
   content: "";
-  background: linear-gradient(90deg, transparent 35%, var(--c-hero-tint));
-  opacity: .08;
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--c-hero-tint) 42%, transparent) .8px, transparent 1.3px) 0 0 / var(--c-ground-step) var(--c-ground-step) fixed,
+    color-mix(in srgb, var(--c-hero-tint) 9%, transparent);
+  mask-image: linear-gradient(90deg, transparent 38%, var(--c-ink));
   pointer-events: none;
 }
 
@@ -38,6 +41,17 @@ html[data-skin="console"] .c-hero-mark svg {
   width: 128px;
   height: 128px;
 }
+
+/* A36: while the world lives its mark drifts, slowly, up and back; a world that is off holds it still. */
+html[data-skin="console"] .c-hero-live .c-hero-mark svg {
+  animation: c-hero-drift var(--c-loop-breath) var(--c-ease) infinite alternate;
+}
+
+html[data-skin="console"][data-ambient="off"] .c-hero-live .c-hero-mark svg {
+  animation: none;
+}
+
+@keyframes c-hero-drift { to { transform: translateY(-5px) rotate(-2deg); } }
 
 /* The facts stand over the wash and the mark. */
 html[data-skin="console"] .c-hero-facts {
@@ -236,8 +250,7 @@ html[data-skin="console"] .c-wl-form {
 html[data-skin="console"] .c-wl-name {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
   min-height: 44px;
   padding: 2px 6px 2px var(--c-card-x);
@@ -245,6 +258,8 @@ html[data-skin="console"] .c-wl-name {
 }
 
 html[data-skin="console"] .c-wl-name > .c-mono {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

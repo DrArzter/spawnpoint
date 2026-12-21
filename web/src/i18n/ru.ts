@@ -1816,4 +1816,8 @@ export const ru: Catalogue = {
   "capability.operationProgressOff": "Идущая операция не показывает ход, только итог.",
   "capability.hostDeletionOff": "Хосты нельзя удалить в панели.",
   "capability.spendOff": "На главной нет расходов.",
+  "life.today": "Сегодня",
+  "life.days": { one: "{count} день", few: "{count} дня", many: "{count} дней", other: "{count} дня" },
+  "life.wipes": { one: "{count} вайп", few: "{count} вайпа", many: "{count} вайпов", other: "{count} вайпа" },
+  "life.backups": { one: "{count} бэкап", few: "{count} бэкапа", many: "{count} бэкапов", other: "{count} бэкапа" },
 };

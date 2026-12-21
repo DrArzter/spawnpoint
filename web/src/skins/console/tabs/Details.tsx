@@ -1,9 +1,12 @@
+import { lifeLine, lifeWords } from "../../../core/life-line";
 import type { Detail, DetailKey, WorldModel } from "../../../core/models";
 import { useMediaQuery } from "../../../shell/hooks";
 import { ActionButton } from "../ui/ActionButton";
 import { Card } from "../ui/Card";
 import { DetailList } from "../ui/DetailList";
 import { Empty, EmptySkeleton, LoadError } from "../ui/Empty";
+import { gameTint } from "../ui/GameGlyph";
+import { LifeLine } from "../ui/LifeLine";
 import { useShownRows } from "../ui/rows";
 import { TrackList, TrackTitle } from "../ui/TrackList";
 import { RunningTime } from "../ui/Flashbar";
@@ -65,13 +68,18 @@ export function DetailsTab({ model }: Readonly<{ model: WorldModel }>) {
 }
 
 /**
- * The newest backup in a few facts, and the way to all of them. While it loads, the empty state's shape where this
+ * The newest backup in a few facts under the world's life line, and the way to all of them. While it loads, the empty state's shape where this
  * world had no backups last time, else the facts' shape.
  */
 function BackupCard({ model, overview }: Readonly<{ model: WorldModel; overview: NonNullable<WorldModel["backupOverview"]> }>) {
   const shown = useShownRows(`${t("world.latestBackup")} ${model.world.id}`, overview.status === "ready" ? overview.value.length : 0, overview.status === "loading");
+  // The world's life over the facts: every backup on its wipe, so the gap from the newest one to today shows.
+  const now = Date.now();
+  const inventory = model.backups.inventory;
+  const life = lifeLine(model.wipes.map((row) => row.wipe), model.backups.filter === null && inventory.status === "ready" ? inventory.value.entries : [], now);
   return (
     <Card actions={<ActionButton action={model.showBackups} size="sm" />} body="kv" title={t("world.latestBackup")}>
+      <LifeLine id={model.world.id} label={lifeWords(life, now)} life={life} tint={gameTint(model.game.presentation.tint)} />
       {overview.status === "loading" && shown === 0 && <EmptySkeleton size="sm" />}
       {overview.status === "loading" && shown !== 0 && <DetailList columns="band" details={[{ label: t("world.stored"), value: { type: "loading" } }, { label: t("common.size"), value: { type: "loading" } }]} />}
       {overview.status === "error" && <LoadError error={overview.error} kind={overview.kind} retry={overview.retry} size="sm" title={t("world.latestBackup")} verb={t("common.backups")} />}

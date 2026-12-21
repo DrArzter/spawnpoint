@@ -1815,4 +1815,8 @@ export const en = {
   "capability.operationProgressOff": "A running operation shows no progress, only its end.",
   "capability.hostDeletionOff": "Hosts cannot be deleted in the panel.",
   "capability.spendOff": "Home shows no spend.",
+  "life.today": "Today",
+  "life.days": { one: "{count} day", other: "{count} days" },
+  "life.wipes": { one: "{count} wipe", other: "{count} wipes" },
+  "life.backups": { one: "{count} backup", other: "{count} backups" },
 } as const;

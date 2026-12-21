@@ -3,6 +3,7 @@ import { ActionButton } from "./ui/ActionButton";
 import { Notices } from "./ui/Notice";
 import { Overflow } from "./ui/Overflow";
 import { Page } from "./ui/Page";
+import { gameTint } from "./ui/GameGlyph";
 import { PageHeader } from "./ui/PageHeader";
 import { SplitPage } from "./ui/SplitPage";
 import { Status } from "./ui/Status";
@@ -58,7 +59,7 @@ export function World({ model }: Readonly<{ model: WorldModel }>) {
 function Panel({ model }: Readonly<{ model: WorldModel }>) {
   switch (model.tab) {
     case "wipes": return <WipesTab model={model} />;
-    case "backups": return <BackupsTab model={model.backups} />;
+    case "backups": return <BackupsTab model={model.backups} tint={gameTint(model.game.presentation.tint)} worldId={model.world.id} />;
     case "releases": return <ReleasesTab model={model} />;
     case "whitelist": return model.whitelist ? <WhitelistTab model={model.whitelist} /> : <DetailsTab model={model} />;
     case "config": return model.config ? <ConfigTab model={model.config} /> : <DetailsTab model={model} />;

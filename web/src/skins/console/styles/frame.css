@@ -143,6 +143,27 @@ html[data-skin="console"] .c-body {
   background: var(--c-ground);
 }
 
+/* A game's page stands on that game's ground: at the page's top the dots take the game's tint, strongest at the end
+   corner and gone by the middle. The same grid, fixed to the screen, so each tinted dot lies on a ground dot; it is
+   drawn under the page area as the ground is, so a page that slides moves over it. Identity, never a status. */
+html[data-skin="console"] .c-body.c-tinted {
+  position: relative;
+  isolation: isolate;
+}
+
+html[data-skin="console"] .c-body.c-tinted::before {
+  position: absolute;
+  inset: 0 0 max(0px, 100% - var(--c-ground-reach));
+  z-index: -1;
+  background: radial-gradient(circle at 1px 1px, var(--c-tint) .9px, transparent 1.4px) 0 0 / var(--c-ground-step) var(--c-ground-step) fixed;
+  content: "";
+  /* A34: the tint comes up once when a game's page follows a page of no game; from game to game it only changes. */
+  animation: c-fade var(--c-d4) var(--c-ease);
+  -webkit-mask-image: radial-gradient(ellipse 72% 100% at 100% 0, black, transparent);
+  mask-image: radial-gradient(ellipse 72% 100% at 100% 0, black, transparent);
+  pointer-events: none;
+}
+
 /* The page area; page.css gives it the screen's height. */
 html[data-skin="console"] .c-main {
   min-width: 0;

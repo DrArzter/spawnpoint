@@ -72,6 +72,8 @@ html:is([data-skin="console"], [data-door]) {
   /* The page ground's drawn grid: one dot each step, a shade off the ground. */
   --c-ground-dot: color-mix(in srgb, var(--c-ink) 13%, var(--c-bg));
   --c-ground-step: 16px;
+  /* How far down a game's tint reaches in the dots of its page's ground. */
+  --c-ground-reach: 440px;
   /* The ground itself, as one background: the grid fixed to the screen, so every box that wears it lines up. */
   --c-ground: radial-gradient(circle at 1px 1px, var(--c-ground-dot) .8px, transparent 1.3px) 0 0 / var(--c-ground-step) var(--c-ground-step) fixed, var(--c-bg);
 

@@ -15,10 +15,25 @@ class DeploymentSecurityTest(unittest.TestCase):
         self.assertNotIn("PowerUserAccess", terraform)
         # The deploy role's managed policies are its own documents in this root, never an AWS one.
         attachments = re.findall(r'resource "aws_iam_role_policy_attachment" "github_deploy[^"]*" \{(.*?)\n\}', terraform, re.S)
-        self.assertEqual(len(attachments), 2)
+        self.assertEqual(len(attachments), 3)
         for attachment in attachments:
-            self.assertRegex(attachment, r"policy_arn = aws_iam_policy\.github_deploy_(read|build)\.arn")
+            self.assertRegex(attachment, r"policy_arn = aws_iam_policy\.github_deploy_(read|build|fence)\.arn")
         self.assertIn("NeverMutateOwnDeploymentIdentity", terraform)
+
+    def test_spawnpoint_identities_stand_inside_the_project_fence(self) -> None:
+        terraform = (REPOSITORY / "infra/terraform-github/main.tf").read_text()
+        fence = terraform.split('data "aws_iam_policy_document" "project_fence"', 1)[1].split("\n}\n", 1)[0]
+        # Another project's tagged resources, buckets and records are refused by explicit Denies.
+        for sid in ("NeverTouchAnotherProject", "NeverLabelAnotherProject", "WriteOnlySpawnpointBuckets", "ChangeOnlySpawnpointRecords"):
+            self.assertRegex(fence, rf'sid\s+= "{sid}"\n\s+effect\s+= "Deny"')
+        self.assertIn('"arn:aws:s3:::spawnpoint-*"', fence)
+        self.assertIn("route53:ChangeResourceRecordSetsNormalizedRecordNames", fence)
+        # The deploy role wears it, and so does every workload through the boundary.
+        self.assertIn("policy_arn = aws_iam_policy.github_deploy_fence.arn", terraform)
+        boundary = terraform.split('data "aws_iam_policy_document" "workload_boundary"', 1)[1].split("\n}\n", 1)[0]
+        self.assertIn("source_policy_documents = [data.aws_iam_policy_document.project_fence.json]", boundary)
+        identity = (REPOSITORY / ".github/workflows/deploy-identity.yml").read_text()
+        self.assertIn("TF_VAR_dns_zone_name: ${{ vars.SPAWNPOINT_DOMAIN }}", identity)
 
     def test_pull_request_plan_role_is_read_only_and_environment_scoped(self) -> None:
         terraform = (REPOSITORY / "infra/terraform-github/main.tf").read_text()

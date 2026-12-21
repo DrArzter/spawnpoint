@@ -13,6 +13,13 @@ are kept apart on purpose.
 
 Rules:
 
+- **The account may hold another project; Spawnpoint stays inside its fence.** The deploy role and every workload
+  role (through `spawnpoint-workload-boundary`) carry explicit Denies that no Allow lifts. They never touch a
+  resource whose `Project` tag names another project, nor create one with such a tag; they write only to buckets
+  named `spawnpoint-*`; they change DNS records only under the zone named by `dns_zone_name` (the
+  `SPAWNPOINT_DOMAIN` repository variable), and a change that touches any other name is refused whole. Every
+  Spawnpoint root tags `Project = spawnpoint` and names `spawnpoint-*`, so the fence never stands in its own way.
+
 - **A plan with a delete or a replacement is refused** unless the root's `destroy-allowed.txt` names the exact address
   ([scripts/README.md](../../scripts/README.md#allowing-a-destroy)). The deploy role can never delete a host, a
   volume, a bucket, a table, a hosted zone or the OIDC provider.

@@ -1,4 +1,5 @@
 variables {
+  dns_zone_name             = "spawnpoint.example.dev"
   github_repository_subject = "repo:example@1/spawnpoint@2"
   github_subjects           = [
     "repo:example/minecraft-config:ref:refs/heads/main",

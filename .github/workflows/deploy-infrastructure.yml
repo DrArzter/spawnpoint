@@ -55,6 +55,7 @@ jobs:
       # A launched host clones the repository this workflow runs in.
       TF_VAR_repository_url: ${{ github.server_url }}/${{ github.repository }}.git
       SPAWNPOINT_ANOMALY_DETECTION: ${{ vars.SPAWNPOINT_ANOMALY_DETECTION }}
+      TF_VAR_budget_counts_only_spawnpoint: ${{ vars.SPAWNPOINT_BUDGET_COUNTS_ONLY_SPAWNPOINT || 'false' }}
       TF_VAR_app_commit: ${{ inputs.ref }}
       TF_VAR_alert_email: ${{ secrets.TF_VAR_ALERT_EMAIL }}
       TF_VAR_bootstrap_owner_telegram_id: ${{ secrets.TF_VAR_BOOTSTRAP_OWNER_TELEGRAM_ID }}

@@ -6,6 +6,10 @@ detection ([ADR-0015](../../docs/adr/0015-observability-and-alerting.md)). It ap
 
 - **Budget.** `monthly_budget_usd` (default 20, minimum 5). Two notifications go to the topic: forecast over 100% and
   actual over 100%.
+- **Only Spawnpoint's costs, when the account is shared.** With `budget_counts_only_spawnpoint` (repository variable
+  `SPAWNPOINT_BUDGET_COUNTS_ONLY_SPAWNPOINT`), the budget counts only costs tagged `Project=spawnpoint`; the
+  `Project` tag must be an active cost allocation tag. Off by default, because in an account of its own every cost is
+  Spawnpoint's. Turn it on only when another budget watches the account total, so no cost goes unwatched.
 - **`include_credit = false`.** The budget measures cost before credits. With credits counted, a runaway on a
   Free Plan account would show as zero and never alert ([docs/aws-account-checklist.md](../../docs/aws-account-checklist.md)).
 - **One manual step.** AWS emails a confirmation link to `alert_email`. Until someone opens it, no alert is delivered

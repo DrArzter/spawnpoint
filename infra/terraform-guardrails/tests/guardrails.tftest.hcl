@@ -97,6 +97,32 @@ run "budget_and_topic_guard_the_account" {
   }
 }
 
+run "budget_counts_the_whole_account_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(aws_budgets_budget.monthly.cost_filter) == 0
+    error_message = "In an account of its own the budget counts every cost."
+  }
+}
+
+run "budget_can_count_only_spawnpoint" {
+  command = plan
+
+  variables {
+    budget_counts_only_spawnpoint = true
+  }
+
+  assert {
+    condition = (
+      length(aws_budgets_budget.monthly.cost_filter) == 1 &&
+      one(aws_budgets_budget.monthly.cost_filter).name == "TagKeyValue" &&
+      one(aws_budgets_budget.monthly.cost_filter).values == tolist(["user:Project$spawnpoint"])
+    )
+    error_message = "In a shared account the budget counts only costs tagged Project=spawnpoint."
+  }
+}
+
 run "anomaly_detection_can_wait_for_cost_explorer" {
   command = plan
 

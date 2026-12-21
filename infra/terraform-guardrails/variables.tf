@@ -36,6 +36,12 @@ variable "monthly_budget_usd" {
   }
 }
 
+variable "budget_counts_only_spawnpoint" {
+  description = "Count only costs tagged Project=spawnpoint. Off in an account of its own, where every cost is Spawnpoint's; on where other projects share the account and another budget watches the total."
+  type        = bool
+  default     = false
+}
+
 variable "anomaly_impact_usd" {
   description = "Absolute dollar impact above which a cost anomaly raises an immediate alert. AWS's default of $100 never fires on a small account."
   type        = number

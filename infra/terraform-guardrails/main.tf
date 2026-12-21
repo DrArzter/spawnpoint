@@ -129,6 +129,15 @@ resource "aws_budgets_budget" "monthly" {
     include_refund = false
   }
 
+  # In an account other projects share, this budget counts only Spawnpoint; the account total is the launch pad's.
+  dynamic "cost_filter" {
+    for_each = var.budget_counts_only_spawnpoint ? [1] : []
+    content {
+      name   = "TagKeyValue"
+      values = ["user:Project$spawnpoint"]
+    }
+  }
+
   notification {
     comparison_operator       = "GREATER_THAN"
     threshold                 = 100

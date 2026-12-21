@@ -7,6 +7,7 @@ import { BuildState } from "./BuildState";
 import { HostingChip, Players, Uptime, statesOf } from "./WorldFacts";
 import { ActionButton, LinkButton } from "./ui/ActionButton";
 import { Address } from "./ui/Address";
+import { Banner } from "./ui/Banner";
 import { Card } from "./ui/Card";
 import { Empty, GamesEmpty, LoadError } from "./ui/Empty";
 import { RunningTime } from "./ui/Flashbar";
@@ -16,6 +17,7 @@ import { Notices } from "./ui/Notice";
 import { Grow, Page } from "./ui/Page";
 import { PageHeader } from "./ui/PageHeader";
 import { rowWork } from "./ui/RowProgress";
+import { Skeleton } from "./ui/Skeleton";
 import { Status, StatusMark, statusTone } from "./ui/Status";
 import { Tick } from "./ui/Tick";
 import { TrackList, TrackTitle } from "./ui/TrackList";
@@ -72,7 +74,7 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
       <Page>
         {header}
         <Notices notices={model.notices} />
-        <Grow><Card label={t("common.worlds")}><Empty action={model.createWorld} icon="public" title={t("common.noWorlds")} /></Card></Grow>
+        <Grow><Card label={t("common.worlds")}><Empty action={model.createWorld} game={game} icon="public" title={t("common.noWorlds")} /></Card></Grow>
       </Page>
     );
   }
@@ -123,11 +125,24 @@ export function Home({ model, onState }: Readonly<{ model: WorldsModel; /** Open
       {header}
       <Notices notices={model.notices} />
       {/* Bands (R14): each as tall as its content; the last one is the page's Grow. */}
-      {/* Worlds by state is the panel's first band, as tall as its bar (owner note 1). */}
+      {/* Worlds by state is the panel's first band, as tall as its bar (owner note 1): the game's banner. */}
       <Grid kind="band">
-        <Card count={model.rows.length} title={t("app.worldsByState")}>
-          <ByState list={list} onState={onState} rows={model.rows} />
-        </Card>
+        {game
+          ? (
+            <Banner
+              figure={{ label: t("common.worlds"), value: loading && model.rows.length === 0 ? <Skeleton inline width="2ch" /> : <Tick value={model.rows.length} /> }}
+              game={game}
+              label={t("app.worldsByState")}
+              live={online.length > 0}
+            >
+              <ByState list={list} onState={onState} rows={model.rows} />
+            </Banner>
+          )
+          : (
+            <Card count={model.rows.length} title={t("app.worldsByState")}>
+              <ByState list={list} onState={onState} rows={model.rows} />
+            </Card>
+          )}
       </Grid>
       <Grid kind="band">
           <Card

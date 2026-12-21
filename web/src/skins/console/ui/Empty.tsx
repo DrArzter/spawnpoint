@@ -9,6 +9,7 @@ import type { WorldsModel } from "../../../core/models";
 import { Icon, type IconName } from "../../../icons";
 import { cx } from "../../../lib/cx";
 import { ActionButton } from "./ActionButton";
+import { tintClass, type GlyphGame } from "./GameGlyph";
 import { Skeleton } from "./Skeleton";
 import { t } from "../../../i18n";
 
@@ -16,17 +17,24 @@ import { t } from "../../../i18n";
  * An empty or failed region: one icon, one title, at most one Action, centred
  * in its box. The error variant may add the failure's own message as one line.
  */
-export function Empty({ icon, title, action, size = "md", tone = "plain", message }: Readonly<{
+export function Empty({ icon, title, action, size = "md", tone = "plain", message, game }: Readonly<{
   icon: IconName;
+  /** The game whose list is empty: its own mark stands in the frame in its tint, in place of the icon. */
+  game?: GlyphGame;
   title: string;
   action?: Action | null;
   size?: "md" | "sm";
   tone?: "plain" | "error";
   message?: string;
 }>) {
+  const px = size === "sm" ? 20 : 28;
+  // A failure keeps its own icon: the error's mark says what went wrong, the game's would not.
+  const mark = tone === "plain" && game?.presentation.mark ? { ...game.presentation.mark, tint: game.presentation.tint } : null;
   return (
     <div className={cx("c-empty", size === "sm" && "c-empty-sm", tone === "error" && "c-empty-error")} data-layout="centred" role={tone === "error" ? "alert" : undefined}>
-      <span aria-hidden="true" className="c-empty-icon"><Icon name={icon} size={size === "sm" ? 20 : 28} /></span>
+      {mark
+        ? <span aria-hidden="true" className={cx("c-empty-icon c-empty-game", tintClass(mark.tint))}><svg fill="currentColor" height={px} viewBox={mark.viewBox} width={px}><path d={mark.d} /></svg></span>
+        : <span aria-hidden="true" className="c-empty-icon"><Icon name={icon} size={px} /></span>}
       <strong className="c-empty-title">{title}</strong>
       {message && message !== title && <span className="c-empty-message">{message}</span>}
       {action && <ActionButton action={action} size="sm" />}

@@ -52,6 +52,11 @@ html[data-skin="console"] .c-empty-icon:has(> .c-skeleton)::before {
   animation: none;
 }
 
+/* A game's empty list (Empty `game`): the game's own mark in the frame, in its tint. Identity, never a status. */
+html[data-skin="console"] .c-empty-game {
+  color: var(--c-tint);
+}
+
 html[data-skin="console"] .c-empty-title {
   color: var(--c-ink);
   font-size: var(--c-fs-empty);

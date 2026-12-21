@@ -566,8 +566,8 @@ data "aws_iam_policy_document" "github_deploy_iam" {
 # The most a role the deploy role creates may ever do, whatever its own policy
 # says: no identity or account changes, and no switching off the audit trail.
 # A workload that needs one of these is designed in this stack instead.
-# The account may hold more than Spawnpoint. What another project tags or names stays out of reach of every Spawnpoint
-# identity, whatever its own policy allows: an explicit Deny wins over any Allow. Every Spawnpoint root tags with
+# Spawnpoint identities reach only what is tagged, named or recorded as Spawnpoint, whatever their own policies allow:
+# an explicit Deny wins over any Allow. Every Spawnpoint root tags with
 # Project = spawnpoint and names with spawnpoint-*, so the fence never stands in Spawnpoint's own way.
 data "aws_iam_policy_document" "project_fence" {
   # A resource that names another project is not Spawnpoint's. An untagged one is left to the policies above.

@@ -39,7 +39,7 @@ mock_provider "aws" {
   }
 
   override_data {
-    target = data.aws_iam_policy_document.project_fence
+    target = module.workload_boundary.data.aws_iam_policy_document.project_fence
     values = {
       json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
     }
@@ -81,7 +81,7 @@ mock_provider "aws" {
   }
 
   override_data {
-    target = data.aws_iam_policy_document.workload_boundary
+    target = module.workload_boundary.data.aws_iam_policy_document.workload_boundary
     values = {
       json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
     }

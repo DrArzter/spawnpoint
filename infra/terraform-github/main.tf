@@ -563,92 +563,15 @@ data "aws_iam_policy_document" "github_deploy_iam" {
   }
 }
 
-# The most a role the deploy role creates may ever do, whatever its own policy
-# says: no identity or account changes, and no switching off the audit trail.
-# A workload that needs one of these is designed in this stack instead.
-# Spawnpoint identities reach only what is tagged, named or recorded as Spawnpoint, whatever their own policies allow:
-# an explicit Deny wins over any Allow. Every Spawnpoint root tags with
-# Project = spawnpoint and names with spawnpoint-*, so the fence never stands in Spawnpoint's own way.
-data "aws_iam_policy_document" "project_fence" {
-  # A resource that names another project is not Spawnpoint's. An untagged one is left to the policies above.
-  statement {
-    sid       = "NeverTouchAnotherProject"
-    effect    = "Deny"
-    actions   = ["*"]
-    resources = ["*"]
-
-    condition {
-      test     = "Null"
-      variable = "aws:ResourceTag/Project"
-      values   = ["false"]
-    }
-
-    condition {
-      test     = "StringNotEquals"
-      variable = "aws:ResourceTag/Project"
-      values   = ["spawnpoint"]
-    }
-  }
-
-  # Nor does Spawnpoint create a resource in another project's name.
-  statement {
-    sid       = "NeverLabelAnotherProject"
-    effect    = "Deny"
-    actions   = ["*"]
-    resources = ["*"]
-
-    condition {
-      test     = "Null"
-      variable = "aws:RequestTag/Project"
-      values   = ["false"]
-    }
-
-    condition {
-      test     = "StringNotEquals"
-      variable = "aws:RequestTag/Project"
-      values   = ["spawnpoint"]
-    }
-  }
-
-  # S3 objects carry no bucket tag to check, so buckets are fenced by name.
-  statement {
-    sid    = "WriteOnlySpawnpointBuckets"
-    effect = "Deny"
-    actions = [
-      "s3:AbortMultipartUpload",
-      "s3:CreateBucket",
-      "s3:Delete*",
-      "s3:Put*",
-      "s3:Replicate*",
-      "s3:RestoreObject",
-    ]
-    not_resources = [
-      "arn:aws:s3:::spawnpoint-*",
-      "arn:aws:s3:::spawnpoint-*/*",
-    ]
-  }
-
-  # Route 53 checks no resource tags, so records are fenced by name: a change that touches any record outside the
-  # Spawnpoint zone is refused whole.
-  statement {
-    sid       = "ChangeOnlySpawnpointRecords"
-    effect    = "Deny"
-    actions   = ["route53:ChangeResourceRecordSets"]
-    resources = ["*"]
-
-    condition {
-      test     = "ForAnyValue:StringNotLike"
-      variable = "route53:ChangeResourceRecordSetsNormalizedRecordNames"
-      # With no zone of its own, Spawnpoint has no record to change: the one name matches none.
-      values = var.dns_zone_name == "" ? ["spawnpoint.invalid"] : [var.dns_zone_name, "*.${var.dns_zone_name}"]
-    }
-  }
+module "workload_boundary" {
+  source        = "../modules/workload-boundary"
+  dns_zone_name = var.dns_zone_name
 }
 
 resource "aws_iam_policy" "github_deploy_fence" {
   name        = "spawnpoint-github-deploy-fence"
   description = "What the deployment identity may never touch: another project's resources, buckets and records."
-  policy      = data.aws_iam_policy_document.project_fence.json
+  policy      = module.workload_boundary.project_fence_json
 }
 
 resource "aws_iam_role_policy_attachment" "github_deploy_fence" {
@@ -656,57 +579,10 @@ resource "aws_iam_role_policy_attachment" "github_deploy_fence" {
   policy_arn = aws_iam_policy.github_deploy_fence.arn
 }
 
-data "aws_iam_policy_document" "workload_boundary" {
-  # Every workload role stands inside the same fence as the deploy role.
-  source_policy_documents = [data.aws_iam_policy_document.project_fence.json]
-
-  statement {
-    sid       = "WorkloadsMayUseServices"
-    effect    = "Allow"
-    actions   = ["*"]
-    resources = ["*"]
-  }
-
-  statement {
-    sid    = "WorkloadsNeverChangeIdentities"
-    effect = "Deny"
-    actions = [
-      "iam:Add*",
-      "iam:Attach*",
-      "iam:Change*",
-      "iam:Create*",
-      "iam:Delete*",
-      "iam:Detach*",
-      "iam:Put*",
-      "iam:Remove*",
-      "iam:Set*",
-      "iam:Tag*",
-      "iam:Untag*",
-      "iam:Update*",
-      "iam:Upload*",
-      "organizations:*",
-      "account:*",
-    ]
-    resources = ["*"]
-  }
-
-  statement {
-    sid    = "WorkloadsNeverSilenceTheTrail"
-    effect = "Deny"
-    actions = [
-      "cloudtrail:DeleteTrail",
-      "cloudtrail:PutEventSelectors",
-      "cloudtrail:StopLogging",
-      "cloudtrail:UpdateTrail",
-    ]
-    resources = ["*"]
-  }
-}
-
 resource "aws_iam_policy" "workload_boundary" {
   name        = "spawnpoint-workload-boundary"
   description = "The permissions boundary of every Spawnpoint workload role."
-  policy      = data.aws_iam_policy_document.workload_boundary.json
+  policy      = module.workload_boundary.workload_boundary_json
 }
 
 resource "aws_iam_role_policy" "github_deploy_iam" {

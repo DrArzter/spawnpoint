@@ -59,8 +59,14 @@ variable "enable_anomaly_detection" {
   default     = true
 }
 
-variable "adopt_hand_made_resources" {
-  description = "Import the hand-made topic, budget and anomaly resources (imports.tf). Off only in the unit tests, whose mock provider cannot import."
+variable "create_workload_boundary" {
+  description = "Create the workload boundary policy here. Only the installer sets it: in production the identity root (terraform-github) owns that policy."
   type        = bool
-  default     = true
+  default     = false
+}
+
+variable "dns_zone_name" {
+  description = "Spawnpoint's delegated DNS zone; empty for a panel without a domain of its own. The workload boundary lets roles change records only under it."
+  type        = string
+  default     = ""
 }

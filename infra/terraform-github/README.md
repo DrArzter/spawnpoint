@@ -19,6 +19,8 @@ Rules:
   named `spawnpoint-*`; they change DNS records only under the zone named by `dns_zone_name` (the
   `SPAWNPOINT_DOMAIN` repository variable), and a change that touches any other name is refused whole. Every
   Spawnpoint root tags `Project = spawnpoint` and names `spawnpoint-*`, so the fence never stands in its own way.
+  The fence and the boundary are defined once, in [`modules/workload-boundary`](../modules/workload-boundary/); an
+  install without this root creates the boundary from the guardrails root instead.
 
 - **A plan with a delete or a replacement is refused** unless the root's `destroy-allowed.txt` names the exact address
   ([scripts/README.md](../../scripts/README.md#allowing-a-destroy)). The deploy role can never delete a host, a

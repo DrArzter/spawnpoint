@@ -23,6 +23,20 @@ mock_provider "aws" {
   }
 
   override_data {
+    target = module.workload_boundary.data.aws_iam_policy_document.project_fence
+    values = {
+      json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
+    }
+  }
+
+  override_data {
+    target = module.workload_boundary.data.aws_iam_policy_document.workload_boundary
+    values = {
+      json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
+    }
+  }
+
+  override_data {
     target = data.aws_iam_policy_document.audit
     values = {
       json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
@@ -31,8 +45,7 @@ mock_provider "aws" {
 }
 
 variables {
-  alert_email               = "owner@example.com"
-  adopt_hand_made_resources = false
+  alert_email = "owner@example.com"
 }
 
 run "budget_and_topic_guard_the_account" {
@@ -157,5 +170,27 @@ run "the_account_keeps_an_audit_trail_and_requires_imdsv2" {
   assert {
     condition     = aws_ec2_instance_metadata_defaults.imdsv2.http_tokens == "required"
     error_message = "An instance that names no metadata setting gets IMDSv2."
+  }
+}
+
+run "production_leaves_the_workload_boundary_to_the_identity_root" {
+  command = plan
+
+  assert {
+    condition     = length(aws_iam_policy.workload_boundary) == 0
+    error_message = "In production the identity root owns spawnpoint-workload-boundary; this root must not create a second one."
+  }
+}
+
+run "an_install_creates_the_workload_boundary" {
+  command = plan
+
+  variables {
+    create_workload_boundary = true
+  }
+
+  assert {
+    condition     = length(aws_iam_policy.workload_boundary) == 1 && aws_iam_policy.workload_boundary[0].name == "spawnpoint-workload-boundary"
+    error_message = "An install has no identity root, so this root creates the boundary every workload role names."
   }
 }

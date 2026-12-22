@@ -337,6 +337,8 @@ infrastructure() {
   # A new account has no configured host: every world runs on a launched one.
   export TF_VAR_placement=fleet
   export TF_VAR_launch=enabled
+  # No identity root here: the guardrails root creates the boundary every workload role names.
+  export TF_VAR_create_workload_boundary=true
   if [[ -n "${domain}" ]]; then
     export TF_VAR_domain_name="${domain}"
     export TF_VAR_dns_zone_name="${domain}"

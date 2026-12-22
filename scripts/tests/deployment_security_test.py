@@ -22,7 +22,8 @@ class DeploymentSecurityTest(unittest.TestCase):
 
     def test_spawnpoint_identities_stand_inside_the_project_fence(self) -> None:
         terraform = (REPOSITORY / "infra/terraform-github/main.tf").read_text()
-        fence = terraform.split('data "aws_iam_policy_document" "project_fence"', 1)[1].split("\n}\n", 1)[0]
+        module = (REPOSITORY / "infra/modules/workload-boundary/main.tf").read_text()
+        fence = module.split('data "aws_iam_policy_document" "project_fence"', 1)[1].split("\n}\n", 1)[0]
         # Another project's tagged resources, buckets and records are refused by explicit Denies.
         for sid in ("NeverTouchAnotherProject", "NeverLabelAnotherProject", "WriteOnlySpawnpointBuckets", "ChangeOnlySpawnpointRecords"):
             self.assertRegex(fence, rf'sid\s+= "{sid}"\n\s+effect\s+= "Deny"')
@@ -30,7 +31,9 @@ class DeploymentSecurityTest(unittest.TestCase):
         self.assertIn("route53:ChangeResourceRecordSetsNormalizedRecordNames", fence)
         # The deploy role wears it, and so does every workload through the boundary.
         self.assertIn("policy_arn = aws_iam_policy.github_deploy_fence.arn", terraform)
-        boundary = terraform.split('data "aws_iam_policy_document" "workload_boundary"', 1)[1].split("\n}\n", 1)[0]
+        self.assertIn("policy      = module.workload_boundary.project_fence_json", terraform)
+        self.assertIn("policy      = module.workload_boundary.workload_boundary_json", terraform)
+        boundary = module.split('data "aws_iam_policy_document" "workload_boundary"', 1)[1].split("\n}\n", 1)[0]
         self.assertIn("source_policy_documents = [data.aws_iam_policy_document.project_fence.json]", boundary)
         identity = (REPOSITORY / ".github/workflows/deploy-identity.yml").read_text()
         self.assertIn("TF_VAR_dns_zone_name: ${{ vars.SPAWNPOINT_DOMAIN }}", identity)

@@ -21,7 +21,8 @@ ROOTS = (
 RECORD = r"""record() {
   python3 -c 'import json,os,sys; print(json.dumps({"tool": sys.argv[1], "argv": sys.argv[2:],
     "panel_url": os.environ.get("TF_VAR_panel_url"), "api_origin_host": os.environ.get("TF_VAR_api_origin_host"),
-    "api_behind_panel": os.environ.get("TF_VAR_api_behind_panel"), "profile": os.environ.get("TF_VAR_aws_profile")}))' "$@" >> "$CALLS"
+    "api_behind_panel": os.environ.get("TF_VAR_api_behind_panel"), "profile": os.environ.get("TF_VAR_aws_profile"),
+    "workload_boundary": os.environ.get("TF_VAR_create_workload_boundary")}))' "$@" >> "$CALLS"
 }
 """
 
@@ -149,6 +150,15 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(second_web["api_origin_host"], "abc123.execute-api.eu-central-1.amazonaws.com")
         self.assertIn("https://d111.cloudfront.net/#/join?token=", result.stdout)
         self.assertNotIn("terraform-domain", roots)
+
+    def test_the_guardrails_create_the_workload_boundary_before_any_workload_role(self) -> None:
+        result = self.install("--yes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        applies = self.applies()
+        roots = [call["root"] for call in applies]
+        self.assertLess(roots.index("terraform-guardrails"), roots.index("terraform"))
+        guardrails = next(call for call in applies if call["root"] == "terraform-guardrails")
+        self.assertEqual(guardrails["workload_boundary"], "true")
 
     def test_credentials_come_from_the_shell_with_no_profile(self) -> None:
         result = self.install("--yes")

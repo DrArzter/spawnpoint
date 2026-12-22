@@ -17,5 +17,8 @@ detection ([ADR-0015](../../docs/adr/0015-observability-and-alerting.md)). It ap
 - **Anomaly detection may come later.** It needs Cost Explorer, which a new account does not have for up to a day. In
   CI, `scripts/_anomaly-detection.sh` sets `enable_anomaly_detection`: the `SPAWNPOINT_ANOMALY_DETECTION` repository
   variable when set; otherwise on when the monitor is already in state or Cost Explorer answers.
-- **Hand-made resources are adopted.** `imports.tf` imports a budget, topic and anomaly subscription that were created
-  in the console, while `adopt_hand_made_resources` is true.
+- **The workload boundary, in an install only.** Every workload role names the policy
+  `spawnpoint-workload-boundary`. In production the identity root ([terraform-github](../terraform-github/)) owns it.
+  An install from CloudShell has no identity root, so `scripts/install.sh` sets `create_workload_boundary` and this
+  root creates the same policy from the shared module [`modules/workload-boundary`](../modules/workload-boundary/).
+  Never set it where the identity root is applied: the two would fight over one policy.
